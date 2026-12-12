@@ -3,6 +3,12 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-12 · Director pass, phase `decide`: the decision log
+
+- **Did:** Added `docs/DESIGN_DECISIONS.md`: the D-### template, the nine lenses, and D-001 to D-016 written retroactively from the docs, commits and tests (context controls, no buttons or cooldowns with the jump, pause and charm named as exceptions, water's yank, air from the hero, fire that runs away, carrying, aim assist, checkpoint commit, people not meters with the health bar and element rings named as exceptions, Power and Control, element states after the prologue, the charm, Wielders yield, gated roads, the Act III–V cast). D-017 (proposed): this log is the director's devlog, so there's one log, not two. `CLAUDE.md`'s docs table points to the log.
+- **Verified:** Static suite green at the start: `parsecheck` OK, `validate-scenes` OK, `unit.mjs` 30 ok, web build 100 files. Browser probes couldn't run (no Chromium download in this session) and have been red in CI since 2026-10-10 (Ubuntu 26.04 runner). Every claim in the log cites a doc, commit or probe; reasons that were never written down are marked as such.
+- **Left:** Phase `audit` (next PR). Open question for Caleb: keep D-017, or a separate `DEVLOG.md`.
+
 ## 2026-12-12 · Adopt the CLAW repo standard
 
 - **Did:** Added `docs/STATUS.md` (this repo's hand-off), `docs/LOG.md`, the session protocol in `CLAUDE.md` and the `.claude/hooks/docs-check.sh` Stop hook, which stops a session once if it changed files but not these two docs. Moved `swim-halcyra.png` and `swim-verdant.png` from the root to `docs/assets/` (the audit's own fix T5) and `AUDIT_2026-10.md` to `docs/archive/`. Created `main` from `claude/elemental-game-design-os46tu`; this PR targets it.
