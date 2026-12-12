@@ -28,9 +28,9 @@ Per task (brief §73): name the subsystem → dependencies → update this list 
 - [x] **Water interaction.** Two basins. Touch the water and a stream comes (unlimited; lands up to 8 m from the basin, falls short beyond). Yank the finger away fast, or flick, and it tears free into an orb (one splash, throwable). Puts fire out, soaks timber (won't catch for 20 s), cools hot stone in steam, pushes rocks and debris, wears planks through, all blamed on the player. *Smoke: 11 water checks; screenshots. Phone: the stream feels distinct from dragging a rock; break-off changed from 8 m to a fast yank at the player's request.*
 - [x] **Air interaction.** From the hero: drag for wind, flick for a gust. Pushes things, deflects projectiles, blows out young flames, fans established ones downwind. *Phone: dousing young flames works well; it was far too strong (the barricade fell to 3 gusts) and carrying loose planks stole Fire's touch.* Now: gusts do at most 12 damage (finish off nearly-broken planks only), pushes halved, Air carries nothing, and a touch squarely on a thing beats the hero's touch area.
 - [x] **Test obstacles** (testing aid). A dry hay field (catches in 0.25 s, burns fast), a crate stack, three training dummies, and two oil barrels by the barricade that burst 2.5 s after catching, lighting and damaging what's near. All reset 60 s after the last disturbance, like the barricade.
-- [ ] **Elemental interaction framework.** ← **next.** Materials as data, one interactable registry, shared holding (`Channel`) and the Intent state machine exist. With all four elements in, move each element's tuning (`EARTH`, `FIRE`, `WATER`, `AIR`: force, range, reach, rates) into `src/data/elements.js` so they're data, not code, and check the three systems share what they should.
+- [x] **Elemental interaction framework.** *Done through "Element tuning as data" below; two tunings are still in code (`ASSIST`, `YANK_PX`; `AUDIT_2026-12.md` B6).* Materials as data, one interactable registry, shared holding (`Channel`) and the Intent state machine exist. With all four elements in, move each element's tuning (`EARTH`, `FIRE`, `WATER`, `AIR`: force, range, reach, rates) into `src/data/elements.js` so they're data, not code, and check the three systems share what they should.
 - [x] **Destruction state (in memory).** States, piece IDs, events. Persistence is the next item.
-- [ ] **Save/load prototype.** Versioned JSON; the barricade reloads broken.
+- [x] **Save/load prototype.** Versioned JSON; the barricade reloads broken. *Superseded by Save slots and World memory below.*
 - [ ] **Phase 1 review on a real phone.** *First pass 2026-09-29 (r128 build): 30–60 fps, grab and flick feel good for Earth; the move zone was too big (fixed).* Still to check: the r186 build's frame rate against those numbers, what drops it to 30, and thermal after 10 minutes.
 
 ## Story: the first scenes
@@ -51,7 +51,7 @@ Per task (brief §73): name the subsystem → dependencies → update this list 
 
 - [x] **Element tuning as data** (`src/data/elements.js`).
 - [x] **Save slots.** Three slots, a working session committed at checkpoints, a backup per slot, recovery from a damaged save, migration of the old save. Title: Continue, New game, Load. *Unit + core tests.*
-- [x] **Health, death, checkpoints.** Fire, blasts, falls and your own wild fireball hurt; healing after 3.5 s; no bar, the screen's edges redden; death goes back to the last checkpoint and forgets what happened since. *Core test.*
+- [x] **Health, death, checkpoints.** Fire, blasts, falls and your own wild fireball hurt; healing after 3.5 s; the screen's edges redden (a health bar was added later; D-010 names it as an exception); death goes back to the last checkpoint and forgets what happened since. *Core test.*
 - [x] **World memory.** Persistent scenes keep barricades fallen, props burned, stones revealed, gates open; `showWhen` variants by flag or state. *Core test: a broken barricade stays broken after Continue.*
 - [x] **Consequence ledger and standing.** Harm, care, excess, spared, killed, by kingdom; five standings from saviour to the cause of all this; story conditions read them. *Unit + core tests.*
 - [x] **Travel.** Exits and named arrival points; a checkpoint on arrival. *Core test.*
@@ -90,12 +90,12 @@ Per task (brief §73): name the subsystem → dependencies → update this list 
 
 ## Phase 2: elemental sandbox
 
-- [ ] Air: push, pull, gust, redirect a thrown rock
-- [ ] Freezing (Water + Air → ice)
-- [ ] Fire spreading
+- [x] Air: push, pull, gust, redirect a thrown rock *(Air interaction above)*
+- [x] Freezing (Water + Air → ice) *(Ice, abilities test)*
+- [x] Fire spreading *(fire interaction; grid spread in buildings)*
 - [ ] Water-flow approximation
-- [ ] Element combinations
-- [ ] Destructible structures beyond the barricade
+- [x] Element combinations *(ice, mud, lava, firestorm; abilities test)*
+- [x] Destructible structures beyond the barricade *(buildings burn and break panel by panel)*
 - [ ] **Gate:** a tester spends 20 minutes experimenting unprompted. If not, stop and rethink.
 
 
@@ -104,3 +104,10 @@ Per task (brief §73): name the subsystem → dependencies → update this list 
 Unchanged from the brief (`DESIGN_BRIEF.md` §57–68): mobile controls and the element wheel; the destruction system and persistent town damage; NPC memory; the first vertical slice (Veyra, awakening, Cael's introduction); the Cael system; the first region (Verdant Reach); the story system; the full world; Cael's death; the endgame.
 
 Remaining items from the brief's §74 list, in order: small test village · NPC · NPC memory · persistent building damage · first combat encounter · first Cael prototype · first 30-minute vertical slice.
+
+## Director pass (`DESIGN_DECISIONS.md`)
+
+- [x] **Phase `decide`.** Decision log with 16 decided entries and 1 proposed (D-017). *PR #3.*
+- [x] **Phase `audit`.** `AUDIT_2026-12.md`: the October items, every verb, the story beat by beat, a first pass at what can break, the cheap first 60 s, and a ranked top 10. *Static checks green; no browser probes or screenshots (headless Chromium couldn't be installed, and CI's browser step is red, T1).*
+- [ ] **Device stop** ← next: play the current build with the audit open (`playtests/PLAYTEST_01.md`), run `?bench`, and agree or reorder the top 10.
+- [ ] Phase `feel`, then `story`, `play`, `wow`, `original`.

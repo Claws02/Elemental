@@ -53,7 +53,7 @@ CI runs all of the above. A gameplay change gets a probe in `qa/`.
 | Any design change (controls, feel, story, UX) | `docs/DESIGN_DECISIONS.md`: write the D-### entry first; *Decided* items change only through a new entry |
 | Vision (rarely) | `docs/DESIGN_BRIEF.md` (36 KB, written for Unity) |
 
-`AUDIT_2026-10.md` is history. `GROWTH_AND_COMBAT.md` is a proposal, not a decision.
+`archive/AUDIT_2026-10.md` is history; `AUDIT_2026-12.md` is the current audit and `playtests/` holds device playtest cards. `GROWTH_AND_COMBAT.md` is a proposal, not a decision.
 
 ## Shared kit
 
