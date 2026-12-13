@@ -109,5 +109,7 @@ Remaining items from the brief's §74 list, in order: small test village · NPC 
 
 - [x] **Phase `decide`.** Decision log with 16 decided entries and 1 proposed (D-017). *PR #3.*
 - [x] **Phase `audit`.** `AUDIT_2026-12.md`: the October items, every verb, the story beat by beat, a first pass at what can break, the cheap first 60 s, and a ranked top 10. *Static checks green; no browser probes or screenshots (headless Chromium couldn't be installed, and CI's browser step is red, T1).*
-- [ ] **Device stop** ← next: play the current build with the audit open (`playtests/PLAYTEST_01.md`), run `?bench`, and agree or reorder the top 10.
-- [ ] Phase `feel`, then `story`, `play`, `wow`, `original`.
+- [x] **Device stop 1.** Top 10 agreed as ranked (2026-12-13). `PLAYTEST_01.md` not filled in.
+- [x] **Phase `feel`, first pass.** CI fixed, debug readout hidden, sound (D-018), haptics (D-019), element shapes (D-020), `FEEL.md` (a card per verb), tuning moved to `src/data/feel.js`. *PR #6. Unit and static green; browser probes on CI.*
+- [ ] **Device stop 2** ← next: `playtests/PLAYTEST_02.md` (sound, shapes, `?bench` before/after, haptics if the plugin is installed).
+- [ ] Rest of `feel` §3.3 (hero animation, impact juice per verb, camera, lighting and colour), then `story`, `play`, `wow`, `original`.

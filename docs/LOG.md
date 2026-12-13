@@ -3,6 +3,28 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-13 · Director pass, phase `feel`: CI, sound, haptics, element shapes, feel cards
+
+- **Did:** Top-10 items 1, 2, 4, 6 and 7, plus the feel cards.
+  - **CI:** pinned the runner to Ubuntu 24.04, because Playwright 1.56 refuses 26.04. Added a step that runs the 13 probes CI never ran.
+  - **Debug readout:** now shown only with `?debug` or `?bench`.
+  - **Sound (D-018):** synthesised Web Audio in `src/art/Sound.js`, tuned in `src/data/sound.js`, with one family per element. Impacts are pitched by mass, and sounds are panned and faded with distance. Loops for fire, stream, wind, glide and the hold ring; a bed per kingdom; ducking under dialogue; a chime as the music hook; iOS unlock on the first touch.
+  - **Haptics (D-019):** `src/art/Haptics.js` uses the Capacitor plugin on the app and `navigator.vibrate` elsewhere, with `?nohaptics` to turn it off.
+  - **Second cue (D-020):** the hold ring is cut in each element's pattern and carries a glyph, also shown in the element badge (`src/data/cues.js`).
+  - **Tuning moved:** movement, camera, touch, flick and aim-assist numbers moved from their modules into `src/data/feel.js`, unchanged.
+  - **Feel cards:** `docs/FEEL.md` has 34 of them, one per verb.
+  - **Device card:** `docs/playtests/PLAYTEST_02.md`.
+- **Verified:**
+  - `parsecheck`, 17 scenes, `unit.mjs` (new checks: heavier lands lower, loudness, falloff, pulse lengths, every element's shape distinct, Earth and Fire closing from 0.186 to 0.132 OKLab for a deuteranope, D-008's 10° unchanged) and the web build.
+  - On CI (ubuntu-24.04), Install Playwright Chromium passed for the first time since 2026-10-10.
+  - New probe sections: `qa/juice.js` §6–7 (sound unlock, one-shots, far sounds silent, loops, ducking, haptics counted) and `qa/elementfx.js` §6 (ring and badge shapes). CI runs them, and their result is in PR #6.
+  - **Not verified:** anything about how it sounds or feels, `?bench` on the phone, and haptics on a device. The plugin isn't installed: `@capacitor/haptics` waits on Caleb's yes.
+- **Left:**
+  - Device stop (`PLAYTEST_02.md`).
+  - Then the rest of §3.3: hero animation, impact juice per verb, the camera, lighting and colour.
+  - Then top-10 items 5 (Saltmere stones probe), 8, 9 and 10.
+  - Debt found: WADE/SWIM and JUICE tuning still live beside their code; no probes for yank-to-orb, catching a thrown stone, a door tapped at range or turning the camera.
+
 ## 2026-12-12 · Director pass, phase `audit`: the December audit
 
 - **Did:** Wrote `docs/AUDIT_2026-12.md` in the October format: each October item's status (S1, S2, T4 done; T5 fixed in #2; S3 partly; the rest open), every player verb with its probe and whether CI runs it (no feel cards yet), the story beat by beat against `STORY.md`, a first pass at what can break (one P0 risk: Saltmere's breach stones lost to the sea), what looks or sounds cheap in the first 60 s (always-on debug readout, no sound, no haptics, Earth and Fire hard to tell apart for colour-blind players), and a top 10 ranked by impact over cost. Wrote `docs/playtests/PLAYTEST_01.md` for the device stop. Refreshed `CHECKLIST.md` (five built Phase 2 items ticked, two superseded items closed, the "no bar" line corrected, a director-pass section) and `STATUS.md`.
