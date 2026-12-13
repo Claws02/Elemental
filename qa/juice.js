@@ -140,7 +140,8 @@ const SHOTS = process.env.QA_SHOTS || path.join(__dirname, 'shots');
     check(before.voices === 0 && Object.keys(before.played).length === 0, `nothing plays before the first touch or key (${JSON.stringify(before)})`);
     check(ready, `a key or touch unlocks audio (state ${await ev(() => __EL.sound.stats().state)})`);
     const snd = await ev(async () => {
-        const { EventBus, EV, player: h } = __EL, p = h.position;
+        const { EV } = await import('/src/core/EventBus.js');
+        const { EventBus, player: h } = __EL, p = h.position;
         await __gt(0.3);                                    // a frame or two, so the loops are made
         const h0 = __EL.haptics.stats().felt;
         EventBus.emit(EV.IMPACT, { x: p.x + 3, y: p.y, z: p.z, speed: 14, mass: 2, element: 'earth', ground: true, cause: 'player' });
