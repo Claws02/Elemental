@@ -58,6 +58,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-017 | The devlog is `docs/LOG.md` | proposed | 2026-12-12 |
 | D-018 | A synthesised sound language, one family per element | decided | 2026-12-13 |
 | D-019 | Haptics: native plugin, vibrate where it exists, nothing on iOS Safari | decided | 2026-12-13 |
+| D-020 | Each element reads by shape as well as colour | decided | 2026-12-13 |
 
 ---
 
@@ -269,4 +270,15 @@ Tradeoffs:   (b) does nothing on the target phone. (c) works on the iPhone app; 
 Mobile fit:  light ticks for grab, throw and a hold ring starting; medium when a ring fills or a hard landing; heavy for impacts, catches and raised earth within 16 m; patterns for a lesson learned and something too heavy. Two buzzes closer than 50 ms become one. `?nohaptics` turns it off.
 Decision:    (c), through `window.Capacitor.Plugins.Haptics`, so the web build needs no import and silently skips it. Flips if: the phone feels it as noise rather than weight (fewer events), or Caleb doesn't want the dependency.
 Verify by:   `qa/juice.js` §7 (near events counted, far ones not) [verified when CI runs] · feeling it on the native build [unverified; needs `npm install @capacitor/haptics && npx cap sync`].
+
+### D-020 Each element reads by shape as well as colour            Status: decided (top-10 item 7, agreed 2026-12-13); readability unverified
+Question:    How does a player who can't split amber from orange tell an Earth hold from a Fire hold?
+Player fantasy served:   I always know what my hands are doing
+Loop level:  moment (every hold) · accessibility lens
+Options:     (a) recolour Fire further toward red/magenta · (b) a text label at the ring · (c) a shape per element: the ring cut in its own pattern and a glyph in its hole and in the badge · (d) (a) and (c)
+Evidence:    `AUDIT_2026-12.md` C-list and top-10 item 7. Earth's rune #ffb347 and Fire's #ff5a2a are 0.186 apart in OKLab for normal vision and 0.132 for a full deuteranope, their hue difference gone and only lightness left [verified, `qa/unit.mjs`, Machado 2009 matrix]. The ring is 84 px and under a thumb, so its colour is the smallest, most covered thing on screen.
+Tradeoffs:   (a) breaks the established palette and still leaves colour as the only channel. (b) words under a thumb are unreadable. (c) costs nothing per frame (the cut and glyph change only when the element changes) and also helps in sun glare; four glyphs to learn. (d) more change than needed until a player says (c) isn't enough.
+Mobile fit:  CSS mask with `mask-composite: intersect` (and WebKit's `source-in`), which iOS Safari supports [assumption: check on the phone that the ring shows its cut, not a full band].
+Decision:    (c). Earth: six heavy blocks and a stacked-block glyph. Fire: twenty thin teeth and a flame tip. Water: an unbroken band and a drop. Air: ten far-apart dashes and three gust lines. Tuning in `src/data/cues.js`. Flips if: the phone shows the glyph too small to read under a thumb (move it outside the ring), or players still mix them (then (d)).
+Verify by:   `qa/unit.mjs` (every pair differs in glyph, cut and lit share) and `qa/elementfx.js` §6 (the ring and badge change shape with the element) [verified when CI runs] · `PLAYTEST_02.md` readability line, ideally with the phone's colour filter on [unverified].
 

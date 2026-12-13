@@ -178,6 +178,32 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
         'haptic pulses: light is shorter than heavy');
 }
 
+// ---- the second cue for each element: shape as well as colour (data/cues.js; D-020) ----
+{
+    const { CUES, ringDuty, ringPattern } = await import('../src/data/cues.js');
+    const { ELEMENT } = await import('../src/art/Palette.js');
+    const keys = ['earth', 'fire', 'water', 'air'];
+    const pairs = keys.flatMap((a, i) => keys.slice(i + 1).map(b => [a, b]));
+    const apart = pairs.every(([a, b]) => CUES[a].glyph !== CUES[b].glyph && CUES[a].segments !== CUES[b].segments && Math.abs(ringDuty(a) - ringDuty(b)) >= 0.15);
+    check(apart && keys.every(k => /^M/.test(CUES[k].glyph) && ringPattern(k).length > 0),
+        `every element has its own glyph and ring cut, and no two rings are lit within 15% of each other (${keys.map(k => `${k} ${CUES[k].segments}x${ringDuty(k).toFixed(2)}`).join(', ')})`);
+    // Why: Earth's and Fire's rune colours lose their hue difference for a deuteranope (Machado 2009, full
+    // severity) and part with lightness alone; OKLab distance, normal vision vs deutan.
+    const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const rgb = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map(lin);
+    const mul = (M, v) => M.map(r => Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2]));
+    const DEUT = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]];
+    const oklab = v => {
+        const [l, m, q] = [[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]].map(r => Math.cbrt(r[0] * v[0] + r[1] * v[1] + r[2] * v[2]));
+        return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * q, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * q, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * q];
+    };
+    const d = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+    const E = rgb(ELEMENT.earth.rune), F = rgb(ELEMENT.fire.rune);
+    const seen = d(oklab(E), oklab(F)), deutSeen = d(oklab(mul(DEUT, E)), oklab(mul(DEUT, F)));
+    check(CUES.earth.glyph !== CUES.fire.glyph && deutSeen < seen,
+        `Earth and Fire differ in shape, since their colours close from ${seen.toFixed(3)} to ${deutSeen.toFixed(3)} apart (OKLab) for a deuteranope`);
+}
+
 console.log(pass.map(p => '  ok   ' + p).join('\n'));
 if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('UNIT FAIL'); process.exit(1); }
 console.log('UNIT PASS');
