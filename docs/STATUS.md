@@ -30,6 +30,7 @@ The audit's top 10 (`docs/AUDIT_2026-12.md` §6), until Caleb reorders it:
 ## Later / ideas
 
 - `docs/GROWTH_AND_COMBAT.md` is a proposal, not a decision.
+- Two flaky probes on CI: `creatures.js` §4 (the last hound) and `ruin.js` (catch and throw back). Both pass on a rerun; make them deterministic.
 
 ## Waiting on Caleb
 

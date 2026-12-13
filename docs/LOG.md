@@ -17,13 +17,15 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Verified:**
   - `parsecheck`, 17 scenes, `unit.mjs` (new checks: heavier lands lower, loudness, falloff, pulse lengths, every element's shape distinct, Earth and Fire closing from 0.186 to 0.132 OKLab for a deuteranope, D-008's 10° unchanged) and the web build.
   - On CI (ubuntu-24.04), Install Playwright Chromium passed for the first time since 2026-10-10.
-  - New probe sections: `qa/juice.js` §6–7 (sound unlock, one-shots, far sounds silent, loops, ducking, haptics counted) and `qa/elementfx.js` §6 (ring and badge shapes). CI runs them, and their result is in PR #6.
+  - New probe sections: `qa/juice.js` §6–7 (sound unlock, one-shots, far sounds silent, loops, ducking, haptics counted) and `qa/elementfx.js` §6 (ring and badge shapes).
+  - **CI:** all 31 probes passed on ubuntu-24.04, the new sections included. That is the first fully green browser run since October. Two older checks failed once each in a parallel run of the same commit and passed in the other: `creatures.js` §4 (the last hound died before it could flee) and `ruin.js` (the catch-and-throw-back hurt). Both are timing-sensitive physics, flaky, not caused by this work.
   - **Not verified:** anything about how it sounds or feels, `?bench` on the phone, and haptics on a device. The plugin isn't installed: `@capacitor/haptics` waits on Caleb's yes.
 - **Left:**
   - Device stop (`PLAYTEST_02.md`).
   - Then the rest of §3.3: hero animation, impact juice per verb, the camera, lighting and colour.
   - Then top-10 items 5 (Saltmere stones probe), 8, 9 and 10.
   - Debt found: WADE/SWIM and JUICE tuning still live beside their code; no probes for yank-to-orb, catching a thrown stone, a door tapped at range or turning the camera.
+  - Make `creatures.js` §4 and `ruin.js`'s catch check deterministic (flaky on CI).
 
 ## 2026-12-12 · Director pass, phase `audit`: the December audit
 
