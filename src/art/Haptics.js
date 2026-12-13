@@ -9,7 +9,8 @@
 //
 // Native app: Capacitor's Haptics plugin (impact, notification), reached
 // through window.Capacitor.Plugins so the browser build needs no import; it
-// works once @capacitor/haptics is installed and synced. Browser: vibrate()
+// works once @capacitor/haptics (in package.json) is synced into the native
+// project with `npx cap sync`. Browser: vibrate()
 // where it exists (Android Chrome). iOS Safari has neither, so it's silent
 // there. `?nohaptics` turns it off. Tuning: data/sound.js HAPTICS. D-019.
 // ============================================================

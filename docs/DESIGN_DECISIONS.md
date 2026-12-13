@@ -266,10 +266,10 @@ Player fantasy served:   the stone has weight in your hand
 Loop level:  moment
 Options:     (a) none · (b) `navigator.vibrate` only · (c) Capacitor Haptics on the native app, `vibrate` in browsers that have it
 Evidence:    Capacitor's Haptics plugin: `impact({ style: 'LIGHT'|'MEDIUM'|'HEAVY' })` and `notification({ type: 'SUCCESS'|'WARNING'|'ERROR' })`, mapped to UIKit's impact and notification generators on iOS (capacitorjs.com/docs/apis/haptics, read 2026-12-13; the page is v9's, the API unchanged since 1.0). iOS Safari has no `navigator.vibrate` [assumption, consistent with the audit's note].
-Tradeoffs:   (b) does nothing on the target phone. (c) works on the iPhone app; needs `@capacitor/haptics` installed and synced, which this session didn't do (a dependency change is Caleb's call).
+Tradeoffs:   (b) does nothing on the target phone. (c) works on the iPhone app; needs `@capacitor/haptics` (added to `package.json` 2026-12-13 at Caleb's yes; `npm install && npx cap sync` on the Mac).
 Mobile fit:  light ticks for grab, throw and a hold ring starting; medium when a ring fills or a hard landing; heavy for impacts, catches and raised earth within 16 m; patterns for a lesson learned and something too heavy. Two buzzes closer than 50 ms become one. `?nohaptics` turns it off.
 Decision:    (c), through `window.Capacitor.Plugins.Haptics`, so the web build needs no import and silently skips it. Flips if: the phone feels it as noise rather than weight (fewer events), or Caleb doesn't want the dependency.
-Verify by:   `qa/juice.js` §7 (near events counted, far ones not) [verified when CI runs] · feeling it on the native build [unverified; needs `npm install @capacitor/haptics && npx cap sync`].
+Verify by:   `qa/juice.js` §7 (near events counted, far ones not) [verified when CI runs] · feeling it on the native build [unverified; `npm install && npm run ios` on the Mac].
 
 ### D-020 Each element reads by shape as well as colour            Status: decided (top-10 item 7, agreed 2026-12-13); readability unverified
 Question:    How does a player who can't split amber from orange tell an Earth hold from a Fire hold?

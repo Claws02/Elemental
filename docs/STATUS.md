@@ -10,7 +10,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 - Director pass (`docs/DESIGN_DECISIONS.md`): phases `decide` and `audit` done; top 10 agreed as ranked (2026-12-13).
 - Phase `feel` (PR #6): CI fixed, debug readout hidden, sound (D-018), haptics (D-019), element shapes (D-020), feel tuning moved into `src/data/feel.js`, a card per verb in `docs/FEEL.md`. **Stopped for a device playtest** (`docs/playtests/PLAYTEST_02.md`).
 - PR #5 carries the decide and audit docs to `main` (they merged into stacked branches); merge it before #6.
-- Haptics on the app need `npm install @capacitor/haptics && npx cap sync` (Caleb's call; not done).
+- Haptics: `@capacitor/haptics` is in `package.json` (Caleb's yes, 2026-12-13); run `npm install && npm run ios` on the Mac to feel it.
 
 ## Next up (ranked)
 
@@ -21,7 +21,7 @@ The audit's top 10 (`docs/AUDIT_2026-12.md` §6), until Caleb reorders it:
 3. `?bench` and play on the iPhone 15 (Caleb): `PLAYTEST_02.md`.
 4. ~~Synthesised sound~~ (built; feel unverified).
 5. Probe the critical path's objects (Saltmere's breach stones first).
-6. ~~Haptics~~ (built; needs the plugin install to buzz on the app).
+6. ~~Haptics~~ (built, plugin added; feel unverified).
 7. ~~A second cue for Earth vs Fire~~ (built; readability unverified).
 8. Seed Act III in Act II; make the grey man's clues escalate.
 9. Decide how Bram leaves.

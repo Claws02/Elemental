@@ -62,13 +62,13 @@ For a harder test, turn on **Settings › Accessibility › Display & Text Size 
 
 ## 5. Haptics (2 min): native app only
 
-Safari on iPhone can't buzz, so this needs the app build. It also needs the haptics plugin installed:
+Safari on iPhone can't buzz, so this needs the app build. The haptics plugin is now in `package.json` (added 2026-12-13 at your yes). On the Mac, from this branch:
 
 ```
-npm install @capacitor/haptics && npx cap sync ios
+npm install && npm run ios
 ```
 
-Install it only if you want this. Then build from Xcode.
+That syncs the plugin into the iOS project and opens Xcode. Build to the phone from there.
 
 | Moment | Natural | Readable | Cool | Note |
 |---|---|---|---|---|
