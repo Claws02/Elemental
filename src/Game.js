@@ -47,6 +47,8 @@ import { Creatures } from './creatures/Creatures.js';
 import { Surges } from './elements/Surges.js';
 import { Earthworks } from './elements/Earthworks.js';
 import { Juice } from './art/Juice.js';
+import { Sound } from './art/Sound.js';
+import { Haptics } from './art/Haptics.js';
 import { nextHop, NAMES } from './data/world.js';
 import { Ground } from './world/Ground.js';
 import { ELEMENT } from './art/Palette.js';
@@ -201,6 +203,9 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     // Anyone can be talked to: a tap on a person (story/Talk.js).
     const talk = new Talk({ world, story, hud, prog, ledger, session, channel, fire, camera, hero: player });
     intent.talk = talk;
+    // The sound language (art/Sound.js): events in, synthesised sound out.
+    const sound = new Sound({ hero: player, camera, region: st.region, fire, water, air, intent, story, talk });
+    const haptics = new Haptics({ hero: player, intent });
     // Cael's charm: refused, it stays in your pocket, and you can put it on any time. Once on, it stays on.
     const wearCharm = () => {
         if (story?.choosing || prog.flags.charm !== 'refused') return;
@@ -338,6 +343,8 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         const held = channel.held?.entry.mesh.position || channel.aim?.pos || null;
         cam.update(dt, player.position, held);
         juice.update(dt);
+        sound.update(dt);
+        haptics.update(dt);
         juice.apply(camera);              // shake, after the rig has placed the camera
         // The compass: the way the camera looks (north is -z, east +x), and where the story's marker is.
         {
@@ -376,7 +383,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     // QA handle: the tests drive the game through this, never through private state.
     const api = {
         ready: true,
-        THREE, Physics, EventBus, world, room: world, player, channel, assist, earth, fire, water, air, fx, intent, interactables, cam, input, prog, story, hud, data, juice, particles, elementFx,
+        THREE, Physics, EventBus, world, room: world, player, channel, assist, earth, fire, water, air, fx, intent, interactables, cam, input, prog, story, hud, data, juice, sound, haptics, particles, elementFx,
         session, ledger, talk, vitals, creatures, surges, works, ice, lava, storm, mud, glide, jet, wearCharm, checkpoint, travel,
         pause: v => { paused = !!v; },
         isPaused: () => paused,          // a function: main.js copies the api, which would freeze a getter
@@ -401,6 +408,8 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         creatures.dispose();
         works.dispose();
         juice.dispose();
+        sound.dispose();
+        haptics.dispose();
         offGauge();
         offGrowth();
         assist.dispose();

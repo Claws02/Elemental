@@ -164,6 +164,20 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
         `creature tiers: a new hero faces tier 1, a grown one more, the sandbox everything; the charm doesn't lower it (${JSON.stringify({ fresh: +fresh.toFixed(2), grown: +grown.toFixed(2), full, tiers: [tierFor(fresh), tierFor(grown), tierFor(full)] })})`);
 }
 
+// ---- the sound language's numbers (data/sound.js; D-018) -------------------------------
+{
+    const { impactVoice, falloff, SOUND, HAPTICS } = await import('../src/data/sound.js');
+    const pebble = impactVoice(0.2, 14), rock = impactVoice(1, 14), boulder = impactVoice(8, 14), soft = impactVoice(8, 3);
+    check(boulder.hi < rock.hi && rock.hi < pebble.hi && boulder.lo <= rock.lo,
+        `a heavier thing lands lower (thud start ${[pebble, rock, boulder].map(v => Math.round(v.hi)).join(' > ')} Hz)`);
+    check(boulder.loud > rock.loud && soft.loud < boulder.loud && [pebble, rock, boulder, soft].every(v => v.loud > 0 && v.loud <= 1),
+        `loudness grows with mass and speed and stays within 0..1 (${[pebble, rock, boulder, soft].map(v => v.loud.toFixed(2)).join(', ')})`);
+    check(falloff(0) === 1 && falloff(SOUND.falloff.near) === 1 && falloff(SOUND.falloff.far) === 0 && falloff(20) > falloff(30) && falloff(30) > 0,
+        'a sound fades with distance from the hero and is silent past the far edge');
+    check(['LIGHT', 'MEDIUM', 'HEAVY'].every(k => HAPTICS.ms[k] > 0) && HAPTICS.ms.LIGHT < HAPTICS.ms.HEAVY,
+        'haptic pulses: light is shorter than heavy');
+}
+
 console.log(pass.map(p => '  ok   ' + p).join('\n'));
 if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('UNIT FAIL'); process.exit(1); }
 console.log('UNIT PASS');
