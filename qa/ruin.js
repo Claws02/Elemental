@@ -81,15 +81,17 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         }
         if (!f) return { found: false };
         const p = f.entry.body.position, q = new __EL.THREE.Vector3(p.x, p.y, p.z).project(__EL.cam.cam);
-        const hp = __EL.vitals.health;
+        const hp = __EL.vitals.health, hitBefore = f.hit, hurts = [];
+        const offHurt = __EL.EventBus.on('Hurt', e => hurts.push(`${e.cause}:${e.from}:${e.amount}`));
         const took = __EL.intent.press((q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight);
         const held = __EL.channel.held?.entry;
         const r = { found: true, took, state: __EL.intent.state, mine: held === f.entry, id: held?.id };
         await __W(600);
-        // Harmless means this stone never struck the hero. The other Stonebound keep fighting for these 600 ms,
-        // so health alone can drop from their stones or blows; that is reported, not checked.
-        r.stoneHit = f.hit;
-        r.hurt = +(hp - __EL.vitals.health).toFixed(1);
+        // Harmless: the catch took this stone before it struck (Creatures.catchable marks it caught, so its hit
+        // can never land). The other Stonebound keep fighting for these 600 ms, so health lost is reported with
+        // its causes, not checked: it flaked on CI from their blows.
+        offHurt();
+        Object.assign(r, { hitBefore, stoneCaught: !!f.caught, hurts, hurt: +(hp - __EL.vitals.health).toFixed(1) });
         // Send it home: at a Stonebound Cael isn't holding.
         const foe = __EL.creatures.all.find(c => c.id.startsWith('Stonebound') && c.state !== 'held' && c.state !== 'yield');
         const hits = []; const off = __EL.EventBus.on('Creature', e => { if (e.id === foe.id) hits.push(e.to); });
@@ -103,7 +105,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await __W(1500); off();
         return { ...r, back: +(hp0 - foe.hp).toFixed(1), caught: __EL.story.counters.caught };
     });
-    check(caught.found && caught.took && caught.state === 'holding' && caught.mine && !caught.stoneHit && caught.back > 0 && caught.caught >= 1,
+    check(caught.found && caught.took && caught.state === 'holding' && caught.mine && !caught.hitBefore && caught.stoneCaught && caught.back > 0 && caught.caught >= 1,
         `a stone thrown at you, touched in the air, is caught, harmless, and thrown back it hurts them (${JSON.stringify(caught)})`);
 
     const slab = await ev(async () => {
