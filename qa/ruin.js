@@ -86,6 +86,9 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const held = __EL.channel.held?.entry;
         const r = { found: true, took, state: __EL.intent.state, mine: held === f.entry, id: held?.id };
         await __W(600);
+        // Harmless means this stone never struck the hero. The other Stonebound keep fighting for these 600 ms,
+        // so health alone can drop from their stones or blows; that is reported, not checked.
+        r.stoneHit = f.hit;
         r.hurt = +(hp - __EL.vitals.health).toFixed(1);
         // Send it home: at a Stonebound Cael isn't holding.
         const foe = __EL.creatures.all.find(c => c.id.startsWith('Stonebound') && c.state !== 'held' && c.state !== 'yield');
@@ -100,7 +103,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await __W(1500); off();
         return { ...r, back: +(hp0 - foe.hp).toFixed(1), caught: __EL.story.counters.caught };
     });
-    check(caught.found && caught.took && caught.state === 'holding' && caught.mine && caught.hurt <= 0.5 && caught.back > 0 && caught.caught >= 1,
+    check(caught.found && caught.took && caught.state === 'holding' && caught.mine && !caught.stoneHit && caught.back > 0 && caught.caught >= 1,
         `a stone thrown at you, touched in the air, is caught, harmless, and thrown back it hurts them (${JSON.stringify(caught)})`);
 
     const slab = await ev(async () => {
