@@ -204,6 +204,17 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
         `Earth and Fire differ in shape, since their colours close from ${seen.toFixed(3)} to ${deutSeen.toFixed(3)} apart (OKLab) for a deuteranope`);
 }
 
+// ---- feel tuning moved into data (data/feel.js): decided values stay decided ----------
+{
+    const F = await import('../src/data/feel.js');
+    const AA = await import('../src/input/AimAssist.js');
+    const PC = await import('../src/player/PlayerController.js');
+    check(Math.abs(F.ASSIST.bend - 10 * Math.PI / 180) < 1e-9 && AA.ASSIST === F.ASSIST && PC.JUMP === F.JUMP && PC.CLIMB === F.CLIMB,
+        'aim assist still bends within 10° (D-008), and the modules read the same tuning objects as data/feel.js');
+    check(F.MOVE.walk < F.MOVE.run && F.MOVE.decel >= F.MOVE.accel && F.CAMERA.minDist < F.CAMERA.maxDist && F.TOUCH.ringAfter > 0 && F.GESTURE.flickSpeed > 0,
+        `feel tuning is sane (walk ${F.MOVE.walk} < run ${F.MOVE.run} m/s, stops at least as sharply as it starts, ring after ${F.TOUCH.ringAfter} s)`);
+}
+
 console.log(pass.map(p => '  ok   ' + p).join('\n'));
 if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('UNIT FAIL'); process.exit(1); }
 console.log('UNIT PASS');
