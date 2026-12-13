@@ -6,8 +6,10 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Pinned: ubuntu-latest became 26.04 on 2026-10-10, which Playwright 1.56
+    # doesn't support (docs/AUDIT_2026-12.md T1).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,6 +42,23 @@ jobs:
           node qa/buildings.js
           node qa/growth.js
           node qa/controls.js
+      - name: Story and system probes (added 2026-12, audit T1)
+        if: always()
+        run: |
+          curl -sf http://127.0.0.1:8140/index.html > /dev/null || { npx --yes http-server -p 8140 -s -c-1 . & npx --yes wait-on -t 30000 http://127.0.0.1:8140/index.html; }
+          node qa/gate.js
+          node qa/swim.js
+          node qa/talk.js
+          node qa/thornwick.js
+          node qa/ruin.js
+          node qa/yard.js
+          node qa/cistern.js
+          node qa/saltmere.js
+          node qa/forge.js
+          node qa/resume.js
+          node qa/juice.js
+          node qa/particles.js
+          node qa/elementfx.js
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4
