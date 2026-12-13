@@ -1,0 +1,247 @@
+# Design decisions
+
+The numbered log of ELEMENTAL's design decisions: what was asked, what was weighed, what was chosen and how to check it. Every non-trivial design change gets an entry **before** it's built. A *decided* entry changes only through a new entry that supersedes it, with the evidence that justifies the change, brought to Caleb as a proposal.
+
+D-001 to D-016 were written retroactively on 2026-12-12 from the docs, the commits and the tests, so the reasoning stops living in chat history. Where the original reasoning wasn't written down, the entry says so instead of inventing it.
+
+**Labels:** **[verified]** a test or measurement shows it · **[unverified]** needs the phone · **[rec]** recommendation · **[assumption]**. **[probe]** a browser probe covers it, but browser probes haven't run green in CI since 2026-10-10 (the runner moved to Ubuntu 26.04, which Playwright doesn't support) and couldn't run in the 2026-12-12 session, so it isn't re-verified (`AUDIT_2026-12.md` T1).
+
+## Template
+
+```
+### D-### <short title>            Status: proposed | decided | superseded by D-###
+Question:    the one question this answers
+Player fantasy served:   what the player should feel they ARE in this moment
+Loop level:  moment (0–3 s) | encounter (30 s–3 min) | place (10–40 min) | act | campaign
+Options:     2–4 real alternatives, including "leave it as is"
+Evidence:    tests, measurements, playtest notes, references (named, never invented)
+Tradeoffs:   per option: clarity, feel, mastery ceiling, consequence, perf cost, content cost, test cost
+Mobile fit:  thumb reach, finger occlusion, one- vs two-handed, interruption and resume
+Decision:    the option, and the 1–2 variables that would flip it
+Verify by:   the probe that proves it [verified] + the playtest item that judges it [unverified]
+```
+
+## The lenses every decision passes through
+
+| Lens | Question it must answer | Fails when |
+|---|---|---|
+| **Fantasy** | Does this make the player feel like someone who moves the world with their hands, in a world that remembers? | It's a menu, a meter, a cooldown, or a button where a gesture could be |
+| **Predictability** | Can a first-time player guess what will happen *before* acting? (material says element, gesture says verb) | The same touch means two things, or an outcome surprises in a way that feels random rather than earned |
+| **Feedback** | Is there a visible response within 1–2 frames of touch, and is the outcome legibly *caused by the player*? | A delay with no wind-up shown, or something breaks and the player can't tell why |
+| **Teaching** | Is it learned by doing first, named second (Cael says it after you've done it)? | A text box explains a thing before the player has tried it |
+| **Mastery** | Is there a skill ceiling: timing, aim, combinations, restraint? | The optimal play is obvious and stays the same forever |
+| **Consequence** | What does the ledger record, is it fair, and can it ever block the critical path? | The player is punished for a thing the game didn't show, or destroys their own way forward |
+| **Ergonomics** | Does it work with thumbs on a 6.1-inch screen, with the hand hiding part of the view? | A key target is under the thumb, smaller than 44 pt, or needs a stretch to the far corner |
+| **Accessibility** | Colour-blind safe (the element colours!), captions, hold-time and aim alternatives | Information carried by colour or sound alone |
+| **Cost** | Frame-time cost against the `PERFORMANCE.md` budget; content and test cost | It's added without a `?bench` comparison |
+
+## Index
+
+| ID | Title | Status | Date |
+|---|---|---|---|
+| D-001 | The web stack, not Unity | decided | 2026-09-29, reaffirmed 2026-12 |
+| D-002 | Context controls: the material and the gesture choose the element | decided | 2026-09-29 |
+| D-003 | No element selector, no power buttons, no cooldowns | decided | 2026-09-29 |
+| D-004 | Water: a stream while connected, a yank tears it into an orb | decided | 2026-09-29 |
+| D-005 | Air comes from the hero, blows and carries nothing | decided | 2026-09-29 |
+| D-006 | Fire gets away from you, on purpose | decided | 2026-09-29 |
+| D-007 | Held things travel with you | decided | 2026-11-02 |
+| D-008 | Aim assist: Off / Assist / Lock, Assist at 10°, thrown things only | decided | 2026-11-02 |
+| D-009 | Consequences commit only at a checkpoint; dying restores | decided | 2026-09-30 |
+| D-010 | The world speaks in people, never meters | decided | 2026-09-30, scoped 2026-10-30 |
+| D-011 | Power from use, Control from restraint; techniques wait on Control; soft gates | decided | 2026-10-30 / 11-01 |
+| D-012 | After the prologue: Fire wild, Earth Cael's to teach, Water and Air dormant | decided | 2026-10-30 |
+| D-013 | Cael's charm: worn stills the wild; refused, the power surges | decided | 2026-09-30 |
+| D-014 | Wielders yield and never die | decided | 2026-10-04 |
+| D-015 | Roads close by someone you can see until the story gets there | decided | 2026-10-30 |
+| D-016 | Who the Act III–V cast are: Isolde, Corvane, Thessaly | decided | before 2026-10-30 |
+| D-017 | The devlog is `docs/LOG.md` | proposed | 2026-12-12 |
+
+---
+
+### D-001 The web stack, not Unity            Status: decided
+Question:    What does ELEMENTAL run on?
+Player fantasy served:   n/a (production decision); indirectly, "it runs on my phone, now".
+Loop level:  campaign
+Options:     (a) three.js + cannon-es + Capacitor, no build step · (b) Unity, as `DESIGN_BRIEF.md` assumes · (c) leave the choice open
+Evidence:    `TECH_ARCHITECTURE.md` §1 (why not Unity: HBD ships on this stack, and every change can be built, run and screenshotted in CI and a cloud session; Unity can't be run or tested there). Caleb, Dec 2026: ELEMENTAL is the flagship and stays on three.js/claw-kit. 60 fps work recorded in `PERFORMANCE.md` (Thornwick physics step 2.6 → 0.4 ms, headless).
+Tradeoffs:   (a) every change testable here; weaker at streaming, skinned characters, profiling; an 8–12 h 3D game in a web view is a stretch goal (stated in §1). (b) easier at scale; can't be built or tested by Claude; the code would be rewritten. (c) blocks everything.
+Mobile fit:  Capacitor ships the same build to iOS and Android; iOS Safari's memory ceiling is the risk to watch.
+Decision:    (a). Flips if: the iPhone `?bench` can't hold 60 fps through the heaviest built moment after the quality ladder, or Safari's memory ceiling stops a region loading.
+Verify by:   `?bench` on the iPhone 15 **[unverified: never run on the device; CHECKLIST]**; CI green on every push **[static steps verified 2026-12-12; browser steps red since 2026-10-10, AUDIT T1]**.
+
+### D-002 Context controls: the material and the gesture choose the element            Status: decided
+Question:    How does the player choose which element acts?
+Player fantasy served:   "I move the world with my hands": you reach for the thing, not a menu.
+Loop level:  moment
+Options:     (a) an element selector (wheel or four buttons) · (b) material + gesture decide, hold time per material · (c) gesture alone decides (each element its own gesture)
+Evidence:    `CONTEXT_CONTROLS.md` (agreed 2026-09-29, commit f19e0c1). Caleb's own rule for hold times ("coals ignite really quickly … a rock should take about 1 second"). Phone test 2026-09-29: hold times feel right (CHECKLIST, Fire). `qa/smoke.js`: drag on timber doesn't ignite, hold does, a rock still grabs instantly.
+Tradeoffs:   (a) clear, but it's a menu: fails the Fantasy lens, costs a thumb. (b) learnable and physical; edge cases need rules (accidental heating, see `CONTEXT_CONTROLS.md` Risks); mastery in knowing materials. (c) runs out of distinct gestures at four elements plus combinations.
+Mobile fit:  one finger for one element; the hold ring shows the wind-up under or around the finger (occlusion is a known risk: the ring is drawn round the finger, not under it).
+Decision:    (b). Tuning only in `src/data/materials.js`. Flips if: a playtest shows players repeatedly getting the wrong element on the same object (the Phase 3 wheel becomes an override, `CONTEXT_CONTROLS.md`).
+Verify by:   `qa/smoke.js`, `qa/controls.js` **[probe]** + playtest: "did any touch do something you didn't mean?" **[unverified]**
+
+### D-003 No element selector, no power buttons, no cooldowns            Status: decided
+Question:    Do powers ever sit behind a button, a cooldown or a resource bar?
+Player fantasy served:   the elements answer you; limits come from the world (the basin, the stone's weight), not a timer.
+Loop level:  moment → encounter
+Options:     (a) buttons and cooldowns, as action RPGs do · (b) none: limits are physical caps and Control · (c) leave as is
+Evidence:    `ABILITIES.md` ("no buttons and no cooldowns"), `CONTEXT_CONTROLS.md`. Limits in the build are physical caps: three raised columns, four pulled stones, a basin's 8 m reach, wild Fire's burst after 3–5 s.
+Tradeoffs:   (a) easy to balance, kills the fantasy and adds HUD. (b) balance comes from caps, Control and the ledger (lava is excess); harder to tune, but every limit is visible in the world.
+Mobile fit:  no extra targets under the thumbs. **Scoped exceptions, already in the build:** the jump button (bottom-right, alongside the stick flick and Space), the pause gear, and the charm button. These are movement and meta, not powers.
+Decision:    (b), with the exceptions above named. A new power behind a button needs a superseding entry. Flips if: a power can't be expressed as material + gesture without colliding with an existing touch.
+Verify by:   reading `ui/Hud.js` for any power button (none today) **[verified 2026-12-12 by reading]** + playtest: "did you ever wish for a button?" **[unverified]**
+
+### D-004 Water: a stream while connected, a yank tears it into an orb            Status: decided
+Question:    How does water leave its source, and how does the stream end?
+Player fantasy served:   holding a living current, then tearing a piece of it free.
+Loop level:  moment
+Options:     (a) break off at 8 m · (b) a fast yank (over 2200 px/s) or a flick tears it free; beyond reach it thins and falls short · (c) a hold to make an orb
+Evidence:    `CONTEXT_CONTROLS.md` Water (agreed 2026-09-29; commits 17af1e0, fc34a57). Phone test: breaking off at 8 m meant far targets always needed an orb; the yank was Caleb's request. Hold-still is Fire's pull, so (c) would make one gesture mean two things. Orb gated at Water Control 3 (2026-11-01, ff8524c).
+Tradeoffs:   (a) simple, but distance chose for you. (b) deliberate and physical; the threshold can misread a quick aim as a yank. (c) collides with D-002.
+Mobile fit:  one-handed; a yank is a natural thumb motion.
+Decision:    (b). Flips if: yanks don't register or aims tear free on the phone; then tune `YANK_PX` (today in `src/input/Intent.js`, which breaks the tuning-in-data rule: AUDIT P-item).
+Verify by:   `qa/smoke.js` water checks, `qa/cistern.js` **[probe]** + playtest: "did the water ever tear free when you didn't mean it?" **[unverified]**
+
+### D-005 Air comes from the hero, blows and carries nothing            Status: decided
+Question:    Where does Air come from, and what may it do?
+Player fantasy served:   your own breath, made strong.
+Loop level:  moment
+Options:     (a) Air from the world (like the others) · (b) from the hero: drag for wind, flick for a gust; it carries nothing; a gust hurts at most 12 · (c) Air carries light things
+Evidence:    `CONTEXT_CONTROLS.md` Air (commits 9439340, 6146624). Phone test: three gusts felled the barricade (was 70 damage), and carrying planks stole Fire's touch so a broken plank couldn't be lit. Touch priority: a touch squarely on a thing beats the hero's touch area.
+Tradeoffs:   (b) gives Air a clear source with no world object; makes the hero a touch target (min 60 px) that overlaps the move zone in portrait. (c) tried and removed.
+Mobile fit:  the hero's touch area wins over the stick corner in portrait; a known collision to watch.
+Decision:    (b). Flips if: players reach for the hero to move and get wind (measure misreads in `qa/controls.js`).
+Verify by:   `qa/smoke.js` air checks **[probe]** + playtest **[unverified]**
+
+### D-006 Fire gets away from you, on purpose            Status: decided
+Question:    How fast does fire spread, and how much can the player take back?
+Player fantasy served:   power you can't fully hold: the theme of the game in one element.
+Loop level:  moment → encounter
+Options:     (a) fast spread (3 s first neighbour, 12 s barricade) · (b) starts at a quarter strength, builds over 5 s, first neighbour at ~5 s, barricade in ~19 s · (c) slower still
+Evidence:    CHECKLIST Fire (commit ebe398b): Caleb wanted more chance to stop it but still wanted it hard to control. Wild Fire rules in `PROGRESSION.md` (five, agreed). Water fights back over 0.8 s (d909df9).
+Tradeoffs:   (b) keeps a window to undo a mistake, then punishes ignoring it; it's tense, and it's the ledger's main source of harm.
+Mobile fit:  the hold ring warns before a fire starts; the risk is accidental heating while deciding where to throw (`CONTEXT_CONTROLS.md` Risk 1).
+Decision:    (b), tuned in `src/data/elements.js` (`FIRE.startIntensity`, `FIRE.buildUp`). Flips if: playtests say fires feel unfair (started by accident with no warning seen).
+Verify by:   `qa/smoke.js` 15 fire checks **[probe]** + playtest **[unverified]**
+
+### D-007 Held things travel with you            Status: decided
+Question:    When you walk while holding something, what happens to it?
+Player fantasy served:   it's yours: it comes with you.
+Loop level:  moment
+Options:     (a) held at a world point, dragged at the edge of reach (the old build) · (b) held relative to the hero in the camera's frame; walk at 85% (heavy down to 50%) · (c) held at a fixed distance in the view (Half-Life 2)
+Evidence:    `CONTROLS_WORKSHOP.md` §1–4 (2026-11-02): "the rock doesn't come with you", "you crawl while holding"; references named there (Half-Life 2, Control, The Force Unleashed). Commit bf867b4. `qa/controls.js` check 1.
+Tradeoffs:   (b) reads naturally and keeps drag-to-place; costs a little speed by weight.
+Mobile fit:  the thumb on the stick walks, the other finger keeps the hold: two-handed by design.
+Decision:    (b). Flips if: carrying makes a puzzle trivial (carry a stone across a gate meant to need lifting).
+Verify by:   `qa/controls.js` 1 **[probe]** + playtest: "did the stone go where you expected while walking?" **[unverified]**
+
+### D-008 Aim assist: Off / Assist / Lock, Assist at 10°, thrown things only            Status: decided
+Question:    How much does the game help a throw land?
+Player fantasy served:   your aim, finished well: never the game playing itself.
+Loop level:  moment → encounter
+Options:     (a) none · (b) Off / Assist / Lock, Assist default bending within 10° (was 15°) · (c) always-on lock · (d) tap-to-throw · (e) a preview arc
+Evidence:    `CONTROLS_WORKSHOP.md` §2 (Halo magnetism, Brawl Stars, The Force Unleashed's wrong-target lock), §4 decisions 2–5; commits bf867b4, 622ce23. `qa/controls.js` 2–3: the same flick 8° off a hound misses on Off, hits on Assist; 30° off, Assist leaves it, Lock finds it.
+Tradeoffs:   (b) a setting for every player; the player's flick always picks the direction. (c) picks wrong. (d) rejected: a flick is the throw. (e) rejected by Caleb.
+Mobile fit:  aim on a 6-inch screen is imprecise in depth; assist compensates without a target button. Setting in the pause menu, saved on the device.
+Decision:    (b); streams and wind aimed by hand; new players start on Assist. Flips if: playtests show Assist hits feel unearned, or misses still feel unfair at 10°.
+Verify by:   `qa/controls.js` 2–3 **[probe]** + playtest **[unverified]**
+
+### D-009 Consequences commit only at a checkpoint; dying restores            Status: decided
+Question:    When does the world write down what you did?
+Player fantasy served:   a world that remembers, fairly: what you chose stays, what you died in doesn't.
+Loop level:  encounter → campaign
+Options:     (a) commit everything immediately · (b) work in a session, commit at `Session.checkpoint()`, restore on death · (c) commit only at scene exits
+Evidence:    `core/SaveGame.js` ("write `session.work`; `checkpoint()` commits it; `restore()` goes back"); `CLAUDE.md` Rules ("That's the brief's rule"); commit a97850f. `qa/core.js`, `qa/resume.js` (dying comes back to the same checkpoint).
+Tradeoffs:   (a) a death can lock in a disaster you didn't choose. (b) fair; but a long gap between checkpoints loses work. (c) too coarse.
+Mobile fit:  phone sessions are interrupted: Continue resumes at the last checkpoint; the pause menu's "Save here and now" checkpoints on demand.
+Decision:    (b). Flips if: backgrounding the app loses meaningful progress between checkpoints (Phase `play` checks interruption).
+Verify by:   `qa/core.js`, `qa/resume.js`, `qa/unit.mjs` **[unit verified 2026-12-12: 30 ok; browser probes: probe]** + a phone kill-and-resume **[unverified]**
+
+### D-010 The world speaks in people, never meters            Status: decided
+Question:    How does the player learn what their choices cost?
+Player fantasy served:   a world that remembers, in faces and voices.
+Loop level:  place → campaign
+Options:     (a) a morality or reputation meter · (b) the ledger is hidden; people say it (`story/Talk.js` order) · (c) both
+Evidence:    `DESIGN_BRIEF.md` (no Good/Evil meter; "Maybe both are true"); `STORY.md` "How people answer you"; `core/Ledger.js` (five tallies per kingdom, five standings).
+Tradeoffs:   (b) richer and harder to game; costs authored lines, and a player can miss what the world thinks.
+Mobile fit:  no extra HUD.
+Decision:    (b), **scoped**: "no meters" applies to consequences and standing. **Two HUD meters are decided exceptions:** the health bar (prologue third pass, 2026-09-30; it replaced "no bar, the screen's edges redden") and the element rings (2026-10-30, `GROWTH_AND_COMBAT.md` §4: "never a meter stays for consequences; powers get rings"). Flips if: playtests show players can't tell how a town feels about them.
+Verify by:   `qa/talk.js` **[probe]** + playtest: "after Thornwick, how did the town feel about you, and how did you know?" **[unverified]**
+
+### D-011 Power from use, Control from restraint; techniques wait on Control; soft gates            Status: decided
+Question:    How does the player grow, and what stops them racing ahead?
+Player fantasy served:   becoming more powerful than Cael, never automatically wiser.
+Loop level:  act → campaign
+Options:     (a) one level per element · (b) Power (use, destruction, fighting) and Control (training, restraint) separately; techniques at Control levels; Cael's soft gates (you can go on unready, and it's harder) · (c) hard gates
+Evidence:    `PROGRESSION.md`, `GROWTH_AND_COMBAT.md` §4 (decided 2026-10-30), commits bb2ae7f, ba1a668, ff8524c. Includes "learn before you fight" (`CONTROLS_WORKSHOP.md` §4.4: Thornhounds moved after the yard). `qa/growth.js`, `qa/yard.js`, `qa/cistern.js`.
+Tradeoffs:   (b) the theme in the numbers; drills cost play time (intended: the game "moved too fast"). (c) safer pacing, takes the choice away.
+Mobile fit:  drills are short repeatable loops, good for phone sessions.
+Decision:    (b). Flips if: playtests show the soft gate is ignored without consequence the player notices.
+Verify by:   `qa/growth.js`, `qa/yard.js`, `qa/cistern.js` **[probe]** + playtest **[unverified]**
+
+### D-012 After the prologue: Fire wild, Earth Cael's to teach, Water and Air dormant            Status: decided
+Question:    Which elements does the player have after the stone cracks?
+Player fantasy served:   one wild, frightening gift, and the others as awakenings to come.
+Loop level:  campaign
+Options:     (a) all four wild · (b) Fire wild, Earth taught first, Water and Air dormant until Lessons II and IV · (c) all four dormant
+Evidence:    AUDIT_2026-10 S2 found three contradictory versions; settled 2026-10-30 (commit 9cc929c). `scripts/scenes/veyra.mjs:178` carries the canon in a comment. Lesson II wakes Water at the Cistern; Air at Skyreach (Lesson IV, not built).
+Tradeoffs:   (b) makes Lessons II and IV awakenings, not trainings; keeps the prologue's all-four moment.
+Mobile fit:  fewer live gestures early means fewer misreads for a new player.
+Decision:    (b). This is the canon every doc and script must match; the story graph (Phase `story`) will check it in CI.
+Verify by:   `qa/prologue.js` **[probe]**; a CI story-graph check **[not built yet]**
+
+### D-013 Cael's charm: worn stills the wild; refused, the power surges            Status: decided
+Question:    What does the player choose about their wild power?
+Player fantasy served:   a person choosing between safety and freedom, and living with it.
+Loop level:  act
+Options:     (a) no choice · (b) the charm: worn stills every wild element (trained ones still answer); refused, surges every 40–90 s, counted as yours; can be put on later, then stays on
+Evidence:    `PROGRESSION.md` (charm, surges; commit bed49b3); `SURGE` in `data/growth.js`; `qa/prologue.js`.
+Tradeoffs:   (b) a real choice with systemic weight; surges can feel random (Predictability lens): they speed up under stress, which is readable only if the player sees why.
+Mobile fit:  the charm is a small HUD button (a scoped exception in D-003).
+Decision:    (b). Flips if: playtests read surges as the game being unfair rather than the power being wild.
+Verify by:   `qa/prologue.js` **[probe]** + playtest **[unverified]**
+
+### D-014 Wielders yield and never die            Status: decided
+Question:    What happens when the player beats a human Wielder?
+Player fantasy served:   strong enough to win without becoming a killer; the choice after is yours.
+Loop level:  encounter
+Options:     (a) they die like creatures · (b) hurt to 30% they kneel and yield (spared in the ledger); then let them go, send them to the ruler, or question them
+Evidence:    `data/creatures.js` (`yieldAt: 0.3`, "Never killed"), `creatures/Behaviours.js` `_yield`; `STORY.md` Watchstone; commit 7fe327f; `qa/ruin.js` 4.
+Tradeoffs:   (b) keeps Cael's death (by the player's hand, Act IV) the one killing that matters; costs fewer "kill" outcomes against people.
+Mobile fit:  n/a
+Decision:    (b). Flips if: a later act needs a human death that the player chooses (would need a superseding entry).
+Verify by:   `qa/ruin.js` **[probe]**
+
+### D-015 Roads close by someone you can see until the story gets there            Status: decided
+Question:    Can the player walk ahead of the story?
+Player fantasy served:   a real world with reasons, not invisible walls.
+Loop level:  act
+Options:     (a) open world from Act I (AUDIT_2026-10 S1) · (b) each closed road has a visible keeper who says why; the way back is always open; the compass only routes along open roads · (c) invisible walls
+Evidence:    AUDIT_2026-10 S1 and §2.1; `ROADS` in `src/data/world.js`; commit 9118c50; `qa/world.js`.
+Tradeoffs:   (b) authored reasons per road; a closed road must never strand the player (story graph will check).
+Mobile fit:  n/a
+Decision:    (b). Flips if: playtests show the keepers feel like walls with faces (then fewer gates, more reasons).
+Verify by:   `qa/world.js` **[probe]**; story-graph check for stranding **[not built yet]**
+
+### D-016 Who the Act III–V cast are: Isolde, Corvane, Thessaly            Status: decided
+Question:    Who betrays, who misleads, who is behind it?
+Player fantasy served:   a mystery you could have solved; one friend who chose you.
+Loop level:  campaign
+Options:     (from `STORY.md`) Isolde as betrayer or friend; Corvane as Architect or red herring; the Architect as a stranger or someone Cael knows
+Evidence:    `STORY.md` The people (marked **Decided** for all three; the date wasn't recorded, it predates the 2026-10-30 audit, which refers to Thessaly). Seeds built: the grey man (Doran, Varn, Nerys), chisel marks at the Watchstone and Tidestone.
+Tradeoffs:   Thessaly as Cael's teacher ties the Architect to Cael's death personally; Corvane as red herring must be **seen before Act III** (AUDIT_2026-10 S6, still open).
+Mobile fit:  n/a
+Decision:    Isolde a true friend; Corvane a red herring who may stand with you; Thessaly the Architect. Flips if: the story graph shows a reveal with no setup beat.
+Verify by:   the story graph (setup → payoff) **[not built yet]**
+
+### D-017 The devlog is `docs/LOG.md`            Status: proposed (acted on, easy to undo)
+Question:    Where does each session's record go?
+Player fantasy served:   n/a (process)
+Loop level:  n/a
+Options:     (a) a new `docs/DEVLOG.md`, as the director instructions say · (b) `docs/LOG.md` from the CLAW repo standard (PR #2), newest first, with `docs/STATUS.md` as the hand-off
+Evidence:    PR #2 (open) adds `LOG.md`, `STATUS.md` and a hook that stops a session that didn't update them. The director instructions' own rule 5: extend, don't duplicate.
+Tradeoffs:   (a) two logs that drift apart. (b) one log; the director's fields (date, phase, done, tests, next, open questions) fit its did/verified/left shape.
+Mobile fit:  n/a
+Decision:    (b): each director session writes its entry in `docs/LOG.md` with the phase named, and refreshes `STATUS.md`. Flips if: Caleb wants the director's log kept apart.
+Verify by:   the docs-check hook passes at the end of each session.

@@ -7,7 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-Nothing open.
+- Director pass (`docs/DESIGN_DECISIONS.md`): phase `decide` done; phase `audit` next, ending in a device stop.
 
 ## Next up (ranked)
 
