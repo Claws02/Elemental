@@ -9,7 +9,8 @@
 //   - a one-time hint, gone after the first throw
 //   - a quiet line when the world records something (the destruction log is
 //     the seed of consequence, so the prototype shows it)
-//   - a debug readout (fps, draw calls, triangles, physics), on in Phase 1
+//   - a debug readout (fps, draw calls, triangles, physics), only with ?debug
+//     or ?bench in the address (docs/AUDIT_2026-12.md C1)
 // ============================================================
 
 import { THREE } from '../engine/lib.js';
@@ -54,6 +55,8 @@ export class Hud {
         addEventListener('resize', this._onResize);
         this.onLink = null;          // set to catch the card's buttons instead of following them (the editor's Play mode)
         this.fps = 60; this._acc = 0; this._frames = 0;
+        this.debug = /[?&](debug|bench)(=|&|$)/.test(location.search);
+        this.el('hud-debug').hidden = !this.debug;
         this.skipLine = false;
         EventBus.on(EV.SURGE, e => {
             if (e.cause !== 'surge') return;
@@ -353,6 +356,7 @@ export class Hud {
         this._acc += dt; this._frames++;
         if (this._acc >= 0.5) { this.fps = this._frames / this._acc; this._acc = 0; this._frames = 0; }
         else return;
+        if (!this.debug) return;
         const p = info.physics;
         this.el('hud-debug').textContent =
             `${this.fps.toFixed(0)} fps · ${info.calls} calls · ${(info.tris / 1000).toFixed(1)}k tris\n` +
