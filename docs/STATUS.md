@@ -7,15 +7,22 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-Nothing open.
+- Director pass (`docs/DESIGN_DECISIONS.md`): phases `decide` and `audit` done (`docs/AUDIT_2026-12.md`). **Stopped for a device playtest** (`docs/playtests/PLAYTEST_01.md`); phase `feel` starts from the top 10 Caleb agrees.
 
 ## Next up (ranked)
 
-1. Elemental interaction framework: materials as data, one interactable registry, shared holding (`docs/CHECKLIST.md`, marked next).
-2. Pull a scene from the editor: build the first town in Elemental-Editor, Save for Claude, bring it into `scenes/`.
-3. Save/load prototype: versioned JSON; the barricade reloads broken.
-4. iOS/Android build targets (`capacitor.config.json` exists; native projects don't yet).
-5. Then the roadmap's order of work (`docs/ROADMAP.md`): core systems, creatures and combat, the prologue.
+The audit's top 10 (`docs/AUDIT_2026-12.md` §6), until Caleb reorders it:
+
+1. Fix CI's browser step (runner on Ubuntu 26.04) and add the nine story probes CI skips.
+2. Hide the debug readout behind `?debug`.
+3. `?bench` and a first play on the iPhone 15 (Caleb).
+4. Synthesised sound.
+5. Probe the critical path's objects (Saltmere's breach stones first).
+6. Haptics.
+7. A second cue for Earth vs Fire besides colour.
+8. Seed Act III in Act II; make the grey man's clues escalate.
+9. Decide how Bram leaves.
+10. Refresh CHECKLIST and README.
 
 ## Later / ideas
 
@@ -25,10 +32,12 @@ Nothing open.
 
 - Switch the GitHub default branch to `main` once this PR merges (Settings > General > Default branch).
 - Build the first town in the editor on the iPad and press Save for Claude.
+- Play the current build with `docs/AUDIT_2026-12.md` open, run `?bench`, and agree or reorder its top 10 (`docs/playtests/PLAYTEST_01.md`).
+- Decide D-017 (devlog is `docs/LOG.md`, not a new `DEVLOG.md`).
 
 ## Known issues
 
-None recorded.
+- CI's browser probes have failed on every run since 2026-10-10: the runner became Ubuntu 26.04, which Playwright 1.56 doesn't support. Static checks still pass. Fix: pin `runs-on: ubuntu-24.04` or upgrade Playwright (audit T1).
 
 ## Read more
 

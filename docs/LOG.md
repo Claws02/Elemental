@@ -3,6 +3,18 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-12 · Director pass, phase `audit`: the December audit
+
+- **Did:** Wrote `docs/AUDIT_2026-12.md` in the October format: each October item's status (S1, S2, T4 done; T5 fixed in #2; S3 partly; the rest open), every player verb with its probe and whether CI runs it (no feel cards yet), the story beat by beat against `STORY.md`, a first pass at what can break (one P0 risk: Saltmere's breach stones lost to the sea), what looks or sounds cheap in the first 60 s (always-on debug readout, no sound, no haptics, Earth and Fire hard to tell apart for colour-blind players), and a top 10 ranked by impact over cost. Wrote `docs/playtests/PLAYTEST_01.md` for the device stop. Refreshed `CHECKLIST.md` (five built Phase 2 items ticked, two superseded items closed, the "no bar" line corrected, a director-pass section) and `STATUS.md`.
+- **Verified:** Static suite green (`parsecheck`, 17 scenes, `unit.mjs` 30 ok, web build). Colour distances computed (CIE76 with Machado deuteranopia/protanopia matrices). Everything else is by reading the code and data, cited by file and line. **Not verified:** no browser probe ran and no screenshot was rendered (headless Chromium couldn't be installed here; CI's browser step has been red since 2026-10-10); §5 leans on the 2026-10-02 screenshots in `docs/assets/`.
+- **Left:** Device stop: Caleb plays with the audit open, runs `?bench`, and agrees the top 10. Then phase `feel`.
+
+## 2026-12-12 · Director pass, phase `decide`: the decision log
+
+- **Did:** Added `docs/DESIGN_DECISIONS.md`: the D-### template, the nine lenses, and D-001 to D-016 written retroactively from the docs, commits and tests (context controls, no buttons or cooldowns with the jump, pause and charm named as exceptions, water's yank, air from the hero, fire that runs away, carrying, aim assist, checkpoint commit, people not meters with the health bar and element rings named as exceptions, Power and Control, element states after the prologue, the charm, Wielders yield, gated roads, the Act III–V cast). D-017 (proposed): this log is the director's devlog, so there's one log, not two. `CLAUDE.md`'s docs table points to the log.
+- **Verified:** Static suite green at the start: `parsecheck` OK, `validate-scenes` OK, `unit.mjs` 30 ok, web build 100 files. Browser probes couldn't run (no Chromium download in this session) and have been red in CI since 2026-10-10 (Ubuntu 26.04 runner). Every claim in the log cites a doc, commit or probe; reasons that were never written down are marked as such.
+- **Left:** Phase `audit` (next PR). Open question for Caleb: keep D-017, or a separate `DEVLOG.md`.
+
 ## 2026-12-12 · Adopt the CLAW repo standard
 
 - **Did:** Added `docs/STATUS.md` (this repo's hand-off), `docs/LOG.md`, the session protocol in `CLAUDE.md` and the `.claude/hooks/docs-check.sh` Stop hook, which stops a session once if it changed files but not these two docs. Moved `swim-halcyra.png` and `swim-verdant.png` from the root to `docs/assets/` (the audit's own fix T5) and `AUDIT_2026-10.md` to `docs/archive/`. Created `main` from `claude/elemental-game-design-os46tu`; this PR targets it.
