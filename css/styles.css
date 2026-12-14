@@ -35,6 +35,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1712; col
 .hud-debug { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 50px); white-space: pre;
     font: 11px/1.4 ui-monospace, Menlo, monospace; color: var(--ink-dim); text-align: right;
     background: rgba(0,0,0,.25); padding: 6px 8px; border-radius: 6px; }
+.hud-debug[hidden] { display: none; }
 
 .stick-base { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
     border: 2px solid rgba(244,236,220,.35); background: rgba(20,16,12,.18); opacity: 0; transition: opacity .15s; }
@@ -46,11 +47,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1712; col
     .hud-hint { bottom: calc(env(safe-area-inset-bottom) + 190px); }
 }
 
-/* The hold ring: fills around the finger while a hold-still verb charges. */
+/* The hold ring: fills around the finger while a hold-still verb charges. The arc is cut into its
+   element's pattern (src/data/cues.js) and a glyph sits in the hole, so the element reads without colour (D-020). */
 .hold-ring { position: absolute; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%;
-    opacity: 0; transition: opacity .12s;
-    -webkit-mask: radial-gradient(circle, transparent 33px, #000 34px, #000 41px, transparent 42px);
-            mask: radial-gradient(circle, transparent 33px, #000 34px, #000 41px, transparent 42px); }
+    opacity: 0; transition: opacity .12s; pointer-events: none; }
+.hold-ring .arc { position: absolute; inset: 0; border-radius: 50%; --pattern: linear-gradient(#000, #000);
+    -webkit-mask: radial-gradient(circle, transparent 33px, #000 34px, #000 41px, transparent 42px), var(--pattern);
+    -webkit-mask-composite: source-in;
+            mask: radial-gradient(circle, transparent 33px, #000 34px, #000 41px, transparent 42px), var(--pattern);
+            mask-composite: intersect; }
+.hold-ring .glyph { position: absolute; left: 30px; top: 30px; width: 24px; height: 24px; }
+.glyph path { fill: var(--rune); stroke: rgba(14,12,10,.6); stroke-width: .8; }
+.glyph.stroke path { fill: none; stroke: var(--rune); stroke-width: 2.2; stroke-linecap: round; }
+.hud-element .rune { display: grid; place-items: center; }
+.hud-element .rune .glyph { width: 10px; height: 10px; transform: rotate(-45deg); }
 .hold-ring.full { animation: ring-pulse .5s ease-in-out infinite alternate; }
 @keyframes ring-pulse { to { transform: scale(1.12); } }
 

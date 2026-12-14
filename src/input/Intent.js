@@ -53,14 +53,11 @@ import { THREE } from '../engine/lib.js';
 import { changeVerb } from '../data/materials.js';
 import { WILD } from '../data/growth.js';
 import { EARTH, FLAME } from '../data/elements.js';
+import { TOUCH } from '../data/feel.js';
 import { EventBus, EV } from '../core/EventBus.js';
 
-const MOVE_PX = 10;          // finger travel that counts as a drag, not a hold
-const RANGE = 14;            // how far from the hero a touch can act
-const RING_AFTER = 0.2;      // seconds of stillness before a holding ring appears
-const YANK_PX = 2200;        // px/s away from the basin that tears the water free (deliberate, not a quick aim)
-const YANK_WINDOW = 80;
-const DOOR_RANGE = 4;          // a door opens from close by, not across the square      // ms of finger history the yank is measured over
+// Tuning: data/feel.js (TOUCH).
+const { movePx: MOVE_PX, range: RANGE, ringAfter: RING_AFTER, yankPx: YANK_PX, yankWindow: YANK_WINDOW, doorRange: DOOR_RANGE } = TOUCH;
 
 export class Intent {
     constructor({ camera, hero, channel, interactables, fire, earth, water, air, prog, works = null, ice = null, storm = null, mud = null, jet = null, creatures = null }) {

@@ -56,6 +56,9 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-015 | Roads close by someone you can see until the story gets there | decided | 2026-10-30 |
 | D-016 | Who the Act III–V cast are: Isolde, Corvane, Thessaly | decided | before 2026-10-30 |
 | D-017 | The devlog is `docs/LOG.md` | proposed | 2026-12-12 |
+| D-018 | A synthesised sound language, one family per element | decided | 2026-12-13 |
+| D-019 | Haptics: native plugin, vibrate where it exists, nothing on iOS Safari | decided | 2026-12-13 |
+| D-020 | Each element reads by shape as well as colour | decided | 2026-12-13 |
 
 ---
 
@@ -245,3 +248,37 @@ Tradeoffs:   (a) two logs that drift apart. (b) one log; the director's fields (
 Mobile fit:  n/a
 Decision:    (b): each director session writes its entry in `docs/LOG.md` with the phase named, and refreshes `STATUS.md`. Flips if: Caleb wants the director's log kept apart.
 Verify by:   the docs-check hook passes at the end of each session.
+
+### D-018 A synthesised sound language, one family per element            Status: decided (top-10 item 4, agreed 2026-12-13); feel unverified
+Question:    What should ELEMENTAL sound like, and how is it made on a phone with no audio files?
+Player fantasy served:   the world answers your hands: a boulder lands heavier than a pebble, fire breathes, water pours, air rushes
+Loop level:  moment (every verb) and place (a bed per kingdom)
+Options:     (a) leave it silent · (b) recorded samples (files, licences, load time, memory) · (c) synthesise in Web Audio from noise and oscillators, tuned as data · (d) (c) now, samples later for the few sounds synthesis can't make
+Evidence:    `AUDIT_2026-12.md` C2: no `AudioContext` anywhere. The director's §3.3 ranks sound first. Web Audio mixes on its own thread, so the main-thread cost is a few parameter writes per frame [assumption until `?bench` on the phone].
+Tradeoffs:   (a) cheapest, reads as a prototype. (b) richest, but every file is load time and iOS memory, and needs a licence trail. (c) no files, no licence risk, every number in `data/sound.js`; synthetic timbres can sound thin. (d) keeps (c)'s pipeline and leaves room.
+Mobile fit:  iOS starts audio only inside a touch: the first pointerdown, touchend or key unlocks it. Backgrounding suspends it, returning resumes it. The silent switch mutes it, as players expect [assumption: Web Audio follows the switch on iOS; check on the phone].
+Decision:    (d), building (c) now: `art/Sound.js` answers events like `art/Juice.js` does; one-shots panned by where they happen and faded by distance; loops for fire, stream, wind, glide and the hold ring; a bed per kingdom; dialogue ducks loops and bed; a chime is the music hook. Sound never carries information alone (the accessibility lens): every sound has a visual twin already. Flips if: the phone shows a frame cost, or Caleb finds a family wrong (then retune in data, or swap that family for a sample).
+Verify by:   `qa/unit.mjs` (heavier lands lower, loudness by mass and speed, falloff) and `qa/juice.js` §6 (unlock on a key, each event plays once, far ones aren't heard, loops exist, dialogue ducks) [verified when CI runs] · `PLAYTEST_02.md` sound lines [unverified].
+
+### D-019 Haptics: native plugin, vibrate where it exists, nothing on iOS Safari            Status: decided (top-10 item 6, agreed 2026-12-13); feel unverified
+Question:    How does the hand feel a grab, a catch or an impact?
+Player fantasy served:   the stone has weight in your hand
+Loop level:  moment
+Options:     (a) none · (b) `navigator.vibrate` only · (c) Capacitor Haptics on the native app, `vibrate` in browsers that have it
+Evidence:    Capacitor's Haptics plugin: `impact({ style: 'LIGHT'|'MEDIUM'|'HEAVY' })` and `notification({ type: 'SUCCESS'|'WARNING'|'ERROR' })`, mapped to UIKit's impact and notification generators on iOS (capacitorjs.com/docs/apis/haptics, read 2026-12-13; the page is v9's, the API unchanged since 1.0). iOS Safari has no `navigator.vibrate` [assumption, consistent with the audit's note].
+Tradeoffs:   (b) does nothing on the target phone. (c) works on the iPhone app; needs `@capacitor/haptics` (added to `package.json` 2026-12-13 at Caleb's yes; `npm install && npx cap sync` on the Mac).
+Mobile fit:  light ticks for grab, throw and a hold ring starting; medium when a ring fills or a hard landing; heavy for impacts, catches and raised earth within 16 m; patterns for a lesson learned and something too heavy. Two buzzes closer than 50 ms become one. `?nohaptics` turns it off.
+Decision:    (c), through `window.Capacitor.Plugins.Haptics`, so the web build needs no import and silently skips it. Flips if: the phone feels it as noise rather than weight (fewer events), or Caleb doesn't want the dependency.
+Verify by:   `qa/juice.js` §7 (near events counted, far ones not) [verified when CI runs] · feeling it on the native build [unverified; `npm install && npm run ios` on the Mac].
+
+### D-020 Each element reads by shape as well as colour            Status: decided (top-10 item 7, agreed 2026-12-13); readability unverified
+Question:    How does a player who can't split amber from orange tell an Earth hold from a Fire hold?
+Player fantasy served:   I always know what my hands are doing
+Loop level:  moment (every hold) · accessibility lens
+Options:     (a) recolour Fire further toward red/magenta · (b) a text label at the ring · (c) a shape per element: the ring cut in its own pattern and a glyph in its hole and in the badge · (d) (a) and (c)
+Evidence:    `AUDIT_2026-12.md` C-list and top-10 item 7. Earth's rune #ffb347 and Fire's #ff5a2a are 0.186 apart in OKLab for normal vision and 0.132 for a full deuteranope, their hue difference gone and only lightness left [verified, `qa/unit.mjs`, Machado 2009 matrix]. The ring is 84 px and under a thumb, so its colour is the smallest, most covered thing on screen.
+Tradeoffs:   (a) breaks the established palette and still leaves colour as the only channel. (b) words under a thumb are unreadable. (c) costs nothing per frame (the cut and glyph change only when the element changes) and also helps in sun glare; four glyphs to learn. (d) more change than needed until a player says (c) isn't enough.
+Mobile fit:  CSS mask with `mask-composite: intersect` (and WebKit's `source-in`), which iOS Safari supports [assumption: check on the phone that the ring shows its cut, not a full band].
+Decision:    (c). Earth: six heavy blocks and a stacked-block glyph. Fire: twenty thin teeth and a flame tip. Water: an unbroken band and a drop. Air: ten far-apart dashes and three gust lines. Tuning in `src/data/cues.js`. Flips if: the phone shows the glyph too small to read under a thumb (move it outside the ring), or players still mix them (then (d)).
+Verify by:   `qa/unit.mjs` (every pair differs in glyph, cut and lit share) and `qa/elementfx.js` §6 (the ring and badge change shape with the element) [verified when CI runs] · `PLAYTEST_02.md` readability line, ideally with the phone's colour filter on [unverified].
+

@@ -8,6 +8,11 @@
 //   4. stances: holding a stone the hero sinks low and braces; drawing water
 //      the arms flow (they move over time); the throw follows through
 //   5. the quality ladder sheds decals, then rings, before frames
+//   6. sound (D-018): a key unlocks audio; an impact, a splash, a gust and a
+//      grab each play their voice; the loops and the kingdom's bed exist;
+//      dialogue ducks the loops; nothing plays before the unlock
+//   7. haptics (D-019): the same events are felt (counted; the browser has no
+//      motor), and a far impact isn't
 //
 // usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/juice.js
 // ============================================================
@@ -126,6 +131,44 @@ const SHOTS = process.env.QA_SHOTS || path.join(__dirname, 'shots');
         return { decalsShed: at50.decals === s0.decals, ringAt50: at50.rings > s0.rings, ringsShed: at25.rings === at50.rings };
     });
     check(ladder.decalsShed && ladder.ringAt50 && ladder.ringsShed, `the quality ladder sheds decals first, then rings (${JSON.stringify(ladder)})`);
+
+    // 6. Sound.
+    const before = await ev(() => __EL.sound.stats());
+    await page.keyboard.press('F9');                       // a trusted key: the iOS-style unlock path
+    let ready = await page.waitForFunction(() => __EL.sound.ready, null, { timeout: 3000 }).then(() => true, () => false);
+    if (!ready) { await page.mouse.click(5, 5); ready = await page.waitForFunction(() => __EL.sound.ready, null, { timeout: 3000 }).then(() => true, () => false); }
+    check(before.voices === 0 && Object.keys(before.played).length === 0, `nothing plays before the first touch or key (${JSON.stringify(before)})`);
+    check(ready, `a key or touch unlocks audio (state ${await ev(() => __EL.sound.stats().state)})`);
+    const snd = await ev(async () => {
+        const { EV } = await import('/src/core/EventBus.js');
+        const { EventBus, player: h } = __EL, p = h.position;
+        await __gt(0.3);                                    // a frame or two, so the loops are made
+        const h0 = __EL.haptics.stats().felt;
+        EventBus.emit(EV.IMPACT, { x: p.x + 3, y: p.y, z: p.z, speed: 14, mass: 2, element: 'earth', ground: true, cause: 'player' });
+        await __W(60);
+        EventBus.emit(EV.SPLASH, { x: p.x - 3, y: p.y, z: p.z, strength: 1 });
+        EventBus.emit(EV.WIND, { kind: 'gust', cause: 'player' });
+        EventBus.emit(EV.OBJECT_GRABBED, { id: 'probe', element: 'earth' });
+        EventBus.emit(EV.IMPACT, { x: p.x + 200, y: p.y, z: p.z, speed: 14, mass: 2, element: 'earth', ground: true, cause: 'player' });
+        const s1 = __EL.sound.stats(), h1 = __EL.haptics.stats();
+        h1.delta = Object.fromEntries(Object.entries(h1.felt).map(([k, n]) => [k, n - (h0[k] || 0)]));
+        const talk = __EL.sound.talk;
+        __EL.sound.talk = { busy: true };
+        await __gt(0.15);
+        const ducked = __EL.sound.stats().duck;
+        __EL.sound.talk = talk;
+        await __gt(0.15);
+        return { s1, h1, ducked, after: __EL.sound.stats().duck };
+    });
+    const pl = snd.s1.played;
+    check(pl.impact === 1 && pl.splash >= 1 && pl.gust === 1 && pl.grab === 1, `an impact, a splash, a gust and a grab each play once; the impact 200 m away is not heard (${JSON.stringify(pl)})`);
+    check(snd.s1.voices > 0 && snd.s1.voices <= 14, `voices are live and capped (${snd.s1.voices})`);
+    check(['fire', 'stream', 'wind', 'hold', 'glide', 'bed'].every(k => k in snd.s1.loops), `the loops and the kingdom's bed exist (${Object.keys(snd.s1.loops).join(', ')})`);
+    check(snd.ducked < 1 && snd.after === 1, `dialogue ducks the loops and lets them back (${snd.ducked} → ${snd.after})`);
+
+    // 7. Haptics: counted, the far impact not felt.
+    const f = snd.h1.delta;
+    check(f.impact === 1 && f.grab === 1 && !snd.h1.native, `the near impact and the grab are felt, the far one isn't (${JSON.stringify(snd.h1)})`);
 
     check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await browser.close();

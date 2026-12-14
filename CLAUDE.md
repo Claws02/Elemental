@@ -16,6 +16,7 @@ node qa/unit.mjs              # saves, ledger, scene conditions
 node qa/smoke.js              # boot, move, grab, flick, break, budget (needs server on :8140)
 node qa/<area>.js             # lesson, core, creatures, prologue, abilities, terrain, world, movement, buildings …
 ?bench                        # fixed Thornwick run, frame-time card (docs/PERFORMANCE.md)
+?debug  ?mute  ?nohaptics     # fps readout · no sound · no buzz
 ```
 
 CI runs all of the above. A gameplay change gets a probe in `qa/`.
@@ -39,12 +40,14 @@ CI runs all of the above. A gameplay change gets a probe in `qa/`.
 - Systems talk through `EventBus` (`EV` names). No system imports another to tell it something happened.
 - Consequences commit only at a checkpoint (`Session.checkpoint()`). Dying restores. That's the brief's rule.
 - `scene/schema.js` changes are editor changes too: run Elemental-Editor's tests after bumping it.
+- Tuning lives only in `src/data/*.js` (feel, elements, sound, cues …).
 - File-private helpers `_`-prefixed. Hold 60 fps on iPhone 15 (`docs/PERFORMANCE.md` budgets).
 
 ## Docs — read only what the task needs
 
 | Task | Read |
 |---|---|
+| How a verb should feel, its tuning keys | `docs/FEEL.md` (a card per verb); numbers in `src/data/feel.js`, `elements.js`, `sound.js`, `cues.js` |
 | Controls / touch meaning | `docs/CONTEXT_CONTROLS.md` (+ `CONTROLS_WORKSHOP.md` for the 11-02 decisions) |
 | Scenes, editor format | `docs/SCENES.md` |
 | Story, progression, abilities | `docs/STORY.md`, `docs/PROGRESSION.md`, `docs/ABILITIES.md` |

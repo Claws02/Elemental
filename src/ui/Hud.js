@@ -9,19 +9,21 @@
 //   - a one-time hint, gone after the first throw
 //   - a quiet line when the world records something (the destruction log is
 //     the seed of consequence, so the prototype shows it)
-//   - a debug readout (fps, draw calls, triangles, physics), on in Phase 1
+//   - a debug readout (fps, draw calls, triangles, physics), only with ?debug
+//     or ?bench in the address (docs/AUDIT_2026-12.md C1)
 // ============================================================
 
 import { THREE } from '../engine/lib.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { ELEMENT } from '../art/Palette.js';
+import { CUES, ringPattern } from '../data/cues.js';
 import { WHAT } from '../data/growth.js';
 
 export class Hud {
     constructor(root) {
         this.root = root;
         root.innerHTML = `
-            <div class="hud-element" id="hud-element"><span class="rune"></span><span class="label"></span></div>
+            <div class="hud-element" id="hud-element"><span class="rune"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></span><span class="label"></span></div>
             <div class="hud-health" id="hud-health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <div class="hud-rings" id="hud-rings" aria-label="Your elements"></div>
             <div class="hud-levelup" id="hud-levelup" role="status"><b></b><span></span></div>
@@ -37,7 +39,7 @@ export class Hud {
             <div class="hud-objective" id="hud-objective"><span class="text"></span><span class="bar"><i></i></span></div>
             <div class="hud-say" id="hud-say"><b class="who"></b><span class="line"></span></div>
             <div class="hud-card" id="hud-card"></div>
-            <div class="hold-ring" id="hold-ring"></div>
+            <div class="hold-ring" id="hold-ring"><div class="arc"></div><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></div>
             <div class="stick-base" id="stick-base"><div class="stick-knob" id="stick-knob"></div></div>
             <div class="hud-choices" id="hud-choices"></div>
             <div class="hud-tip" id="hud-tip"></div>
@@ -54,6 +56,8 @@ export class Hud {
         addEventListener('resize', this._onResize);
         this.onLink = null;          // set to catch the card's buttons instead of following them (the editor's Play mode)
         this.fps = 60; this._acc = 0; this._frames = 0;
+        this.debug = /[?&](debug|bench)(=|&|$)/.test(location.search);
+        this.el('hud-debug').hidden = !this.debug;
         this.skipLine = false;
         EventBus.on(EV.SURGE, e => {
             if (e.cause !== 'surge') return;
@@ -98,6 +102,16 @@ export class Hud {
         const box = this.el('hud-element');
         box.style.setProperty('--rune', '#' + new THREE.Color(e.rune).getHexString());
         box.querySelector('.label').textContent = e.name;
+        Hud.glyph(box.querySelector('.glyph'), key);
+    }
+
+    /** Draw an element's glyph into an <svg class="glyph"> (D-020: shape, not only colour). */
+    static glyph(svg, key) {
+        const c = CUES[key];
+        if (!svg || !c) return;
+        svg.dataset.el = key;
+        svg.classList.toggle('stroke', !!c.stroke);
+        svg.querySelector('path').setAttribute('d', c.glyph);
     }
 
     stick(s) {
@@ -125,7 +139,15 @@ export class Hud {
         el.style.opacity = 1;
         el.style.left = r.x + 'px';
         el.style.top = r.y + 'px';
-        el.style.background = `conic-gradient(${col} ${r.progress * 360}deg, rgba(20,16,12,.25) 0)`;
+        el.style.setProperty('--rune', col);
+        const arc = el.firstElementChild;
+        arc.style.background = `conic-gradient(${col} ${r.progress * 360}deg, rgba(20,16,12,.25) 0)`;
+        if (el.dataset.el !== r.element) {
+            // The ring's cut pattern and the glyph in its hole say which element, for eyes that can't split amber from orange.
+            el.dataset.el = r.element;
+            arc.style.setProperty('--pattern', ringPattern(r.element));
+            Hud.glyph(el.querySelector('.glyph'), r.element);
+        }
         el.classList.toggle('full', r.progress >= 1);
     }
 
@@ -353,6 +375,7 @@ export class Hud {
         this._acc += dt; this._frames++;
         if (this._acc >= 0.5) { this.fps = this._frames / this._acc; this._acc = 0; this._frames = 0; }
         else return;
+        if (!this.debug) return;
         const p = info.physics;
         this.el('hud-debug').textContent =
             `${this.fps.toFixed(0)} fps · ${info.calls} calls · ${(info.tris / 1000).toFixed(1)}k tris\n` +
