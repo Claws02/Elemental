@@ -3,6 +3,13 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-22 · The arena after its first playtest
+
+- **Did:** combinations now come from your last move and the next hit, with a banner and a live list of what each motion would make (D-026); the bots fight with your sixteen moves (all four elements, or your one); Rolling Boulder joined the four-element list (swipe up, moving in); twelve Lessons; new looks for every kind of move (ribbons, energy, spikes, body poses). Rushes follow their target. Lock rings no longer pile up from round to round. D-027 proposed: one game, not two.
+- **Verified:** `qa/training.js`, all twelve checks, by simulated touch (circle then sideways freezes 16 of 16, however you move for the first); unit, parse, scenes; smoke, creatures, ui, controls. Busiest fight: 292 draw calls, arena logic 0.5 ms a frame on this machine.
+- **Not verified:** a phone: frame rate with the new effects, and the combinations under a real thumb.
+- **Left:** D-027's answer; if yes, one story fight with these controls.
+
 ## 2026-12-22 · The Training Arena
 
 - **Did:** a separate arena for trying controls ([`TRAINING.md`](TRAINING.md), D-025): lock on by touch or a crosshair, four motions for four elements, 64 moves, four holds, six combinations, one element alone, and a switch for whether moving changes the move, with results kept for each way. Computer Wielders, birds, beasts and a golem to fight. Loaded for `scene=training` only.

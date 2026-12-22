@@ -45,7 +45,7 @@ export const STANCE = { push: 0.45, lean: 1.15, height: 0.45 };      // stick pu
 export const STRING = { gap: 1.3, order: ['still', 'toward', 'air'] };      // thumb-only: the same motion again within gap s goes on to the next
 export const CAST = { buffer: 0.35, wait: 0.42, pickPx: 58, switchPx: 40, lockRange: 45, flash: 1.1 };
 export const CAM = { rate: 5, side: 0.16, pitch: 0.27, reach: 6, dist: 7.2 };
-export const MARK = 3.5;              // s an element stays on someone, waiting for a second one
+export const MARK = 5;                // s an element stays in your hands after a move, for the next hit to combine with
 export const ROUND = { again: 3, heroHp: 100, from: 5 };
 
 const M = {
@@ -63,7 +63,7 @@ const M = {
             { name: 'Meteor', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 24, big: 1, burn: 3, wait: 1 },
         ],
         side: [
-            { name: 'Flame Whip', kind: 'lash', reach: 13, dmg: 10, burn: 2 },
+            { name: 'Flame Whip', kind: 'lash', reach: 17, dmg: 10, burn: 2 },
             { name: 'Wheel of Fire', kind: 'wave', speed: 14, len: 15, wide: 0.9, dmg: 14, burn: 2 },
             { name: 'Backdraft', kind: 'leap', up: 4, go: -9, then: { kind: 'cone', len: 6, angle: 0.55, dmg: 11, push: 7, burn: 2 } },
             { name: 'Twin Crescents', kind: 'bolt', n: 2, spread: 0.16, speed: 22, r: 0.55, dmg: 9, burn: 2 },
@@ -84,12 +84,12 @@ const M = {
         ],
         up: [
             { name: 'Boulder', kind: 'bolt', speed: 19, r: 0.55, dmg: 18, push: 8, arc: true },
-            { name: 'Stone Ram', kind: 'rush', speed: 14, secs: 0.6, hit: 1.7, dmg: 18, push: 11, up: 3 },
+            { name: 'Rolling Boulder', kind: 'wave', speed: 14, len: 19, wide: 1.25, dmg: 18, push: 11, up: 3 },
             { name: 'Stone Wall', kind: 'wall', secs: 6, wide: 4 },
             { name: 'Earth Slam', kind: 'burst', r: 5, dmg: 18, push: 8, up: 5, dive: true, wait: 0.9 },
         ],
         side: [
-            { name: 'Rolling Stone', kind: 'wave', speed: 13, len: 17, wide: 1.1, dmg: 14, push: 8 },
+            { name: 'Stone Ram', kind: 'rush', speed: 14, secs: 0.6, hit: 1.7, dmg: 18, push: 11, up: 3 },
             { name: 'Stone Slide', kind: 'rush', speed: 16, secs: 0.55, hit: 1.5, dmg: 11, past: true },
             { name: 'Mud Pit', kind: 'zone', at: 'target', r: 2.8, secs: 4, dps: 2, slow: true },
             { name: 'Shard Fan', kind: 'bolt', n: 5, spread: 0.15, speed: 26, r: 0.18, dmg: 6 },
@@ -115,7 +115,7 @@ const M = {
             { name: 'Waterfall', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 18, big: 1, wait: 0.9 },
         ],
         side: [
-            { name: 'Water Whip', kind: 'lash', reach: 15, dmg: 11 },
+            { name: 'Water Whip', kind: 'lash', reach: 19, dmg: 11 },
             { name: 'Wave Ride', kind: 'rush', speed: 16, secs: 0.6, hit: 1.8, dmg: 14, push: 9 },
             { name: 'Water Shield', kind: 'guard', secs: 2.6, cut: 0.15 },
             { name: 'Bursting Orb', kind: 'bolt', speed: 18, r: 0.5, dmg: 13, blast: 3 },
@@ -165,7 +165,7 @@ export const HOLDS = {
     air: { name: 'Cyclone', kind: 'vortex', r: 5.5, dps: 9, tick: 0.25, pull: 14 },
 };
 
-/** Two elements on one target, whichever came first. Keyed by both names in alphabetical order. */
+/** A move of one element (landing or not), then a hit with another. Whichever came first; keyed by both names in alphabetical order. */
 export const COMBOS = {
     'air+water': { name: 'Freeze', dmg: 6, freeze: 2.2 },
     'air+fire': { name: 'Firestorm', dmg: 14, r: 3.5, up: 5 },
@@ -175,7 +175,35 @@ export const COMBOS = {
     'air+earth': { name: 'Sandstorm', dmg: 6, daze: 1, r: 3 },
 };
 
+/** s before the same fighter can be frozen or dazed by a combination again. */
+export const COMBO_REST = 4.5;
+
+/** What each looks like: its body, its hottest. */
+export const LOOK = { fire: [0xff6a1e, 0xffe9a0], water: [0x1f9be0, 0xe6fbff], earth: [0xc98a3c, 0xffe2a6], air: [0x8fe8c4, 0xffffff], ice: [0x7fd4ff, 0xffffff] };
+/** How the body carries a kind of move, for `secs`: a channelling pose (HeroModel._stance) or a way of moving (_moving). */
+export const POSES = {
+    secs: 0.42, cone: { fire: 'jet', water: 'stream', earth: 'raising', air: 'wind' }, rush: { fire: 'dash', water: 'slide', earth: 'surf', air: 'dash' },
+    lash: 'stream', wave: 'raising', pillar: 'raising', rain: 'raising', zone: 'wind', wall: 'raising', guard: 'wind', heal: 'raising',
+};
+
+/** The lessons, in order. need: [what the arena reports, which]. `draw`: the stroke shown on screen; `stick`: which way the left thumb goes. */
+export const LESSONS = [
+    { title: 'Lock on', text: 'Tap your partner, or press the crosshair.', need: ['lock'] },
+    { title: 'Fire', text: 'Tap anywhere on the right.', draw: 'tap', need: ['move', 'tap.still'] },
+    { title: 'Earth', text: 'Swipe up.', draw: 'up', need: ['move', 'up.still'] },
+    { title: 'Water', text: 'Swipe sideways.', draw: 'side', need: ['move', 'side.still'] },
+    { title: 'Air', text: 'Draw a circle.', draw: 'circle', need: ['move', 'circle.still'] },
+    { title: 'Keep it going', text: 'Swipe sideways, and keep your thumb down.', draw: 'side', need: ['hold'] },
+    { title: 'Attack', text: 'Push the stick toward them and swipe up.', draw: 'up', stick: 'up', need: ['move', 'up.toward'] },
+    { title: 'Defend', text: 'Pull the stick back and draw a circle.', draw: 'circle', stick: 'down', need: ['move', 'circle.back'] },
+    { title: 'From above', text: 'Jump, and tap before you land.', draw: 'tap', need: ['move', 'tap.air'] },
+    { title: 'Combine: Freeze', text: 'Stick still. A circle, then a sideways swipe.', draw: 'circle', then: 'side', need: ['combo', 'Freeze'] },
+    { title: 'Combine: Firestorm', text: 'A circle, then a tap.', draw: 'circle', then: 'tap', need: ['combo', 'Firestorm'] },
+    { title: 'Combine: Lava', text: 'A swipe up, then a tap.', draw: 'up', then: 'tap', need: ['combo', 'Lava'] },
+];
+
 export const OPPONENTS = {
+    lessons: { name: 'Lessons', sub: 'the moves, one at a time', bots: 1, passive: true, lessons: true },
     partners: { name: 'Practice partners', sub: 'three who stand there and never hit back', bots: 3, passive: true, wielders: true },
     birds: { name: 'Birds', sub: 'four emberwings, overhead', creatures: [{ species: 'emberwing', count: 4, spread: 7 }] },
     duel: { name: 'Duel', sub: 'one Wielder', bots: 1, wielders: true },
@@ -189,13 +217,13 @@ export const SKILL = {
     normal: { name: 'Normal', every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
     hard: { name: 'Hard', every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
 };
-/** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. */
+/** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all sixteen: your list is theirs. */
 export const BOT = {
-    range: [6, 10], leash: 21, speed: 4.4, dodgeSpeed: 8,
-    near: ['tap.toward', 'side.toward', 'circle.still', 'up.toward', 'tap.still'],
-    far: ['tap.still', 'up.still', 'side.still', 'side.air', 'tap.air', 'tap.still'],
-    guard: { fire: 'circle.back', earth: 'circle.back', water: 'side.back', air: 'circle.back' },
-    names: { fire: 'Ember', earth: 'Stone', water: 'Tide', air: 'Gale' },
+    range: [6, 10], leash: 21, partner: 9, speed: 4.4, dodgeSpeed: 8, hop: 6.8, careful: 0.12,
+    near: ['tap.toward', 'side.toward', 'up.toward', 'circle.toward', 'circle.still', 'tap.air', 'up.air', 'tap.still', 'side.still'],
+    far: ['tap.still', 'up.still', 'side.still', 'circle.still', 'up.toward', 'side.toward', 'side.air', 'tap.air', 'circle.air', 'up.air'],
+    guard: ['tap.back', 'up.back', 'side.back', 'circle.back'],
+    names: { all: 'Rival', fire: 'Ember', earth: 'Stone', water: 'Tide', air: 'Gale' },
     looks: { fire: 'emberward', earth: 'stonebound', water: 'tidekeeper', air: 'galesworn' },
 };
 /** What the panel can set; the first is what you get. */
@@ -203,7 +231,7 @@ export const CHOICES = {
     element: ['all', 'fire', 'earth', 'water', 'air'],
     movement: ['on', 'off'],
     opponent: Object.keys(OPPONENTS),
-    theirs: ['mixed', 'fire', 'earth', 'water', 'air'],
+    theirs: ['same', 'each', 'fire', 'earth', 'water', 'air'],
     skill: ['normal', 'easy', 'hard'],
     hurt: ['on', 'off'],
     list: ['on', 'off'],

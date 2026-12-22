@@ -566,7 +566,7 @@ class Creature {
             if (this.state === 'dive') r.rotation.x = 0.5;
         }
         // A person: walking, and whatever their behaviour has them doing with their hands.
-        if (this.model.anim) this.model.anim.update(dt, { speed: v, channel: this.B?.channel?.(this) || null });
+        if (this.model.anim) this.model.anim.update(dt, { speed: v, channel: this.B?.channel?.(this) || null, stance: this.B?.stance?.(this) || null });
         this.B?.pose?.(this, dt, T);
         if (this.state === 'windup') r.rotation.x = -0.12 + Math.sin(T * 30) * 0.03;      // pawing the ground: a readable tell
         if (this.state === 'stunned') r.rotation.z = Math.sin(T * 6) * 0.15;

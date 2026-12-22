@@ -15,13 +15,13 @@ import { SPECIES } from '../data/creatures.js';
 import { BEHAVIOURS } from '../creatures/Behaviours.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { BOT, ELEMENTS, MARK, SKILL } from '../data/training.js';
+import { BOT, ELEMENTS, HOME, MARK, POSES, SKILL } from '../data/training.js';
 
 const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 class Fighter {
-    constructor(id, name, side) { Object.assign(this, { id, name, side, mark: null, guard: null, slowT: 0, burnT: 0, hiddenT: 0, rush: null }); }
+    constructor(id, name, side) { Object.assign(this, { id, name, side, charge: null, posing: null, guard: null, slowT: 0, heldT: 0, hiddenT: 0, rush: null }); }
     /** The chest: what moves aim at. */
     at(out = new THREE.Vector3()) { const p = this.body.position; return out.set(p.x, p.y + this.chest, p.z); }
     get height() { return Ground.above(this.body.position) - this.radius; }
@@ -34,10 +34,22 @@ class Fighter {
     tick(dt) {
         this.slowT = Math.max(0, this.slowT - dt);
         this.hiddenT = Math.max(0, this.hiddenT - dt);
-        if (this.mark && (this.mark.t -= dt) <= 0) this.mark = null;
+        this.heldT = Math.max(0, this.heldT - dt);
+        if (this.charge && (this.charge.t -= dt) <= 0) this.charge = null;
+        if (this.posing && (this.posing.t -= dt) <= 0) this.posing = null;
         if (this.guard && (this.guard.t -= dt) <= 0) this.guard = null;
     }
-    marked(el) { this.mark = { el, t: MARK }; }
+    /** A move of `el` made: it stays in the hands a while, and what was there goes into this move. → the element to combine with, if another */
+    charged(el) {
+        const was = this.charge;
+        this.charge = { el, t: MARK, from: was && was.el !== el ? was.el : null, used: false };
+        return this.charge;
+    }
+    /** Carry a move of `kind` with the whole body. */
+    pose(kind, el, secs = POSES.secs) {
+        const p = POSES[kind]?.[el] || POSES[kind];
+        if (typeof p === 'string') this.posing = { t: secs, el, ...(['dash', 'surf', 'slide', 'slam'].includes(p) ? { stance: p } : { mode: p }) };
+    }
 }
 
 export class HeroFighter extends Fighter {
@@ -105,16 +117,20 @@ export function addDuelists() {
             if (c.hp <= 0) { c.hp = 0; c.frozen = 0; if (c.ice) c.ice.visible = false; c._to('yield'); EventBus.emit(EV.CREATURE, { id: c.id, species: 'duelist', to: 'yielded', cause }); }
             return null;
         },
-        channel: c => c.state === 'windup' ? { pitch: 0.2, yaw: 0, element: c.sp.element, mode: 'holding' } : null,
+        channel: c => c.state === 'windup' ? { pitch: 0.2, yaw: 0, element: c.next?.el || c.sp.element, mode: 'holding' } : c.fighter?.posing?.mode ? { pitch: 0, yaw: 0, element: c.fighter.posing.el, mode: c.fighter.posing.mode } : null,
+        stance: c => c.fighter?.posing?.stance || null,
         pose: c => { if (c.state === 'yield') { c.model.root.position.y -= 0.32; c.model.root.rotation.x = 0.25; } },
     };
 }
 
 /** Give Wielder `c` a mind: `arena` is Training.js (its fighters, moves and settings). */
 export function think(arena, { passive = false } = {}) {
-    if (passive) return (c, dt) => {
-        c.body.velocity.x *= 0.85; c.body.velocity.z *= 0.85;
-        const h = arena.hero.body.position;
+    if (passive) return (c, dt, move) => {
+        const h = arena.hero.body.position, far = Math.hypot(h.x - c.pos.x, h.z - c.pos.z);
+        // Knocked away, they walk back to where you can reach them.
+        if (far > BOT.partner) c.back = true; else if (far < BOT.partner - 2) c.back = false;
+        if (c.back) move(_w.set(h.x - c.pos.x, 0, h.z - c.pos.z).normalize(), BOT.speed);
+        else { c.body.velocity.x *= 0.85; c.body.velocity.z *= 0.85; }
         c._face(Math.atan2(h.x - c.pos.x, h.z - c.pos.z), 3 * dt);
         if (performance.now() - (c.mended || 0) > 1000) { c.mended = performance.now(); c.hp = Math.min(c.maxHp, c.hp + 3); }
     };
@@ -131,7 +147,7 @@ export function think(arena, { passive = false } = {}) {
             shot.seen = c.id;
             const r = Math.random();
             if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: -shot.v.z * s, z: shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
-            else if (r < S.dodge + S.guard && !me.guard) { const [m, s] = BOT.guard[c.sp.element].split('.'); arena.cast(me, c.sp.element, m, s, foe); }
+            else if (r < S.dodge + S.guard && !me.guard) _cast(arena, me, BOT.guard, foe);
         }
         if (c.dodge && (c.dodge.t -= dt) > 0) { b.velocity.x = c.dodge.x * BOT.dodgeSpeed; b.velocity.z = c.dodge.z * BOT.dodgeSpeed; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
         // Round the target, at a distance that suits, never out of the ring.
@@ -144,12 +160,23 @@ export function think(arena, { passive = false } = {}) {
         } else { b.velocity.x *= 0.85; b.velocity.z *= 0.85; }
         c._face(Math.atan2(to.x, to.z), 8 * dt);
         c.wait -= dt;
-        if (c.state !== 'windup' && c.wait <= 0 && d < 20) c._to('windup');
+        if (c.state !== 'windup' && c.wait <= 0 && d < 20) { c.next = _pick(me, Math.random() < BOT.careful ? BOT.guard : d < 5 ? BOT.near : BOT.far); c._to('windup'); }
         if (c.state === 'windup' && c.t >= S.windup) {
-            const list = d < 5 ? BOT.near : BOT.far, [m, s] = list[Math.random() * list.length | 0].split('.');
-            arena.cast(me, c.sp.element, m, s, foe);
+            _cast(arena, me, null, foe, c.next);
             c.wait = S.every * (0.75 + Math.random() * 0.5);
             c._to('circle');
         }
     };
+}
+
+// One of `list`, in the element it plays: all four, picked by the motion as yours are, or its own.
+function _pick(me, list) {
+    const [motion, stance] = list[Math.random() * list.length | 0].split('.');
+    return { motion, stance, el: me.el || HOME[motion] };
+}
+function _cast(arena, me, list, foe, q = _pick(me, list)) {
+    const go = () => me.alive && foe.alive && arena.cast(me, q.el, q.motion, q.stance, foe);
+    if (q.stance !== 'air' || me.height > 0.5) return go();
+    me.body.velocity.y = BOT.hop;                            // up first, as you would
+    arena.moves.after(0.3, go);
 }
