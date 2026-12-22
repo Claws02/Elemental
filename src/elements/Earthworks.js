@@ -221,7 +221,7 @@ export class Earthworks {
                 c.mesh.position.set(c.x + _up.x * c.top, c.base + _up.y * c.top, c.z + _up.z * c.top);
             } else c.mesh.position.set(c.body.position.x, c.base + c.top, c.body.position.z);
             if (v === 0 && c.state === 'rising') c.state = 'standing';
-            if (c.state === 'sinking' && c.top <= 0.001) {
+            if (c.state === 'sinking' && c.top <= 0.011) {
                 Physics.remove(c.entry);
                 this.scene.remove(c.mesh);
                 this.columns.splice(this.columns.indexOf(c), 1);

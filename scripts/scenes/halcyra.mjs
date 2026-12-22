@@ -184,7 +184,7 @@ const script = {
           ] },
         { id: 'leave', do: [{ setFlag: { name: 'act3.halcyra', value: 'done' } }, { setFlag: { name: 'journey', value: 'glass' } }, { learn: ['mud'] }, { checkpoint: true }, { hint: 'Out by the east gate to the Glass Expanse. The compass shows the way.' }], next: 'gone', until: { time: 1 } },
         // Halcyra waits (and isn't told out) until you come back from the desert.
-        { id: 'gone', until: { flag: { name: 'act4' } }, next: 'return' },
+        { id: 'gone', do: [{ checkpoint: true }], until: { flag: { name: 'act4' } }, next: 'return' },
         // ---- back, without him ----
         { id: 'return', do: [{ setFlag: { name: 'journey', value: '' } }, { mood: { name: 'night', secs: 0 } }, { ash: 0.2 }], objective: 'Find Isolde inside the east gate', mark: 'Isolde_Gate', until: { signal: { obj: 'Zone_Return', name: 'inside' } } },
         { id: 'news', do: [{ checkpoint: true }],

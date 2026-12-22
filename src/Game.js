@@ -96,7 +96,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     session ||= new Session(0, null, { persist: false });
     const prog = new Progression(profile, { session });
     // A story told to its end stays told: coming back (an exit, travel) never starts it over or resets progress.
-    const toldKey = `story:${data.id}`, told = session.state(toldKey) === 'done';
+    const toldKey = `story:${data.id}`, told = session.state(toldKey) === 'done', stepKey = `step:${data.id}`;
     if (st.resetProgress && fresh && !told && !prog.flags.ngplus) prog.reset();
     Renderer.setMood(st.mood || 'day');
     Renderer.setView(st.view?.far || (st.terrain ? 170 : 95));
@@ -176,6 +176,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         const p = player.body.position;
         const where = { scene: data.id, spawn: { x: +p.x.toFixed(2), z: +p.z.toFixed(2), facing: +player.facing.toFixed(3) }, step: step || null };
         session.work.meta.scene = data.id;
+        if (step && step !== 'done') session.setState(stepKey, step);       // leave the scene and come back: the story's still here
         session.checkpoint(where);
         EventBus.emit(EV.CHECKPOINT, where);
         return where;
@@ -219,6 +220,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         leaving = true;
         prog.flags.ended = true;
         delete prog.flags.journey;
+        session.setState('step:halcyra', null);                 // its story picks its free-roam step afresh
         session.work.checkpoint = { scene: 'halcyra', at: 'start', spawn: null, step: null };       // where Continue and Free Roam pick up
         session.work.meta.scene = 'halcyra';
         session.checkpoint();
@@ -228,7 +230,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     glide.heats = () => [...world.braziers.map(b => b.flame), ...(world.vents || []).filter(v => v.live)];
     // A story can wait on the world: `script.when` (a showWhen expression, e.g. "lesson1") must hold for it to run.
     const storyOn = data.script && (!data.script.when || whenHolds(data.script.when, { flag: n => prog.flags[n], state: id => session.state(id) }));
-    story = storyOn ? new Story({ world, script: data.script, prog, channel, fire, hud, player, scene, startStep: told ? 'done' : step, hooks: { checkpoint: step => checkpoint(step), travel, ledger, session, stage, shake: k => juice.shake(+k || 0), ending: () => ending(),
+    story = storyOn ? new Story({ world, script: data.script, prog, channel, fire, hud, player, scene, startStep: told ? 'done' : step || session.state(stepKey), hooks: { checkpoint: step => checkpoint(step), travel, ledger, session, stage, shake: k => juice.shake(+k || 0), ending: () => ending(),
         mood: (n, secs) => { Renderer.setMood(n, secs); EventBus.emit(EV.MOOD, { name: n, secs }); }, douseAll: v => fire.douseAll(v?.by || 'environment'), surge: (el, o) => surges.surge(el, o),
         protect: v => { vitals.floor = v; }, flameSpill: v => { jet.spill = { target: v.target, radius: v.radius ?? 8, after: v.after || 0, cause: v.cause || 'awakening' }; } } }) : null;
     if (story) hud.story();

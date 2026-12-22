@@ -396,7 +396,7 @@ export function parseRoute(r) {
     return String(r).split(';').map(s => s.split(',').map(Number)).filter(a => a.length === 2 && a.every(Number.isFinite)).map(([x, z]) => ({ x, z }));
 }
 
-export const NPC_LOD = { far: 28, near: 24 };
+export const NPC_LOD = { far: 22, near: 19 };
 /** follow: keep `beside` m to one side of the player; walk when `far` from there, stop at `near`, run past `run`; past `lost`, catch up at once. */
 /** lead: walk at `pace`; stop to wait when the player is `wait` m away, go on once they're within `resume`. */
 export const LEAD = { pace: 3.6, wait: 9, resume: 5 };

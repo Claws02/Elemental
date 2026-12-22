@@ -301,22 +301,19 @@ function _festoon(it) {
     const sag = u => H - 0.12 - Math.sin(u * Math.PI) * Math.min(0.9, L * 0.09), seg = 14;
     for (let i = 0; i < seg; i++) { const a = i / seg, b = (i + 1) / seg, dx = L / seg, dy = sag(b) - sag(a); k.box('body', Math.hypot(dx, dy) + 0.02, 0.022, 0.022, at((a + b - 1) / 2 * L, (sag(a) + sag(b)) / 2, 0, 0, 0, Math.atan2(dy, dx)), 0x4a3a2a); }
     root.add(k.build());
-    const lamps = [], paper = [0xffc060, 0xff9a4a, 0xffd890, 0xf08a5a];
-    const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
-    for (let i = 0; i < n; i++) {
-        const u = (i + 0.7) / (n + 0.4), q = new Kit(), c = paper[(i + it.seed) % 4];
-        q.cyl('body', 0.012, 0.012, 0.2, 4, at(0, -0.1, 0), 0x4a3a2a);
-        q.cyl('body', 0.05, 0.09, 0.05, 8, at(0, -0.21, 0), WORLD.timberDark);
-        q.loft('glow', [{ y: -0.58, r: 0.07 }, { y: -0.5, r: 0.14 }, { y: -0.38, r: 0.17 }, { y: -0.27, r: 0.13 }, { y: -0.23, r: 0.07 }], 10, null, c);
-        for (let r = 0; r < 3; r++) q.geo('body', new THREE.TorusGeometry([0.145, 0.172, 0.135][r], 0.008, 3, 12), at(0, -0.5 + r * 0.115, 0, Math.PI / 2, 0, 0), 0x8a4a2a);
-        q.box('leaf', 0.02, 0.16, 0.02, at(0, -0.67, 0), 0xb83a2a);
-        const g = q.build();
-        g.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial) o.material = mat; });
-        g.position.set((u - 0.5) * L, sag(u), 0);
-        root.add(g);
-        lamps.push(g);
-    }
-    return { root, lamps, mat };
+    // The lanterns: one shape, drawn as two instanced meshes (its frame; its paper, tinted each its own).
+    const paper = [0xffc060, 0xff9a4a, 0xffd890, 0xf08a5a], mat = new THREE.MeshBasicMaterial({ vertexColors: true }), q = new Kit();
+    q.cyl('body', 0.012, 0.012, 0.2, 4, at(0, -0.1, 0), 0x4a3a2a);
+    q.cyl('body', 0.05, 0.09, 0.05, 8, at(0, -0.21, 0), WORLD.timberDark);
+    q.loft('glow', [{ y: -0.58, r: 0.07 }, { y: -0.5, r: 0.14 }, { y: -0.38, r: 0.17 }, { y: -0.27, r: 0.13 }, { y: -0.23, r: 0.07 }], 10, null, 0xffffff);
+    for (let r = 0; r < 3; r++) q.geo('body', new THREE.TorusGeometry([0.145, 0.172, 0.135][r], 0.008, 3, 12), at(0, -0.5 + r * 0.115, 0, Math.PI / 2, 0, 0), 0x8a4a2a);
+    q.box('body', 0.02, 0.16, 0.02, at(0, -0.67, 0), 0xb83a2a);
+    const parts = [];
+    q.build().traverse(o => { if (!o.isMesh) return; const glow = !!o.material.isMeshBasicMaterial, m = new THREE.InstancedMesh(o.geometry, glow ? mat : o.material, n); m.castShadow = false; m.frustumCulled = false; if (glow) for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(paper[(i + it.seed) % 4])); parts.push(m); root.add(m); });
+    const lamps = Array.from({ length: n }, (_, i) => { const u = (i + 0.7) / (n + 0.4), o = new THREE.Object3D(); o.position.set((u - 0.5) * L, sag(u), 0); return o; });
+    const place = () => { lamps.forEach((o, i) => { o.updateMatrix(); for (const m of parts) m.setMatrixAt(i, o.matrix); }); for (const m of parts) m.instanceMatrix.needsUpdate = true; };
+    place();
+    return { root, lamps, mat, place };
 }
 
 // Model + colliders for the static types whose model is all they are.
@@ -1049,6 +1046,7 @@ export const CATALOG = {
                     t += dt;
                     k += ((lit ? 1 : 0) - k) * Math.min(1, dt * 1.6);
                     F.lamps.forEach((g, i) => { g.rotation.x = Math.sin(t * 1.5 + i * 1.3) * 0.13 + Math.sin(t * 0.6 + i) * 0.06; g.rotation.z = Math.sin(t * 1.1 + i * 2.1) * 0.1; });
+                    F.place();
                     F.mat.color.setScalar(0.22 + k * (0.95 + 0.06 * Math.sin(t * 7) + 0.04 * Math.sin(t * 17)));
                     if (k > 0.1) Lights.hold(ask, mid, 0xffa850, 9 * k, 9);
                 },

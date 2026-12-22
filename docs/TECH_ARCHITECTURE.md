@@ -78,7 +78,16 @@ src/
   scene/validate.js     scene checks (the game, the editor, CI)
   data/prefabs.js       ready-made buildings as groups of kit pieces
   story/Story.js        runs a scene's script: steps, lines, reactions, the end card
-  story/Npc.js          characters (Cael and others), placeholder models
+  story/Npc.js          characters (Cael and others) and what they do (roles)
+  story/Stage.js        camera shots, ash, a glow on the horizon, a carried prop
+  story/Talk.js         tap anyone and they answer (data/talk.js)
+  creatures/            creatures and their minds; Architect.js is the last boss
+  audio/AudioSystem.js  every sound, synthesised; listens to the EventBus
+  elements/Mobility.js  surf, slide, dash, slam, vault, column launch
+  elements/Combos.js    wave, cyclone, spear, steam, shatter, meteor
+  engine/Lights.js      a fixed pool of point lights, lent out
+  ui/Guide.js           every move, in the drawer
+  ui/Ending.js          the epilogue (from the save) and the credits
   ui/Hud.js             stick, element badge, hint, event log, debug readout
 qa/
   parsecheck.sh         module parse + dead private-helper check (from HBD)
@@ -132,12 +141,12 @@ The brief's required systems, and where each stands. "Planned" means an unchecke
 | PhysicsInteractionSystem | **Phase 1** (tiers, budget) | `src/engine/Physics.js` |
 | DestructionSystem | **Phase 1** (pieces, support, states, cause) | `src/world/Destructible.js` |
 | UISystem | **Phase 1** (minimal HUD) | `src/ui/Hud.js` |
-| SaveSystem | Planned: versioned JSON `{ version, player, world, npcs, story, reputation }` with a migration per version bump | |
+| SaveSystem | **Built** (slots, checkpoints, backup, migration, New Game+) | `src/core/SaveGame.js` |
 | WorldStateSystem | Planned: listens to the EventBus, keeps `{ id → state, cause, time, witnesses }` per persistent object | |
 | SceneSystem | Planned: region modules, streamed | |
-| NPCMemorySystem, ReputationSystem, DialogueSystem, QuestSystem | Planned (Phase 5 onward): all listen to the EventBus | |
-| CombatSystem, EnemyAISystem, WielderAISystem, CaelSystem | Planned (Phase 6 onward) | |
-| AudioSystem | Planned: HBD's `AudioManager.js` is the starting point | |
+| Memory, reputation, dialogue, story | **Built** | `src/core/Ledger.js`, `src/story/` |
+| CombatSystem, EnemyAISystem, WielderAISystem | **Built** | `src/creatures/` |
+| AudioSystem | **Built** (synthesised, driven by events) | `src/audio/AudioSystem.js` |
 
 ## 7. Cause and consequence, already wired
 

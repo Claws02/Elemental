@@ -85,7 +85,7 @@ s.steps = [
     { id: 'beyond', objective: 'Follow Cael through the passage', mark: 'Cael', until: { signal: { obj: 'Zone_Beyond', name: 'inside' } } },
     // The slope comes down: somebody cut the stone that held it. Hold it off the carter.
     { id: 'slide', do: [{ checkpoint: true }, { sound: { name: 'boom', k: 1, obj: 'Gate_Seal' } }, { shake: 0.9 }, { ash: 0.35 }, { npc: { id: 'Hob', role: 'cower' } }, { npc: { id: 'Cael', role: 'cast', target: { x: 42, z: 5 } } }, { learn: ['pull', 'raise'] },
-          { do: { obj: 'Slide', action: 'start' } }, { cam: [{ from: [37, 5, 9], to: [39, 4, 8], look: [48, 3, -7], secs: 3.6 }] }],
+          { do: { obj: 'Slide', action: 'start' } }, { cam: [{ from: [37, 5, 9], to: [39, 4, 8], look: [47.5, 0.6, -8], secs: 3.6 }] }],
       say: ['@Hob The hill! The hill’s coming down!', '@Cael Between them and the slope. Put your hand on the ground, and don’t let go of it.'],
       objective: 'Hold the ground between the carter and the slide until it rises', mark: 'Hob',
       waiting: [{ when: { signal: { obj: 'Slide', name: 'through' } }, say: ['@Hob My cart! Mind my CART!'] }, { when: { count: { name: 'raised', min: 1 } }, say: ['@Cael There. Let it break on that. Another beside it, if you can.'] }],

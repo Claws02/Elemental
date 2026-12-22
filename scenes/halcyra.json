@@ -3995,6 +3995,11 @@
    },
    {
     "id": "gone",
+    "do": [
+     {
+      "checkpoint": true
+     }
+    ],
     "until": {
      "flag": {
       "name": "act4"

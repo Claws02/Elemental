@@ -2,7 +2,11 @@
 
 Written against the full-game brief (2026-09-30), after inspecting both repositories and running every test. It answers the brief's steps 1–4: what exists, what is missing, and the order to build it.
 
-## Where it stands (all tests passing)
+## Where it stands (December 2026)
+
+The story plays from New Game to the credits (`docs/STORY.md`, `qa/playthrough.js`), with sound, the moves and combinations in `ABILITIES.md`, a last boss, an epilogue, New Game+ and free roam. **What it hasn't had is people:** nobody has played Acts III to V by hand or on a phone. That's next, before any more is built: `?bench` on the iPhone, then a full playthrough with notes.
+
+## Where it stood when this was written (2026-09-30)
 
 | Area | Exists | Missing for the full game |
 |---|---|---|

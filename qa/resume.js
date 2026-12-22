@@ -69,6 +69,14 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         check(again === 'ready' && st === 'yard', `back to the checkpoint after dying, at the yard (${again} ${st} ${await bootError()})`);
     }
 
+    // Leave by a road in the middle of a story, and come back: it's where you left it, not at its beginning.
+    if (up === 'ready') {
+        const go = async (to, at) => { await ev(([t, a]) => __EL.travel(t, a), [to, at]); await page.waitForFunction(m => window.__EL?.mode === m && window.__EL?.ready, to, { timeout: 90000 }); await page.waitForTimeout(800); };
+        await go('gate', 'from_verdant'); await go('verdant', 'from_gate');
+        const st = await ev(() => __EL.story.step);
+        check(st === 'yard', `out by the road and back: the story is where you left it (${st})`);
+    }
+
     check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await browser.close();
     console.log(pass.map(p => '  ok   ' + p).join('\n'));
