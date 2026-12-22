@@ -61,7 +61,7 @@ export function exits(id, L, S, { banner = 'green', surface = 'dirt', style = 's
 }
 
 /**
- * A town, laid out for reasons a person would give (docs/AUDIT_2026-10.md §4), not on a ring:
+ * A town, laid out for reasons a person would give (docs/archive/AUDIT_2026-10.md §4), not on a ring:
  *   streets   run out from the plaza toward each road out of the region (`region`'s exits), plus any `lanes`
  *             (bearings, radians: direction (cos a, sin a)); houses front them, doors to the street
  *   hall      a landmark prefab: at the head of the plaza (`head`, default opposite the main road, the first

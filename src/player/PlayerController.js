@@ -25,23 +25,14 @@ import * as Physics from '../engine/Physics.js';
 import { TIER } from '../engine/Physics.js';
 import { buildHero, HeroAnimator } from '../art/HeroModel.js';
 import { MUD, GLIDE } from '../data/elements.js';
+import { MOVE, JUMP, CLIMB } from '../data/feel.js';
 import { WADE, SWIM } from '../world/WaterBodies.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
 
-const RADIUS = 0.42;
-const WALK = 3.2, RUN = 6.8;
-const ACCEL = 28, DECEL = 36;
-const TURN = 12;           // rad/s toward the direction of travel
-const GRAVITY = 22;        // engine/Physics.js
-export const JUMP = { height: 1.1, coyote: 0.14, buffer: 0.12 };
-export const CLIMB = {
-    reach: 2.6,            // how far above the feet the hands find a ledge top
-    low: 0.4,              // anything lower the hero just steps or hops onto
-    push: 0.1,             // seconds walking into it before climbing
-    time: [0.45, 1.0],     // how long the climb takes: a low ledge … one at full reach
-    onto: 0.5,             // how far past the edge the hero ends up
-};
+// Tuning: data/feel.js (MOVE, JUMP, CLIMB).
+const { radius: RADIUS, walk: WALK, run: RUN, accel: ACCEL, decel: DECEL, turn: TURN, gravity: GRAVITY } = MOVE;
+export { JUMP, CLIMB };
 
 const SWIM_RAYS = [-0.9, -0.4, ...Array.from({ length: 12 }, (_, i) => 0.1 * (i + 1))];     // heights over the water
 const BANK = { ahead: 4, grade: 0.8, stuck: 0.4 };     // how far ahead a bank's top is looked for, how steep is still standing, how long held up first

@@ -49,6 +49,7 @@ import { Creatures } from './creatures/Creatures.js';
 import { Surges } from './elements/Surges.js';
 import { Earthworks } from './elements/Earthworks.js';
 import { Juice } from './art/Juice.js';
+import { Haptics } from './art/Haptics.js';
 import { nextHop, NAMES } from './data/world.js';
 import { Ground } from './world/Ground.js';
 import { ELEMENT } from './art/Palette.js';
@@ -237,6 +238,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     // Anyone can be talked to: a tap on a person (story/Talk.js).
     const talk = new Talk({ world, story, hud, prog, ledger, session, channel, fire, camera, hero: player });
     intent.talk = talk;
+    const haptics = new Haptics({ hero: player, intent });
     // Cael's charm: refused, it stays in your pocket, and you can put it on any time. Once on, it stays on.
     const wearCharm = () => {
         if (story?.choosing || prog.flags.charm !== 'refused') return;
@@ -250,7 +252,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
             checkpoint();
         });
     };
-    Object.assign(audio.game, { moves, combos, jet, intent });
+    Object.assign(audio.game, { moves, combos, jet, intent, story, talk });
     let charmShown;
     if (story && !spawnAt) {
         // The story opens looking at what the script names (Lesson I: Cael).
@@ -406,6 +408,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         juice.wild(intent.element && !['idle', 'done'].includes(intent.state) && prog.wild(intent.element) ? intent.element : null, dt);
         juice.update(dt);
         Lights.update(dt, player.position);
+        haptics.update(dt);
         juice.apply(camera);              // shake, after the rig has placed the camera
         // The compass: the way the camera looks (north is -z, east +x), and where the story's marker is.
         {
@@ -444,7 +447,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     // QA handle: the tests drive the game through this, never through private state.
     const api = {
         ready: true,
-        THREE, Physics, EventBus, world, room: world, player, channel, assist, earth, fire, water, air, fx, intent, interactables, cam, input, prog, story, hud, data, juice, particles, elementFx,
+        THREE, Physics, EventBus, world, room: world, player, channel, assist, earth, fire, water, air, fx, intent, interactables, cam, input, prog, story, hud, data, juice, sound: audio, haptics, particles, elementFx,
         session, ledger, talk, stage, vitals, creatures, surges, works, ice, lava, storm, mud, glide, jet, moves, combos, wearCharm, checkpoint, travel,
         pause: v => { paused = !!v; },
         isPaused: () => paused,          // a function: main.js copies the api, which would freeze a getter
@@ -473,6 +476,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         creatures.dispose();
         works.dispose();
         juice.dispose();
+        haptics.dispose();
         offGauge();
         offGrowth();
         assist.dispose();

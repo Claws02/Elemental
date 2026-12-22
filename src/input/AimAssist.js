@@ -25,15 +25,8 @@ import { THREE } from '../engine/lib.js';
 import { ELEMENT } from '../art/Palette.js';
 import { Ground } from '../world/Ground.js';
 
-export const ASSIST = {
-    modes: ['off', 'assist', 'lock'],
-    bend: 10 * Math.PI / 180,       // assist: how close a throw must already be (decided 2026-11-02: subtle)
-    lockCone: 40 * Math.PI / 180,   // lock: how roughly a flick must point at the lock
-    range: 28,                      // metres: nothing further is considered
-    lockView: 0.62,                 // lock: how far off the camera's centre (radians) a target can be picked
-    gravity: 22,
-    beads: 22, step: 0.055, after: 0.3,     // the arc's beads; seconds of flight between them; seconds held before it shows
-};
+import { ASSIST } from '../data/feel.js';      // tuning: D-008, Assist at 10°
+export { ASSIST };
 const KEY = 'elemental.aim';
 const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4();
 

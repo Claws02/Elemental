@@ -84,7 +84,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         __EL.intent.element = 'fire';
         const b = __EL.player.body, z0 = b.position.z, p = __EL.player.position, [x, y] = __px(p.x, p.y, p.z + 0.5), yaw = __EL.cam.yaw;
         __EL.player.facing = Math.PI;
-        const swipe = async () => { __t('pointerdown', 1, x, y); for (let i = 1; i < 4; i++) { await __W(12); __t('pointermove', 1, x, y + i * 24); } __t('pointerup', 1, x, y + 90); };
+        // (it spins rather than sleeps: a slow frame in the middle would make a quick swipe a slow drag)
+        const swipe = async () => { __t('pointerdown', 1, x, y); for (let i = 1; i < 4; i++) { const t = performance.now(); while (performance.now() - t < 12); __t('pointermove', 1, x, y + i * 24); } __t('pointerup', 1, x, y + 90); };
         await swipe();
         await __W(900);
         const d = z0 - b.position.z, n = __EL.moves.count.dash;

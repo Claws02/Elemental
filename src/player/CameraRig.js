@@ -15,8 +15,9 @@
 import { THREE } from '../engine/lib.js';
 import { Ground } from '../world/Ground.js';
 
-const MIN_DIST = 3.2, MAX_DIST = 13;
-const PITCH_MIN = -0.15, PITCH_MAX = 1.2;
+import { CAMERA } from '../data/feel.js';
+
+const { minDist: MIN_DIST, maxDist: MAX_DIST, pitchMin: PITCH_MIN, pitchMax: PITCH_MAX } = CAMERA;
 
 export class CameraRig {
     constructor(camera) {

@@ -23,8 +23,9 @@
 // callbacks; this module knows nothing about rocks or elements.
 // ============================================================
 
-const FLICK_SPEED = 900;      // px/s at release to count as a throw
-const VEL_WINDOW = 90;        // ms of history used for release velocity
+import { GESTURE } from '../data/feel.js';
+
+const { flickSpeed: FLICK_SPEED, velWindow: VEL_WINDOW } = GESTURE;     // px/s at release to count as a throw; ms of history for its velocity
 
 export class Gestures {
     constructor(el, handlers) {

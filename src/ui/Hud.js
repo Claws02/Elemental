@@ -6,16 +6,19 @@
 //                the next level. The one in use glows; a wild one crackles. Health is a thread under them, there
 //                only while you're hurt
 //   top centre   the compass, a shallow arc: the objective, companions and the way on, as pips. What to do, under it
-//   the finger   the hold ring: fills while a hold charges, with a drawing of what it's about to do
+//   the finger   the hold ring: fills while a hold charges, cut in its element's pattern with the element's glyph in
+//                its hole (D-020), and over it a drawing of what it's about to do
 //   bottom       the stick and the jump button, glass, lit by the element in hand; dialogue on a dark pane
 //   the edges    letterbox bars while the camera is the story's; reddening when you're nearly gone
 //   the drawer   the pause menu, from the right
 //
-// Everything is told to it or heard on EventBus; it decides nothing. `?debug` shows the frame-rate readout.
+// Everything is told to it or heard on EventBus; it decides nothing. The frame-rate readout shows only with
+// `?debug` or `?bench` (docs/AUDIT_2026-12.md C1).
 // ============================================================
 
 import { EventBus, EV } from '../core/EventBus.js';
 import { ELEMENT } from '../art/Palette.js';
+import { CUES, ringPattern } from '../data/cues.js';
 import { WHAT } from '../data/growth.js';
 import { Settings } from '../core/Settings.js';
 import { icon } from './Icons.js';
@@ -31,7 +34,7 @@ export class Hud {
     constructor(root) {
         this.root = root;
         root.innerHTML = `
-            <div class="hud-element" id="hud-element"><span class="rune"></span><span class="label"></span></div>
+            <div class="hud-element" id="hud-element"><span class="rune"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></span><span class="label"></span></div>
             <div class="hud-health" id="hud-health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <div class="hud-rings" id="hud-rings" aria-label="Your elements"></div>
             <div class="hud-levelup" id="hud-levelup" role="status"><b></b><span></span></div>
@@ -47,7 +50,7 @@ export class Hud {
             <div class="hud-objective" id="hud-objective"><span class="text"></span><span class="bar"><i></i></span></div>
             <div class="hud-say" id="hud-say" role="status"><b class="who"></b><span class="line"></span><i class="more"></i></div>
             <div class="hud-card" id="hud-card"></div>
-            <div class="hold-ring" id="hold-ring"><div class="arc"></div><div class="glyph"></div></div>
+            <div class="hold-ring" id="hold-ring"><div class="arc"></div><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path/></svg><div class="verb"></div></div>
             <div class="stick-base" id="stick-base"><div class="stick-knob" id="stick-knob"></div></div>
             <div class="hud-choices" id="hud-choices"></div>
             <div class="hud-tip" id="hud-tip"></div>
@@ -65,6 +68,8 @@ export class Hud {
         addEventListener('resize', this._onResize);
         this.onLink = null;          // set to catch the card's buttons instead of following them (the editor's Play mode)
         this.fps = 60; this._acc = 0; this._frames = 0;
+        this.debug = /[?&](debug|bench)(=|&|$)/.test(location.search);
+        this.el('hud-debug').hidden = !this.debug;
         this.skipLine = false;
         EventBus.on(EV.SURGE, e => {
             if (e.cause !== 'surge') return;
@@ -74,7 +79,6 @@ export class Hud {
 // A touch on the pane: first the whole line, then the next.
         this.el('hud-say').addEventListener('pointerdown', e => { e.stopPropagation(); if (this._typing()) this._typed = this._line.length; else this.skipLine = true; });
         EventBus.on(EV.CINEMATIC, e => { this.el('hud-bars').classList.toggle('on', !!e.on); this.root.classList.toggle('cinema', !!e.on); });
-        this.root.classList.toggle('debug', /[?&]debug/.test(location.search));
         // A level gained: a banner says what it is and what it does (data/growth.js WHAT). Game slows time a beat.
         EventBus.on(EV.GROWTH, e => {
             const name = { earth: 'Earth', fire: 'Fire', water: 'Water', air: 'Air' }[e.el];
@@ -115,6 +119,16 @@ export class Hud {
         box.querySelector('.label').textContent = e.name;
         box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');       // its name, for a moment
         this.root.querySelectorAll('.hud-rings .ring').forEach(r => r.classList.toggle('active', r.dataset.el === key));
+        Hud.glyph(box.querySelector('.glyph'), key);
+    }
+
+    /** Draw an element's glyph into an <svg class="glyph"> (D-020: shape, not only colour). */
+    static glyph(svg, key) {
+        const c = CUES[key];
+        if (!svg || !c) return;
+        svg.dataset.el = key;
+        svg.classList.toggle('stroke', !!c.stroke);
+        svg.querySelector('path').setAttribute('d', c.glyph);
     }
 
     stick(s) {
@@ -143,8 +157,15 @@ export class Hud {
         el.style.opacity = 1;
         el.style.left = r.x + 'px';
         el.style.top = r.y + 'px';
-        el.querySelector('.arc').style.background = `conic-gradient(var(--rune) ${r.progress * 360}deg, rgba(20,16,12,.28) 0)`;
-        if (this._verb !== r.verb) { this._verb = r.verb; el.querySelector('.glyph').innerHTML = icon(r.verb || 'touch'); }
+        const arc = el.querySelector('.arc');
+        arc.style.background = `conic-gradient(var(--rune) ${r.progress * 360}deg, rgba(20,16,12,.28) 0)`;
+        if (el.dataset.el !== r.element) {
+            // The ring's cut pattern and the glyph in its hole say which element, for eyes that can't split amber from orange.
+            el.dataset.el = r.element;
+            arc.style.setProperty('--pattern', ringPattern(r.element));
+            Hud.glyph(el.querySelector('.glyph'), r.element);
+        }
+        if (this._verb !== r.verb) { this._verb = r.verb; el.querySelector('.verb').innerHTML = icon(r.verb || 'touch'); }
         el.classList.toggle('full', r.progress >= 1);
     }
 
@@ -415,6 +436,7 @@ export class Hud {
         this._acc += dt; this._frames++;
         if (this._acc >= 0.5) { this.fps = this._frames / this._acc; this._acc = 0; this._frames = 0; }
         else return;
+        if (!this.debug) return;
         const p = info.physics;
         this.el('hud-debug').textContent =
             `${this.fps.toFixed(0)} fps · ${info.calls} calls · ${(info.tris / 1000).toFixed(1)}k tris\n` +

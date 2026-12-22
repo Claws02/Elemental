@@ -12,33 +12,14 @@
 // The context starts on the first touch or key (browsers insist). Nothing here changes the game: it listens.
 // One system for the page: Game.js attaches a scene to it and detaches on leaving; the title has a bed too.
 //
+// Tuning: data/sound.js. Decisions: D-018, D-021. `?mute` in the address silences it.
+//
 //   audio.attach({ id, mood, player, cam, … }) → detach()      audio.update(dt)      audio.duck(paused)
 // ============================================================
 
 import { EventBus, EV } from '../core/EventBus.js';
 import { Settings } from '../core/Settings.js';
-
-const LAYERS = ['wind', 'howl', 'surf', 'cave', 'embers', 'brass', 'pad', 'forge', 'crickets'];
-// What a place sounds like. Layers 0..1; `sparse` things happen now and then: seconds between them, about.
-const BEDS = {
-    veyra:     { wind: 0.4, pad: 0.35, sparse: { chime: 5, bird: 7 } },
-    fields:    { wind: 0.45, pad: 0.22, sparse: { bird: 5 } },
-    evening:   { wind: 0.3, pad: 0.4, crickets: 0.5, sparse: { chime: 4 } },
-    raid:      { wind: 0.35, embers: 1, brass: 0.75 },
-    night:     { wind: 0.3, crickets: 0.6, pad: 0.25 },
-    dawn:      { wind: 0.4, pad: 0.45, sparse: { bird: 9 } },
-    sea:       { surf: 0.9, wind: 0.35, pad: 0.15, sparse: { gull: 9 } },
-    cavern:    { cave: 0.8, pad: 0.12, sparse: { drip: 2.2 } },
-    forge:     { forge: 0.7, embers: 0.4, cave: 0.3, sparse: { drip: 8 } },
-    caldera:   { forge: 0.8, embers: 0.6, brass: 0.25, wind: 0.2 },
-    peaks:     { howl: 0.85, wind: 0.5, pad: 0.15, sparse: { chime: 9 } },
-    glass:     { howl: 0.3, wind: 0.5, pad: 0.2, sparse: { ping: 5 } },
-    capital:   { wind: 0.3, pad: 0.3, sparse: { bell: 14, bird: 9 } },
-    rotunda:   { cave: 0.5, brass: 0.8, howl: 0.25 },
-    title:     { wind: 0.4, embers: 0.35, pad: 0.6, crickets: 0.25, sparse: { chime: 4 } },
-};
-const BY_MOOD = { twilight: 'evening', dusk: 'evening', embernight: 'raid', night: 'night', dawn: 'dawn', rotunda: 'rotunda' };
-const BY_SCENE = { veyra: 'veyra', cistern: 'cavern', saltmere: 'sea', forge: 'forge', emberwall: 'caldera', skyreach: 'peaks', glass: 'glass', halcyra: 'capital', title: 'title' };
+import { SOUND as S, LAYERS, BEDS, BY_MOOD, BY_SCENE, CHORD, VOICE, impactVoice, falloff } from '../data/sound.js';
 
 export function bedFor(id, mood) {
     if (mood === 'rotunda') return 'rotunda';
@@ -46,9 +27,6 @@ export function bedFor(id, mood) {
     return BY_MOOD[mood] || BY_SCENE[id] || 'fields';
 }
 
-const CHORD = { earth: [98, 147, 196], water: [220, 330, 440], fire: [165, 247, 311], air: [294, 440, 587] };       // the hum of each element
-const VOICE = { cael: 118, thessaly: 172, talia: 188, bram: 205, hollis: 104, mira: 248, 'elder wynn': 158, tam: 262, oriel: 222, nerys: 236, doran: 126, brask: 92, kestrel: 280, senn: 142, isolde: 214, corvane: 112, ilvane: 232, yessa: 176 };
-const VOICES = 34;               // one-shots at once, at most
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 class AudioSystem {
@@ -59,6 +37,8 @@ class AudioSystem {
         this.bed = 'title'; this.sparse = {};
         this.loops = {}; this.ticks = null; this.beatT = 0;
         this.t = 0;
+        this.last = {}; this.played = {};        // when each last sounded (S.gap); how often it was really heard
+        this.muted = typeof location !== 'undefined' && /[?&]mute(=|&|$)/.test(location.search);
         this.count = {};                         // how often each sound played (tests)
         if (typeof window === 'undefined') return;
         const go = () => this.unlock();
@@ -79,10 +59,10 @@ class AudioSystem {
         c.resume?.();
         this.master = c.createGain(); this.master.gain.value = 0;
         const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.release.value = 0.2;
-        this.meter = c.createAnalyser(); this.meter.fftSize = 1024;
+        this.meter = c.createAnalyser(); this.meter.fftSize = 8192;
         this.master.connect(comp); comp.connect(this.meter); this.meter.connect(c.destination);
         const bus = g => { const n = c.createGain(); n.gain.value = g; n.connect(this.master); return n; };
-        this.beds = bus(0.5); this.sfx = bus(0.85); this.ui = bus(0.7);
+        this.beds = bus(S.bus.beds); this.hands = bus(S.bus.hands); this.sfx = bus(S.bus.sfx); this.ui = bus(S.bus.ui); this.hush = 1;
         // A short hall for things to ring in.
         const len = c.sampleRate * 1.8 | 0, ir = c.createBuffer(2, len, c.sampleRate);
         for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3.2; }
@@ -99,15 +79,21 @@ class AudioSystem {
         this.setBed(this.bed, 0.6);
     }
 
-    _volume(v) { if (this.ctx) this.master.gain.setTargetAtTime(v * (this.ducked ? 0.3 : 1), this.ctx.currentTime, 0.15); }
+    _volume(v) { if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : v * (this.ducked ? 0.3 : 1), this.ctx.currentTime, 0.15); }
     /** The menu is open: everything steps back. */
     duck(v) { this.ducked = v; this._volume(Settings.get('volume')); }
-    /** How loud it is now, 0..1 (tests). */
-    level() { if (!this.ctx) return 0; const a = new Float32Array(this.meter.fftSize); this.meter.getFloatTimeDomainData(a); return Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length); }
+    /** The loudest moment of the last sixth of a second, 0..1 (tests: a slow frame rate mustn't miss a short sound). */
+    level() {
+        if (!this.ctx) return 0;
+        const a = new Float32Array(this.meter.fftSize), n = 1024; this.meter.getFloatTimeDomainData(a);
+        let top = 0;
+        for (let i = 0; i < a.length; i += n) { let e = 0; for (let k = i; k < i + n; k++) e += a[k] * a[k]; top = Math.max(top, Math.sqrt(e / n)); }
+        return top;
+    }
 
     // ---- loops ----------------------------------------------------------------------------------
 
-    _loop(name, build, out = this.sfx) {
+    _loop(name, build, out = this.hands) {
         const g = this.ctx.createGain(); g.gain.value = 0; g.connect(out);
         this.loops[name] = { g, v: 0, ...build(g) };
     }
@@ -138,6 +124,7 @@ class AudioSystem {
         this._loop('glide', noise(this.white, 'bandpass', 620, 0.9));
         this._loop('rumble', noise(this.brown, 'lowpass', 190, 1, 0.7));
         this._loop('fire', g => { const s = this._src(this.brown, 1.3), f = this._filter('bandpass', 420, 0.5), a = this.ctx.createGain(); a.gain.value = 0.9; s.connect(f); f.connect(a); a.connect(g); this._lfo(a.gain, 6.1, 0.3); this._lfo(a.gain, 9.7, 0.2); return {}; });
+        this._loop('hold', g => ({ osc: this._osc('triangle', 220, 1, g) }));
         this._loop('hum', g => { const f = this._filter('lowpass', 1400, 0.5); f.connect(g); const os = CHORD.earth.map((hz, i) => this._osc(i ? 'sine' : 'triangle', hz, 0.09, f)); const wob = os.map((o, i) => this._lfo(o.detune, 5.1 + i * 1.7, 0)); return { os, wob }; });
     }
 
@@ -165,7 +152,7 @@ class AudioSystem {
     }
     /** A burst of noise swept from f0 to f1. */
     noise(gain, dur, f0, f1 = f0, o = {}) {
-        if (!this.on || this.voices >= VOICES || gain < 0.004) return;
+        if (!this.on || this.voices >= S.voices || gain < 0.004) return;
         const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createBufferSource(), f = this._filter(o.type || 'bandpass', f0, o.q ?? 0.8);
         s.buffer = o.brown ? this.brown : this.white; s.loop = true;
         f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -174,7 +161,7 @@ class AudioSystem {
     }
     /** A note gliding from f0 to f1; `fm` makes it glassy. */
     tone(gain, dur, f0, f1 = f0, o = {}) {
-        if (!this.on || this.voices >= VOICES || gain < 0.004) return;
+        if (!this.on || this.voices >= S.voices || gain < 0.004) return;
         const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createOscillator();
         s.type = o.type || 'sine'; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur * (o.bend || 1));
         if (o.fm) { const m = c.createOscillator(), mg = c.createGain(); m.frequency.value = f0 * o.fm; mg.gain.setValueAtTime(f0 * 1.6, t); mg.gain.exponentialRampToValueAtTime(1, t + dur * 0.7); m.connect(mg); mg.connect(s.frequency); m.start(t); m.stop(t + dur); }
@@ -188,18 +175,19 @@ class AudioSystem {
         const p = this.game?.player?.position;
         if (!p || x === undefined) return { k: 1, pan: 0 };
         const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), y = this.game.cam?.yaw || 0;
-        return { k: Math.min(1, 9 / (9 + d * 0.9)) * (d > 60 ? 0 : 1), pan: d < 1 ? 0 : (dx * Math.cos(y) - dz * Math.sin(y)) / Math.max(6, d) * 0.8 };
+        return { k: falloff(d), pan: d < 1 ? 0 : (dx * Math.cos(y) - dz * Math.sin(y)) / Math.max(6, d) * 0.8 };
     }
 
     /** A named sound, at a place, `s` how strong 0..1. */
-    hit(name, s = 1, x, z) {
+    hit(name, s = 1, x, z, voice = S.impact.thud) {
         this.count[name] = (this.count[name] || 0) + 1;
         if (!this.on) return;
         const { k, pan } = this._place(x, z), v = s * k, o = { pan }, r = rnd(0.92, 1.08);
-        if (v < 0.01) return;
+        if (v < 0.01 || this.ctx.currentTime - (this.last[name] ?? -9) < S.gap) return;
+        this.last[name] = this.ctx.currentTime; this.played[name] = (this.played[name] || 0) + 1;
         switch (name) {
         // Earth: a filtered thump, then gravel.
-        case 'thump': this.tone(0.7 * v, 0.28, 120 * r, 38, o); this.noise(0.5 * v, 0.22, 420, 90, { ...o, type: 'lowpass', brown: true }); this._gravel(v, o); break;
+        case 'thump': this.tone(0.7 * v, voice.decay, voice.hi * r, voice.lo, o); this.noise(0.5 * v, 0.22, 420, 90, { ...o, type: 'lowpass', brown: true }); this._gravel(v, o); break;
         case 'rise': this.noise(0.5 * v, 0.7, 90, 260, { ...o, type: 'lowpass', brown: true, attack: 0.12 }); this.tone(0.35 * v, 0.6, 46, 74, { ...o, attack: 0.1 }); this._gravel(v * 0.8, o); break;
         case 'crack': this.noise(0.55 * v, 0.09, 2600, 700, o); this.tone(0.4 * v, 0.2, 190 * r, 60, o); this._gravel(v, o); break;
         case 'grab': this.tone(0.22 * v, 0.18, 150 * r, 210, o); this.noise(0.12 * v, 0.12, 500, 900, o); break;
@@ -254,7 +242,7 @@ class AudioSystem {
     _listen() {
         const on = (type, f) => this.off.push(EventBus.on(type, f)), h = (n, s, e) => this.hit(n, s, e?.x, e?.z);
         const E = id => { const o = this.game?.world?.objects?.get(id); return o ? { x: o.item.x, z: o.item.z } : null; };
-        on(EV.IMPACT, e => { const k = Math.min(1, e.speed * Math.sqrt(e.mass || 1) / 45); if (k < 0.07) return; h(e.element === 'fire' ? 'whoosh' : e.element === 'water' ? 'splash' : 'thump', 0.25 + k * 0.75, e); });
+        on(EV.IMPACT, e => { const iv = impactVoice(e.mass || 1, e.speed); if (iv.loud < S.impact.quiet) return; this.hit(e.element === 'fire' ? 'whoosh' : e.element === 'water' ? 'splash' : 'thump', iv.loud, e.x, e.z, iv); });      // heavier lands lower
         on(EV.EXPLOSION, e => h('boom', 1, e.pos)); on(EV.FIRESTORM, e => { h('boom', 0.9, e); h('cyclone', 1, e); });
         on(EV.SPLASH, e => h('splash', Math.min(1, 0.4 + e.strength * 0.4), e)); on(EV.WATER_DRAWN, e => h('draw', 1, E(e.id)));
         on(EV.EARTH_RAISED, e => h('rise', 1, e)); on(EV.EARTH_PULLED, e => { h('crack', 0.7, e); });
@@ -300,7 +288,8 @@ class AudioSystem {
     }
     detach() {
         this.off.forEach(f => f()); this.off = []; this.game = null; this.ticks = null;
-        if (this.on) for (const l of ['stream', 'jet', 'gale', 'glide', 'rumble', 'fire', 'hum']) this._set(l, 0, 0.2);
+        if (this.on) for (const l of ['stream', 'jet', 'gale', 'glide', 'rumble', 'fire', 'hum', 'hold']) this._set(l, 0, 0.2);
+        if (this.on && this.hush < 1) { this.hush = 1; for (const b of ['beds', 'hands']) this[b].gain.setTargetAtTime(S.bus[b], this.ctx.currentTime, S.duck.release); }
     }
 
     update(dt) {
@@ -325,12 +314,26 @@ class AudioSystem {
         if (busy && this._el !== it.element) { this._el = it.element; hum.os.forEach((o, i) => o.frequency.setTargetAtTime((CHORD[it.element] || CHORD.earth)[i], this.ctx.currentTime, 0.05)); }
         if (busy && this._wild !== wild) { this._wild = wild; hum.wob.forEach((w, i) => w.g.gain.setTargetAtTime(wild ? 60 + i * 35 : 4, this.ctx.currentTime, 0.1)); }
         this._set('hum', busy ? 0.4 : 0, 0.15);
+        // The hold ring: a tone that rises as it fills.
+        const ring = it?.ring?.();
+        if (ring) { const [a, b] = S.hold[ring.element] || S.hold.earth; this.loops.hold.osc.frequency.setTargetAtTime(a + (b - a) * ring.progress, this.ctx.currentTime, 0.03); }
+        this._set('hold', ring ? S.hold.gain * (0.5 + 0.5 * ring.progress) : 0, 0.03);
+        // Dialogue: the place and the hands step back, so the words are clear.
+        const hush = G.story?.talking || G.talk?.busy ? S.duck.to : 1;
+        if (hush !== this.hush) {
+            this.hush = hush;
+            for (const b of ['beds', 'hands']) this[b].gain.setTargetAtTime(S.bus[b] * hush, this.ctx.currentTime, hush < 1 ? S.duck.attack : S.duck.release);
+        }
         // Steps, and the heart: before a surge, and near death.
         if (P.grounded && !m?.surfing && !m?.sliding && P.speed > 1 && (this.stepD = (this.stepD || 0) + P.speed * dt) > 2.1) { this.stepD = 0; this.hit(P.water ? 'draw' : 'step', P.water ? 0.25 : 1); }
         const low = G.vitals && G.vitals.health < 30 && !G.vitals.dead;
         if (this.surge > 0) this.surge -= dt;
         if ((this.surge > 0 || low) && (this.beatT -= dt) <= 0) { this.beatT = this.surge > 0 ? 0.42 : 1; this.hit('heart', this.surge > 0 ? 1 : 0.6); }
     }
+
+    get ready() { return this.on && this.ctx.state === 'running'; }
+    /** What the probes read. */
+    stats() { return { state: this.ctx?.state || 'none', played: { ...this.played }, voices: this.voices, loops: Object.fromEntries(Object.entries(this.loops).map(([k, l]) => [k, +l.v.toFixed(3)])), duck: this.hush ?? 1 }; }
 
     // How much is burning near by: 0..0.6.
     _fires() {
