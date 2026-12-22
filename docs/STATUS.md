@@ -32,7 +32,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Known issues
 
-- None open. The browser probes depend on machine speed: wait in game time (`__W`), never real seconds.
+- The browser probes depend on machine speed: wait in game time (`__W`), never real seconds. One is still flaky on CI only: `qa/bestiary.js`, Cindermite "lured: 0" (it reports `why` when it fails).
 
 ## Read more
 

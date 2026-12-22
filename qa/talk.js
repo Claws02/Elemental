@@ -85,7 +85,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const saved = await __talk('Thornwick_Folk_3');
         await __hush();
         __EL.EventBus.emit('StructureStateChanged', { id: h, from: 'Damaged', to: 'Burned', cause: 'player' });
-        const both = await __talk('Thornwick_Folk_3', { place: false });
+        const both = await __talk('Thornwick_Folk_3');              // (facing them again: they may have walked on)
         return { home: h, saved: saved.line, both: both.line, kept: __EL.session.state(h + '@by') };
     });
     check(home.home && /haven|standing|supper|roof/i.test(home.saved) && /put out the fire/i.test(home.both) && home.kept === 'you',

@@ -62,6 +62,7 @@ const SHOTS = path.join(__dirname, 'shots');
         for (let i = 0; i < 18; i++) __EL.fire.heat(thing, 0.1, 'player');
         let lured = 0;
         for (let i = 0; i < 20 && !(i > 4 && lured); i++) { await __sleep(400); lured = g.members.filter(m => m.state !== 'dead' && !m.gone && m.lured).length; }
+        const why = lured ? undefined : { heat: rock.data.heat, at: [rock.body.position.x - g.item.x, rock.body.position.z - g.item.z].map(v => +v.toFixed(1)), mites: g.members.map(m => [m.state, m.gone, m.dazed, m.frozen, m.scared, +(m.pos.x - g.item.x).toFixed(1), +(m.pos.z - g.item.z).toFixed(1)]) };
         const one = g.members.find(m => m.state !== 'dead' && !m.gone);
         one.react('water', 2, 'player');
         const drowned = one.state === 'dead';
@@ -71,7 +72,7 @@ const SHOTS = path.join(__dirname, 'shots');
         const n0 = g.members.length;
         for (const m of g.members) if (m.state !== 'dead') m.react('water', 5, 'player');
         await __sleep(4000);
-        return { lured, drowned, buried: __EL.world.signal('Pen_cindermite', 'buried'), spawnedAfter: g.members.length - n0 };
+        return { lured, why, drowned, buried: __EL.world.signal('Pen_cindermite', 'buried'), spawnedAfter: g.members.length - n0 };
     });
     check(mite.lured >= 2 && mite.drowned && mite.buried && mite.spawnedAfter === 0, `Cindermite: a heated stone lures the swarm, water drowns them, and a stone over the vent stops more coming (${JSON.stringify(mite)})`);
 
