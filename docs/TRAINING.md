@@ -7,8 +7,8 @@ A separate place to try new controls and moves before the game takes them. **Tit
 | Do | What happens |
 |---|---|
 | Tap an enemy | Locked on: the camera keeps them ahead, and the motions below are your moves |
-| Tap another enemy · hold the crosshair (above Jump) | That one instead · the next one round |
-| Tap the crosshair | Targeting off: the regular controls for everything, fights too, as in the story. Again: on. It is remembered |
+| Tap another enemy · tap the crosshair (above Jump) | That one instead · the next one round |
+| Hold the crosshair | Targeting off: the regular controls for everything, fights too, as in the story. Again: on. It is remembered |
 | Right thumb, anywhere: **tap / swipe up / swipe sideways / circle** | Fire / Earth / Water / Air |
 | Keep the thumb down after any of them | That element kept up: jet, stone after stone, stream, cyclone |
 | Any move, then **hit** with a different element within 5 s | They combine (six ways). The first need not land. The element waiting circles you, and the list shows what each motion would make: *Water Whip → Freeze* |
@@ -28,6 +28,59 @@ Swiping up on the left thumb jumps as well, so the right one stays free.
 | Circle + swipe up (Air, Earth) | Sandstorm |
 
 A guard or a wall can come first, but the second has to be an attack. Nobody can be frozen or dazed twice within 4.5 s.
+
+## What moves do to each other
+
+Every move is a thing in the world, whoever made it, and meets every other (`Clash.js`).
+
+| This | meets | and |
+|---|---|---|
+| Any shot, wave, whip, breath or rush | another, coming the other way | the stronger goes on, weakened; equals stop each other. Water beats fire, fire beats ice, earth beats ice and water, air beats fire |
+| Anything | a **stone** wall or raised column | is stopped. The wall cracks, and falls when it has taken enough |
+| Fire · stone · water | a wall of **fire** | goes on stronger (your own) · comes out red hot · puts it out, in steam |
+| Light things · heavy ones | a wall of **wind** | turned back · shoved aside. Your own wind speeds yours up |
+| Water, wind, ice, fire | a ring of fire, a mist, a whirlpool, mud | puts it out, clears it, freezes it, bakes it dry |
+
+**Your own wall, then another element,** within reach in front of you, is a move of its own:
+
+| Wall | then | Makes |
+|---|---|---|
+| Stone (swipe up, moving back) | sideways: water | **Split Wall**: cut across, the top half flies at them with a wave behind it; the bottom half stands |
+| | swipe up: earth | **Battering Wall**: all of it, along the ground |
+| | circle: air | **Shard Storm**: blown to pieces |
+| | tap: fire | **Molten Wall**: the top half, red hot |
+| Fire (tap, moving back) | circle: air | **Walking Fire** |
+| | sideways: water | **Scalding Cloud** |
+
+**A shot nearly on you** (the last 0.8 s) is answered by the move you make: earth catches a stone and throws it back, water leads water round and returns it, fire takes a fire in and hits harder, air blows any of them back.
+
+## By hand (nobody locked on, or targeting off)
+
+The game's own controls meet the same moves (`Hands.js`), so a fight can be had without a single motion:
+
+- **Touch a thrown stone, fireball or ball of water** in the air: it is in your hand. Throw it back as you would any other.
+- **Flick your stone wall**: the top half is cut off and goes that way.
+- A **gust** turns light things back; wind, stream and jet push at, put out or light what they reach.
+- What you throw meets their shots in the air, cracks their walls and puts out their fire.
+
+## Power
+
+What an element **lands** in a round makes it grow: 45 damage, then 120 (×1.22, ×1.5; dots by the move list). A real source close by (a flame, water, loose stone, a height) adds 15%. Harm grows by the whole of it; size, reach and number by its root. A stronger move also wins more meetings. Everyone in the ring grows by the same rule. Setup → **Power** fixes it at I, II or III instead.
+
+## Each move is a story
+
+Source, travel, impact, aftermath: fire is lit at the hand, drags smoke, clings, and leaves embers and scorch; stone is torn out of a hole it leaves, sheds grit, breaks, and lies there; water is drawn from the nearest of it, breaks, and lies in puddles that freeze, boil or carry a wave; air is seen by what it carries (dust, leaves, cloaks, grass, flames, loose stones). `qa/stories.js` holds all 64 to it: each beat came, in order; its matter was in the world; the same frozen frame differs with and without it; and the place is not as it was afterwards.
+
+**What limits it, and the way round.** No claim that this is as good as it gets: twice a "can't" turned out wrong.
+
+| Limit | Instead |
+|---|---|
+| Air has nothing to draw. Bending the light behind it, alone, could hardly be seen when filmed | Show what it moves, and let the bending be the last touch |
+| Solving real fluid or flame in 3D every frame is judged too much for a phone beside a game (an estimate; not measured) | Shapes driven by the cause: where it came from, what it hit, which way the wind blows |
+| Every pebble a physics body would break the debris budget (`PERFORMANCE.md`) | Stones with their own small arithmetic: fall, bounce, roll, get blown |
+| A probe can prove a thing happened and was on screen, not that it looks real | Film every move, look, and play it |
+
+What would lift it next is the bodies: how a caster moves and how someone hit falls.
 
 ## What is on trial (the **Setup** button)
 
@@ -49,6 +102,8 @@ Rounds won, attacks landed and damage taken are kept for each way, side by side.
 3. Does the lock's camera help, or fight you?
 4. Is one element rich enough for a whole fight?
 5. Which moves never get used?
+6. Do you see a shot in time to answer it? Can you tell why a move was stopped?
+7. Does growing within a round make it better, or only run away with whoever is ahead?
 
 What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (D-025 is this trial).
 
@@ -59,13 +114,19 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/data/training.js` | every number: 64 moves, holds, combinations, opponents, skill, camera |
 | `src/training/Motions.js` | reads the thumb and the stick (pure, unit-tested) |
 | `src/training/Moves.js` | does a move, for any fighter against any other |
-| `src/training/Spectacle.js` | what they look like: ribbons, shells of energy, spikes of stone and ice |
+| `src/training/Stories.js` | what each element does from source to aftermath, as seen |
+| `src/training/Matter.js` | what they are made of: flames, loose stone, water, puddles, dust, leaves, gusts |
+| `src/training/Spectacle.js` | spikes of stone and ice, the sheet of a wind wall |
+| `src/training/Clash.js` | one move meeting another; `meet()` is the arithmetic (pure, unit-tested) |
+| `src/training/Hands.js` | the game's own controls against the same moves |
+| `src/training/Power.js` | how a move grows (pure, unit-tested) |
 | `src/training/Coach.js` | the Lessons (steps in the data file) |
 | `src/training/Fighters.js` | the hero, creatures and computer Wielders behind one interface; how a bot thinks |
 | `src/training/Training.js` | the lock, the input, rounds, results |
 | `src/training/Panel.js` | the setup, health over heads, the list, the trail |
 | `scripts/scenes/training.mjs` | the place: a 48 m ring, a pond, a stone yard, things to break, ruins to climb |
 | `qa/training.js` | the probe (`node qa/training.js 5 9` runs only those checks; 12 is the Lessons) |
+| `qa/stories.js` | proof of the stories, the meetings, the wall moves, the hands and power (`node qa/stories.js fire wall`) |
 
 The game's side is four small hooks: `lab` in `Game.js`, `Creatures.spawn`, `Vitals.soften`, and the scene's name in `main.js`.
 

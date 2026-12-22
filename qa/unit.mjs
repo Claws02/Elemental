@@ -249,6 +249,25 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(all.length === 64 && all.every(m => m?.name && m.kind) && new Set(all.map(m => m.name)).size === 64 && Object.keys(T.COMBOS).length === 6, `sixty-four moves, no two the same name, and six combinations (${new Set(all.map(m => m.name)).size})`);
 }
 
+// ---- the arena: one move against another, and how a move grows -------------------------
+{
+    const T = await import('../src/data/training.js'), { meet, makes } = await import('../src/training/Clash.js'), { rankOf, scale } = await import('../src/training/Power.js');
+    const f = (el, force) => ({ el, force }), M = (a, b) => meet(a, b);
+    const even = M(f('fire', 10), f('fire', 10)), wf = M(f('water', 10), f('fire', 10)), fi = M(f('fire', 10), f('ice', 10)), big = M(f('air', 40), f('earth', 5));
+    check(!even.a && !even.b && wf.a > 0 && !wf.b && fi.a > 0 && !fi.b && big.a > 0 && !big.b, 'two moves meet: like stops like, water puts out fire, fire melts ice, and enough force beats any element');
+    const kinds = [...T.ELEMENTS, 'ice']; let sound = true;
+    for (const a of kinds) for (const b of kinds) for (const k of [0.2, 0.8, 1, 1.3, 6]) {
+        const r = M(f(a, 10 * k), f(b, 10)), q = M(f(b, 10), f(a, 10 * k));
+        if (r.a !== q.b || r.b !== q.a || (r.a && r.b) || Math.max(r.a, r.b) > 1 || (r.a && r.a < T.CLASH.least) || (r.b && r.b < T.CLASH.least)) sound = false;
+        if (makes(a, b) !== makes(b, a)) sound = false;
+    }
+    check(sound, 'whoever is named first, the same one wins; never both, and the winner keeps between the least and all of itself');
+    const at = T.POWER.at;
+    check([0, at[1] - 1, at[1], at[2], 1e4].map(rankOf).join() === '0,0,1,2,2', `an element's rank follows the damage it has landed (${at})`);
+    const mv = T.MOVES.fire.tap.still, was = JSON.stringify(mv), up = scale(mv, 1.5);
+    check(up.dmg === mv.dmg * 1.5 && up.r > mv.r && up.r < mv.r * 1.5 && JSON.stringify(mv) === was && scale(mv, 1) !== mv, 'a stronger move hurts by its power and grows by the root of it; the list itself never changes');
+}
+
 console.log(pass.map(p => '  ok   ' + p).join('\n'));
 if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('UNIT FAIL'); process.exit(1); }
 console.log('UNIT PASS');

@@ -120,7 +120,7 @@ const IN = { add: ['flame', 'spark', 'glow'], alpha: ['smoke', 'drop', 'chip', '
 
 const FRAG = (additive) => {
     const kinds = IN[additive ? 'add' : 'alpha'];
-    const body = kinds.map((k, n) => `${n ? 'else ' : ''}if (vKind == ${KIND[k].toFixed(1)}) ${SHAPES[k]}`).join('\n        ');
+    const body = kinds.map((k, n) => `${n ? 'else ' : ''}if (abs(vKind - ${KIND[k].toFixed(1)}) < 0.5) ${SHAPES[k]}`).join('\n        ');
     return /* glsl */`
     varying vec2 vUv;
     varying float vK, vKind, vSeed, vA;

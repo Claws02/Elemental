@@ -262,6 +262,7 @@ export function render(dt = 0) {
     renderer.info.reset();
     renderer.render(scene, camera);
     if (quality.post && quality.level < LEVELS.length - 1) post.render(camera, air.dir.value, air.sun.value);
+    Post.tick(dt);
 }
 
 function _setLevel(n) {

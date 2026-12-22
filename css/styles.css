@@ -303,6 +303,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-setup { position: absolute; right: calc(var(--right) + 50px); top: var(--top); height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.22); background: var(--glass); color: var(--ink); font-size: 14px; font-weight: 800; cursor: pointer; pointer-events: auto; touch-action: none; }
 .tr-list { position: absolute; right: var(--right); top: calc(var(--top) + 50px); display: grid; gap: 3px; justify-items: end; }
 .tr-list p { margin: 0; padding: 2px 6px 2px 10px; display: flex; align-items: center; gap: 7px; border-radius: 10px; background: var(--glass); font-size: 13px; font-weight: 700; }
+.tr-list i { font-style: normal; font-size: 10px; letter-spacing: 1px; color: #ffe08a; }
 .tr-list .ico { width: 17px; height: 17px; color: var(--rune); }
 #hud .tr-hint { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); width: max-content; max-width: min(400px, 48vw); padding: 7px 14px; border-radius: 12px; background: var(--glass); font-size: 14px; font-weight: 700; text-align: center; opacity: 0; transition: opacity .4s; }
 #hud .tr-hint.on { opacity: 1; }

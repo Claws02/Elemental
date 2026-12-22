@@ -9,7 +9,8 @@
 //
 // A move leaves its element in the caster's hands for a few seconds; the next
 // hit with another element combines the two (COMBOS), landed or not the first.
-// What it all looks like is Spectacle.js, and the game's own particles.
+// What it is made of is Matter.js, its story from source to aftermath Stories.js,
+// what happens when it meets another move Clash.js, how it grows Power.js.
 // Every particle comes from pools the game already has: none are claimed here.
 // ============================================================
 import { THREE, CANNON } from '../engine/lib.js';
@@ -19,15 +20,20 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ELEMENT } from '../art/Palette.js';
-import { COMBOS, COMBO_REST } from '../data/training.js';
+import { ANSWER, CLASH, COMBOS, COMBO_REST, MATTER, POWER, THROUGH } from '../data/training.js';
 import { Spectacle } from './Spectacle.js';
+import { Matter, AIR, DUST, MIST } from './Matter.js';
+import { Stories } from './Stories.js';
+import { Clash } from './Clash.js';
+import { rankOf, scale } from './Power.js';
+import { lens } from '../engine/Post.js';
 
 const G = 16;                         // how fast an arcing shot falls (gentler than the world's 22)
 const CAP = 48;                       // shots of one look at once
 const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0);
-const _from = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+const _from = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _w = new THREE.Vector3(), _qy = new THREE.Quaternion();
 const rnd = k => (Math.random() - 0.5) * 2 * k;
-const LIT = { fire: 0xff7a34, water: 0x4fd6ff, earth: 0xffb347, air: 0xc8f5e0 };
+const LIT = { fire: 0xff7a34, water: 0x8fdcf4, earth: 0xc8a878, air: 0xe6f2ee };
 
 export class Moves {
     /** @param {object} g the game's api · @param {object} arena { fighters, onHit(by, to, amount), onCombo(name, to) } */
@@ -37,29 +43,34 @@ export class Moves {
         g.scene.add(this.root);
         this.P = { flame: g.fx.flame, ember: g.fx.embers, drop: g.water.drops, mist: g.combos.mist, chip: g.juice.chips, dust: g.juice.dust, streak: g.air.streaks };
         const basic = (color, opacity, o = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, ...o });
-        this.mats = {
-            fire: basic(0xffb050, 0.95, { blending: THREE.AdditiveBlending }), water: new THREE.MeshPhongMaterial({ color: 0x4fb6e8, transparent: true, opacity: 0.82, shininess: 120, emissive: 0x0f4a70 }),
-            earth: new THREE.MeshLambertMaterial({ color: 0x8a7c68, flatShading: true }), air: basic(0xe4fff2, 0.6), ice: new THREE.MeshPhongMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.85, emissive: 0x3a8ab0, emissiveIntensity: 0.5, flatShading: true }),
-        };
-        this.soft = Object.fromEntries(Object.entries(LIT).map(([k, c]) => [k, basic(c, 0.3)]));
-        const geo = { fire: new THREE.IcosahedronGeometry(1, 1), water: new THREE.SphereGeometry(1, 12, 9), earth: new THREE.DodecahedronGeometry(1, 0), air: new THREE.TorusGeometry(1, 0.2, 5, 14, Math.PI).rotateX(Math.PI / 2), ice: new THREE.ConeGeometry(0.6, 4, 6).rotateX(Math.PI / 2) };
+        // Fire, water and stone are Matter's; only what has an edge of its own is drawn here.
+        this.mats = { air: basic(0xf2fbf8, 0.34), ice: new THREE.MeshPhongMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.85, emissive: 0x3a8ab0, emissiveIntensity: 0.5, flatShading: true }) };
+        const geo = { air: new THREE.TorusGeometry(1, 0.09, 4, 16, Math.PI * 0.9).rotateX(Math.PI / 2), ice: new THREE.ConeGeometry(0.6, 4, 6).rotateX(Math.PI / 2) };
         this.shotMesh = {};
         for (const k in geo) {
             const m = this.shotMesh[k] = new THREE.InstancedMesh(geo[k], this.mats[k], CAP);
             m.frustumCulled = false; m.count = 0; m.renderOrder = 2;
             this.root.add(m);
         }
-        this.geo = { disc: new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), ball: new THREE.SphereGeometry(1, 18, 12), slab: new THREE.BoxGeometry(1, 1, 1, 6, 4, 1), beam: new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5) };
-        const sp = this.geo.slab.attributes.position;                              // a rough slab, not a crate
-        for (let i = 0; i < sp.count; i++) { const n = Math.sin(sp.getX(i) * 31 + sp.getY(i) * 17) * 0.05; sp.setXYZ(i, sp.getX(i), sp.getY(i) + (sp.getY(i) > 0.4 ? n : 0), sp.getZ(i) * (1 + n * 3)); }
-        this.geo.slab.computeVertexNormals();
         this.look = new Spectacle(this.root);
-        this.shots = []; this.waves = []; this.zones = []; this.walls = []; this.later = []; this.dives = []; this.beams = []; this.guards = [];
+        this.M = new Matter(this.root);
+        this.story = new Stories(this);
+        this.clashes = new Clash(this);
+        this.tales = [];                                           // the last few moves, beat by beat (qa/stories.js)
+        this.shots = []; this.waves = []; this.zones = []; this.walls = []; this.later = []; this.dives = []; this.guards = []; this.ropes = [];
         this.casts = 0;
     }
 
-    get materials() { return [...Object.values(this.mats), ...Object.values(this.soft)]; }
-    get warm() { return [...this.materials, ...this.look.materials]; }
+    get materials() { return Object.values(this.mats); }
+    get warm() { return [...this.materials, ...this.look.materials, ...this.M.materials]; }
+    /** One of everything, for the one frame that compiles it (Training.js). */
+    show() { for (const m of [...this.M.meshes, ...Object.values(this.shotMesh)]) { m.count = 1; m.visible = true; m.setMatrixAt(0, _m.makeScale(0.001, 0.001, 0.001).setPosition(this.arena.hero.body.position.x, this.arena.hero.body.position.y, this.arena.hero.body.position.z)); } }
+    /** A beat of a move's story, the first time it happens. */
+    tell(mv, beat, what) {
+        const q = mv?.tale;
+        if (!q) return;
+        if (beat === 'clash') (q.clash ||= []).push(what); else q[beat] ||= { what, t: +(this.M.t - q.t0).toFixed(2) };
+    }
     enemy(a, b) { return a !== b && a.side !== b.side && b.alive; }
     foes(by) { return this.arena.fighters.filter(f => this.enemy(by, f)); }
     after(t, fn) { this.later.push({ t, fn }); }
@@ -68,15 +79,110 @@ export class Moves {
     /** Do it. `dir`: which way a rush goes, if not at the target. */
     cast(by, mv, target, { dir = null } = {}) {
         this.casts++;
-        mv = { ...mv, tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.el) };
         const to = target.at(_a).sub(by.at(_b)).setY(0);
         if (to.lengthSq() < 1e-4) to.set(Math.sin(by.facing), 0, Math.cos(by.facing));
         to.normalize();
+        const src = this.story.near(by, mv.el);
+        mv = { ...scale(mv, this.power(by, mv.el, src)), tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
+        this.tales.push(mv.tale); if (this.tales.length > 40) this.tales.shift();
         if (mv.kind !== 'rush' || !dir) by.face(to);
         by.act(['pillar', 'wall', 'burst', 'wave', 'zone', 'rain'].includes(mv.kind));
         by.pose(mv.kind, mv.el, mv.kind === 'rush' ? mv.secs : undefined);
-        this['_' + mv.kind](by, mv, target, to.clone(), dir);
+        const dirTo = to.clone();
+        this._answer(by, mv);
+        mv.from = this.story.source(by, mv, src, dirTo);
+        if (this._through(by, mv, target, dirTo)) return;
+        this['_' + mv.kind](by, mv, target, dirTo, dir);
     }
+    /** Made just as an enemy's shot arrives, a move of the same element takes hold of it; air turns whatever is light. */
+    _answer(by, mv) {
+        const c = by.at(new THREE.Vector3());
+        for (const s of this.shots) {
+            if (s.dead || s.t < 0 || !this.enemy(s.by, by)) continue;
+            const el = s.look === 'ice' ? 'water' : s.mv.el, heavy = s.look === 'earth' && s.r >= CLASH.heavy;
+            if (el !== mv.el && mv.el !== 'air') continue;
+            _w.copy(c).sub(s.p);
+            const L = _w.length(), t = _w.dot(s.v) / s.v.lengthSq();
+            if (L > ANSWER.reach || t < 0 || t > ANSWER.secs || _w.addScaledVector(s.v, -t).length() > 1.7) continue;
+            const how = mv.el === 'fire' ? 'taken in' : mv.el === 'air' ? (heavy ? 'pushed aside' : 'blown back') : mv.el === 'water' ? 'led round and sent back' : 'caught and thrown back';
+            this.tell(mv, 'clash', how); this.tell(s.mv, 'clash', how);
+            if (mv.el === 'fire') {                                  // breathed in: the move that did it is the stronger for it
+                for (let i = 0; i < 9; i++) this.M.lick(s.p, by.hand(_a).clone().sub(s.p).multiplyScalar(4 + i * 0.4), 0.45, 0.3, 1.2);
+                this.shots.splice(this.shots.indexOf(s), 1);
+                for (const k of ['dmg', 'dps']) if (mv[k]) mv[k] *= ANSWER.taken;
+                this._grow(by, 'fire', s.mv.dmg);
+            } else if (heavy && mv.el === 'air') { s.v.applyAxisAngle(Y, Math.random() < 0.5 ? CLASH.aside : -CLASH.aside); s.hit.add(by); this.M.gust(s.p, 2, 6, _a.copy(s.v).normalize()); }
+            else {
+                if (mv.el === 'water') { const a = s.p.clone(), q = c.clone(); this.M.tube(Symbol('round'), 0.3, (u, k, out) => { const b = Math.atan2(a.x - q.x, a.z - q.z) + (u * 0.7 + k * 0.6) * 6.283; return out.set(q.x + Math.sin(b) * 0.95, q.y - 0.1 + Math.sin(b * 2) * 0.12, q.z + Math.cos(b) * 0.95); }, u => 0.13 * Math.sin(Math.min(1, u + 0.05) * Math.PI) + 0.01); }
+                s.mv.dmg *= ANSWER.back; this._turn(s, by);
+            }
+            this.arena.onAnswer?.(by, how, el);
+            return s;
+        }
+        return null;
+    }
+    // Your own wall standing between you and them, and now another element: one move out of two (THROUGH).
+    _through(by, mv, target, to) {
+        if (['guard', 'heal', 'leap', 'wall', 'rush'].includes(mv.kind) || mv.hide || mv.dive) return false;
+        const p = by.body.position, w = this.walls.find(w => { const dx = w.x - p.x, dz = w.z - p.z, s = dx * to.x + dz * to.z; return w.by === by && w.t > THROUGH.needs && w.t < w.mv.secs && s > 0.3 && s < THROUGH.reach && Math.abs(dx * to.z - dz * to.x) < w.mv.wide / 2 + 0.5; }), T = w && THROUGH[`${w.mv.el}+${mv.el}`];
+        if (!T) return false;
+        const q = mv.power || 1, tale = mv.tale, n = { ...T, dmg: T.dmg * q, el: w.mv.el, tag: mv.tag, chain: mv.chain, tale, power: q };
+        this.arena.onCombo?.(T.name, by, target, [w.mv.el, mv.el]);
+        this.tell(mv, 'clash', T.name);
+        const at = new THREE.Vector3(w.x, w.y + 1, w.z), drop = () => { w.gone = true; w.t = w.mv.secs; };
+        if (w.mv.el === 'earth' && (mv.el === 'water' || mv.el === 'fire')) {
+            if (mv.el === 'water') {
+                // The water goes across it like a blade; then on, low, under the half it has thrown.
+                const s = new THREE.Vector3(to.z, 0, -to.x), W = w.mv.wide * 0.7;
+                this.M.tube(Symbol('blade'), 0.4, (u, k, out) => out.set(w.x, w.y + w.H * 0.5, w.z).addScaledVector(s, (u - 0.5) * 2 * W * Math.min(1, k * 4)).addScaledVector(to, -0.35 + Math.cos((u - 0.5) * 2.6) * 0.9 * Math.min(1, k * 3)), u => 0.17 * Math.sin(u * Math.PI) + 0.02);
+                this.M.crown(at, 1.6, 0.8, 0.4);
+                this.after(0.12, () => this._wave(by, { kind: 'wave', el: 'water', name: T.name, speed: 13, len: 12, wide: 1.8, dmg: 7 * q, push: 6, tale, tag: mv.tag, chain: null }, target, to));
+            } else { for (let i = 0; i < 16; i++) this.M.lick(at, _b.set(rnd(5), rnd(3) + 1, rnd(5)), 0.6, 0.4, 1.3); }
+            this.cut(w, by, target, mv.el, { mv: n, hot: mv.el === 'fire' ? 1 : 0 });
+        } else if (w.mv.el === 'earth' && mv.el === 'earth') {
+            this._wave(by, { ...n, kind: 'wave', wide: w.mv.wide / 2, push: 12, up: 3.5, slab: w.H }, target, to);
+            const v = this.waves[this.waves.length - 1]; v.x = w.x; v.z = w.z; drop();
+        } else if (w.mv.el === 'earth') {
+            const N = Math.round(T.n * Math.sqrt(q));
+            for (let i = 0; i < N; i++) { const u = (i + 0.5) / N - 0.5, a = new THREE.Vector3(w.x + w.d.z * u * w.mv.wide, w.y + 0.5 + Math.random() * 1.4, w.z - w.d.x * u * w.mv.wide), v = this._aim(a, target, T.speed, by.lead ?? 1).sub(a).normalize().multiplyScalar(T.speed).applyAxisAngle(Y, rnd(T.spread)); this.shot({ by, mv: { ...n }, look: 'earth', p: a, v, g: 0, r: 0.2 + Math.random() * 0.12, life: 2 }); }
+            this.M.gust(at, 3, 9, to, this.arena.fighters); this.M.shatter(at, 10, 0.4, 3, to); drop();
+        } else if (mv.el === 'air') {
+            this._wave(by, { ...n, kind: 'wave', wide: w.mv.wide / 2, push: 5 }, target, to);
+            const v = this.waves[this.waves.length - 1]; v.x = w.x; v.z = w.z; this.M.gust(at, 3.5, 9, to, this.arena.fighters); drop();
+        } else {
+            for (let i = 0; i < 5; i++) this.after(i * 0.05, () => { this.g.fx.steam({ x: w.x + to.x * i * 1.6, y: w.y + 1, z: w.z + to.z * i * 1.6 }, 6); for (let j = 0; j < 9; j++) { const u = rnd(T.angle), s = 9 + Math.random() * 7; this.M.drift({ x: w.x + w.d.z * rnd(1.4), y: w.y + 0.3 + Math.random() * 1.4, z: w.z - w.d.x * rnd(1.4) }, _b.set(to.x * s + to.z * u * s, 0.6 + Math.random(), to.z * s - to.x * u * s), 1 + Math.random() * 0.7, 0.8 + Math.random() * 0.6, MIST, 0.95); } });
+            lens(at.clone().addScaledVector(to, 3), 3, 0.03, { secs: 0.8 });
+            for (const f of this.foes(by)) { _a.copy(f.at(_s)).sub(at); const s = _a.dot(to); if (s > -0.5 && s < T.len && _a.addScaledVector(to, -s).length() < s * Math.tan(T.angle) + 1.2) { this.hit(by, f, n.dmg, 'water', { tag: mv.tag, chain: mv.chain, dir: to, push: 4 }); if (!(f.heldT > 0)) { f.daze(T.daze); f.heldT = COMBO_REST; } } }
+            drop();
+        }
+        for (const [b, t] of [['travel', 'the wall itself goes'], ['impact', 'hits with what the wall was made of'], ['aftermath', 'what is left of the wall lies there']]) this.tell(mv, b, t);
+        this.sound(w.mv.el === 'earth' ? 'crack' : 'whoosh', 1, w); this.g.juice.shake(0.35, w);
+        return true;
+    }
+    /** A stone wall cut across: the top half flies, at `target` or along `dir`; the bottom half stands. Cut again, that goes too. */
+    cut(w, by, target, el, { mv = null, dir = null, hot = 0 } = {}) {
+        const T = THROUGH['earth+water'], q = by ? this.power(by, 'earth') : 1, half = w.H > 1.5, p = new THREE.Vector3(w.x, w.y + (half ? THROUGH.launch : 0.7), w.z);
+        const to = target ? this._aim(p, target, T.speed, by.lead ?? 1).sub(p) : dir.clone().multiplyScalar(12), far = to.length(), v = to.normalize().multiplyScalar(T.speed);
+        v.y += 9 * far / T.speed / 2;
+        const m = { push: 11, up: 3, blast: 1.7, ...(mv || { name: 'Cut Wall', el: 'earth', dmg: T.dmg * q, kind: 'bolt', tale: null }) };
+        this.shot({ by, mv: m, look: 'earth', slab: { w: w.mv.wide, h: half ? w.H / 2 : w.H, yaw: Math.atan2(w.d.x, w.d.z), seed: w.seed }, p, v, g: 9, r: 0.75, life: 2.5, hot, wall: w });
+        this.M.shatter(p, 7, 0.3, 4, _b.copy(v).normalize()); this.story._dust(w, 10, 2.2);
+        this.arena.onCut?.(by, w);
+        if (half) {
+            w.H /= 2; w.hp = Math.min(w.hp, w.full * 0.5); w.full *= 0.5;
+            if (w.entry) { Physics.remove(w.entry); w.entry = this._block(w); }
+        } else { w.gone = true; w.t = w.mv.secs; }
+        this.sound('crack', 1, w);
+    }
+    _block(w) {
+        const body = new CANNON.Body({ mass: 0, material: Physics.material('stone') });
+        body.addShape(new CANNON.Box(new CANNON.Vec3(w.mv.wide / 2, w.H / 2, 0.27)));
+        body.position.set(w.x, w.y + w.H / 2, w.z);
+        body.quaternion.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), Math.atan2(w.d.x, w.d.z));
+        return Physics.add({ body, tier: TIER.STATIC, id: `TrainWall_${++this.casts}`, data: { slab: w } });
+    }
+    /** What a move of `el` is worth in `by`'s hands now. */
+    power(by, el, src = null) { return POWER.worth[this.arena.rank?.(by, el) ?? rankOf(by.landed?.[el] || 0)] * (src ? POWER.near : 1); }
 
     // ---- shots ---------------------------------------------------------------------------------------
 
@@ -90,24 +196,29 @@ export class Moves {
         const n = mv.n || 1, look = mv.ice ? 'ice' : mv.el;
         for (let i = 0; i < n; i++) this.after((mv.every || 0) * i, () => {
             if (!by.alive) return;
-            const p = by.hand(new THREE.Vector3()), aim = this._aim(p, target, mv.speed, by.lead ?? 1), d = aim.sub(p), far = d.length();
-            const v = d.normalize().multiplyScalar(mv.speed);
-            v.applyAxisAngle(Y, (mv.spread || 0) * (i - (n - 1) / 2) * (by.hero ? 1 : 1.2));
-            if (mv.arc) v.y += G * far / mv.speed / 2;
-            this.shot({ by, mv, look, p, v, g: mv.arc ? G : 0, r: mv.r, life: 2.2 });
-            this.sound({ fire: 'whoosh', water: 'splash', earth: 'throw', air: 'gust' }[mv.el], 0.5, p);
+            // Drawn from its source into the hand first (MATTER.gather s), then aimed and let go.
+            const p = by.hand(new THREE.Vector3()), from = mv.el === 'fire' || mv.el === 'air' || !mv.from ? p.clone() : mv.from.clone();
+            const loose = s => {
+                by.hand(s.p); s.was.copy(s.p);
+                const d = this._aim(s.p, target, mv.speed, by.lead ?? 1).sub(s.p), far = d.length();
+                s.v.copy(d.normalize().multiplyScalar(mv.speed)).applyAxisAngle(Y, (mv.spread || 0) * (i - (n - 1) / 2) * (by.hero ? 1 : 1.2));
+                if (mv.arc) s.v.y += G * far / mv.speed / 2;
+                this.sound({ fire: 'whoosh', water: 'splash', earth: 'throw', air: 'gust' }[mv.el], 0.5, s.p);
+                if (mv.el === 'air') this.M.gust(s.p, 2, 3, d, []);
+            };
+            this.shot({ by, mv: { ...mv }, look, p: from.clone(), from, loose, v: new THREE.Vector3(0, 0, 1), g: mv.arc ? G : 0, r: mv.r, life: 2.2, t: -MATTER.gather });
         });
     }
     shot(s) {
         if (this.shots.length >= CAP) this.shots.shift();
-        this.shots.push(Object.assign(s, { t: 0, hit: new Set(), spin: Math.random() * 6 }));
+        this.shots.push(Object.assign(s, { t: s.t || 0, was: s.p.clone(), hit: new Set(), spin: Math.random() * 6 }));
         return s;
     }
     /** An enemy's shot that will reach `me` within the next moment, or null. */
     incoming(me) {
         const p = me.at(_a);
         for (const s of this.shots) {
-            if (!this.enemy(s.by, me)) continue;
+            if (s.t < 0 || !this.enemy(s.by, me)) continue;
             _b.copy(p).sub(s.p);
             const v2 = s.v.lengthSq(), t = _b.dot(s.v) / v2;
             if (t > 0 && t < 0.7 && _b.addScaledVector(s.v, -t).length() < 1.6) return s;
@@ -115,81 +226,86 @@ export class Moves {
         return null;
     }
     _shots(dt) {
-        const skip = e => !e || e.tier === TIER.PLAYER || !!e.data?.creature || e.tier === TIER.DEBRIS;
+        const skip = (e, s) => !e || (s?.wall && e.data?.slab === s.wall) || e.tier === TIER.PLAYER || !!e.data?.creature || e.tier === TIER.DEBRIS;
         for (const s of this.shots.slice()) {
+            const held = s.t < 0;
             s.t += dt;
+            if (held) {
+                if (!s.by.alive) { this.shots.splice(this.shots.indexOf(s), 1); continue; }
+                if (s.t < 0) { const k = 1 + s.t / MATTER.gather; s.p.copy(s.from).lerp(s.by.hand(_b), k * (2 - k)); s.was.copy(s.p); this.story.shot(s, dt); continue; }
+                s.loose(s);
+            }
             const from = _from.copy(s.p), L = s.v.length() * dt;
+            s.was.copy(s.p);
             s.v.y -= s.g * dt;
             s.p.addScaledVector(s.v, dt);
-            this._trail(s, dt);
+            this.story.shot(s, dt);
             let gone = s.t > s.life;
-            // Walls and guards somebody put up, before the people behind them.
-            const w = this.walls.find(w => this.enemy(s.by, w.by) && this._crosses(w, from, s.p));
-            if (w) { if (w.mv.turns) this._turn(s, w.by); else { this._land(s, s.p, null); gone = true; } }
+            // Walls somebody put up, before the people behind them.
+            const w = s.dead ? null : this.walls.find(w => w !== s.wall && w.t < w.mv.secs && this._crosses(w, from, s.p));
+            if (w && (w.mv.el !== 'earth' || this.enemy(s.by, w.by))) {
+                const k = (w.x - from.x) * w.d.x + (w.z - from.z) * w.d.z, along = s.v.x * w.d.x + s.v.z * w.d.z;
+                if (along) s.p.copy(from).addScaledVector(s.v, Math.max(0, Math.min(dt, k / along)));      // where it met the wall, not a frame past it
+                s.wall = w;
+                const does = this.clashes.shotWall(s, w);
+                if (does === 'turn') this._turn(s, w.by); else if (does === 'stop') { this._land(s, s.p, null); gone = true; }
+            }
+            if (s.dead) { this.story.impact(s.mv, s.look === 'ice' ? 'ice' : s.mv.el, s.p, s.r * 0.8, { d: _b.copy(s.v).normalize().clone() }); gone = true; }
             if (!gone) for (const f of this.foes(s.by)) {
                 if (s.hit.has(f)) continue;
                 const c = f.at(_b), u = L > 0 ? Math.max(0, Math.min(1, c.clone().sub(from).dot(s.v) / (s.v.length() * L))) : 0;
                 const near = c.distanceTo(from.clone().addScaledVector(s.v, u * dt)), foot = Math.max(0.45, f.radius);
                 if (near > foot + s.r + 0.1) continue;
-                if (f.guard?.turns) { this._turn(s, f); break; }
+                if (f.guard?.turns) {
+                    // Wind can't turn a boulder: it slows it.
+                    if (s.look === 'earth' && s.r >= CLASH.heavy) { s.mv.dmg *= 0.6; f.guard.t = 0.05; } else { this._turn(s, f); break; }
+                }
+                if (f.rush && this.clashes.through(f, s)) { s.dead = true; break; }
                 s.hit.add(f);
                 this._land(s, c.clone(), f);
                 if (!s.mv.pierce) { gone = true; break; }
             }
             if (!gone && L > 0) {
-                const hit = Physics.rayFirst(from, { x: s.p.x, y: s.p.y, z: s.p.z }, skip);
+                const hit = Physics.rayFirst(from, { x: s.p.x, y: s.p.y, z: s.p.z }, e => skip(e, s));
                 if (hit) {
                     this._touch(hit.entry, s.mv.el, s.mv.dmg || 6, s.by, s.v);
                     this._land(s, new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z), null); gone = true;
-                } else if (s.p.y < Ground.height(s.p.x, s.p.z) + s.r * 0.4) { this._land(s, s.p, null); gone = true; }
+                } else if (s.p.y < Math.max(Ground.height(s.p.x, s.p.z), Ground.water(s.p.x, s.p.z)?.level ?? -99) + s.r * 0.4) { this._land(s, s.p, null); gone = true; }
             }
             if (gone) this.shots.splice(this.shots.indexOf(s), 1);
         }
-        // Draw them.
+        // The two with an edge of their own: a blade of air, a spear of ice.
         for (const k in this.shotMesh) this.shotMesh[k].count = 0;
         for (const s of this.shots) {
             const m = this.shotMesh[s.look];
-            _q.setFromUnitVectors(Z, _b.copy(s.v).normalize());
-            if (s.look === 'earth') _q.setFromAxisAngle(_b.set(1, 0.4, 0.2).normalize(), s.spin + s.t * 9);
-            m.setMatrixAt(m.count++, _m.compose(s.p, _q, _s.setScalar(s.r * (s.look === 'fire' ? 1.15 + Math.sin(s.t * 50) * 0.15 : 1.1))));
+            if (!m) continue;
+            const k = s.t < 0 ? Math.max(0.05, 1 + s.t / MATTER.gather) : 1;
+            m.setMatrixAt(m.count++, _m.compose(s.p, _q.setFromUnitVectors(Z, _b.copy(s.v).normalize()), _s.setScalar(s.r * 1.1 * k)));
         }
-        for (const k in this.shotMesh) this.shotMesh[k].instanceMatrix.needsUpdate = true;
+        for (const k in this.shotMesh) { this.shotMesh[k].visible = this.shotMesh[k].count > 0; this.shotMesh[k].instanceMatrix.needsUpdate = true; }
     }
     // Sent back at whoever threw it.
     _turn(s, f) {
         const v = s.v.length(), back = s.by;
         s.by = f; s.t = 0; s.g = 0; s.hit.clear(); s.seen = null;
         s.v.copy(back.at(_b)).sub(s.p).setLength(v * 1.1);
-        this.g.juice.flare(s.p, 'air', 1.4);
+        this.M.gust(s.p, 2, 6, _b.copy(s.v).normalize(), [f]);
+        lens(s.p, 1.4, 0.05, { secs: 0.3, ring: true });
         this.sound('gust', 1, s.p);
         this.arena.onTurn?.(f);
     }
-    _trail(s, dt) {
-        const p = s.p, el = s.look;
-        this.look.trail(s, p, s.r * (el === 'air' ? 0.9 : 1.15), el, 0.14 + s.r * 0.35);
-        if (el === 'fire') { this.g.fx.trail(p, dt * (0.6 + s.r)); Lights.hold(s, p, 0xff7a34, 14 + s.r * 14, 8); }
-        else if (Math.random() < dt * (30 + s.r * 40)) {
-            const o = { x: p.x + rnd(s.r * 0.6), y: p.y + rnd(s.r * 0.6), z: p.z + rnd(s.r * 0.6), vx: s.v.x * 0.1 + rnd(0.6), vy: rnd(0.6), vz: s.v.z * 0.1 + rnd(0.6) };
-            if (el === 'water') this.P.drop?.spawn({ ...o, max: 0.5, s0: 0.14, s1: 0.05 });
-            else if (el === 'earth') this.P.dust?.spawn({ ...o, max: 0.6, s0: 0.15, s1: 0.5 });
-            else if (el === 'ice') this.P.mist?.spawn({ ...o, max: 0.5, s0: 0.15, s1: 0.4 });
-            else this.P.streak?.spawn({ ...o, vx: s.v.x * 0.4, vz: s.v.z * 0.4, max: 0.3, s0: 0.3, s1: 0.1 });
-        }
-    }
     _land(s, p, f) {
-        const mv = s.mv, dir = _b.copy(s.v).setY(0).normalize().clone();
+        const mv = s.mv, dir = _b.copy(s.v).setY(0).normalize().clone(), el = s.look === 'ice' ? 'ice' : mv.el;
         if (f) this.hit(s.by, f, mv.dmg, mv.el, { ...mv, dir });
         const r = mv.blast || s.blast;
-        if (r) for (const q of this.foes(s.by)) if (q !== f && q.at(_a).distanceTo(p) < r + 0.4) this.hit(s.by, q, mv.dmg * (s.blast ? 1 : 0.7), mv.el, { ...mv, dir });
-        this.splash(mv.el, p, r || 0.6 + s.r, f ? 0.7 : 0.45);
-        if (r) {
-            this.g.juice.ring(p, LIT[mv.el], r);
-            this.look.dome(mv.el, p, r);
-            const foot = { x: p.x, y: Ground.height(p.x, p.z), z: p.z };
-            if (p.y - foot.y < 1.2) { this.g.juice.decal(foot, { fire: 'scorch', water: 'wet', earth: 'crack' }[mv.el] || 'crack', r * 0.9); if (mv.big && mv.el !== 'air') this.look.crown(mv.el === 'water' ? 'ice' : 'earth', p.x, p.z, r * 0.55, 8, 1.1); }
-            if (mv.big) this.g.juice.shake(0.5, p);
-        }
-        if (s.look === 'ice' && p.y - Ground.height(p.x, p.z) < 1.6) this.look.crown('ice', p.x, p.z, 0.35, 4, 0.8);
+        if (r) for (const q of this.foes(s.by)) if (q !== f && q.at(_a).distanceTo(p) < r + 0.4 && !this._shielded(q, p, q.at(_s))) this.hit(s.by, q, mv.dmg * (s.blast ? 1 : 0.7), mv.el, { ...mv, dir });
+        this.splash(el, p, r || 0.6 + s.r, f ? 0.7 : 0.45, mv, { d: dir, on: f, hot: s.hot || 0 });
+        if (r) this._area(s.by, mv, q => Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < 2.5, p);
+        const R = Math.max(r || 0, 0.5 + s.r);
+        for (const z of this.zones) if (Math.hypot(z.x - p.x, z.z - p.z) < z.mv.r + R * 0.5 && p.y - z.y < 1.6) this.clashes.zone(mv, z);
+        if (p.y - Ground.height(p.x, p.z) < 1.6) for (const q of this.M.pools) if (!q.turn && q.t > 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < q.r + R * 0.4) this.clashes.pool(el, q);
+        if (mv.big && mv.el === 'earth') this.look.crown('earth', p.x, p.z, r * 0.55, 8, 1.1);
+        if (mv.big) this.g.juice.shake(0.5, p);
     }
 
     // ---- a line, at once ------------------------------------------------------------------------------
@@ -197,44 +313,39 @@ export class Moves {
     _lash(by, mv, target) {
         const a = by.hand(new THREE.Vector3()), b = target.at(new THREE.Vector3()), d = b.clone().sub(a), L = d.length();
         d.normalize();
-        const end = this._reach(by, a, d, Math.min(L, mv.reach));
-        this.look.whip(mv.el, a, end, 0.24);
-        for (let i = 0; i < 16; i++) this.puff(mv.el, _s.copy(a).lerp(end, Math.random()), _b.set(rnd(1.5), rnd(1.5), rnd(1.5)), 0.7);
+        const end = this._reach(by, a, d, Math.min(L, mv.reach), mv.el), D = end.clone().sub(a), side = new THREE.Vector3().crossVectors(D, Y).normalize(), s = Math.random() < 0.5 ? 1 : -1, k0 = Math.sqrt(mv.power || 1), H = new THREE.Vector3();
+        // Thrown out in a curl from the hand, cracked straight, let fall.
+        const at = (u, k, out) => {
+            const v = u * Math.min(1, k * 3.4 + 0.15), curl = Math.max(0, 1 - k * 2.6) * 1.9 + 0.12;
+            by.hand(H);
+            return out.copy(H).addScaledVector(D, v).addScaledVector(side, s * Math.sin(u * 5 - k * 14) * curl * u).addScaledVector(Y, Math.sin(u * Math.PI) * curl * 0.7 - Math.max(0, k - 0.45) ** 2 * u * 4.5);
+        };
+        if (mv.el === 'water') this.M.tube(Symbol('whip'), 0.5, at, u => 0.15 * k0 * (1.15 - u * 0.75) + (u > 0.93 ? 0.05 : 0));
+        else this.ropes.push({ t: 0, secs: 0.46, at, w: 0.6 * k0 });
+        this.tell(mv, 'travel', mv.el === 'water' ? 'a rope of water, thrown out in a curl' : 'a rope of fire, thrown out in a curl');
+        for (let i = 0; i < 12; i++) this.after(0.05 + i * 0.012, () => this.puff(mv.el, at(Math.random(), 0.25, new THREE.Vector3()), _b.set(rnd(1.5), rnd(1.5), rnd(1.5)), 0.7));
         this.sound(mv.el === 'water' ? 'splash' : 'whoosh', 0.9, a);
-        if (L <= mv.reach + 0.5 && end.distanceTo(b) < 0.8) this.hit(by, target, mv.dmg, mv.el, { ...mv, dir: d.setY(0).normalize() });
-        this.splash(mv.el, end, 0.8, 0.6);
+        this.clashes.line(by, mv, a, end);
+        const on = L <= mv.reach + 0.5 && end.distanceTo(b) < 0.8;
+        if (on) this.hit(by, target, mv.dmg, mv.el, { ...mv, dir: d.setY(0).normalize() });
+        this.splash(mv.el, end, 0.7, 0.6, mv, { on: on ? target : null });
     }
-    /** How far a line from `a` along `d` gets: stopped by walls, slabs and the ground. */
-    _reach(by, a, d, L) {
+    /** How far a line from `a` along `d` gets: stopped by walls, slabs and the ground. Fire doesn't stop water. */
+    _reach(by, a, d, L, el = null) {
         const end = a.clone().addScaledVector(d, L);
         const hit = Physics.rayFirst(a, end, e => !e || e.tier === TIER.PLAYER || !!e.data?.creature || e.tier === TIER.DEBRIS);
         if (hit) end.set(hit.point.x, hit.point.y, hit.point.z);
-        const w = this.walls.find(w => this.enemy(by, w.by) && this._crosses(w, a, end));
+        const w = this.walls.find(w => w.t < w.mv.secs && this.enemy(by, w.by) && !(w.mv.el === 'fire' && el === 'water') && this._crosses(w, a, end));
         if (w) end.lerp(a, 1 - Math.min(1, Math.hypot(w.x - a.x, w.z - a.z) / Math.max(0.1, a.distanceTo(end))));
         return end;
     }
-    beam(el, a, b, r, secs) {
-        const mesh = new THREE.Mesh(this.geo.beam, el === 'water' ? this.g.water.mat || this.mats.water : this.mats[el]);
-        mesh.frustumCulled = false; mesh.renderOrder = 3;
-        this.root.add(mesh);
-        const q = { mesh, t: 0, secs, r };
-        this.beams.push(q);
-        this._layBeam(q, a, b);
-        return q;
-    }
-    _layBeam(q, a, b) {
-        q.mesh.position.copy(a);
-        q.mesh.quaternion.setFromUnitVectors(Z, _b.copy(b).sub(a).normalize());
-        q.mesh.scale.set(q.r, q.r, Math.max(0.05, a.distanceTo(b)));
-    }
-
     // ---- going there ------------------------------------------------------------------------------------
 
     _rush(by, mv, target, to, dir) {
         const d = dir ? dir.clone() : to.clone();
         // Ending behind them: a line past their shoulder, not through them.
         if (mv.past && !dir) { const p = target.body.position, q = by.body.position; d.set(p.x - q.x + to.z * 1.2, 0, p.z - q.z - to.x * 1.2).normalize(); }
-        by.rush = { mv, t: 0, d, target, free: !!dir, hit: new Set() };
+        by.rush = { mv, t: 0, d, target, free: !!dir, hit: new Set(), way: [by.at(new THREE.Vector3())], n: 0, met: new Set() };
         this.sound({ fire: 'whoosh', water: 'wave', earth: 'slam', air: 'gust' }[mv.el], 0.6, by.body.position);
         if (by.hero) this.g.cam.kick(5);
     }
@@ -243,41 +354,71 @@ export class Moves {
         r.t += dt;
         // It follows whoever it is for, until it has met them.
         if (!r.free && r.target.alive && !r.hit.has(r.target)) { const q = r.target.body.position; _a.set(q.x - b.position.x, 0, q.z - b.position.z); if (_a.lengthSq() > 0.6) r.d.lerp(_a.normalize(), 1 - Math.exp(-(mv.past ? 7 : 10) * dt)).normalize(); }
-        this.look.trail(r, by.at(new THREE.Vector3()), 0.75, mv.el, 0.34);
-        this.look.trail(b, _a.set(b.position.x - r.d.z * 0.35, b.position.y - by.radius + 0.3, b.position.z + r.d.x * 0.35), 0.3, mv.el, 0.42);
         const dy = r.target.body.position.y - b.position.y;
         const sp = mv.speed * (by.slowT > 0 ? 0.6 : 1);
         b.velocity.x = r.d.x * sp; b.velocity.z = r.d.z * sp;
         if (!r.free && dy > 1.2) b.velocity.y = Math.min(11, dy * 4); else if (b.velocity.y < 0) b.velocity.y *= 0.5;
         const p = b.position;
-        for (let i = 0; i < 40 * dt + Math.random(); i++) this.puff(mv.el, { x: p.x + rnd(0.4), y: p.y - by.radius + Math.random() * 1.2, z: p.z + rnd(0.4) }, _b.copy(r.d).multiplyScalar(-3), 1);
-        if (mv.el === 'earth' && Math.random() < dt * 22) { this.g.elementFx.plates.burst(p.x, p.z, 0.4); this.look.spike('earth', p.x + rnd(0.7), p.z + rnd(0.7), 0.5 + Math.random() * 0.4, { dx: -r.d.x * 0.6, dz: -r.d.z * 0.6, hold: 0.3 }); }
+        this._riding(by, r, dt);
+        const ahead = _s.copy(p).addScaledVector(r.d, 1);
+        for (const w of this.walls) if (!r.met.has(w) && w.t < w.mv.secs && this.enemy(by, w.by) && this._crosses(w, p, ahead)) {
+            r.met.add(w);
+            if (this.clashes.rushWall(by, w)) { by.rush = null; by.shove = { x: -r.d.x * 4, z: -r.d.z * 4, t: 0.15 }; this.splash(mv.el, by.at(new THREE.Vector3()), 0.9, 0.8, mv); return; }
+        }
         for (const f of this.foes(by)) {
             if (r.hit.has(f) || f.at(_a).distanceTo(by.at(_b)) > mv.hit + f.radius * 0.6) continue;
             r.hit.add(f);
             this.hit(by, f, mv.dmg, mv.el, { push: 4, ...mv, dir: r.d });
-            this.splash(mv.el, f.at(new THREE.Vector3()), 1.2, 0.8);
-            this.look.dome(mv.el, f.at(_a), 1.8, 0.32);
+            this.splash(mv.el, f.at(new THREE.Vector3()), 1.1, 0.8, mv, { d: r.d, on: f });
             if (!mv.past) { b.velocity.x *= 0.2; b.velocity.z *= 0.2; by.rush = null; return; }
         }
-        if (r.t > mv.secs) { by.rush = null; b.velocity.x *= 0.4; b.velocity.z *= 0.4; }
+        if (r.t > mv.secs) { this.tell(mv, 'impact', 'spent on the way'); by.rush = null; b.velocity.x *= 0.4; b.velocity.z *= 0.4; }
+    }
+    // What carries somebody rushing: under them, behind them, and on the ground after.
+    _riding(by, r, dt) {
+        const mv = r.mv, p = by.body.position, y = p.y - by.radius, M = this.M, q = Math.sqrt(mv.power || 1), way = r.way, last = way[way.length - 1], flat = p.y - Ground.height(p.x, p.z) < 1.4;
+        if (last.distanceTo(p) > 0.4) { way.push(new THREE.Vector3(p.x, p.y, p.z)); if (way.length > 12) way.shift(); }
+        const step = (r.n += mv.speed * dt) > 1.1; if (step) r.n = 0;
+        this.tell(mv, 'travel', { fire: 'flame streams off their heels', water: 'a wave carries them', earth: 'a slab tears along under them', air: 'the wind at their back' }[mv.el]);
+        if (mv.el === 'fire') {
+            for (const s of [-1, 1]) M.fire(_a.set(p.x + r.d.z * 0.16 * s, y + 0.2, p.z - r.d.x * 0.16 * s), _b.set(-r.d.x * 1.7, 0.45, -r.d.z * 1.7), 0.75 * q, 1.2, 1, s * 0.3 + 0.4);
+            M.fire(_a.set(p.x, p.y + 0.3, p.z), _b.set(-r.d.x * 2.2, 0.3, -r.d.z * 2.2), 1.1 * q, 0.9, 0.75, 0.1);
+            if (step && flat) M.burn(p.x - r.d.x * 0.5, p.z - r.d.z * 0.5, 0.34, 1.6);
+            Lights.hold(r, p, 0xff7a34, 24, 9);
+        } else if (mv.el === 'water') {
+            M.tube(r, 1e9, (u, k, out) => { const f = u * (way.length - 1), i = Math.min(way.length - 1, f | 0), n = way[Math.min(way.length - 1, i + 1)]; return out.copy(way[i]).lerp(n, f - i).setY(out.y - 0.32 + Math.sin(u * 8 + this.M.t * 12) * 0.08); }, u => 0.1 + 0.34 * u * q);
+            M.orb(_a.set(p.x + r.d.x * 0.25, y + 0.32, p.z + r.d.z * 0.25), 0.5 * q, _b.copy(r.d).multiplyScalar(18), 0.9, 0.6);
+            if (step && flat) { M.pool(p.x - r.d.x * 0.6, p.z - r.d.z * 0.6, 0.55, { secs: 5 }); M.crown({ x: p.x, y, z: p.z }, 0.7, 0.5, 0.35); }
+            for (let i = 0; i < 40 * dt; i++) this.puff('water', { x: p.x + rnd(0.5), y: y + 0.3, z: p.z + rnd(0.5) }, _b.set(-r.d.x * 2, 2, -r.d.z * 2), 0.9);
+        } else if (mv.el === 'earth') {
+            const yaw = Math.atan2(r.d.x, r.d.z);
+            for (const [f, s, k] of [[0.35, 0, 0.42], [-0.25, 0.26, 0.34], [-0.3, -0.26, 0.32]]) M.stone(_a.set(p.x + r.d.x * f + r.d.z * s, y + 0.02 + Math.sin(this.M.t * 40 + f * 9) * 0.03, p.z + r.d.z * f - r.d.x * s), _q.setFromAxisAngle(Y, yaw + s * 2), k * q);
+            if (step && flat) { this.g.elementFx.plates.burst(p.x, p.z, 0.4); this.story.stain({ x: p.x, y, z: p.z }, 'crack', 1); for (const s of [-1, 1]) M.chunk({ x: p.x + r.d.z * 0.4 * s, y: y + 0.1, z: p.z - r.d.x * 0.4 * s }, _b.set(r.d.z * 2.5 * s - r.d.x, 3 + Math.random() * 2, -r.d.x * 2.5 * s - r.d.z), 0.07 + Math.random() * 0.1); }
+            if (Math.random() < dt * 40) this.puff('earth', { x: p.x + rnd(0.4), y: y + 0.1, z: p.z + rnd(0.4) }, _b.set(-r.d.x * 3, 1, -r.d.z * 3), 1.1);
+        } else {
+            if (step) M.gust({ x: p.x, y, z: p.z }, 1.8 * q, 5, r.d, this.arena.fighters.filter(f => f !== by));
+            lens(_a.set(p.x - r.d.x * 0.7, p.y + 0.3, p.z - r.d.z * 0.7), 1.2, 0.03);
+            for (let i = 0; i < 8; i++) { const a = i * 2.4 + this.M.t * 9; M.veil(_a.set(p.x + r.d.z * Math.cos(a) * 0.5, p.y + Math.sin(a) * 0.7, p.z - r.d.x * Math.cos(a) * 0.5), _b.set(-r.d.x * 2, 0, -r.d.z * 2), 0.3, 0.8, AIR, i * 0.3); if (flat && i < 4) M.veil(_a.set(p.x - r.d.x * (0.4 + i * 0.5), y + 0.2, p.z - r.d.z * (0.4 + i * 0.5)), _b.set(-r.d.x, 0.1, -r.d.z), 0.6 + i * 0.2, 0.9 - i * 0.2, DUST, i * 0.41); }
+        }
+        if (step) this.tell(mv, 'aftermath', { fire: 'little fires where they ran', water: 'a wet trail', earth: 'a torn furrow, stones thrown aside', air: 'dust and loose things blown along' }[mv.el]);
     }
     _leap(by, mv, target, to) {
         by.body.velocity.y = mv.up;
         by.shove = { x: to.x * mv.go, z: to.z * mv.go, t: 0.32 };
         const p = by.body.position;
-        for (let i = 0; i < 14; i++) this.puff(mv.el, { x: p.x + rnd(0.6), y: p.y - 0.3, z: p.z + rnd(0.6) }, _b.set(rnd(3), 1, rnd(3)), 1);
-        this.look.coil(mv.el, { x: p.x, y: p.y - by.radius, z: p.z }, 0.9, 1.8, 0.45);
+        this.splash(mv.el, { x: p.x, y: p.y - by.radius + 0.15, z: p.z }, 0.8, 0.4, mv);          // it throws them up off the ground
+        this.tell(mv, 'travel', 'carried up on it');
         if (mv.then?.dive) by.posing = { t: 0.7, el: mv.el, stance: 'slam' };
         this.sound('vault', 0.8, p);
-        if (mv.then) { const next = { ...mv.then, el: mv.el, tag: mv.tag, chain: mv.chain }; this.after(next.dive ? 0.34 : 0.05, () => by.alive && this['_' + next.kind](by, next, target, to)); }
+        if (mv.then) { const next = { ...mv.then, el: mv.el, tag: mv.tag, chain: mv.chain, tale: mv.tale, name: mv.name, from: null }; this.after(next.dive ? 0.34 : 0.05, () => by.alive && this['_' + next.kind](by, next, target, to)); }
     }
     _heal(by, mv) {
         by.heal(mv.hp);
-        const p = by.body.position;
-        this.g.juice.ring({ x: p.x, y: p.y - by.radius, z: p.z }, 'water', 2.4);
-        for (let i = 0; i < 26; i++) this.P.drop?.spawn({ x: p.x + rnd(0.9), y: p.y, z: p.z + rnd(0.9), vx: 0, vy: 4 + Math.random() * 3, vz: 0, max: 0.8, s0: 0.14, s1: 0.05 });
-        this.look.coil('water', { x: p.x, y: p.y - by.radius, z: p.z }, 1, 2.2, 0.9);
+        const p = by.body.position, y = p.y - by.radius, A = mv.from || p;
+        // Two ropes of it climb round them from the ground, and what's left runs down into a pool.
+        for (const s of [0, Math.PI]) this.M.tube(Symbol('heal'), 1.05, (u, k, out) => { const v = Math.max(0, Math.min(1, k * 1.7 - 0.6 + u * 0.6)), a = s + v * 9, q = by.body.position; return v < 0.02 ? out.set(A.x, A.y + 0.05, A.z) : out.set(q.x + Math.cos(a) * 0.62, y + v * 2, q.z + Math.sin(a) * 0.62); }, u => 0.09 * Math.sin(Math.min(1, u + 0.1) * Math.PI) + 0.015);
+        this.tell(mv, 'travel', 'two ropes of water climb round them');
+        this.after(0.5, () => { const q = by.at(new THREE.Vector3()); for (let i = 0; i < 20; i++) this.P.drop?.spawn({ x: q.x + rnd(0.5), y: q.y + 0.6 + rnd(0.3), z: q.z + rnd(0.5), vx: rnd(0.6), vy: 0.5, vz: rnd(0.6), max: 0.8, s0: 0.12, s1: 0.05 }); this.M.pool(q.x, q.z, 0.9); by.wetT = 1.4; if (by.burn) { by.burn = null; this.story.steam(q, 3); } Lights.flash(q, 0x9adcf0, 18, 6, 0.5); this.tell(mv, 'impact', 'sinks in, and mends'); this.tell(mv, 'aftermath', 'runs off into a pool'); });
         this.sound('chime', 1, p);
     }
 
@@ -288,39 +429,32 @@ export class Moves {
         const p = by.body.position, y = p.y - by.radius, at = new THREE.Vector3(p.x, y, p.z);
         for (const f of this.foes(by)) {
             const q = f.body.position, d = Math.hypot(q.x - p.x, q.z - p.z);
-            if (d < mv.r + f.radius && Math.abs(q.y - p.y) < 3) this.hit(by, f, mv.dmg * (1 - 0.35 * d / mv.r), mv.el, { ...mv, dir: _b.set(q.x - p.x, 0, q.z - p.z).normalize().clone() });
+            // A wall between keeps it off, unless it comes through the ground.
+            if (d < mv.r + f.radius && Math.abs(q.y - p.y) < 3 && (mv.el === 'earth' || !this._shielded(f, by.at(_a), f.at(_s)))) this.hit(by, f, mv.dmg * (1 - 0.35 * d / mv.r), mv.el, { ...mv, dir: _b.set(q.x - p.x, 0, q.z - p.z).normalize().clone() });
         }
         this._area(by, mv, q => Math.hypot(q.x - p.x, q.z - p.z) < mv.r && Math.abs(q.y - p.y) < 2.5, at);
-        this.g.juice.ring(at, LIT[mv.el], mv.r * 1.1);
-        for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283; this.puff(mv.freeze ? 'ice' : mv.el, { x: p.x + Math.cos(a) * 0.6, y: y + 0.2 + Math.random() * 0.5, z: p.z + Math.sin(a) * 0.6 }, _b.set(Math.cos(a) * mv.r * 2.4, 1 + Math.random() * 2, Math.sin(a) * mv.r * 2.4), 1.2); }
         by.posing = null;
-        this.look.dome(mv.freeze ? 'ice' : mv.el, at, mv.r);
+        this.story.burst(mv, mv.freeze ? 'ice' : mv.el, at, mv.r);
         if (mv.freeze) { this.look.crown('ice', p.x, p.z, mv.r * 0.45, 9, 1); this.look.crown('ice', p.x, p.z, mv.r * 0.85, 15, 1.5, { wait: 0.08 }); }
         if (mv.el === 'earth') { this.look.crown('earth', p.x, p.z, mv.r * 0.45, 9, 1.1); this.look.crown('earth', p.x, p.z, mv.r * 0.85, 14, 1.6, { wait: 0.09 }); }
-        if (mv.el === 'air' || mv.el === 'fire') this.look.coil(mv.el, at, mv.r * 0.6, 2.4, 0.5);
-        this.g.juice.decal(at, { fire: 'scorch', water: 'wet', earth: 'crack' }[mv.el] || 'crack', mv.r * 0.7);
-        if (mv.el === 'earth') for (let i = 0; i < 6; i++) this.g.elementFx.plates.burst(p.x + Math.cos(i) * mv.r * 0.55, p.z + Math.sin(i) * mv.r * 0.55, 0.7);
         this.g.juice.shake(0.35, at);
         this.sound(mv.freeze ? 'freeze' : { fire: 'boom', earth: 'slam', water: 'splash', air: 'gust' }[mv.el], 1, at);
     }
     _cone(by, mv, target) {
         const o = by.at(new THREE.Vector3()), d = target.at(new THREE.Vector3()).sub(o).normalize(), tan = Math.tan(mv.angle);
         const inside = q => { _a.set(q.x - o.x, q.y - o.y, q.z - o.z); const s = _a.dot(d); return s > 0 && s < mv.len + 0.4 && _a.addScaledVector(d, -s).length() < s * tan + 0.8 ? 1 - 0.4 * s / mv.len : 0; };
-        for (const f of this.foes(by)) { const k = inside(f.at(_b)); if (k && !this._shielded(by, f)) this.hit(by, f, mv.dmg * k, mv.el, { ...mv, dir: d.clone().setY(0).normalize() }); }
-        this._area(by, mv, q => inside(q) > 0, o, d);
+        for (const f of this.foes(by)) { const k = inside(f.at(_b)); if (k && !this._shielded(f, o, f.at(_s))) this.hit(by, f, mv.dmg * k, mv.el, { ...mv, dir: d.clone().setY(0).normalize() }); }
+        this._area(by, mv, q => inside(q) > 0, o, d, 'cone');
         if (mv.el === 'air') { this.g.elementFx.ribbons.show(o, d, mv.len, mv.angle); this.g.elementFx.shock.fire(o, d, mv.len, mv.angle); }
-        this.look.spiral(mv.el, o, d, mv.len, tan, mv.el === 'earth' ? 3 : 6);
-        if (mv.el === 'earth') for (let i = 0; i < 9; i++) { const s = 1.4 + i * 0.5, u = rnd(tan * s); this.look.spike('earth', o.x + d.x * s + d.z * u, o.z + d.z * s - d.x * u, 0.6 + s * 0.12, { dx: d.x * 0.7, dz: d.z * 0.7, wait: i * 0.02, hold: 0.35 }); }
-        for (let i = 0; i < 50; i++) this.puff(mv.el, { x: o.x + d.x * 0.6, y: o.y, z: o.z + d.z * 0.6 }, _b.copy(d).multiplyScalar(mv.len * (1.4 + Math.random())).add(_s.set(rnd(tan * mv.len), rnd(tan * mv.len * 0.6), rnd(tan * mv.len))), 1.3);
+        this.story.cone(mv, o, d, mv.len, tan);
         this.sound({ fire: 'whoosh', earth: 'crack', water: 'splash', air: 'gust' }[mv.el], 1, o);
     }
-    _shielded(by, f) { const a = by.at(new THREE.Vector3()), b = f.at(new THREE.Vector3()); return this.walls.some(w => w.by === f && this._crosses(w, a, b)); }
+    /** Has `f`, or somebody with them, a wall standing between a and b? */
+    _shielded(f, a, b) { return this.walls.some(w => w.by.side === f.side && w.t < w.mv.secs && this._crosses(w, a, b)); }
     _wave(by, mv, target, to) {
         const p = by.body.position;
-        const w = { by, mv, x: p.x + to.x * 0.8, z: p.z + to.z * 0.8, d: to.clone(), s: 0, hit: new Set(), mesh: null, n: 0 };
+        const w = { by, mv: { ...mv }, x: p.x + to.x * 0.8, z: p.z + to.z * 0.8, y: Ground.height(p.x, p.z), d: to.clone(), s: 0, hit: new Set(), met: new Set(), mesh: null, n: 0 };
         if (mv.el === 'water') { w.mesh = new THREE.Mesh(this.g.combos.waveGeo, this.g.combos.waveMat); w.mesh.frustumCulled = false; w.mesh.renderOrder = 2; }
-        else if (mv.el === 'earth' && mv.wide < 1.3) { w.mesh = new THREE.Mesh(this.shotMesh.earth.geometry, this.mats.earth); w.mesh.castShadow = true; }
-        else if (mv.el === 'fire') w.mesh = new THREE.Mesh(this.wheelGeo ||= new THREE.TorusGeometry(0.75, 0.16, 6, 20).rotateY(Math.PI / 2), this.mats.fire);
         if (w.mesh) this.root.add(w.mesh);
         this.waves.push(w);
         this.sound({ fire: 'whoosh', earth: 'rise', water: 'wave', air: 'gust' }[mv.el], 0.8, p);
@@ -330,45 +464,87 @@ export class Moves {
             const mv = w.mv, step = mv.speed * dt;
             w.s += step; w.x += w.d.x * step; w.z += w.d.z * step;
             const y = Math.max(Ground.height(w.x, w.z), Ground.water(w.x, w.z)?.level ?? -99), k = Math.min(1, w.s / 1.5) * Math.min(1, (1 - w.s / mv.len) * 5);
-            const wall = this.walls.find(q => this.enemy(w.by, q.by) && Math.hypot(q.x - w.x, q.z - w.z) < mv.wide * 0.5 + 0.7);
-            if (w.s > mv.len || (wall && mv.el !== 'water')) { if (w.mesh) this.root.remove(w.mesh); this.splash(mv.el, { x: w.x, y: y + 0.4, z: w.z }, 1.2, 0.5); this.waves.splice(this.waves.indexOf(w), 1); continue; }
-            if (w.mesh) {
-                w.mesh.position.set(w.x, y + (mv.el === 'water' ? -0.1 : mv.el === 'earth' ? 1 : 0.8), w.z);
-                w.mesh.rotation.set(0, Math.atan2(w.d.x, w.d.z), 0);
-                if (mv.el === 'water') w.mesh.scale.set(mv.wide, 1.8 * Math.max(0.05, k), 1.3); else { w.mesh.scale.setScalar(mv.el === 'earth' ? 1.25 * Math.min(1, w.s / 1.2) : 1.15); w.mesh.rotateX(w.s / 1.2); }
-            }
+            w.y = y;
+            // Not past a wall, unless it goes through it (Clash.waveWall).
+            let stop = w.dead;
+            for (const q of this.walls) if (!w.met.has(q) && q.t < q.mv.secs && q.by !== w.by && (this.enemy(w.by, q.by) || q.mv.el === 'fire') && Math.abs((q.x - w.x) * w.d.x + (q.z - w.z) * w.d.z) < 0.8 && Math.abs((q.x - w.x) * w.d.z - (q.z - w.z) * w.d.x) < mv.wide + q.mv.wide * 0.4) { w.met.add(q); if (this.clashes.waveWall(w, q)) stop = true; }
+            // The world stops it too: a house, a ruin, a column you raised.
+            if (!stop) { const hit = Physics.rayFirst(_a.set(w.x - w.d.x * (step + 0.4), y + 0.7, w.z - w.d.z * (step + 0.4)), _b.set(w.x + w.d.x * 0.3, y + 0.7, w.z + w.d.z * 0.3), e => !e || e.tier === TIER.PLAYER || !!e.data?.creature || e.tier === TIER.DEBRIS || !!e.data?.slab || e.body.type === CANNON.Body.DYNAMIC); if (hit) { stop = true; this._touch(hit.entry, mv.el, mv.dmg, w.by, w.d); if (hit.entry?.data.column) this._wearColumn(hit.entry, mv.dmg); } }
+            if (w.s > mv.len || stop) { if (w.mesh) this.root.remove(w.mesh); this.splash(mv.el, { x: w.x, y: y + 0.4, z: w.z }, mv.el === 'water' ? mv.wide * 0.6 : 1.1, 0.5, mv, { hot: w.hot || 0 }); this.waves.splice(this.waves.indexOf(w), 1); continue; }
+            if (w.mesh) { w.mesh.position.set(w.x, y - 0.1, w.z); w.mesh.rotation.set(0, Math.atan2(w.d.x, w.d.z), 0); w.mesh.scale.set(mv.wide, 1.8 * Math.max(0.05, k), 1.3); }
+            this._rolling(w, y, k, dt);
             const across = q => { const dx = q.x - w.x, dz = q.z - w.z, s = dx * w.d.x + dz * w.d.z; return s > -1.1 && s < 0.7 + step && Math.abs(dx * w.d.z - dz * w.d.x) < mv.wide + 0.3 && q.y - y < 2.6; };
-            for (const f of this.foes(w.by)) if (!w.hit.has(f) && across(f.body.position)) { w.hit.add(f); this.hit(w.by, f, mv.dmg, mv.el, { ...mv, dir: w.d }); }
-            if (w.mesh && mv.el !== 'water') this.look.trail(w, _a.set(w.x, y + 0.75, w.z), 0.7, mv.el, 0.35);
+            for (const f of this.foes(w.by)) if (!w.hit.has(f) && across(f.body.position)) { w.hit.add(f); this.hit(w.by, f, mv.dmg, mv.el, { ...mv, dir: w.d }); this.story.impact(mv, mv.el, f.at(new THREE.Vector3()), 0.7, { d: w.d, on: f, hot: w.hot || 0 }); }
             if (w.n + step > 0.7 && mv.el === 'earth') {
                 if (mv.wide > 1.3) for (const u of [-0.8, 0, 0.8]) this.look.spike('earth', w.x + w.d.z * u, w.z - w.d.x * u, u ? 1 : 1.9, { dx: w.d.x * 0.35 + w.d.z * u * 0.5, dz: w.d.z * 0.35 - w.d.x * u * 0.5 });
-                else this.g.juice.decal({ x: w.x, y, z: w.z }, 'crack', 1.1);
+                this.story.stain({ x: w.x, y, z: w.z }, 'crack', 1.1);
             }
-            if ((w.n += step) > 0.7) { w.n = 0; this._area(w.by, mv, across, w, w.d); if (mv.el === 'earth') this.g.elementFx.plates.burst(w.x, w.z, mv.wide > 1.3 ? 0.9 : 0.35); }
-            for (let i = 0; i < 40 * dt * mv.wide + Math.random(); i++) { const u = rnd(mv.wide); this.puff(mv.el, { x: w.x + w.d.z * u, y: y + Math.random() * 0.9, z: w.z - w.d.x * u }, _b.set(w.d.x * 4, 2, w.d.z * 4), 1); }
+            if ((w.n += step) > 0.7) { w.n = 0; this._area(w.by, mv, across, w, w.d, 'wave'); this._leaving(w, y); if (mv.el === 'earth') this.g.elementFx.plates.burst(w.x, w.z, mv.wide > 1.3 ? 0.9 : 0.35); }
+            if (mv.el !== 'fire') for (let i = 0; i < 34 * dt * mv.wide + Math.random(); i++) { const u = rnd(mv.wide); this.puff(mv.el, { x: w.x + w.d.z * u, y: y + Math.random() * 0.9, z: w.z - w.d.x * u }, _b.set(w.d.x * 4, 2, w.d.z * 4), 1); }
         }
+    }
+    // A wave in itself: a boulder rolling, a wheel turning, the crest of a tide.
+    _rolling(w, y, k, dt) {
+        const mv = w.mv, M = this.M, side = _s.set(w.d.z, 0, -w.d.x), q = Math.sqrt(mv.power || 1);
+        if (mv.el === 'earth') {
+            this.tell(mv, 'travel', mv.wide < 1.6 && mv.up === 3 ? 'rolls, and wears a groove' : 'the ground splits, on and on');
+            if (mv.slab) { const n = 5, W = mv.wide * 2; for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * W; M.slab(_a.set(w.x + side.x * u, y - 0.15 + Math.abs(Math.sin(w.s * 2.4 + i)) * 0.14, w.z + side.z * u), _qy.setFromAxisAngle(side, 0.12), W / n * 1.12, mv.slab * (0.95 + 0.1 * Math.sin(i * 3)), 0.55); } _qy.identity(); }
+            else if (mv.up === 3) { const r = 1.25 * q * Math.min(1, 0.4 + w.s / 2); M.stone(_a.set(w.x, y + r * 0.86, w.z), _q.setFromAxisAngle(side, w.s / r), r, w.hot || 0); if (w.hot) for (let i = 0; i < 4; i++) M.stand(w.x + rnd(0.5), y + r, w.z + rnd(0.5), 1.5, 1, 1, 0.9, i * 0.3); }
+        } else if (mv.el === 'fire') {
+            this.tell(mv, 'travel', 'turns, and sets light to where it has been');
+            const R = 0.8 * q * Math.min(1, 0.4 + w.s / 2);
+            if (mv.wide > 1.3) for (let i = 0, n = Math.round(mv.wide * 7); i < n; i++) { const u = ((i + 0.5) / n - 0.5) * 2 * mv.wide, b = (i % 3 - 1) * 0.3; M.stand(w.x + side.x * u + w.d.x * b, y, w.z + side.z * u + w.d.z * b, (1.7 + 0.5 * Math.sin(i * 2.3)) * q, 1.05, 1.12, 1, (i * 0.171) % 1); }      // a whole wall of it, walking
+            else for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 - w.s / R, c = Math.cos(a), s = Math.sin(a); M.fire(_a.set(w.x + w.d.x * c * R, y + R + 0.1 + s * R, w.z + w.d.z * c * R), _b.set(w.d.x * -s * -0.9 + w.d.x * c * 0.25, c * -0.9 + s * 0.35, w.d.z * -s * -0.9 + w.d.z * c * 0.25), 0.62 * q, 1.2, 1, i * 0.083); }
+            Lights.hold(w, { x: w.x, y: y + 1, z: w.z }, 0xff7a34, 26, 9);
+        } else if (mv.el === 'water') {
+            this.tell(mv, 'travel', 'a wall of water, carrying what lies loose');
+            for (const u of [-0.7, -0.25, 0.25, 0.7]) M.orb(_a.set(w.x + side.x * u * mv.wide, y + 1.35 * k + Math.sin(M.t * 9 + u * 7) * 0.12, w.z + side.z * u * mv.wide), 0.34 * k, null, 0.8, 1);       // the crest, breaking
+            for (const c of M.loose) if (!c.to) { const dx = c.p.x - w.x, dz = c.p.z - w.z; if (Math.abs(dx * w.d.x + dz * w.d.z) < 1 && Math.abs(dx * w.d.z - dz * w.d.x) < mv.wide) { c.v.x = w.d.x * mv.speed * 0.7; c.v.z = w.d.z * mv.speed * 0.7; c.v.y = Math.max(c.v.y, 2); c.down = false; } }
+            lens(_a.set(w.x, y + 0.8, w.z), mv.wide * 0.7, 0.012);
+        } else this.tell(mv, 'travel', 'runs along the ground');
+    }
+    // …and what it leaves every step.
+    _leaving(w, y) {
+        const mv = w.mv, back = { x: w.x - w.d.x * 0.6, z: w.z - w.d.z * 0.6 };
+        if (mv.el === 'fire') this.M.burn(back.x, back.z, 0.38, 1.9);
+        if (mv.el === 'water') { w.wet = !w.wet; if (w.wet) this.M.pool(back.x + w.d.z * rnd(mv.wide * 0.5), back.z - w.d.x * rnd(mv.wide * 0.5), mv.wide * 0.42, { secs: 6 }); }
+        if (mv.el === 'earth') this.M.chunk({ x: back.x + rnd(0.5), y: y + 0.3, z: back.z + rnd(0.5) }, _b.set(w.d.z * rnd(3), 3 + Math.random() * 2, -w.d.x * rnd(3)), 0.08 + Math.random() * 0.12);
+        this.tell(mv, 'aftermath', { fire: 'a line of small fires', water: 'puddles where it passed', earth: 'a torn furrow and loose stones' }[mv.el]);
     }
     _pillar(by, mv, target) {
         const p = target.body.position, v = target.body.velocity, x = p.x + v.x * mv.delay * 0.6, z = p.z + v.z * mv.delay * 0.6, y = Ground.height(x, z);
+        // It shows before it comes: stand anywhere else.
         this.g.juice.ring({ x, y, z }, LIT[mv.el], mv.r * 1.2, mv.delay + 0.15);
+        for (let i = 0; i < 5; i++) this.after(mv.delay * i / 5, () => {
+            const q = { x: x + rnd(mv.r * 0.5), y: y + 0.1, z: z + rnd(mv.r * 0.5) };
+            if (mv.el === 'fire') this.M.lick(q, _b.set(0, 1.5 + i * 0.5, 0), 0.3 + i * 0.08, 0.3); else if (mv.el === 'water') { for (let j = 0; j < 3; j++) this.P.drop?.spawn({ ...q, vx: rnd(1), vy: 2 + i, vz: rnd(1), max: 0.4, s0: 0.12, s1: 0.05 }); if (!i) this.M.pool(x, z, mv.r * 0.8, { secs: 7 }); } else this.story._dust(q, 3, -1.4);
+        });
+        this.tell(mv, 'travel', { fire: 'runs under the ground, and glows through', water: 'wells up under them', air: 'the air under them begins to turn', earth: 'the ground swells' }[mv.el]);
         this.after(mv.delay, () => {
             const high = Math.max(6, target.height + 3);
             for (const f of this.foes(by)) { const q = f.body.position; if (Math.hypot(q.x - x, q.z - z) < mv.r + f.radius && q.y - y < high) this.hit(by, f, mv.dmg, mv.el, { ...mv, dir: _b.set(q.x - x, 0, q.z - z).multiplyScalar(0.2).clone() }); }
             this._area(by, mv, q => Math.hypot(q.x - x, q.z - z) < mv.r && q.y - y < 4, { x, y, z });
-            for (let i = 0; i < 56; i++) this.puff(mv.el, { x: x + rnd(mv.r * 0.6), y: y + Math.random() * 1.5, z: z + rnd(mv.r * 0.6) }, _b.set(rnd(1.2), high * (1 + Math.random() * 1.4), rnd(1.2)), 1.5);
             if (mv.el === 'earth') this.g.elementFx.plates.burst(x, z, 1);
-            this.look.column(mv.el, { x, y, z }, mv.r, high);
-            this.look.coil(mv.el, { x, y, z }, mv.r * 1.1, high, 0.7);
+            this.story.column(mv.el, x, y, z, mv.r, high * 0.8);
+            if (mv.el === 'air') { const n = this.M.gust({ x, y, z }, mv.r * 1.6, 5, null, this.arena.fighters); this.story._dust({ x, z }, 10, 2.6); this.tell(mv, 'impact', `lifts whatever is there (${n})`); this.tell(mv, 'aftermath', 'it falls back, and dust settles'); }
+            else this.splash(mv.el, { x, y: y + 0.3, z }, mv.r, 0.6, mv);
             Lights.flash({ x, y: y + 1.5, z }, LIT[mv.el], 30, 9, 0.4);
             this.sound({ fire: 'boom', earth: 'crack', water: 'wave', air: 'gust' }[mv.el], 0.9, { x, z });
         });
     }
     _rain(by, mv, target) {
+        // It goes up from the caster first, and comes down on them.
+        const h = by.hand(new THREE.Vector3()), T0 = target.body.position, sky = new THREE.Vector3((h.x + T0.x) / 2, h.y + 7, (h.z + T0.z) / 2), rise = sky.clone().sub(h);
+        if (mv.el === 'fire') for (let i = 0; i < 6; i++) this.after(i * 0.03, () => this.M.lick(h, _b.copy(rise).multiplyScalar(2.6), 0.5 + (mv.big ? 0.35 : 0), 0.42, 1.2));
+        else if (mv.el === 'water') { this.M.tube(Symbol('rise'), 0.4, (u, k, out) => out.copy(h).addScaledVector(rise, Math.max(0, Math.min(1, k * 1.9 - 0.7 + u * 0.7))), u => 0.14 * Math.sin(Math.min(1, u + 0.08) * Math.PI) + 0.01); for (let i = 0; i < 10; i++) this.P.mist?.spawn({ x: T0.x + rnd(mv.r + 0.6), y: T0.y + 8 + rnd(0.5), z: T0.z + rnd(mv.r + 0.6), vx: rnd(0.4), vy: 0, vz: rnd(0.4), max: 1.4, s0: 1, s1: 2.4, c0: 0xaebfca, c1: 0x8fa3b0 }); }
+        else if (mv.el === 'earth') for (let i = 0; i < mv.n; i++) { const F = mv.from || h; this.g.elementFx.plates.burst(F.x + rnd(0.6), F.z + rnd(0.6), 0.4); this.M.chunk({ x: F.x + rnd(0.6), y: Ground.height(F.x, F.z), z: F.z + rnd(0.6) }, _b.set(0, 0, 0), 0.26, { to: () => sky, pull: 0.35 + i * 0.03 }); }
+        else { lens(sky, 3, 0.04, { secs: 0.5 }); this.M.gust(h, 2.5, -4, null, [by]); }
+        this.tell(mv, 'travel', { fire: 'thrown up burning, and falls', water: 'gathers overhead, and falls', earth: 'torn up into the sky, and falls', air: 'pressed together overhead, and falls' }[mv.el]);
         for (let i = 0; i < mv.n; i++) this.after(mv.over * i / mv.n, () => {
             if (!target.alive) return;
             const q = target.body.position, off = mv.n > 1 ? 1.4 : 0, x = q.x + rnd(off), z = q.z + rnd(off), y = q.y + 9;
             this.g.juice.ring({ x, y: Ground.height(x, z), z }, LIT[mv.el], mv.r, 0.6);
-            this.shot({ by, look: mv.el, blast: mv.r, mv: { ...mv, up: mv.down ? 0 : mv.up }, p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(target.body.velocity.x * 0.4, mv.big ? -17 : -20, target.body.velocity.z * 0.4), g: 0, r: mv.big ? 0.85 : 0.26, life: 2 });
+            this.shot({ by, look: mv.el, blast: mv.r, mv: { ...mv, up: mv.down ? 0 : mv.up }, p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(target.body.velocity.x * 0.4, mv.big ? -17 : -20, target.body.velocity.z * 0.4), g: 0, r: (mv.big ? 0.85 : 0.26) * Math.sqrt(mv.power || 1), life: 2 });
         });
         this.sound('whoosh', 0.7, target.body.position);
     }
@@ -380,16 +556,32 @@ export class Moves {
         this.zone(by, mv, p.x, p.z);
     }
     zone(by, mv, x, z) {
-        const mesh = this.look.shape('disc', mv.hide ? 'air' : mv.slow && mv.el !== 'air' ? 'earth' : mv.el), y = Math.max(Ground.height(x, z), Ground.water(x, z)?.level ?? -99);
-        mesh.position.set(x, y + 0.07, z);
-        this.zones.push({ by, mv, x, y, z, t: 0, tick: 0, mesh });
+        const y = Math.max(Ground.height(x, z), Ground.water(x, z)?.level ?? -99), el = mv.el, q = { by, mv, x, y, z, t: 0, tick: 0, pool: null, seed: Math.random() };
+        if (mv.lava) q.pool = this.M.pool(x, z, mv.r, { kind: 'lava', secs: mv.secs });
+        else if (mv.hide) q.pool = this.M.pool(x, z, mv.r * 0.55, { secs: mv.secs + 2 });
+        else if (el === 'water') q.pool = this.M.pool(x, z, mv.r, { turn: mv.pull ? 1 : 0.01, secs: mv.secs });
+        else if (el === 'earth') { q.pool = this.M.pool(x, z, mv.r, { kind: mv.pull ? 'sand' : 'mud', turn: mv.pull ? 1 : 0.01, secs: mv.secs }); this.g.elementFx.plates.burst(x, z, 0.8); }
+        else if (el === 'fire') this.story.stain({ x, y, z }, 'scorch', mv.r * 1.2);
+        this.zones.push(q);
+        this.tell(mv, 'travel', { fire: 'runs round them in a ring', water: mv.hide ? 'spreads, hanging in the air' : 'the ground fills, and turns', earth: mv.pull ? 'the ground gives way, and runs in' : 'the ground goes to mud', air: 'turns round them' }[el]);
+        this.after(0.35, () => this.tell(mv, 'impact', { fire: 'burns whoever stands in it', water: mv.hide ? 'hides whoever is in it' : 'drags in whatever is near', earth: mv.pull ? 'drags in whatever is near' : 'holds feet', air: 'drags in whatever is near' }[el]));
+    }
+    // What burns, turns, bubbles or slides there now.
+    _inside(q, dt) {
+        const mv = q.mv, M = this.M, k = Math.min(1, q.t * 4) * Math.min(1, (mv.secs - q.t) * 3), r = mv.r;
+        if (mv.pull) for (const c of M.loose) if (!c.to) { const dx = q.x - c.p.x, dz = q.z - c.p.z, d = Math.hypot(dx, dz); if (d < r * 1.15) { c.v.x += (dx - dz) / (d || 1) * mv.pull * dt * 1.3; c.v.z += (dz + dx) / (d || 1) * mv.pull * dt * 1.3; c.down = false; if (d < 0.5) c.t = Math.max(c.t, c.rest + 0.2); } }
+        if (mv.lava) { for (let i = 0; i < 5; i++) { const a = i * 1.257 + q.seed * 6; M.stand(q.x + Math.cos(a) * r * 0.6, q.y, q.z + Math.sin(a) * r * 0.6, 0.7 * k, 0.5, 0.9, k, i * 0.2); } if (Math.random() < dt * 5) M.chunk({ x: q.x + rnd(r * 0.5), y: q.y + 0.1, z: q.z + rnd(r * 0.5) }, _b.set(rnd(2), 5, rnd(2)), 0.1, { hot: 1, rest: 2 }); lens(_a.set(q.x, q.y + 0.8, q.z), r, 0.01); }
+        else if (mv.el === 'fire') { const n = Math.min(18, Math.round(r * 6)); for (let i = 0; i < n; i++) { const a = (i / n + q.t * 0.03) * 6.283, in_ = Math.min(1, q.t * 5 - i / n) ; if (in_ > 0) M.stand(q.x + Math.cos(a) * r * 0.92, q.y, q.z + Math.sin(a) * r * 0.92, (1.15 + 0.35 * Math.sin(i * 2.7)) * in_, 0.85, 1.05, k, (i * 0.137 + q.seed) % 1); } for (let i = 0; i < 4; i++) { const a = i * 1.9 + q.seed * 6; M.stand(q.x + Math.cos(a) * r * 0.45, q.y, q.z + Math.sin(a) * r * 0.45, 0.6, 0.5, 0.8, k * 0.9, i * 0.23); } if (Math.random() < dt * 5) this.g.fx.smoke?.spawn({ x: q.x + rnd(r), y: q.y + 1, z: q.z + rnd(r), vx: 0, vy: 1.4, vz: 0, max: 1.6, s0: 0.5, s1: 1.8 }); }
+        else if (mv.el === 'earth') { if (Math.random() < dt * (mv.pull ? 26 : 12)) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, c = Math.cos(a), s = Math.sin(a); if (mv.pull) this.P.dust?.spawn({ x: q.x + c * r, y: q.y + 0.15, z: q.z + s * r, vx: -c * 3 - s * 2, vy: 0.2, vz: -s * 3 + c * 2, max: 0.9, s0: 0.3, s1: 0.8 }); else this.P.drop?.spawn({ x: q.x + c * d, y: q.y + 0.08, z: q.z + s * d, vx: 0, vy: 1.6, vz: 0, max: 0.4, s0: 0.13, s1: 0.2, c0: 0x5c4630, c1: 0x4a3522 }); } }
+        else if (mv.el === 'water') { for (let i = 0; i < 14 * dt + Math.random() * 0.5; i++) { const a = Math.random() * 6.283, c = Math.cos(a), s = Math.sin(a); this.P.drop?.spawn({ x: q.x + c * r * 0.8, y: q.y + 0.1, z: q.z + s * r * 0.8, vx: -s * 5 - c, vy: 1.5, vz: c * 5 - s, max: 0.5, s0: 0.13, s1: 0.05 }); } }
     }
     _zonesOn(dt) {
         for (const q of this.zones.slice()) {
             const mv = q.mv;
             q.t += dt;
-            if (q.t > mv.secs) { this.root.remove(q.mesh); this.zones.splice(this.zones.indexOf(q), 1); continue; }
-            q.mesh.scale.setScalar(mv.r * Math.min(1, q.t * 5) * Math.min(1, (mv.secs - q.t) * 4 + 0.01));
+            if (q.t > mv.secs) { this._closing(q); this.zones.splice(this.zones.indexOf(q), 1); continue; }
+            if (q.pool && q.met) q.pool.t = Math.max(q.pool.t, q.pool.life - 0.3);
+            if (!mv.hide) this._inside(q, dt);
             q.tick -= dt;
             const beat = q.tick <= 0;
             if (beat) q.tick = 0.4;
@@ -402,32 +594,32 @@ export class Moves {
                 if (mv.slow) f.slowT = Math.max(f.slowT, 0.3);
                 if (beat && mv.dps) this.hit(q.by, f, mv.dps * 0.4, mv.el, { tag: mv.tag, chain: mv.chain, quiet: q.t > 0.5, dir: _b.set(0, 0, 0).clone() });
             }
-            for (let i = 0; i < 26 * dt + Math.random() * 0.7; i++) {
-                const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * mv.r, s = mv.pull ? 4 : 0;
-                if (mv.hide) this.P.mist?.spawn({ x: q.x + Math.cos(a) * r, y: q.y + Math.random() * 1.8, z: q.z + Math.sin(a) * r, vx: rnd(0.5), vy: 0.3, vz: rnd(0.5), max: 1.2, s0: 0.8, s1: 1.8 });
-                else this.puff(mv.el, { x: q.x + Math.cos(a) * r, y: q.y + 0.15, z: q.z + Math.sin(a) * r }, _b.set(-Math.sin(a) * s, 1.5, Math.cos(a) * s), 1);
-            }
+            // Mist: slow banks of it, turning over each other.
+            if (mv.hide) { const k = Math.min(1, q.t * 2.5) * Math.min(1, mv.secs - q.t); for (let i = 0; i < 20; i++) { const a = i * 2.4 + this.M.t * (i % 2 ? 0.35 : -0.25), r = mv.r * (0.25 + 0.7 * ((i * 0.618) % 1)); this.M.veil(_a.set(q.x + Math.cos(a) * r, q.y + 0.25 + (i % 4) * 0.42, q.z + Math.sin(a) * r), _b.set(-Math.sin(a) * 1.5, 0.1, Math.cos(a) * 1.5), 1.7, 0.85 * k, MIST, i * 0.31); } }
             if (mv.el === 'fire') Lights.hold(q, { x: q.x, y: q.y + 1, z: q.z }, 0xff7a34, 16, 8);
         }
     }
+    // A zone ends: burnt out, drained, set, or put out by another move.
+    _closing(q) {
+        const mv = q.mv, M = this.M;
+        if (mv.lava) { M.pool(q.x, q.z, mv.r * 0.8, { kind: 'mud', secs: 3 }); M.shatter({ x: q.x, y: q.y + 0.1, z: q.z }, 7, 0.35, 1.5, null, 0.5); }
+        else if (mv.el === 'fire') { if (q.met !== 'out') for (let i = 0; i < 4; i++) M.burn(q.x + Math.cos(i * 1.6) * mv.r * 0.8, q.z + Math.sin(i * 1.6) * mv.r * 0.8, 0.4, 1.6); }
+        else if (mv.el === 'water') { if (q.met !== 'ice') M.pool(q.x, q.z, mv.r * 0.55); }
+        else if (mv.el === 'earth') { if (mv.pull) { M.shatter({ x: q.x, y: q.y + 0.2, z: q.z }, 9, 0.35, 4); this.story._dust(q, 10, 2); } else M.pool(q.x, q.z, mv.r * 0.75, { kind: 'mud', secs: 3 }); }
+        this.tell(mv, 'aftermath', { fire: 'embers in a scorched ring', water: mv.hide ? 'the mist thins, the ground stays wet' : 'the last of it lies in a pool', earth: mv.pull ? 'the hole closes, and spits out stones' : 'drying mud', air: 'dust settles' }[mv.el]);
+    }
     _wall(by, mv, target, to) {
         const p = by.body.position, x = p.x + to.x * 1.7, z = p.z + to.z * 1.7, y = Ground.height(x, z), H = 2.3;
-        const w = { by, mv, x, y, z, d: to.clone(), t: 0, tick: 0, H, mesh: null, entry: null };
+        const w = { by, mv, x, y, z, d: to.clone(), t: 0, tick: 0, H, mesh: null, entry: null, hp: CLASH.wall[mv.el] * (mv.power || 1), full: CLASH.wall[mv.el] * (mv.power || 1), seed: Math.random() * 9 };
         const old = this.walls.filter(q => q.by === by);
         if (old.length > 1) old[0].t = 99;
-        {
-            w.mesh = mv.el === 'earth' ? new THREE.Mesh(this.geo.slab, this.mats.earth) : this.look.shape('wall', mv.el);
-            w.mesh.scale.set(mv.wide, mv.el === 'fire' ? H * 1.25 : H, mv.el === 'earth' ? 0.55 : 1);
-            w.mesh.rotation.y = Math.atan2(to.x, to.z);
-            w.mesh.castShadow = mv.el === 'earth';
-            this.root.add(w.mesh);
-        }
+        if (mv.el === 'air') { w.mesh = this.look.airWall(); w.mesh.scale.set(mv.wide, H, 1); w.mesh.rotation.y = Math.atan2(to.x, to.z); }
+        this.tell(mv, 'travel', { fire: 'runs along the ground, and stands up', earth: 'pushes up out of the ground, piece by piece', air: 'turns aside, and blows across' }[mv.el]);
+        if (mv.el === 'fire') for (const s of [-1, 0, 1]) this.story.stain({ x: x + to.z * s * mv.wide * 0.33, y, z: z - to.x * s * mv.wide * 0.33 }, 'scorch', 1.2);
+        if (mv.el === 'earth') this.story._dust({ x, z }, 12, 1.8);
+        this.after(0.25, () => this.tell(mv, 'impact', { fire: 'stands and burns: nothing cold gets through', earth: 'stands: it takes blows, and cracks', air: 'blows across: light things are turned back' }[mv.el]));
         if (mv.el === 'earth') {
-            const body = new CANNON.Body({ mass: 0, material: Physics.material('stone') });
-            body.addShape(new CANNON.Box(new CANNON.Vec3(mv.wide / 2, H / 2, 0.27)));
-            body.position.set(x, y + H / 2, z);
-            body.quaternion.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), Math.atan2(to.x, to.z));
-            w.entry = Physics.add({ body, tier: TIER.STATIC, id: `TrainWall_${++this.casts}`, data: { slab: true } });
+            w.entry = this._block(w);
             for (const s of [-1, 0, 1]) this.g.elementFx.plates.burst(x + to.z * s * 1.3, z - to.x * s * 1.3, 0.6);
         }
         this.walls.push(w);
@@ -445,76 +637,135 @@ export class Moves {
             w.t += dt;
             const k = Math.min(1, w.t * 7) * Math.max(0, Math.min(1, (w.mv.secs - w.t) * 4));
             if (w.mesh) w.mesh.position.set(w.x, w.y - w.H / 2 + w.H * k, w.z);
-            if (w.t > w.mv.secs) { if (w.mesh) this.root.remove(w.mesh); if (w.entry) Physics.remove(w.entry); this.walls.splice(this.walls.indexOf(w), 1); continue; }
+            if (w.t >= w.mv.secs) {
+                this._falling(w);
+                if (w.mesh) this.root.remove(w.mesh); if (w.entry) Physics.remove(w.entry); this.walls.splice(this.walls.indexOf(w), 1); continue;
+            }
+            const left = Math.max(0, w.hp / w.full), M = this.M, W = w.mv.wide;
             if (w.mv.el === 'fire') {
-                for (let i = 0; i < 90 * dt; i++) { const u = rnd(w.mv.wide / 2); this.puff('fire', { x: w.x + w.d.z * u, y: w.y + Math.random() * 0.6, z: w.z - w.d.x * u }, _b.set(0, 3, 0), 1.3); }
+                const n = Math.round(W * 3);
+                for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * W, in_ = Math.min(1, w.t * 6 - Math.abs(u) * 0.6), z = (i % 2 - 0.5) * 0.3; if (in_ > 0) M.stand(w.x + w.d.z * u + w.d.x * z, w.y, w.z - w.d.x * u + w.d.z * z, w.H * (0.75 + 0.3 * Math.sin(i * 2.3 + w.seed)) * in_ * k * (0.45 + 0.55 * left), 1.05, 1.12, k, (i * 0.171 + w.seed) % 1); }
+                if (Math.random() < dt * 30) this.P.ember?.spawn({ x: w.x + w.d.z * rnd(W / 2), y: w.y + 1, z: w.z - w.d.x * rnd(W / 2), vx: rnd(0.6), vy: 2.5, vz: rnd(0.6), max: 1.1, s0: 0.09, s1: 0.02 });
+                if (Math.random() < dt * 6) this.g.fx.smoke?.spawn({ x: w.x + w.d.z * rnd(W / 2), y: w.y + 2, z: w.z - w.d.x * rnd(W / 2), vx: 0, vy: 1.4, vz: 0, max: 1.6, s0: 0.6, s1: 2 });
+                lens(_a.set(w.x, w.y + 1.9, w.z), W * 0.5, 0.008);
                 Lights.hold(w, { x: w.x, y: w.y + 1, z: w.z }, 0xff7a34, 26, 10);
-            } else if (w.mv.turns && Math.random() < dt * 30) { const u = rnd(w.mv.wide / 2); this.puff('air', { x: w.x + w.d.z * u, y: w.y + Math.random() * 2, z: w.z - w.d.x * u }, _b.set(w.d.z * 5, 0.5, -w.d.x * 5), 1); }
+            } else if (w.mv.el === 'earth') {
+                // Five pieces, up one after another, leaning apart as it cracks.
+                const yaw = Math.atan2(w.d.x, w.d.z), n = 5, sink = Math.min(1, (w.mv.secs - w.t) * 3);
+                for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * W, h = Math.max(0, Math.min(1, w.t * 8 - Math.abs(i - 2) * 0.35)), up = h * (2 - h) * sink, lean = (1 - left) * 0.16 * Math.sin(i * 2.1 + w.seed); if (up > 0) M.slab(_a.set(w.x + w.d.z * u, w.y - w.H * 1.15 * (1 - up), w.z - w.d.x * u), _q.setFromAxisAngle(_b.set(w.d.z, 0, -w.d.x), lean).multiply(_qy.setFromAxisAngle(Y, yaw + Math.sin(i * 1.7 + w.seed) * 0.12)), W / n * 1.12, w.H * (0.95 + 0.14 * Math.sin(i * 3.1 + w.seed)), 0.55); }
+            } else {
+                for (let i = 0; i < 16; i++) { const v = (this.M.t * 1.9 + i * 0.37) % 1, u = (v - 0.5) * W * 1.15, h = i / 16, low = i % 2; M.veil(_a.set(w.x + w.d.z * u, w.y + (low ? 0.2 + h * 0.5 : 0.2 + h * w.H), w.z - w.d.x * u), _b.set(w.d.z * (low ? 0.9 : 1.6), 0.05, -w.d.x * (low ? 0.9 : 1.6)), low ? 0.75 : 0.34, k * Math.sin(v * Math.PI), low ? DUST : AIR, i * 0.29); }
+                if ((w.blow = (w.blow || 0) - dt) <= 0) { w.blow = 0.45; M.gust(w, W * 0.5, 4, { x: w.d.z, z: -w.d.x }, this.arena.fighters); }
+                lens(_a.set(w.x, w.y + 1.1, w.z), W * 0.55, 0.02);
+            }
             if (w.mv.dps && (w.tick -= dt) <= 0) {
                 w.tick = 0.35;
                 for (const f of this.foes(w.by)) { const p = f.body.position, s = (p.x - w.x) * w.d.x + (p.z - w.z) * w.d.z; if (Math.abs(s) < 1 && Math.abs((p.x - w.x) * w.d.z - (p.z - w.z) * w.d.x) < w.mv.wide / 2 + 0.3 && p.y - w.y < 2.6) this.hit(w.by, f, w.mv.dps * 0.35, w.mv.el, { chain: w.mv.chain, quiet: true, dir: _b.copy(w.d).clone(), push: 2 }); }
             }
         }
     }
+    // Broken, it comes down in pieces; its time up, it goes back where it came from.
+    _falling(w) {
+        if (w.gone) return;                                         // it went as part of a move: nothing is left to fall
+        const M = this.M, at = u => ({ x: w.x + w.d.z * u, y: w.y + 0.9, z: w.z - w.d.x * u });
+        if (w.mv.el === 'earth') { for (const u of [-1.5, -0.7, 0, 0.7, 1.5]) { if (w.broken) M.shatter(at(u), 5, 0.42, 3.2); else M.shatter({ ...at(u), y: w.y + 0.15 }, 2, 0.2, 1.4); } this.story._dust(w, w.broken ? 14 : 8, 2); if (w.broken) { this.sound('crack', 1, w); this.g.juice.shake(0.3, w); } }
+        else if (w.mv.el === 'fire') { if (w.hp > 0) for (const u of [-1.4, 0, 1.4]) M.burn(at(u).x, at(u).z, 0.45, 1.8); else this.story.steam(w, 8); }
+        else this.story._dust(w, 6, 1.6);
+        this.tell(w.mv, 'aftermath', w.mv.el === 'earth' ? (w.broken ? 'broken: rubble where it stood' : 'sinks back, and leaves loose stones') : w.mv.el === 'fire' ? (w.hp > 0 ? 'burns down to embers' : 'put out, in steam') : 'drops, and dust settles');
+    }
     _guard(by, mv) {
         const old = this.guards.find(g => g.by === by);
         if (old) old.t = 0;
         by.guard = { t: mv.secs, cut: mv.cut, turns: mv.turns, thorns: mv.thorns, el: mv.el };
-        const mesh = this.look.shape('ball', mv.el);
-        this.look.coil(mv.el, { x: by.body.position.x, y: by.body.position.y - by.radius, z: by.body.position.z }, 1, 1.9, 0.6);
-        this.guards.push({ by, mv, mesh, t: mv.secs });
+        const g = { by, mv, t: mv.secs, seed: Math.random() * 6, n: 13, hp: null };
+        this.guards.push(g);
+        by.guard.lose = () => { if (mv.el === 'earth' && g.n > 4) { g.n -= 2; const p = by.at(new THREE.Vector3()); this.M.shatter(p, 2, 0.3, 4); } if (mv.el === 'water') { this.M.crown(by.at(new THREE.Vector3()).add(_b.set(0, -0.5, 0)), 1, 0.7, 0.35); } if (mv.el === 'fire') { const p = by.at(new THREE.Vector3()); for (let i = 0; i < 6; i++) this.M.lick(p, _b.set(rnd(5), 1.5, rnd(5)), 0.45, 0.35); } };
+        if (mv.el === 'earth') this.g.elementFx.plates.burst(by.body.position.x, by.body.position.z, 0.6);
+        this.tell(mv, 'travel', { fire: 'climbs round them', earth: 'stones fly up and close round them', water: 'wraps round them', air: 'spins up round them' }[mv.el]);
+        this.after(0.3, () => this.tell(mv, 'impact', { fire: 'burns whoever comes close', earth: 'takes blows, and chips', water: 'swallows blows', air: 'turns light things back' }[mv.el]));
         this.sound({ fire: 'ignite', earth: 'rise', water: 'draw', air: 'gust' }[mv.el], 1, by.body.position);
     }
     _guardsOn(dt) {
         for (const g of this.guards.slice()) {
             g.t -= dt;
-            if (g.t <= 0 || !g.by.alive) { this.root.remove(g.mesh); this.guards.splice(this.guards.indexOf(g), 1); continue; }
-            g.by.at(g.mesh.position);
-            g.mesh.position.y -= 0.35;
-            g.mesh.scale.set(0.85, 1.15, 0.85).multiplyScalar(Math.min(1, (g.mv.secs - g.t) * 8) * (1 + Math.sin(g.t * 12) * 0.03));
-            if (Math.random() < dt * 40) { const a = Math.random() * 6.283; this.puff(g.mv.el, { x: g.mesh.position.x + Math.cos(a) * 0.8, y: g.mesh.position.y + rnd(0.8), z: g.mesh.position.z + Math.sin(a) * 0.8 }, _b.set(-Math.sin(a) * 3, 0.6, Math.cos(a) * 3), 0.7); }
+            const by = g.by, M = this.M, p = by.at(_from), in_ = Math.min(1, (g.mv.secs - g.t) * 5), T = M.t, el = g.mv.el, y0 = p.y - 0.95;
+            if (!by.guard || by.guard.el !== el) g.t = Math.min(g.t, 0);
+            else g.t = Math.min(g.t, by.guard.t + 0.05);
+            if (g.t <= 0 || !by.alive) {
+                if (el === 'earth') M.shatter({ x: p.x, y: p.y, z: p.z }, g.n, 0.36, 1.6);
+                if (el === 'water') { M.crown({ x: p.x, y: y0, z: p.z }, 1.1, 0.5, 0.5); M.pool(p.x, p.z, 0.9); by.wetT = 1; }
+                if (el === 'fire') for (let i = 0; i < 3; i++) M.burn(p.x + rnd(0.7), p.z + rnd(0.7), 0.35, 1.3);
+                if (el === 'air') { M.gust(p, 2.4, 4, null, this.arena.fighters); this.story._dust({ x: p.x, z: p.z }, 8, 2.2); }
+                this.tell(g.mv, 'aftermath', { fire: 'drops off in small fires', earth: 'falls off, and lies there', water: 'falls, into a puddle', air: 'flies apart; dust settles' }[el]);
+                this.guards.splice(this.guards.indexOf(g), 1); continue;
+            }
+            if (el === 'earth') for (let i = 0; i < g.n; i++) { const a = i * 2.4 + g.seed + T * 0.5, h = 0.12 + (i / 13) * 1.65, q = 0.56 + 0.1 * Math.sin(i * 3), k = Math.max(0, Math.min(1, in_ * 1.6 - i * 0.045)); M.stone(_a.set(p.x + Math.cos(a) * q * (2 - k), y0 + h * k, p.z + Math.sin(a) * q * (2 - k)), _qy.setFromAxisAngle(_b.set(Math.cos(i), Math.sin(i), 0.4).normalize(), i + T * 0.6), 0.21 + 0.06 * Math.sin(i * 5)); }
+            else if (el === 'water') { M.orb(_a.set(p.x, p.y - 0.1, p.z), 1.05 * in_ * (1 + Math.sin(T * 7) * 0.025), null, 0.85, 0.1); lens(_a, 1.1, 0.02); if (Math.random() < dt * 22) this.P.drop?.spawn({ x: p.x + rnd(0.8), y: p.y - 0.4, z: p.z + rnd(0.8), vx: 0, vy: 0, vz: 0, max: 0.5, s0: 0.12, s1: 0.06 }); }
+            else if (el === 'fire') { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + T * 2.6, h = (i % 3) * 0.5; M.fire(_a.set(p.x + Math.cos(a) * 0.62, y0 + 0.1 + h * in_, p.z + Math.sin(a) * 0.62), _b.set(Math.sin(a) * 0.45 - by.body.velocity.x * 0.05, 0.8, -Math.cos(a) * 0.45 - by.body.velocity.z * 0.05), 0.56, 1.05, 0.9 * in_, i * 0.1); } Lights.hold(g, p, 0xff7a34, 22, 8); if (Math.random() < dt * 20) this.P.ember?.spawn({ x: p.x + rnd(0.6), y: p.y + rnd(0.6), z: p.z + rnd(0.6), vx: rnd(1), vy: 2, vz: rnd(1), max: 0.8, s0: 0.08, s1: 0.02 }); }
+            else { M.whirl(p.x, y0, p.z, 0.95, 1.9, in_, dt, { wide: 0.35, n: 16, lift: 0.7 }); if (Math.random() < dt * 5) M.leaf({ x: p.x + rnd(1), y: y0 + 0.1, z: p.z + rnd(1) }, _b.set(0, 2, 0)); lens(_a.set(p.x, p.y, p.z), 1.3, 0.01); }
         }
     }
 
     // ---- kept up while the finger is down ----------------------------------------------------------------------
 
-    hold(by, h, el, target) { return { by, h, el, target, chain: by.charged(el), t: 0, tick: 0, beam: null }; }
+    hold(by, h, el, target) {
+        const src = this.story.near(by, el), mv = { ...scale(h, this.power(by, el, src)), el, tale: { name: h.name, el, kind: h.kind, by: by.id, t0: this.M.t }, dmg: h.dps ? h.dps * 0.5 : 6 };
+        this.tales.push(mv.tale);
+        this.story.source(by, mv, src, target.at(_a).sub(by.at(_b)).setY(0).normalize().clone());
+        return { by, h: mv, el, target, src, chain: by.charged(el), t: 0, tick: 0, drip: 0 };
+    }
     holding(o, dt) {
         const { by, h, el } = o, target = o.target;
         o.t += dt; o.tick -= dt;
         const p = by.hand(new THREE.Vector3());
-        if (h.kind === 'volley') { if (o.tick <= 0) { o.tick = h.every; this._bolt(by, { ...h.bolt, el, chain: o.chain }, target); this.g.elementFx.plates.burst(p.x, p.z, 0.3); } return; }
+        if (h.kind === 'volley') { if (o.tick <= 0) { o.tick = h.every; const src = this.story.near(by, el), mv = { ...h.bolt, el, chain: o.chain, tale: h.tale, name: h.name }; mv.from = this.story.source(by, mv, src, target.at(_a).sub(by.at(_b)).setY(0).normalize().clone()); this._bolt(by, mv, target); } return; }
         if (h.kind === 'vortex') {
             const c = target.body.position, y = Ground.height(c.x, c.z), beat = o.tick <= 0;
             if (beat) o.tick = h.tick;
-            if (!o.mesh) { o.mesh = new THREE.Mesh(this.g.combos.funnelGeo, this.g.combos.funnelMat); o.mesh.frustumCulled = false; o.mesh.renderOrder = 3; this.root.add(o.mesh); o.at = new THREE.Vector3(c.x, y, c.z); }
+            o.at ||= new THREE.Vector3(c.x, y, c.z);
             o.at.lerp(_a.set(c.x, y, c.z), Math.min(1, dt * 5));                      // it follows them, a step behind
-            o.mesh.position.copy(o.at);
-            o.mesh.scale.set(2.2, Math.max(5, target.height + 3), 2.2).multiplyScalar(Math.min(1, o.t * 3));
-            o.mesh.rotation.y -= dt * 7;
+            const wide = 1.5 * Math.min(1, o.t * 3), high = Math.max(4.5, target.height + 3) * Math.min(1, o.t * 3);
+            this.M.whirl(o.at.x, y, o.at.z, wide, high, 1, dt, { n: 30, wide: 0.9 });
+            if (Math.random() < dt * 16) this.M.leaf({ x: o.at.x + rnd(1), y: y + 0.1, z: o.at.z + rnd(1) }, _b.set(0, 3, 0));
+            lens(_a.set(o.at.x, y + high * 0.5, o.at.z), 2.4, 0.02);
             for (const f of this.foes(by)) {
                 const q = f.body.position, dx = o.at.x - q.x, dz = o.at.z - q.z, d = Math.hypot(dx, dz);
                 if (d > h.r) continue;
                 f.body.velocity.x += (dx - dz * 0.7) / (d || 1) * h.pull * dt; f.body.velocity.z += (dz + dx * 0.7) / (d || 1) * h.pull * dt;
                 if (beat) this.hit(by, f, h.dps * h.tick, el, { chain: o.chain, quiet: o.t > 0.6 });
             }
-            for (let i = 0; i < 50 * dt; i++) { const a = Math.random() * 6.283; this.puff('air', { x: o.at.x + Math.cos(a) * 2, y: y + Math.random() * 4, z: o.at.z + Math.sin(a) * 2 }, _b.set(-Math.sin(a) * 8, 2, Math.cos(a) * 8), 1); }
+            if (beat) { this.M.gust(o.at, h.r, 2.5, null, this.arena.fighters); this._area(by, { ...h, dmg: 3, push: 1 }, q => Math.hypot(q.x - o.at.x, q.z - o.at.z) < 1.8 && q.y - y < 4, o.at, null, 'cone'); }
+            this.tell(h, 'travel', 'walks after them, full of dust and stones'); this.tell(h, 'impact', 'drags in whatever is near'); this.tell(h, 'aftermath', 'what it carried falls where it stops');
             return;
         }
         // A beam: fire's jet, water's stream.
         const b = target.at(new THREE.Vector3()), d = b.clone().sub(p), L = d.length();
         d.normalize();
-        const end = this._reach(by, p, d, Math.min(L, h.reach)), on = end.distanceTo(b) < 0.9;
-        if (el === 'water') { if (!o.beam) o.beam = this.beam(el, p, end, 0.16, 1e9); this._layBeam(o.beam, p, end); }
-        else for (let i = 0; i < 110 * dt; i++) this.P.flame?.spawn({ x: p.x, y: p.y, z: p.z, vx: d.x * h.reach * 2.4 + rnd(1.6), vy: d.y * h.reach * 2.4 + rnd(1.6), vz: d.z * h.reach * 2.4 + rnd(1.6), max: Math.min(0.42, L / (h.reach * 2.4) + 0.05), s0: 0.3, s1: 0.8 });
-        if (el === 'fire') Lights.hold(o, p.clone().lerp(end, 0.5), 0xff7a34, 30, 10);
+        const end = this._reach(by, p, d, Math.min(L, h.reach), el), on = end.distanceTo(b) < 0.9, q = Math.sqrt(h.power || 1);
+        this.tell(h, 'travel', el === 'water' ? 'a rope of water, from its source through the hand' : 'flame, roaring out and swelling');
+        if (el === 'water') {
+            // From where it is drawn, through the hand, to where it strikes: it bows under its own weight.
+            const A = p.clone(), B = end.clone(), S = o.src?.p;
+            this.M.tube(o, 1e9, (u, k, out) => out.copy(A).lerp(B, u).setY(A.y + (B.y - A.y) * u + Math.sin(u * Math.PI) * 0.22 + Math.sin(u * 9 - o.t * 22) * 0.05 * u), u => (0.12 + 0.05 * u) * q * Math.min(1, o.t * 5));
+            if (S) this.M.tube(h, 1e9, (u, k, out) => out.copy(S).lerp(A, u).setY(S.y + (A.y - S.y) * u + Math.sin(u * Math.PI) * 0.7), u => (0.07 + 0.05 * u) * q);
+            for (let i = 0; i < 26 * dt + Math.random() * 0.5; i++) { const u = Math.random(); this.P.drop?.spawn({ x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u, z: A.z + (B.z - A.z) * u, vx: d.x * 3, vy: 0, vz: d.z * 3, max: 0.5, s0: 0.1, s1: 0.05 }); }
+        } else {
+            const sp = h.reach * 2.6;
+            o.owe = (o.owe || 0) + 60 * dt;
+            while (o.owe > 1) { o.owe--; _b.set(d.x * sp + rnd(1.7), d.y * sp + rnd(1.4), d.z * sp + rnd(1.7)); this.M.lick(_a.copy(p).addScaledVector(_b, dt * Math.random()), _b, 0.72 * q, Math.min(0.5, 0.1 + p.distanceTo(end) / (h.reach * 1.75)), 1.3); }
+            this.M.fire(p, _b.copy(d).multiplyScalar(1.5), 0.42 * q, 1.3, 1, 0.5);
+            Lights.hold(o, p.clone().lerp(end, 0.5), 0xff7a34, 30, 10);
+        }
+        this.clashes.line(by, h, p, end, dt);
         if (o.tick <= 0) {
             o.tick = h.tick;
-            if (on) this.hit(by, target, h.dps * h.tick, el, { chain: o.chain, quiet: o.t > 0.6, dir: d.clone().setY(0) });
-            this.puff(el, end, _b.set(rnd(2), 2, rnd(2)), 1.2);
+            if (on) { this.hit(by, target, h.dps * h.tick, el, { chain: o.chain, quiet: o.t > 0.6, dir: d.clone().setY(0) }); if (el === 'water') target.wetT = 1.6; }
+            this.tell(h, 'impact', el === 'water' ? 'breaks on them, and splashes' : 'clings, and burns');
+            if ((o.drip += h.tick) >= 0.4) { o.drip = 0; if (el === 'water') this.splash('water', end, 0.5, 0.2, h); else { const f = this._foot(end); this.M.burn(f.x + rnd(0.4), f.z + rnd(0.4), 0.4, 2); this.story.stain(f, 'scorch', 1); } this.tell(h, 'aftermath', el === 'water' ? 'a puddle grows under them' : 'the ground under them burns'); }
         }
     }
-    letGo(o) { if (o.mesh) this.root.remove(o.mesh); if (o.beam) o.beam.t = o.beam.secs; }
+    _foot(p) { return { x: p.x, y: Ground.height(p.x, p.z), z: p.z }; }
+    letGo(o) { this.M.hoses.delete(o); this.M.hoses.delete(o.h); }
 
     // ---- being hit ------------------------------------------------------------------------------------------------
 
@@ -523,7 +774,8 @@ export class Moves {
         if (!to.alive) return;
         if (o.tag && !o.tag.landed) { o.tag.landed = true; this.arena.onLanded?.(by); }
         if (to.guard) {
-            dmg *= to.guard.cut;
+            dmg *= to.guard.cut * this.clashes.guard(to, el);
+            if (!o.quiet) to.guard.lose?.();
             if (to.guard.thorns && !o.thorn && by.at(_a).distanceTo(to.at(_b)) < 4) this.hit(to, by, to.guard.thorns, to.guard.el, { thorn: true });
         }
         const from = o.chain && !o.chain.used && o.chain.from, combo = from && COMBOS[[from, el].sort().join('+')];
@@ -534,12 +786,19 @@ export class Moves {
         if (!by.hero) dmg *= by.dmgK ?? 1;
         const was = to.hp;
         to.hurt(dmg, el, by);
+        this._grow(by, el, dmg);
         if (o.dir && (o.push || o.up)) { if (o.push && !to.guard) to.shove = { x: o.dir.x * o.push * Math.min(1, 90 / to.body.mass), z: o.dir.z * o.push * Math.min(1, 90 / to.body.mass), t: 0.18 }; if (o.up) to.push(o.dir, 0, o.up); }
         if (o.freeze && !to.guard) { to.freeze(o.freeze); this.g.juice.crystals(to.at(_a), 8); }
-        if (o.burn) to.burn = { by, t: o.burn, tick: 0.5 };
-        if (el === 'water') to.burn = null;
-        if (!o.quiet) { this.g.juice.flare(to.at(_a), LIT[el], 0.7 + dmg * 0.05); if (by.hero && dmg > 10) this.g.juice.stop('light', to.at(_a)); }
+        if (o.burn && !(to.guard?.el === 'water')) to.burn = { by, t: o.burn, tick: 0.5 };
+        if (el === 'water') { if (to.burn) this.story.steam(to.at(_a), 3); to.burn = null; to.wetT = Math.max(to.wetT || 0, 1.2); }
+        if (!o.quiet) { this.g.juice.flare(to.at(_a), LIT[el], 0.4 + dmg * 0.025); if (by.hero && dmg > 10) this.g.juice.stop('light', to.at(_a)); }
         this.arena.onHit?.(by, to, dmg, { quiet: !!o.quiet, was });
+    }
+    // An element grows in the hands of whoever lands it.
+    _grow(by, el, dmg) {
+        const L = by.landed ||= {}, was = rankOf(L[el] || 0);
+        L[el] = (L[el] || 0) + dmg;
+        if (rankOf(L[el]) > was) this.arena.onRank?.(by, el, rankOf(L[el]));
     }
     _combine(by, to, c, el, from) {
         const p = to.at(new THREE.Vector3()), foot = { x: p.x, y: Ground.height(p.x, p.z), z: p.z };
@@ -552,29 +811,37 @@ export class Moves {
         if (c.daze && !held) to.daze(c.daze);
         if (c.slow) to.slowT = c.slow;
         if (c.up) to.push(_b.set(0, 0, 0), 0, c.up);
-        if (c.zone) this.zone(by, { ...c.zone, el: 'fire' }, p.x, p.z);
+        if (c.zone) this.zone(by, { ...c.zone, el: 'fire', lava: c.name === 'Lava', name: c.name }, p.x, p.z);
         if (c.r) for (const f of this.foes(by)) if (f !== to && f.at(_a).distanceTo(p) < c.r) { f.hurt(c.dmg * 0.6, el, by); if (c.daze) f.daze(c.daze); }
-        const L = this.look;
-        L.dome(c.freeze ? 'ice' : el, p, 3.2, 0.55);
-        if (c.freeze) { L.crown('ice', p.x, p.z, 0.55, 7, 1.5, { hold: c.freeze }); L.crown('ice', p.x, p.z, 1.3, 11, 1, { wait: 0.07, hold: c.freeze }); }
-        if (c.name === 'Firestorm') { L.column('fire', foot, 1.7, 7, 1); L.coil('fire', foot, 2, 7, 1, 4); L.coil('air', foot, 2.6, 5, 1, 2); this.g.fx.burst(p, 40, 0.7, 6); this.sound('boom', 1, p); }
-        if (c.name === 'Lava') { L.crown('earth', p.x, p.z, 1.5, 10, 0.9, { hold: 2.6 }); this.g.fx.burst(p, 24, 0.5, 5); this.sound('boom', 0.7, p); }
-        if (c.name === 'Steam') { this.g.fx.steam(p, 14); L.column('ice', foot, 1.6, 4, 0.9); this.sound('hiss', 1, p); }
-        if (c.name === 'Mud') { L.crown('earth', p.x, p.z, 1, 7, 0.7, { hold: 1.2 }); this.g.juice.puff(p, 14, 3); }
-        if (c.name === 'Sandstorm') { L.column('earth', foot, 2.4, 5, 1.1); L.coil('earth', foot, 2.4, 4.5, 1.1, 4); this.g.juice.puff(p, 14, 3); }
+        const L = this.look, S = this.story, M = this.M;
+        if (c.freeze) { L.crown('ice', p.x, p.z, 0.55, 7, 1.5, { hold: c.freeze }); L.crown('ice', p.x, p.z, 1.3, 11, 1, { wait: 0.07, hold: c.freeze }); M.pool(p.x, p.z, 2.2, { kind: 'ice', secs: MATTER.frost }); M.gust(p, 2.5, 4); }
+        if (c.name === 'Firestorm') { S.column('fire', foot.x, foot.y, foot.z, 1.7, 7, 1.1); S.column('air', foot.x, foot.y, foot.z, 2.6, 5, 1.1); S.impact({}, 'fire', p, 2.4); this.sound('boom', 1, p); }
+        if (c.name === 'Lava') { M.shatter(p, 12, 0.4, 6, null, 1); S.impact({}, 'fire', p, 1.4); this.sound('boom', 0.7, p); }
+        if (c.name === 'Steam') { S.steam(p, 18); M.crown(foot, 1.6, 1.3); lens(p, 2.6, 0.03, { secs: 0.8, ring: true }); this.sound('hiss', 1, p); }
+        if (c.name === 'Mud') { S.clash('mud', 'earth', 'water', p, 2); M.pool(p.x, p.z, 1.7, { kind: 'mud', secs: 6 }); }
+        if (c.name === 'Sandstorm') { S.column('sand', foot.x, foot.y, foot.z, 2.4, 4.5, 1.3); M.shatter(p, 8, 0.22, 4); M.gust(p, 3.4, 7, null, this.arena.fighters); lens(p, 3, 0.05, { secs: 0.45, ring: true }); }
         if (by.hero || to.hero) { this.g.juice.shake(0.5, p); this.g.juice.stop('heavy', p); }
         Lights.flash({ x: p.x, y: p.y + 1, z: p.z }, LIT[el], 45, 12, 0.5);
-        this.g.juice.ring(foot, LIT[el], 2.8);
-        this.g.juice.flare(p, LIT[el], 2.2);
+        this.g.juice.flare(p, LIT[el], 1.4);
     }
 
     // ---- the world round the ring --------------------------------------------------------------------------------------
 
     _touch(entry, el, dmg, by, v) {
         const cause = by.hero ? 'player' : 'environment', thing = entry && this.g.interactables.things.find(t => t.entry === entry);
+        if (entry?.data.column) this._wearColumn(entry, el === 'earth' ? dmg : dmg * 0.5);
         if (thing) this._element(thing, el, dmg, cause, v);
         const b = entry?.body;
         if (b && b.type === CANNON.Body.DYNAMIC) { b.wakeUp(); const k = dmg * 0.5 / (1 + b.mass / 15), l = Math.hypot(v.x, v.z) || 1; b.velocity.x += v.x / l * k; b.velocity.z += v.z / l * k; b.velocity.y += k * 0.3; }
+    }
+    // A column raised by the game's own Earth stands in the way like anything else, and breaks like anything else.
+    _wearColumn(entry, dmg) {
+        const c = this.g.works.columns.find(c => c.entry === entry);
+        if (!c || c.state === 'sinking') return;
+        this.M.shatter({ x: c.x, y: c.base + c.top * 0.7, z: c.z }, 3, 0.3, 3);
+        if ((c.worn = (c.worn || 0) + dmg) < CLASH.column) return;
+        this.M.shatter({ x: c.x, y: c.base + c.top * 0.5, z: c.z }, 14, 0.5, 4); this.story._dust(c, 12, 2);
+        this.g.works._sink(c);
     }
     _element(thing, el, dmg, cause, v = null) {
         const fire = this.g.fire;
@@ -584,7 +851,8 @@ export class Moves {
         if (piece && !piece.broken && owner?.wear && el !== 'fire') owner.wear(piece, dmg * (el === 'earth' ? 3 : 1.2), cause, v ? new THREE.Vector3(v.x, 1, v.z).setLength(5) : undefined);
     }
     // Everything loose, and everything that burns or breaks, where `inside` says.
-    _area(by, mv, inside, from, d = null) {
+    _area(by, mv, inside, from, d = null, kind = null) {
+        this.clashes.area(by, mv, inside, d, kind);
         const cause = by.hero ? 'player' : 'environment';
         for (const t of this.g.interactables.things.slice()) if (t.entry?.body?.world !== null && inside(t.pos())) this._element(t, mv.el, mv.dmg || 6, cause, d);
         for (const e of Physics.all()) {
@@ -600,16 +868,16 @@ export class Moves {
 
     puff(el, p, v, k = 1) {
         const o = { x: p.x, y: p.y, z: p.z, vx: v.x + rnd(0.8), vy: v.y + rnd(0.5), vz: v.z + rnd(0.8) };
-        if (el === 'fire') this.P.flame?.spawn({ ...o, max: 0.35 + Math.random() * 0.3, s0: 0.5 * k, s1: 0.1 });
+        if (el === 'fire') { this.M.lick(p, o.vx !== undefined ? _w.set(o.vx, o.vy, o.vz) : v, 0.3 * k, 0.3); if (Math.random() < 0.4) this.P.ember?.spawn({ ...o, max: 0.6, s0: 0.08, s1: 0.02 }); }
         else if (el === 'water') { this.P.drop?.spawn({ ...o, max: 0.6, s0: 0.17 * k, s1: 0.07 }); if (Math.random() < 0.35) this.P.mist?.spawn({ ...o, max: 0.6, s0: 0.3 * k, s1: 0.9 * k }); }
         else if (el === 'earth') { if (Math.random() < 0.5) this.P.chip?.spawn({ ...o, vy: o.vy + 2, max: 0.7, s0: 0.17 * k, s1: 0.12 }); else this.P.dust?.spawn({ ...o, max: 0.8, s0: 0.3 * k, s1: 0.9 * k }); }
         else if (el === 'ice') this.P.mist?.spawn({ ...o, max: 0.7, s0: 0.3 * k, s1: 0.8 * k, c0: 0xc8f4ff });
         else this.P.streak?.spawn({ ...o, max: 0.35, s0: 0.32 * k, s1: 0.1 });
     }
-    splash(el, p, r, k) {
-        for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283; this.puff(el, p, _b.set(Math.cos(a) * r * 3, 1 + Math.random() * 3, Math.sin(a) * r * 3), 1); }
-        this.g.juice.flare(p, LIT[el], 0.5 + r * 0.6, 0.22);
-        this.sound({ fire: 'whoosh', water: 'splash', earth: 'thump', air: 'gust' }[el], k, p);
+    /** It gets there: Stories.impact, with its sound. */
+    splash(el, p, r, k, mv = null, o = {}) {
+        this.story.impact(mv, el, p, r, o);
+        this.sound({ fire: 'whoosh', water: 'splash', earth: 'thump', air: 'gust', ice: 'freeze' }[el], k, p);
     }
 
     // ---- per frame ---------------------------------------------------------------------------------------------------------
@@ -623,9 +891,11 @@ export class Moves {
         }
         for (const d of this.dives.slice()) {
             d.t += dt;
-            const y = d.by.body.position.y, stopped = d.t > 0.06 && d.y - y < dt * 3;      // on somebody's head, or a wall's top: that's the landing
-            d.y = y;
-            this.look.trail(d, d.by.at(new THREE.Vector3()), 0.8, d.mv.el, 0.3);
+            // On somebody's head, or a wall's top: that's the landing. Not one still frame, though: physics steps at 60 and a phone may draw at 120.
+            const y = d.by.body.position.y;
+            d.stuck = d.y - y < dt * 3 ? (d.stuck || 0) + dt : 0; d.y = y;
+            const stopped = d.t > 0.06 && d.stuck > 0.04;
+            this._diving(d, dt);
             d.by.body.velocity.set(d.by.body.velocity.x * 0.7, -17, d.by.body.velocity.z * 0.7);
             if (d.by.hero) d.by.vitals._vy = 0;                       // the element takes the landing
             if (d.by.height < 0.35 || stopped || d.t > 1.2 || !d.by.alive) { this.dives.splice(this.dives.indexOf(d), 1); d.by.body.velocity.y = 0; if (d.by.alive) this._burst(d.by, { ...d.mv, dive: false }); }
@@ -633,37 +903,43 @@ export class Moves {
     }
     update(dt) {
         for (const l of this.later.slice()) if ((l.t -= dt) <= 0) { this.later.splice(this.later.indexOf(l), 1); l.fn(); }
-        this._shots(dt); this._wavesOn(dt); this._zonesOn(dt); this._wallsOn(dt); this._guardsOn(dt);
-        // An element in the hands, waiting to combine: it circles whoever holds it.
-        for (const f of this.arena.fighters) if (f.charge && f.alive) for (const k of [0, 1]) {
-            const p = f.at(new THREE.Vector3()), a = this.g.particles.t * 7 + k * Math.PI;
-            this.look.trail(f.charge.keys ? f.charge.keys[k] : (f.charge.keys = [{}, {}])[k], p.set(p.x + Math.cos(a) * 0.62, p.y - 0.2 + Math.sin(a * 0.5) * 0.25, p.z + Math.sin(a) * 0.62), 0.07, f.charge.el, 0.22);
-        }
+        this.M.begin();
+        this._shots(dt); this.clashes.update(); this._wavesOn(dt); this._zonesOn(dt); this._wallsOn(dt); this._guardsOn(dt);
+        for (const r of this.ropes) { r.t += dt; const k = r.t / r.secs; for (let i = 0; i < 15 && k < 1; i++) { r.at((i + 1) / 15, k, _a); r.at(i / 15, k, _b); this.M.fire(_a, _b.sub(_a).multiplyScalar(1.3).add(_s.set(0, 0.12, 0)), r.w * (1.1 - i / 26), 1.2, Math.min(1, (1 - k) * 2.5), i * 0.07); } }
+        this.ropes = this.ropes.filter(r => r.t < r.secs);
+        this.story.bodies(dt);
         this.look.update(dt);
-        for (const b of this.beams.slice()) { b.t += dt; if (b.t >= b.secs) { this.root.remove(b.mesh); this.beams.splice(this.beams.indexOf(b), 1); } }
         for (const f of this.arena.fighters) {
             f.tick(dt);
             if (!f.burn || !f.alive) continue;
             f.burn.t -= dt; f.burn.tick -= dt;
-            if (Math.random() < dt * 16) { const p = f.at(_a); this.puff('fire', { x: p.x + rnd(0.3), y: p.y - 0.3 + rnd(0.4), z: p.z + rnd(0.3) }, _b.set(0, 1.4, 0), 0.7); }
             if (f.burn.tick <= 0) { f.burn.tick = 0.5; const k = f.burn.by.hero ? 1 : f.burn.by.dmgK ?? 1; f.hurt(1.5 * k, 'fire', f.burn.by); this.arena.onHit?.(f.burn.by, f, 1.5 * k, { quiet: true }); }
             if (f.burn.t <= 0) f.burn = null;
         }
+        this.M.end(dt, this.arena.fighters.filter(f => f.alive && f.height < 0.3).map(f => ({ x: f.body.position.x, z: f.body.position.z, v: Math.hypot(f.body.velocity.x, f.body.velocity.z) })));
+    }
+    // Coming down on it: the element round them as they fall.
+    _diving(d, dt) {
+        const p = d.by.at(new THREE.Vector3()), M = this.M, el = d.mv.el;
+        this.tell(d.mv, 'travel', 'falls, wrapped in it');
+        if (el === 'fire') for (let i = 0; i < 4; i++) M.lick({ x: p.x + rnd(0.4), y: p.y - 0.6, z: p.z + rnd(0.4) }, _b.set(rnd(1), 6, rnd(1)), 0.7, 0.3, 1.2);
+        else if (el === 'earth') { if (Math.random() < dt * 60) M.chunk({ x: p.x + rnd(0.7), y: p.y - 0.5, z: p.z + rnd(0.7) }, _b.set(rnd(1), -12, rnd(1)), 0.1 + Math.random() * 0.1); }
+        else for (let i = 0; i < 4; i++) this.P.streak?.spawn({ x: p.x + rnd(0.8), y: p.y + rnd(0.8), z: p.z + rnd(0.8), vx: 0, vy: 9, vz: 0, max: 0.25, s0: 0.3, s1: 0.08 });
+        lens(p, 1.4, 0.02);
     }
     /** Everything in the air and on the ground, gone: a new round. */
     clear() {
-        for (const l of [this.waves, this.zones, this.walls, this.guards, this.beams]) { for (const q of l) { if (q.mesh) this.root.remove(q.mesh); if (q.entry) Physics.remove(q.entry); } l.length = 0; }
-        this.look.clear();
+        for (const l of [this.waves, this.zones, this.walls, this.guards]) { for (const q of l) { if (q.mesh) this.root.remove(q.mesh); if (q.entry) Physics.remove(q.entry); } l.length = 0; }
+        this.look.clear(); this.M.clear(); this.story.clear();
+        this.ropes.length = 0;
         this.shots.length = this.later.length = this.dives.length = 0;
         for (const f of this.arena.fighters) f.guard = f.rush = f.shove = f.burn = f.charge = f.posing = null;
     }
     dispose() {
         this.clear();
-        this.look.dispose();
+        this.look.dispose(); this.M.dispose();
         this.root.parent?.remove(this.root);
         for (const m of this.materials) m.dispose();
         for (const m of Object.values(this.shotMesh)) m.geometry.dispose();
-        for (const g of Object.values(this.geo)) g.dispose();
-        this.wheelGeo?.dispose();
     }
 }

@@ -12,6 +12,9 @@
 //   shafts     from the sun, when it is in view and something stands in its way
 //   grade      deeper contrast, richer colour, warm lights and cool shadows
 //   vignette   the corners fall away a little
+//   lenses     places where light bends: hard-pressed air, a shockwave, the heat
+//              over a fire, the inside of a ball of water. Anyone may ask for one
+//              with lens(); it costs one shifted texture read, not another pass
 //
 // Seven small passes. The quality ladder drops it at its last rung
 // (Renderer.LEVELS), and 'battery' never has it.
@@ -22,6 +25,11 @@ import { POST } from '../data/look.js';
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const _mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: `varying vec2 vUv;\n${frag}`, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
 const _v = new THREE.Vector3(), _size = new THREE.Vector2();
+
+const LENSES = 6;
+const lenses = [];
+/** Bend the light at `p`, `r` m across, by `k` (0.02 is plain to see), for `secs` (0: this frame). `ring`: a wave going out, not a lump. */
+export function lens(p, r, k, { secs = 0, ring = false } = {}) { if (lenses.length < 24) lenses.push({ p: new THREE.Vector3(p.x, p.y, p.z), r, k, secs, ring, t: 0 }); }
 
 export class Post {
     constructor(renderer) {
@@ -58,8 +66,15 @@ export class Post {
             }`, { tMap: t(), uSun: px(), uK: { value: 0 } });
         this.final = _mat(/* glsl */`
             uniform sampler2D tMap, tA, tB, tC, tR; uniform vec3 uSunCol; uniform float uGlow, uShafts, uSat, uCon, uVig;
+            uniform vec4 uLens[${LENSES}]; uniform float uRing[${LENSES}], uAspect, uTime; uniform int uLenses;
             void main() {
-                vec3 c = texture2D(tMap, vUv).rgb;
+                vec2 uv = vUv;
+                for (int i = 0; i < ${LENSES}; i++) {
+                    if (i >= uLenses) break;
+                    vec4 L = uLens[i]; vec2 d = (vUv - L.xy) * vec2(uAspect, 1.0); float q = length(d) / L.z;
+                    if (q < 1.0) uv -= d / max(length(d), 1e-4) / vec2(uAspect, 1.0) * L.w * (uRing[i] > 0.5 ? smoothstep(0.55, 0.85, q) * smoothstep(1.0, 0.85, q) : (q * (1.0 - q * q) * 2.4 + sin(q * 15.0 - uTime * 21.0) * (1.0 - q) * 0.35));
+                }
+                vec3 c = texture2D(tMap, uv).rgb;
                 vec3 g = texture2D(tA, vUv).rgb * 0.5 + texture2D(tB, vUv).rgb * 0.75 + texture2D(tC, vUv).rgb;
                 g += uSunCol * texture2D(tR, vUv).r * uShafts;
                 c = mix(c, c * c * (3.0 - 2.0 * c), uCon * smoothstep(0.0, 0.35, max(c.r, max(c.g, c.b))));                                  // contrast, without clipping either end
@@ -70,7 +85,8 @@ export class Post {
                 vec2 q = vUv - 0.5;
                 c *= 1.0 - uVig * smoothstep(0.18, 0.62, dot(q, q) * 1.5);
                 gl_FragColor = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0, 1.0);
-            }`, { tMap: t(), tA: t(), tB: t(), tC: t(), tR: t(), uSunCol: { value: new THREE.Color() }, uGlow: { value: POST.glow }, uShafts: { value: POST.shafts }, uSat: { value: POST.saturation }, uCon: { value: POST.contrast }, uVig: { value: POST.vignette } });
+            }`, { tMap: t(), tA: t(), tB: t(), tC: t(), tR: t(), uSunCol: { value: new THREE.Color() }, uGlow: { value: POST.glow }, uShafts: { value: POST.shafts }, uSat: { value: POST.saturation }, uCon: { value: POST.contrast }, uVig: { value: POST.vignette },
+                uLens: { value: Array.from({ length: LENSES }, () => new THREE.Vector4()) }, uRing: { value: new Array(LENSES).fill(0) }, uLenses: { value: 0 }, uAspect: { value: 1 }, uTime: { value: 0 } });
         this.w = this.h = 0;
     }
 
@@ -110,9 +126,26 @@ export class Post {
         const F = this.final.uniforms;
         F.tMap.value = this.frame; F.tA.value = this.levels[0][0].texture; F.tB.value = this.levels[1][0].texture; F.tC.value = this.levels[2][0].texture; F.tR.value = this.ray.texture;
         F.uSunCol.value.copy(sunCol);
+        this._lenses(camera, F);
         this._pass(this.final, null);
         r.autoClear = clear;
     }
+    // The nearest few, as circles on the screen. A lens for this frame only is dropped once drawn.
+    _lenses(camera, F) {
+        let n = 0;
+        const up = camera.projectionMatrix.elements[5] * 0.5;
+        for (const l of lenses) {
+            const k = l.secs ? 1 - l.t / l.secs : 1, z = -_v.copy(l.p).applyMatrix4(camera.matrixWorldInverse).z;
+            if (n >= LENSES || k <= 0 || z < 1) continue;
+            const r = l.r * (l.ring ? 0.25 + 0.75 * Math.sqrt(1 - k) : 1) * up / z;
+            _v.applyMatrix4(camera.projectionMatrix);
+            F.uRing.value[n] = l.ring ? 1 : 0;
+            F.uLens.value[n++].set(_v.x * 0.5 + 0.5, _v.y * 0.5 + 0.5, r, l.k * k * Math.min(1, r * 6));
+        }
+        F.uLenses.value = n; F.uAspect.value = this.w / this.h; F.uTime.value = performance.now() / 1000 % 100;
+    }
+    /** Time goes on for the lenses, whether or not they are drawn (Renderer.render). */
+    static tick(dt) { for (let i = lenses.length - 1; i >= 0; i--) { const l = lenses[i]; if ((l.t += dt) >= l.secs) lenses.splice(i, 1); } }
     _free() { this.frame?.dispose(); this.levels?.flat().forEach(t => t.dispose()); this.ray?.dispose(); }
     dispose() { this._free(); for (const m of [this.bright, this.blur, this.rays, this.final]) m.dispose(); this.quad.geometry.dispose(); }
 }
