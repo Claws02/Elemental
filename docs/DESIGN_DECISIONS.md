@@ -364,7 +364,7 @@ Options:     (a) one game, two ways of touching, the lock switching between them
 Evidence:    the playtest: motions suit a fight, and would lose the feel of holding an element in a puzzle. The game's own touch (hold, drag, pour) is already that, and already runs in the arena while nobody is locked on.
 Tradeoffs:   (a) two things to learn, though only the lock divides them. (c) two of everything to build, and neither has both halves.
 Mobile fit:  the lock is already the one visible switch: crosshair lit, camera on the enemy.
-Decision:    (a) for the story, with (b)'s Arena beside it for one element and players against each other. An enemy is locked only by touching it. Targeting can be turned off (tap the crosshair) by whoever would fight with the regular controls. Flips to (c) if a story fight with the lock feels like leaving the game.
+Decision:    (a) for the story, with (b)'s Arena beside it for one element and players against each other. An enemy is locked only by touching it. Targeting can be turned off (hold the crosshair; a tap is the next enemy, D-029) by whoever would fight with the regular controls. Flips to (c) if a story fight with the lock feels like leaving the game.
 Verify by:   one story fight with the arena's controls, then a puzzle straight after it, on the phone [unverified]
 
 ### D-028 A finished picture: colour, glow and detail drawn by shaders, not by files            Status: proposed (the upgrade asked for 2026-12-22; this look awaits a phone)
@@ -377,3 +377,14 @@ Tradeoffs:   (a) brings downloads, licences and a second style; (b) costs severa
 Mobile fit:  no new files. The finishing passes drop at the quality ladder's last rung and never run on 'battery'.
 Decision:    (c). Bright skies with mountains; paving, grass, sand, snow and layered rock drawn on the ground; leafy crowns, jagged pines, ridged bark; glow and grade (`engine/Post.js`, `data/look.js`). Flips if: a phone can't hold 60 with it (then the finishing passes go first), or the colours feel too strong.
 Verify by:   `qa/look.js` · `?bench` and eyes on the phone [unverified].
+
+### D-029 Moves are matter: they come from somewhere, meet each other, and grow            Status: proposed (asked for 2026-12-22; built in the arena, unverified under a thumb)
+Question:    How do moves feel like the elements rather than effects, and answer each other?
+Player fantasy served:   the elements are real, and what they throw I can turn
+Loop level:  moment → encounter
+Options:     moves: (a) better-looking effects · (b) things in the world, with a source, a flight, a hit and what is left, that block and change each other. Growth: (c) by what an element lands in the round · (d) by level, carried between rounds · (e) none
+Evidence:    filmed, the old moves were shells of light that appeared and vanished, and passed through each other. The crosshair's hold and tap were asked to be swapped.
+Tradeoffs:   (b) more to read in a fight, and more to balance: ten kinds of meeting. (c) favours whoever is ahead; (d) muddies comparing the controls, which the arena is for.
+Mobile fit:  no new gestures: a combination is your wall and then a motion; an answer is a motion in time. Crosshair: tap for the next enemy, hold for off and on.
+Decision:    (b), one table for all of it (`CLASH`), for the regular controls too, in the arena. (c), with a switch to fix it. Flips: growth to (e) if the first hit decides rounds; the answer's 0.8 s if it comes by accident.
+Verify by:   `qa/stories.js` · a playtest [unverified]

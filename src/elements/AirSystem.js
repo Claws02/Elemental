@@ -117,7 +117,7 @@ export class AirSystem {
         ElementFx.current?.shock.fire(o, d, this._s('gustLen'), this._s('gustAngle'));
         for (let i = 0; i < 60; i++) this._streak(o, d, 14, 0.5);
         this._litter(o, d, this._s('gustLen'));
-        EventBus.emit(EV.WIND, { kind: 'gust', cause: 'player' });
+        EventBus.emit(EV.WIND, { kind: 'gust', cause: 'player', dir: d });
     }
 
     /**

@@ -60,6 +60,7 @@ export class HeroFighter extends Fighter {
     get alive() { return !this.vitals.dead && !this.out; }
     get hp() { return this.vitals.health / 100; }
     get facing() { return this.player.facing; }
+    get cloth() { return this.player.rig.cloth; }
     hand(out) { return this.player.handPoint(out); }
     face(dir) { this.player.facing = Math.atan2(dir.x, dir.z); }
     act(big) { this.player.anim[big ? 'lift' : 'throw'](); }
@@ -80,6 +81,7 @@ export class CreatureFighter extends Fighter {
     get alive() { return !this.c.gone && this.c.state !== 'dead' && this.c.state !== 'yield'; }
     get hp() { return Math.max(0, this.c.hp / this.c.maxHp); }
     get facing() { return this.c.facing; }
+    get cloth() { return this.c.model.rig?.cloth; }
     hand(out) { const p = this.at(out), f = this.c.facing; p.x += Math.sin(f) * 0.5; p.z += Math.cos(f) * 0.5; return p; }
     face(dir) { this.c.facing = Math.atan2(dir.x, dir.z); }
     act(big) { this.c.model.anim?.[big ? 'lift' : 'throw'](); }
@@ -148,7 +150,11 @@ export function think(arena, { passive = false } = {}) {
             shot.seen = c.id;
             const r = Math.random();
             if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: -shot.v.z * s, z: shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
-            else if (r < S.dodge + S.guard && !me.guard) _cast(arena, me, BOT.guard, foe);
+            else if (r < S.dodge + S.guard) {
+                // In kind, if they have that element, timed as you would have to; or behind a guard.
+                const el = shot.look === 'ice' ? 'water' : shot.mv.el, motion = Object.keys(HOME).find(m => HOME[m] === el);
+                if (Math.random() < 0.5 && (!me.el || me.el === el)) _cast(arena, me, null, foe, { motion: me.el ? 'tap' : motion, stance: 'still', el }); else if (!me.guard) _cast(arena, me, BOT.guard, foe);
+            }
         }
         if (c.dodge && (c.dodge.t -= dt) > 0) { b.velocity.x = c.dodge.x * BOT.dodgeSpeed; b.velocity.z = c.dodge.z * BOT.dodgeSpeed; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
         // Round the target, at a distance that suits, never out of the ring.

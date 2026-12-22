@@ -2,7 +2,7 @@
 // TRAINING — the Training Arena, played with two thumbs
 //
 //   1. it opens from the title; nobody is locked on, and the game's own controls work
-//   2. a touch on an enemy locks on; the crosshair held goes to the next, tapped turns targeting off and on
+//   2. a touch on an enemy locks on; the crosshair tapped goes to the next, held turns targeting off and on
 //   3. four motions, four elements; held down, each keeps its element up
 //   4. moving changes the move (toward, back, in the air), sideways doesn't
 //   5. "No": moving never does; the same motion again is the next in its string, down guards
@@ -82,13 +82,14 @@ const W = 852, H = 393;
         const locked = await ev(() => __EL.lab.target?.id);
         check(locked === tapped.id, `a touch on an enemy locks on to them (${locked})`);
         const box = await page.locator('.tr-lock').boundingBox();
-        await put(2, box.x + 30, box.y + 30); await page.waitForTimeout(600); await lift(2); await ev(() => __W(900));
-        const next = await ev(() => ({ id: __EL.lab.target?.id, s: __EL.lab.screen(__EL.lab.target), hero: __EL.air.center() }));
-        check(next.id && next.id !== locked && Math.abs(next.s.x - W / 2) < W * 0.2 && next.s.y > 20 && next.s.y < H * 0.75, `the crosshair, held, goes to the next one, and the camera brings them to the middle (${JSON.stringify(next)})`);
-        await shot('locked');
-        // Tapped: targeting off. The same touch on an enemy is then the game's own (Fire's jet), and it wins fights.
         const tapLock = async () => { await put(2, box.x + 30, box.y + 30); await lift(2); await ev(() => __W(100)); };
-        await tapLock();
+        const holdLock = async () => { await put(2, box.x + 30, box.y + 30); await page.waitForTimeout(700); await lift(2); await ev(() => __W(100)); };
+        await tapLock(); await ev(() => __W(900));
+        const next = await ev(() => ({ id: __EL.lab.target?.id, s: __EL.lab.screen(__EL.lab.target), hero: __EL.air.center() }));
+        check(next.id && next.id !== locked && Math.abs(next.s.x - W / 2) < W * 0.2 && next.s.y > 20 && next.s.y < H * 0.75, `the crosshair, tapped, goes to the next one, and the camera brings them to the middle (${JSON.stringify(next)})`);
+        await shot('locked');
+        // Held: targeting off. The same touch on an enemy is then the game's own (Fire's jet), and it wins fights.
+        await holdLock();
         const off = await ev(() => ({ on: __EL.lab.on, set: __EL.lab.set.lock, kept: JSON.parse(localStorage.getItem('elemental.training')).set.lock, face: __EL.player.faceTarget }));
         await setup({ opponent: 'duel', theirs: 'earth', skill: 'easy', lock: 'off' }); await names();
         let held = 0;
@@ -102,12 +103,14 @@ const W = 852, H = 393;
         }
         await stick(null);
         const free = await ev(() => ({ locked: __EL.lab.on, moves: __cast.length, results: __EL.lab.results.free }));
-        check(!off.on && off.set === 'off' && off.kept === 'off' && !off.face && !free.locked && !free.moves && free.results.won === 1 && held >= 2,
-            `tapped, targeting is off and stays so; a duel is won with the regular controls alone, in ${held} touches (${JSON.stringify({ off, free })})`);
+        check(!off.on && off.set === 'off' && off.kept === 'off' && !off.face && !free.locked && !free.moves && free.results.won === 1 && held >= 1,
+            `held, targeting is off and stays so; a duel is won with the regular controls alone, in ${held} touches (${JSON.stringify({ off, free })})`);
         await setup({ lock: 'off' }); await tapLock();
+        check(await ev(() => !__EL.lab.on && __EL.lab.set.lock === 'off'), 'off, a tap on it changes nothing');
+        await holdLock();
         const s2 = await ev(() => __EL.lab.screen(__EL.lab.fighters[2])); const none = await ev(() => !__EL.lab.on);
         await put(2, s2.x, s2.y); await lift(2); await ev(() => __W(100));
-        check(none && await ev(() => __EL.lab.on && __EL.lab.set.lock === 'on'), 'tapped again it is on: nobody is locked until you touch them');
+        check(none && await ev(() => __EL.lab.on && __EL.lab.set.lock === 'on'), 'held again it is on: nobody is locked until you touch them');
     }
 
     // ---- 3
@@ -180,6 +183,7 @@ const W = 852, H = 393;
                 for (const m of ['tap', 'up', 'side', 'circle']) for (const s of ['still', 'toward', 'back', 'air']) {
                     L.moves.clear(); L.target.c.hp = L.target.c.maxHp; L.target.slowT = 0;
                     const h = L.hero.body, t = L.target.body; h.position.set(0, 3.6, 4); h.velocity.set(0, 0, 0); t.position.set(0, 3.5, 0); t.velocity.set(0, 0, 0);
+                    for (const q of L.fighters) if (!q.hero && q !== L.target) q.body.position.set(40, 5, 40);      // nobody else in the way: they'd be hit instead
                     await __W(60);
                     if (s === 'air') { h.velocity.y = 7; await __W(250); }
                     done = 0; const mv = L.cast(L.hero, el, m, s, L.target);

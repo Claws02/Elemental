@@ -28,6 +28,7 @@ The target is a steady 60 fps on an iPhone 15/16 Pro, through the heaviest momen
 | Phones see a little less far (85%), the fog closing in to match | `quality.viewK` | Fewer things drawn and culled later |
 | Every shader compiled while loading | `Renderer.warm()` | No stall the first time fire, ice or lava appears |
 | Juice (flares, shockwaves, ground marks) as three instanced quad pools, aged on the GPU, drawn only while something in them is alive | `art/Juice.js` | Impact feel for at most three draw calls, none when idle; the CPU writes one slot per event |
+| The arena's flames, dust and leaves thin with the ladder too; stones, slabs and leaves are instanced, water one mesh | `src/training/Matter.js` | A busy fight costs the draw calls it did before |
 | The ladder sheds juice before frames: decals go at `fx` < 0.75, shockwaves at < 0.5, flares shrink | `Juice.decal/ring/flare` | The heaviest fights keep 60 |
 | Point lights are a fixed pool lent to whatever burns, blasts or glows nearest (`engine/Lights.js`) | effects, vents, runes | The light count never changes, so no shader recompiles mid-fight |
 

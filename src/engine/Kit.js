@@ -61,7 +61,7 @@ function _lin(col) {
 // The wind: a clock every swaying thing shares (Renderer.render moves it on), and how hard it blows.
 /** The sky's colours now, as the screen shows them (sRGB): the water reflects them. Renderer keeps them; the editor's stay at day. */
 export const sky = { high: { value: new THREE.Color().setHex(0x2f74c0, THREE.LinearSRGBColorSpace) }, low: { value: new THREE.Color().setHex(0xc4dbe6, THREE.LinearSRGBColorSpace) }, sun: { value: new THREE.Color().setHex(0xffe6b4, THREE.LinearSRGBColorSpace) }, dir: { value: new THREE.Vector3(0.45, 0.8, 0.32) } };
-export const wind = { time: { value: 0 }, force: { value: 1 }, hero: { value: new THREE.Vector3() } };
+export const wind = { time: { value: 0 }, force: { value: 1 }, hero: { value: new THREE.Vector3() }, blast: { value: new THREE.Vector4(0, 0, 1, 0) } };      // blast: a gust at (x, z), how far, how hard (training/Matter.js)
 
 // ---- the surface tile -----------------------------------------------------------------------
 // 64×64, tiling: rg = a small tilt of the normal, b = lightness. Shared by stone, wood, cloth and ground alike.
@@ -108,6 +108,8 @@ const _sway = blade => /* glsl */`
     float swayK = ${blade ? 'position.y * position.y * 4.5' : '1.0'};${blade ? `
     vec2 away = swayW.xz - uHero.xz; float near = exp(-dot(away, away) * 2.2) * position.y;
     transformed.y -= near * 0.7;` : ''}
+    vec2 from = swayW.xz - uBlast.xy; vec2 blown = from / max(length(from), 0.1) * (exp(-dot(from, from) / (uBlast.z * uBlast.z)) * uBlast.w * swayK * 0.45);
+    transformed.xz += blown;
     transformed.x += swayK * (sin(uWind * 1.3 + swayP) * 0.055 + sin(uWind * 3.1 + swayP * 3.0 + swayW.y) * 0.02) * uGust;
     transformed.z += swayK * (cos(uWind * 1.1 + swayP * 1.2) * 0.045 + sin(uWind * 3.7 + swayP * 2.4 + swayW.y) * 0.02) * uGust;
 }`;
@@ -122,9 +124,10 @@ export function dress(mat, { sway = false, rim = 0.1, tile = true, also = null, 
         shader.uniforms.uWind = wind.time;
         shader.uniforms.uGust = wind.force;
         shader.uniforms.uHero = wind.hero;
+        shader.uniforms.uBlast = wind.blast;
         shader.vertexShader = shader.vertexShader
             .replace('#include <common>', `#include <common>
-uniform float uWind, uGust; uniform vec3 uHero;
+uniform float uWind, uGust; uniform vec3 uHero; uniform vec4 uBlast;
 varying vec3 vKitP, vKitN;`)
             .replace('#include <begin_vertex>', `#include <begin_vertex>
 vKitP = position; vKitN = normal;${sway ? _sway(sway === 'blade') : ''}`);

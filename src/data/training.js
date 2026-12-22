@@ -178,8 +178,54 @@ export const COMBOS = {
 /** s before the same fighter can be frozen or dazed by a combination again. */
 export const COMBO_REST = 4.5;
 
-/** What each looks like: its body, its hottest. */
-export const LOOK = { fire: [0xff6a1e, 0xffe9a0], water: [0x1f9be0, 0xe6fbff], earth: [0xc98a3c, 0xffe2a6], air: [0x8fe8c4, 0xffffff], ice: [0x7fd4ff, 0xffffff] };
+/** A wall of wind, as seen: its body, its brightest. */
+export const LOOK = { air: [0xe6f2ee, 0xffffff] };
+
+/**
+ * One move meeting another (src/training/Clash.js). What each brings is its damage × `mass` of its element ×
+ * `beats` over the other's. Within `even` of each other, both are spent; otherwise the stronger goes on with what's left.
+ */
+export const CLASH = {
+    mass: { earth: 1.6, water: 1.2, ice: 1.1, fire: 1, air: 0.8 },
+    beats: { 'water>fire': 1.8, 'fire>ice': 1.8, 'earth>ice': 1.3, 'earth>water': 1.15, 'air>fire': 1.2 },
+    even: 1.25, least: 0.4,                                     // the winner never keeps less than this
+    kind: { wave: 1.7, big: 1.5, rush: 1.2, cone: 1.2, lash: 1, burst: 1.3 },
+    wall: { earth: 70, fire: 26, air: 30 },                     // what a wall takes before it falls
+    column: 45,                                                 // …and a raised column
+    heavy: 0.4,                                                 // m: a stone this big isn't turned by wind, only pushed aside
+    aside: 0.6,                                                 // radians
+};
+/** Power (Training.js, Moves.js): what a move is worth grows as its element lands, and with a real source at hand. */
+export const POWER = {
+    at: [0, 45, 120],                                           // damage landed with an element this round → its rank
+    worth: [1, 1.22, 1.5], fixed: { one: 0, two: 1, three: 2 },
+    near: 1.15, reach: 5,                                       // a flame, water, loose stone or falling height within m: that much more
+    size: 0.5,                                                  // how radius, width and count follow: power ^ this
+};
+/**
+ * Your own wall, standing in front of you, and then another move: the two are one (Moves._through). `wall+move`.
+ * Same thumb, no new gesture. `needs`: seconds it must have stood.
+ */
+export const THROUGH = {
+    'earth+water': { name: 'Split Wall', dmg: 22, speed: 17 },          // water cuts it across: the top half goes, a wave behind it
+    'earth+earth': { name: 'Battering Wall', dmg: 24, speed: 13, len: 16 },     // the whole of it, along the ground
+    'earth+air': { name: 'Shard Storm', dmg: 5, n: 8, speed: 27, spread: 0.1 },  // blown to pieces, all of them at them
+    'earth+fire': { name: 'Molten Wall', dmg: 20, speed: 16, burn: 3 },  // the top half, red hot
+    'fire+air': { name: 'Walking Fire', dmg: 17, speed: 12, len: 16, burn: 3 },  // the wall of flame goes with the wind
+    'fire+water': { name: 'Scalding Cloud', dmg: 13, len: 8, angle: 0.5, daze: 1.1 },
+    reach: 4.5, needs: 0.25, launch: 1.5,                               // m in front · s · m up from the ground the top half starts
+};
+/** A move made as an enemy's shot arrives answers it, if it is the same element (or air, which turns anything light). */
+export const ANSWER = { reach: 7, secs: 0.8, back: 1.15, taken: 1.35 };    // m, s before it lands, its harm going back, a fire move that took a fire in
+/** The game's own controls, in here (Hands.js). `stone`: what one thrown does to a fighter, and more per kg·m/s, on top of the game's own. */
+export const HANDS = { pickPx: 74, reach: 14, gust: 14, gustLen: 9, wind: 46, stream: 8, jet: 8, ball: 14, stone: [6, 0.13], orb: 9 };
+/** What the elements are made of on screen, and how long it stays (Matter.js, Stories.js). */
+export const MATTER = {
+    gather: 0.11,                                               // s a shot takes from its source to the hand
+    gravity: 18, bounce: 0.32, roll: 2.6, rest: 7,              // loose stone: m/s², share kept, 1/s, s it lies there
+    ember: 2.6, puddle: 9, frost: 5, ripple: 1,                 // s a patch of fire, a puddle, ice on the ground last
+    gust: { secs: 0.5, stone: 0.55, flame: 0.22, cloth: 5 },    // a gust's life; how far it moves stones, flames, cloaks
+};
 /** How the body carries a kind of move, for `secs`: a channelling pose (HeroModel._stance) or a way of moving (_moving). */
 export const POSES = {
     secs: 0.42, cone: { fire: 'jet', water: 'stream', earth: 'raising', air: 'wind' }, rush: { fire: 'dash', water: 'slide', earth: 'surf', air: 'dash' },
@@ -234,6 +280,7 @@ export const CHOICES = {
     opponent: Object.keys(OPPONENTS),
     theirs: ['same', 'each', 'fire', 'earth', 'water', 'air'],
     skill: ['normal', 'easy', 'hard'],
+    power: ['rising', 'one', 'two', 'three'],
     hurt: ['on', 'off'],
     list: ['on', 'off'],
 };

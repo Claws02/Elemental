@@ -18,10 +18,12 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { MOVES, HOLDS, HOME, MOTION, MOTIONS, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, BOT } from '../data/training.js';
+import { MOVES, HOLDS, HOME, MOTION, MOTIONS, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT } from '../data/training.js';
 import { readMotion, readStance, nextInString } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
 import { Moves } from './Moves.js';
+import { Hands } from './Hands.js';
+import { rankOf } from './Power.js';
 import { Panel } from './Panel.js';
 import { Coach } from './Coach.js';
 
@@ -41,6 +43,8 @@ class Training {
         this.hero = new HeroFighter(g.player, g.vitals);
         this.fighters = [this.hero];
         this.moves = new Moves(g, this);
+        this.hands = new Hands(this);
+        this.moves.show();
         Renderer.warm(this.moves.warm);
         this.target = null; this.touch = null; this.holdOn = null; this.last = null; this.wait = 0; this.queued = null;
         this.over = null; this.round = 0;
@@ -72,6 +76,7 @@ class Training {
         g.player.facing = Math.PI; g.cam.yaw = 0; g.cam.pitch = CAM.pitch;
         this.hero.out = false; this.hero.slowT = 0;
         g.vitals.health = ROUND.heroHp;
+        this.hero.landed = {};
         g.vitals.invulnerable = this.set.hurt === 'off';
         for (let i = 0; i < (O.bots || 0); i++) {
             // Your list is theirs: all four elements, or the one you chose. (Or one each, or one you name.)
@@ -112,6 +117,7 @@ class Training {
         this.last = null;
         if (key === 'lock' && value === 'off') this.unlock();
         if (['element', 'movement'].includes(key) && OPPONENTS[this.set.opponent].lessons) this.set.opponent = 'partners';      // the lessons are for all four, moving
+        if (key === 'power') this.hero.landed = {};
         if (key === 'hurt') this.g.vitals.invulnerable = value === 'off';
         else if (['opponent', 'theirs', 'skill'].includes(key) || (key === 'element' && this.set.theirs === 'same')) this.start();
         this.panel.refresh();
@@ -145,14 +151,14 @@ class Training {
         this.g.player.faceTarget = null;
         this.panel?.trail(null);
     }
-    /** The crosshair: targeting on (touch an enemy to lock on) or off (the game's own controls, whatever you touch). */
+    /** The crosshair held: targeting on (touch an enemy to lock on) or off (the game's own controls, whatever you touch). */
     targeting(on = this.set.lock === 'off') {
         this.choose('lock', on ? 'on' : 'off');
-        this.panel.say(on ? 'Targeting on' : 'Targeting off', null, on ? 'tap an enemy to lock on' : 'the regular controls, for everything');
+        this.panel.say(on ? 'Targeting on' : 'Targeting off', null, on ? 'tap an enemy, or the crosshair, to lock on' : 'the regular controls, for everything');
     }
-    /** The crosshair held (or Tab): the nearest, then the next one round. */
+    /** The crosshair tapped (or Tab): the nearest, then the next one round. */
     next() {
-        if (this.set.lock === 'off') return;
+        if (this.set.lock === 'off') { this.panel.hint('Targeting is off. Hold the crosshair to turn it on.'); return; }
         const all = this.fighters.filter(f => this.moves.enemy(this.hero, f));
         if (!all.length) return;
         if (!this.target) return this.lock(this.nearest(this.hero));
@@ -181,8 +187,12 @@ class Training {
 
     press(x, y) {
         if (this.over) return this.on;
+        // What is flying at you, under the finger: caught, and from here on the game's own (Hands.js).
+        if (this.hands.press(x, y)) { this.letGo(); this.touch = null; this.passing = true; return true; }
         if (!this.target) {
             const f = this.set.lock === 'off' || this.g.channel.held ? null : this._under(x, y, CAST.pickPx);
+            // A wall in the way: a flick cuts it, a tap is still a tap on whoever is behind it.
+            if (!this.g.channel.held && this.hands.pressWall(x, y)) { this.hands.behind = f; return true; }
             if (!f) return false;
             this.lock(f);
             this.touch = { spent: true };
@@ -197,6 +207,8 @@ class Training {
     /** `way`: every place the thumb passed since the last frame, so a quick circle is still a circle when frames are long. */
     drag(x, y, way = []) {
         const t = this.touch;
+        if (this.passing) { this.g.intent.drag(x, y); return true; }
+        if (this.hands.wallT) return true;
         if (!t) return this.on;
         if (t.spent) return true;
         const l = t.pts[t.pts.length - 1];
@@ -209,6 +221,8 @@ class Training {
     }
     release(r = {}) {
         const t = this.touch;
+        if (this.passing) { this.passing = false; this.touch = null; this.g.intent.release(r); return true; }
+        if (this.hands.wallT) { this.hands.releaseWall(r); return true; }
         if (!t) return this.on;
         this.touch = null;
         this.panel.trail(null);
@@ -277,8 +291,13 @@ class Training {
     }
     onLanded(by) { if (by.hero) this.tally.landed++; }
     onHit(by, to, dmg) { this.panel.hurt(to); if (by.hero && this.holdOn?.tag && !this.holdOn.tag.landed) { this.holdOn.tag.landed = true; this.tally.landed++; } }
+    /** How far an element has grown in somebody's hands: the setting's, or what they have landed. */
+    rank(by, el) { return POWER.fixed[this.set.power] ?? rankOf(by.landed?.[el] || 0); }
+    onRank(by, el, rank) { if (by.hero && this.set.power === 'rising' && !this.coach) { this.panel.grown(el, rank); this.sound('chime'); } }
     onCombo(name, by, to, els) { this.combo = name; if (by.hero) { this.panel.combo(name, els); this.coach?.did('combo', name); } }
     onTurn(f) { if (f.hero) this.panel.say('Sent back!', 'air'); }
+    /** An enemy's shot answered: `how` in words. */
+    onAnswer(f, how, el) { if (f.hero) { this.panel.say(how[0].toUpperCase() + how.slice(1) + '!', el); this.sound('chime'); } }
     sound(name) { EventBus.emit(EV.SOUND, { name, k: 1 }); }
 
     // ---- per frame ---------------------------------------------------------------------------------------------
@@ -304,6 +323,7 @@ class Training {
     update(dt) {
         const g = this.g;
         this.wait = Math.max(0, this.wait - dt);
+        this.hands.update(dt);
         this.moves.update(dt);
         // The thumb resting: a hold. Over a few frames too: one long frame is not a rest.
         const t = this.touch, now = performance.now();
@@ -346,7 +366,7 @@ class Training {
         return MOTIONS.map(m => {
             const el = this._elementOf(m), s = st || nextInString(this.last, m, this.t).stance;
             const mv = MOVES[el][m][s], c = held && held !== el && _hurts(mv) ? COMBOS[[held, el].sort().join('+')] : null;
-            return { motion: m, el, name: mv.name, combo: c?.name || '' };
+            return { motion: m, el, name: mv.name, combo: c?.name || '', rank: this.rank(this.hero, el) };
         });
     }
 
@@ -354,6 +374,7 @@ class Training {
         this.off.forEach(f => f());
         removeEventListener('keydown', this._key);
         this.letGo();
+        this.hands.dispose();
         this.moves.dispose();
         this.panel.dispose();
         this.g.vitals.soften = null;

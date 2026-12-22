@@ -142,7 +142,7 @@ const SHOTS = path.join(__dirname, 'shots');
     await shot('A3-ice');
     // A thrown rock breaks it; it melts, sooner beside fire.
     const broke = await ev(async () => {
-        const seg = __EL.ice.arches[0].segs[Math.floor(__EL.ice.arches[0].segs.length / 2)];
+        const segs = __EL.ice.arches[0].segs, seg = segs[Math.floor(segs.length / 2)];      // (kept: an arch wholly broken leaves the list)
         const i = __EL.world.rocks.findIndex(r => r.body.mass >= 8);
         const r = __EL.world.rocks[i];
         // Thrown straight at the segment from 3 m off (velocity set on the body itself: its mesh hasn't caught up yet).
@@ -150,7 +150,7 @@ const SHOTS = path.join(__dirname, 'shots');
         r.body.velocity.set(-30, 0.5, 0); r.body.wakeUp();
         r.data.thrownBy = 'player'; r.data.thrownAt = performance.now();
         await new Promise(res => setTimeout(res, 1500));
-        return { broken: __EL.ice.arches[0]?.segs.filter(s => !s.alive).length || 0, mass: r.body.mass };
+        return { broken: segs.filter(s => !s.alive).length, mass: r.body.mass };
     });
     check(broke.broken >= 1, `a rock thrown hard breaks the ice it hits (${JSON.stringify(broke)})`);
     await ev(() => { __EL.ice.arches[0].age = 19.5; });
