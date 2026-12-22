@@ -62,6 +62,8 @@ import { Firestorm } from './elements/Firestorm.js';
 import { Mud } from './elements/Mud.js';
 import { Glide } from './elements/Glide.js';
 import { FlameJet } from './elements/FlameJet.js';
+import { Mobility } from './elements/Mobility.js';
+import { Combos } from './elements/Combos.js';
 
 /**
  * @param {object} o
@@ -149,9 +151,14 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     const glide = new Glide({ player, prog, fire });
     const jet = new FlameJet({ scene, player, fire, fx, prog, creatures, interactables });
     const lava = new Lava({ scene, fire, fx, water, creatures, vitals, player });
+    const moves = new Mobility({ scene, player, prog, glide, works, water, fire, fx, creatures, vitals });
+    const combos = new Combos({ scene, player, prog, fire, fx, water, creatures, mud, lava, waters: world.waters, jet, interactables });
+    combos.iceMat = ice.mat;
+    world.waters.safe = p => combos.onGlass(p);
+    EventBus.on(EV.OBJECT_THROWN, e => { if (e.cause === 'player') combos.meteor(channel.lastThrown); });
     const surges = new Surges({ prog, player, fire, fx, water, world, creatures, vitals });
     // Compile every shader now, while loading: the first fire, ice or lava then doesn't stall a frame to build one.
-    Renderer.warm([kitMaterials().body, kitMaterials().sheen, kitMaterials().glow, kitMaterials().leaf, skinMaterial(), lavaMaterial(), ice.mat, mud.mat, lava.hot, lava.crust, water.mat, jet?.beamMat, (fire._shellMat ||= fireShellMaterial()), ...elementFx.materials].filter(Boolean));
+    Renderer.warm([kitMaterials().body, kitMaterials().sheen, kitMaterials().glow, kitMaterials().leaf, skinMaterial(), lavaMaterial(), ice.mat, mud.mat, lava.hot, lava.crust, water.mat, jet?.beamMat, (fire._shellMat ||= fireShellMaterial()), ...combos.materials, ...elementFx.materials].filter(Boolean));
     let leaving = false;
     // A checkpoint: here, now, this step. Dying comes back to it; the save slot gets it.
     // `story` is declared here and set below: a story resuming at a checkpointed step checkpoints
@@ -191,7 +198,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         juice.flash?.(`rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},1)`, 0.28, 0.6);
     });
     vitals.onDeath = cause => { if (!leaving) { leaving = true; hud.died?.(cause); setTimeout(() => onDeath?.(cause), 1600); } };
-    const intent = new Intent({ camera, hero: player, channel, interactables, fire, earth, water, air, prog, works, ice, storm, mud, jet, creatures });
+    const intent = new Intent({ camera, hero: player, channel, interactables, fire, earth, water, air, prog, works, ice, storm, mud, jet, creatures, moves, combos });
     const hud = new Hud(hudEl);
     hud.onLink = onLink;
     // The settings button: pause, save here and now, aim assist, and back to the title.
@@ -236,8 +243,9 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     // Arriving is a checkpoint: dying before the next one comes back here.
     if (!spawnAt) checkpoint();
 
+    let pressYaw = 0;
     const input = new Gestures(canvas, {
-        press: (x, y) => intent.press(x, y),
+        press: (x, y) => { pressYaw = cam.yaw; return intent.press(x, y); },
         second: (x, y) => intent.second(x, y),
         claims: (x, y) => prog.has('air') && air.onHero(x, y),
         drag: (x, y, t) => intent.drag(x, y, t),
@@ -245,7 +253,14 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         orbit: (dx, dy) => cam.orbit(dx, dy),
         zoom: f => cam.zoom(f),
         stick: s => hud.stick(s),
+        secondRelease: r => intent.secondRelease(r),
+        flick: r => { if (intent.flick(r)) cam.yaw = pressYaw; },      // the swipe was a dash, not a look round: undo the look
         jump: () => player.jump(),
+        // At a desk there is no second finger: E is it on the hero, Q on the ground under the pointer.
+        key: code => {
+            if (code === 'KeyE') { const c = air.center(); intent.second(c.x, c.y); }
+            if (code === 'KeyQ') intent.second(intent.x, intent.y);
+        },
     });
     hud.jump?.(() => player.jump());
 
@@ -303,12 +318,14 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
 
         intent.update(dt);
         channel.update(dt);
-        assist.update(dt, !!channel.held);
+        assist.update(dt, channel.held);
         earth.update(dt);
         player.rig.setElement(intent.element, { active: !['idle', 'done'].includes(intent.state), progress: intent.ring()?.progress ?? 0, wild: !!intent.element && prog.wild(intent.element) });
         const pose = channel.pose();
         if (pose && intent.state !== 'idle' && intent.state !== 'done') pose.mode = intent.state;    // the stance: holding, stream, jet, wind, ground, raising
-        player.update(dt, input.moveVector(), cam.moveYaw, pose);
+        const mv = input.moveVector();
+        moves.update(dt, Math.hypot(mv.x, mv.y) > 0.2);
+        player.update(dt, mv, cam.moveYaw, pose);
         glide.update(dt);
         const tp = performance.now();
         Physics.step(dt);
@@ -322,6 +339,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         fire.update(dt);
         water.update(dt);
         air.update(dt);
+        combos.update(dt, channel.held?.entry || null);
         frameInfo.held = channel.held?.entry || null;
         creatures.truce = story?.truce() || null;     // at a story task, wild creatures leave you to it
         creatures.update(dt);
@@ -344,7 +362,8 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         elementFx.update(dt);
         const held = channel.held?.entry.mesh.position || channel.aim?.pos || null;
         cam.update(dt, player.position, held);
-        cam.wide = player.gliding ? 5 : jet.on ? 4 : 0;
+        cam.wide = moves.surfing || moves.sliding ? 6 : player.gliding ? 5 : jet.on ? 4 : 0;
+        juice.wild(intent.element && !['idle', 'done'].includes(intent.state) && prog.wild(intent.element) ? intent.element : null, dt);
         juice.update(dt);
         Lights.update(dt, player.position);
         juice.apply(camera);              // shake, after the rig has placed the camera
@@ -386,7 +405,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     const api = {
         ready: true,
         THREE, Physics, EventBus, world, room: world, player, channel, assist, earth, fire, water, air, fx, intent, interactables, cam, input, prog, story, hud, data, juice, particles, elementFx,
-        session, ledger, talk, vitals, creatures, surges, works, ice, lava, storm, mud, glide, jet, wearCharm, checkpoint, travel,
+        session, ledger, talk, vitals, creatures, surges, works, ice, lava, storm, mud, glide, jet, moves, combos, wearCharm, checkpoint, travel,
         pause: v => { paused = !!v; },
         isPaused: () => paused,          // a function: main.js copies the api, which would freeze a getter
         renderInfo: () => ({ ...Renderer.info(), pixelRatio: Renderer.quality.pixelRatio, level: Renderer.quality.level }),
@@ -418,6 +437,8 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         ice.dispose();
         lava.dispose();
         mud.dispose();
+        moves.dispose();
+        combos.dispose();
         grass?.dispose();
         vitals.dispose();
         forget();

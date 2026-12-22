@@ -199,7 +199,7 @@ export function plantModel({ kind = 'bush', size: S = 1, seed = 1 } = {}) {
         const n = kind === 'reeds' ? 9 : 12, hgt = kind === 'reeds' ? 1.4 : kind === 'heather' ? 0.35 : 0.6;
         for (let i = 0; i < n; i++) {
             const a = r(i) * Math.PI * 2, d = r(i + 20) * 0.45 * S, h = S * hgt * (0.6 + r(i + 40) * 0.6);
-            k.box('leaf', 0.05, h, 0.05, at(Math.cos(a) * d, h / 2, Math.sin(a) * d, (r(i + 60) - 0.5) * 0.5, a, (r(i + 80) - 0.5) * 0.5), pick(cols, seed + i));
+            k.geo('leaf', new THREE.ConeGeometry(0.04, h, 3, 1, true), at(Math.cos(a) * d, h / 2, Math.sin(a) * d, (r(i + 60) - 0.5) * 0.5, a, (r(i + 80) - 0.5) * 0.5), pick(cols, seed + i));
             if (kind === 'reeds' && i % 3 === 0) k.box('body', 0.09, 0.25, 0.09, at(Math.cos(a) * d, h + 0.08, Math.sin(a) * d), 0x5a3e24);   // bulrush heads
         }
         if (kind === 'snowtuft') k.geo('body', new THREE.IcosahedronGeometry(0.3 * S, 0), at(0, 0.05, 0, 0, 0, 0, 1.4, 0.4, 1.4), NATURE.snow, { flat: true });
@@ -208,8 +208,8 @@ export function plantModel({ kind = 'bush', size: S = 1, seed = 1 } = {}) {
     case 'flowers':
         for (let i = 0; i < 10; i++) {
             const a = r(i) * Math.PI * 2, d = r(i + 20) * 0.6 * S, h = 0.25 + r(i + 30) * 0.2;
-            k.box('leaf', 0.03, h, 0.03, at(Math.cos(a) * d, h / 2, Math.sin(a) * d), WORLD.grass[1]);
-            k.box('leaf', 0.12, 0.06, 0.12, at(Math.cos(a) * d, h, Math.sin(a) * d, 0, a, 0), pick(NATURE.flowers, seed + i));
+            k.geo('leaf', new THREE.ConeGeometry(0.018, h, 3, 1, true), at(Math.cos(a) * d, h / 2, Math.sin(a) * d), WORLD.grass[1]);
+            k.geo('leaf', new THREE.ConeGeometry(0.085, 0.07, 6, 1), at(Math.cos(a) * d, h, Math.sin(a) * d, Math.PI + (r(i + 50) - 0.5) * 0.7, a, 0), pick(NATURE.flowers, seed + i));
         }
         break;
     case 'mushrooms':

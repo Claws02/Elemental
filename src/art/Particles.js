@@ -241,7 +241,7 @@ export class Pool {
 
 /** The two buffers and the clock. One per game. */
 export class Particles {
-    constructor(scene, { additive = 1400, alpha = 1600 } = {}) {
+    constructor(scene, { additive = 1500, alpha = 2100 } = {}) {
         this.t = 0;
         this.add = new Buffer(additive, true);
         this.alpha = new Buffer(alpha, false);

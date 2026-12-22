@@ -232,6 +232,9 @@ export class Juice {
             EventBus.on(EV.STONE_CAUGHT, () => { const p = this.hero.position; this.flare({ x: p.x, y: p.y + 1.4, z: p.z }, 'earth', 1.6); this.ring({ x: p.x, y: p.y + 0.1, z: p.z }, 0xffb347, 2.6, 0.4); this.light({ x: p.x, y: p.y + 1.6, z: p.z }, 0xffb347, 30); this.stop('catch'); this.shake(0.16); }),
             EventBus.on(EV.HURT, e => this._hurt(e)),
             EventBus.on(EV.LANDED, e => { const p = { x: e.x, y: e.y, z: e.z }; this.ring(p, 'dust', 1.6 + e.k * 1.5); this.shake(0.12 + e.k * 0.3, p); this.puff(p, 4 + e.k * 6, 1.6 + e.k * 2); if (e.k > 0.5) this.decal(p, 'crack', 1.4); }),
+            EventBus.on(EV.MOBILITY, e => this._mobility(e)),
+            EventBus.on(EV.COMBO, e => this._combo(e)),
+            EventBus.on(EV.SURGE_COMING, e => this._surgeComing(e)),
             EventBus.on(EV.LANDMARK, () => this.shake(1)),
             EventBus.on(EV.STONE_TOUCHED, () => { const p = this.hero.position; this.light({ x: p.x, y: p.y + 1.8, z: p.z }, 0xffd68a, 26, 1.4); }),
         ];
@@ -362,6 +365,57 @@ export class Juice {
         this.light(p, 0xff8a40, 70 * k, 0.55);
         const h = this.hero.position;
         if (Math.hypot(p.x - h.x, p.z - h.z) < 10) this.flash('rgba(255,190,120,1)', 0.22 * k, 0.4);
+    }
+
+    // The elements as ways of moving (elements/Mobility.js): each kicks the lens its own way.
+    _mobility(e) {
+        if (!e.on && e.phase !== 'land') return;
+        const p = { x: e.x, y: e.y, z: e.z }, g = this._ground(e.x, e.z);
+        if (e.kind === 'vault') { this.cam.kick?.(6); this.ring({ ...p, y: p.y - 0.5 }, 'air', 2.2, 0.45); this.flare({ ...p, y: p.y - 0.4 }, 0xa8f0d4, 1.8); }
+        else if (e.kind === 'dash') { this.cam.kick?.(11); this.blastFx(g, 0.5); this.decal(g, 'scorch', 1.5); this.light(p, 0xff7a34, 46); this.shake(0.18); }
+        else if (e.kind === 'surf') { this.cam.kick?.(6); this._earth({ x: e.x, z: e.z, cause: 'player' }, 0.4); }
+        else if (e.kind === 'slide') { this.cam.kick?.(6); this.ring(g, 'water', 2.4); ripple(e.x, e.z, 1); }
+        else if (e.kind === 'launch') { this.cam.kick?.(9); this.puff(g, 10, 3); this.debris(g, 0.6); this.ring(g, 0xffb347, 2.6); this.shake(0.25); }
+        else if (e.kind === 'slam') {
+            if (e.phase === 'dive') { this.cam.kick?.(8); return; }
+            const k = e.k ?? 1, r = e.radius || 5;
+            this.ring(g, 0xffb347, r * 1.05, 0.6); this.ring(g, 'dust', r * 0.7, 0.8);
+            this.decal(g, 'crack', 2.6 + k * 1.6);
+            this.puff(g, 14, 5); this.debris(g, 1, 0x8a7a64); this.debris(g, 0.5, 0xffb347);
+            this.light(g, 0xffb347, 80, 0.6); this.flare({ ...g, y: g.y + 0.5 }, 0xffb347, 3.6, 0.4);
+            this.stop('slam'); this.shake(0.75);
+        }
+    }
+
+    // Two elements, or one used in full (elements/Combos.js).
+    _combo(e) {
+        const p = { x: e.x, y: e.y, z: e.z }, g = this._ground(e.x, e.z);
+        if (e.kind === 'wave') { this.cam.kick?.(7); this.shake(0.4, p); this.light(p, 0x4fd6ff, 50, 0.8); this.ring(g, 'water', 4); }
+        else if (e.kind === 'cyclone') { this.cam.kick?.(!e.on ? 10 : 4); this.ring(g, 'air', !e.on ? 9 : 5, 0.7); if (!e.on) { this.shake(0.4, p); this.puff(g, 12, 6); } }
+        else if (e.kind === 'spear') { this.flare(p, 'ice', 2); this.light(p, 0x9ae8ff, 34); this.crystals(p, 8); }
+        else if (e.kind === 'steam') { this.flare(p, 0xffffff, 2.6, 0.4); this.ring(g, 'water', 3.4); this.light(p, 0xdff4ff, 24); }
+        else if (e.kind === 'brick') { this.puff(g, 8, 1.6); this.light(g, 0xff7a34, 26, 0.7); this.stop('heavy', p); }
+        else if (e.kind === 'meteor') { this.cam.kick?.(6); this.light(p, 0xff5a2a, 60, 0.5); this.flare(p, 'fire', 2.6); }
+        else if (e.kind === 'obsidian') { this.puff(g, 6, 1.4); this.shake(0.08, p); }
+    }
+
+    // Wild power about to go: the edges take its colour, and it crackles at the hands until it does (update).
+    _surgeComing(e) {
+        this.wildT = e.secs; this.wildEl = e.el;
+        const c = _c.set({ earth: 0xffb347, water: 0x4fd6ff, fire: 0xff5a2a, air: 0xa8f0d4 }[e.el] || 0xffffff);
+        this.flash(`rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},1)`, 0.3, e.secs, true);
+        this.shake(0.15);
+    }
+
+    /** Sparks arcing off the hands in the element's colour: what is wild and in use, or about to surge. `el` or null. */
+    wild(el, dt) {
+        if (this.wildT > 0) { this.wildT -= dt; el = this.wildEl; }
+        if (!el || !this.sparks || (this._arc = (this._arc || 0) - dt) > 0) return;
+        this._arc = this.wildT > 0 ? 0.03 : 0.09;
+        const h = this.hero.position, f = this.hero.facing, side = Math.random() < 0.5 ? 0.38 : -0.38, a = Math.random() * 6.283;
+        const col = { earth: 0xffb347, water: 0x4fd6ff, fire: 0xff5a2a, air: 0xa8f0d4 }[el];
+        this.sparks.spawn({ x: h.x + Math.cos(f) * side + Math.sin(f) * 0.3, y: h.y + 0.15, z: h.z - Math.sin(f) * side + Math.cos(f) * 0.3,
+            vx: Math.cos(a) * 1.8, vy: 0.6 + Math.random() * 2, vz: Math.sin(a) * 1.8, max: 0.25 + Math.random() * 0.25, s0: 0.09, s1: 0.03, c0: 0xffffff, c1: col });
     }
 
     _splash(e) {

@@ -31,7 +31,7 @@ import { Ground } from '../world/Ground.js';
 import { rock } from '../art/PropModels.js';
 
 const R = () => EARTH.raise;
-const _ray = new THREE.Raycaster(), _v2 = new THREE.Vector2(), _hit = new THREE.Vector3();
+const _ray = new THREE.Raycaster(), _v2 = new THREE.Vector2(), _hit = new THREE.Vector3(), _up = new THREE.Vector3();
 
 /** The column's model: stacked, jittered blocks, earth still on top. Full height, top at y = 0. */
 export function columnModel(seed, size, height) {
@@ -79,6 +79,7 @@ export class Earthworks {
         entry.data.thrownBy = null;
         entry.data.stonebound = false;
         entry.data.caught = true;
+        entry.data.counter = EARTH.catch.counter;          // thrown back, it hits harder (Creatures reads it, once)
         entry.body.mass = 40 * EARTH.pull.radius ** 3;
         entry.body.updateMassProperties();
         entry.body.velocity.scale(0.1, entry.body.velocity);
@@ -126,6 +127,14 @@ export class Earthworks {
         }
     }
 
+    /** Where the ground is under (x, y) on screen, whatever stands there; or null. */
+    under(x, y) {
+        _v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
+        _ray.setFromCamera(_v2, this.camera);
+        const g = Ground.raycast(_ray.ray);
+        return g ? g.clone() : null;
+    }
+
     /** Where on open ground a touch at (x, y) lands, if it is in reach; else null. */
     groundAt(x, y) {
         _v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
@@ -166,7 +175,7 @@ export class Earthworks {
         body.position.set(p.x, base - H / 2, p.z);
         const entry = Physics.add({ body, mesh, tier: TIER.STATIC, id: `Column_${seed}`, data: { column: true } });
         this.scene.add(mesh);
-        const c = { id: entry.id, entry, body, mesh, H, base, top: 0, want: r.minHeight, state: 'rising', age: 0, cause };
+        const c = { id: entry.id, entry, body, mesh, H, base, x: p.x, z: p.z, lean: null, top: 0, want: r.minHeight, state: 'rising', age: 0, cause };
         this.columns.push(c);
         EventBus.emit(EV.EARTH_RAISED, { id: c.id, x: p.x, z: p.z, cause });
         return c;
@@ -179,6 +188,13 @@ export class Earthworks {
         const most = r.maxHeight[0] + (r.maxHeight[1] - r.maxHeight[0]) * power;
         c.want = Math.min(most, Math.max(c.want, c.top + r.speed * dt * 1.2));
         c.state = 'rising';
+    }
+
+    /** Tip a rising column by (x, z), radians: toward +x, toward +z. */
+    lean(c, x, z) {
+        if (!c || c.state === 'sinking') return;
+        const l = Math.hypot(x, z), k = l > R().lean ? R().lean / l : 1;
+        c.lean = { x: x * k, z: z * k };
     }
 
     _sink(c) { if (c) { c.state = 'sinking'; c.want = 0; } }
@@ -195,7 +211,15 @@ export class Earthworks {
             c.top += v * dt;
             c.body.position.y = c.base + c.top - c.H / 2;             // kept exact; the velocity is what carries riders
             c.body.aabbNeedsUpdate = true;
-            c.mesh.position.set(c.body.position.x, c.base + c.top, c.body.position.z);
+            // Leaned as it rose (Intent: a drag while raising): it tips about its foot, a ramp or a slanted shield.
+            if (c.lean) {
+                c.body.quaternion.setFromEuler(c.lean.z, 0, -c.lean.x);
+                _up.set(0, 1, 0).applyQuaternion(c.body.quaternion);
+                const mid = c.top - c.H / 2;
+                c.body.position.set(c.x + _up.x * mid, c.base + _up.y * mid, c.z + _up.z * mid);
+                c.mesh.quaternion.copy(c.body.quaternion);
+                c.mesh.position.set(c.x + _up.x * c.top, c.base + _up.y * c.top, c.z + _up.z * c.top);
+            } else c.mesh.position.set(c.body.position.x, c.base + c.top, c.body.position.z);
             if (v === 0 && c.state === 'rising') c.state = 'standing';
             if (c.state === 'sinking' && c.top <= 0.001) {
                 Physics.remove(c.entry);

@@ -72,7 +72,7 @@ export class Firestorm {
                 max: 0.5 + Math.random() * 0.4, s0: 0.6, s1: 0.15 });
         }
         this.count++;
-        EventBus.emit(EV.FIRESTORM, { lit, cause, x: o.x, z: o.z });
+        EventBus.emit(EV.FIRESTORM, { lit, cause, x: o.x, z: o.z, dx: d.x, dz: d.z, reach: FIRESTORM.reach });
         return { lit };
     }
 }

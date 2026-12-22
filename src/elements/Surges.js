@@ -39,6 +39,7 @@ export class Surges {
         this.t = this._roll();
         this.count = 0;
         this.last = null;
+        this.coming = null;         // { el, t }: announced, about to go off (EV.SURGE_COMING)
     }
 
     _roll() { return SURGE.every[0] + Math.random() * (SURGE.every[1] - SURGE.every[0]); }
@@ -60,12 +61,22 @@ export class Surges {
     }
 
     update(dt) {
-        if (!this.enabled || !this.active) return;
+        if (!this.enabled || !this.active) { this.coming = null; return; }
+        // Announced: the hands spark and the ground hums for SURGE.warn seconds, then it goes. Time to step away from people.
+        if (this.coming) {
+            if ((this.coming.t -= dt) > 0) return;
+            const el = this.coming.el;
+            this.coming = null;
+            if (this.prog.wild(el)) this.surge(el);
+            return;
+        }
         this.t -= dt * this.stress();
         if (this.t > 0) return;
         this.t = this._roll();
         const wild = ELS.filter(e => this.prog.wild(e));
-        this.surge(wild[Math.floor(Math.random() * wild.length)]);
+        const el = wild[Math.floor(Math.random() * wild.length)], p = this.player.position;
+        this.coming = { el, t: SURGE.warn };
+        EventBus.emit(EV.SURGE_COMING, { el, secs: SURGE.warn, x: p.x, z: p.z });
     }
 
     /**

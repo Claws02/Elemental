@@ -78,6 +78,58 @@ export function waterStreamMaterial() {
     });
 }
 
+/** The tidal wave: a wall of deep cyan, darker at the foot, light through the lip, white along the crest. */
+export function waveMaterial() {
+    return new THREE.ShaderMaterial({
+        uniforms: { uTime: clock },
+        vertexShader: /* glsl */`
+            uniform float uTime; varying vec2 vUv; varying vec3 vN, vW;
+            void main() {
+                vUv = uv; vec3 p = position;
+                p.y *= 1.0 + 0.1 * sin(uv.x * 17.0 + uTime * 9.0) * uv.y + 0.06 * sin(uv.x * 31.0 - uTime * 13.0);
+                p.z += 0.12 * sin(uv.x * 11.0 + uTime * 7.0) * uv.y;
+                vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+                gl_Position = projectionMatrix * viewMatrix * w;
+            }`,
+        fragmentShader: /* glsl */`
+            uniform float uTime; varying vec2 vUv; varying vec3 vN, vW;
+            ${NOISE}
+            void main() {
+                vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
+                float f = fbm3(vec3(vUv.x * 14.0, vUv.y * 5.0 - uTime * 3.4, uTime * 0.5));
+                float fres = pow(1.0 - abs(dot(N, V)), 2.0);
+                vec3 col = mix(vec3(0.05, 0.26, 0.5), vec3(0.31, 0.84, 1.0), smoothstep(0.1, 0.95, vUv.y * 0.8 + f * 0.4));
+                col = mix(col, vec3(0.8, 0.95, 1.0), fres * 0.5);
+                float foam = smoothstep(0.72, 0.98, vUv.y + (f - 0.5) * 0.45) + smoothstep(0.16, 0.0, vUv.y + (f - 0.5) * 0.2) * 0.9 + smoothstep(0.66, 0.78, fbm3(vec3(vUv.x * 26.0, vUv.y * 9.0 - uTime * 5.0, 3.0))) * 0.5;
+                col = mix(col, vec3(0.97, 0.99, 1.0), clamp(foam, 0.0, 1.0));
+                float side = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+                gl_FragColor = vec4(col, (0.78 + 0.2 * clamp(foam, 0.0, 1.0)) * side);
+                #include <colorspace_fragment>
+            }`,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+}
+
+/** The cyclone's funnel: strands of jade air wound round it, thin enough to see the hero through. */
+export function funnelMaterial() {
+    return new THREE.ShaderMaterial({
+        uniforms: { uTime: clock },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; vec3 p = position; float s = sin(uv.y * 5.0 + uv.x * 6.283 * 2.0); p.xz *= 1.0 + 0.09 * s; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+        fragmentShader: /* glsl */`
+            uniform float uTime; varying vec2 vUv;
+            ${NOISE}
+            void main() {
+                float a = vUv.x * 6.2832, y = vUv.y;
+                float strand = pow(0.5 + 0.5 * sin(a * 3.0 + y * 16.0 - uTime * 11.0), 5.0) + 0.6 * pow(0.5 + 0.5 * sin(a * 5.0 + y * 27.0 - uTime * 17.0), 9.0);
+                float n = fbm3(vec3(cos(a) * 2.0, sin(a) * 2.0 + y * 4.0, uTime * 1.6));
+                float k = strand * (0.35 + n) * smoothstep(0.0, 0.1, y) * smoothstep(1.0, 0.55, y);
+                if (k < 0.02) discard;
+                gl_FragColor = vec4(mix(vec3(0.62, 0.92, 0.78), vec3(0.95, 1.0, 0.98), strand * 0.6), min(0.55, k * 0.5));
+            }`,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+}
+
 // ---- fire ----------------------------------------------------------------------------------------------------------
 
 /** A fireball's shell: flame churning over a sphere, brightest where it faces you edge-on... no: hot at the centre, licking at the rim. */

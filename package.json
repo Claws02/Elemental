@@ -7,6 +7,7 @@
     "serve": "npx --yes http-server -p 8140 -s -c-1 .",
     "check": "bash qa/parsecheck.sh src",
     "smoke": "node qa/smoke.js",
+    "moves": "node qa/moves.js",
     "sheet": "node qa/modelsheet.js",
     "gallery": "node qa/gallerysheet.js",
     "lesson": "node qa/lesson.js",

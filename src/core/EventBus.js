@@ -70,6 +70,9 @@ export const EV = {
     SPLASH:             'Splash',          // { x, y, z, strength }: water bursting (an orb, a stream let go)
     FORGE:              'Forge',           // { id, to: 'lit'|'cracked', cracks }: an Oruun forge relit, or its heart-stone cracked
     GAUGE:              'Gauge',           // { id, label, value, lo, hi, progress }, or { id, off: true }: a gauge to show (the forge's heat), or hide
+    MOBILITY:           'Mobility',        // { kind: vault|surf|slide|dash|slam|launch, on, x, y, z, … }: the elements as ways of moving
+    COMBO:              'Combo',           // { kind: wave|cyclone|spear|steam|brick|meteor|obsidian, x, y, z, … }: two elements, or one used in full
+    SURGE_COMING:       'SurgeComing',     // { el, secs, x, z }: wild power about to go off
     LANDED:             'Landed',          // { x, y, z, v, k }: the hero's feet down after a fall (k: how hard, 0..1)
     ICE:                'Ice',
     ICE_BROKEN:         'IceBroken',

@@ -34,9 +34,9 @@ const WALK = 3.2, RUN = 6.8;
 const ACCEL = 28, DECEL = 36;
 const TURN = 12;           // rad/s toward the direction of travel
 const GRAVITY = 22;        // engine/Physics.js
-export const JUMP = { height: 1.1, coyote: 0.12, buffer: 0.15 };
+export const JUMP = { height: 1.1, coyote: 0.14, buffer: 0.12 };
 export const CLIMB = {
-    reach: 2.3,            // how far above the feet the hands find a ledge top
+    reach: 2.6,            // how far above the feet the hands find a ledge top
     low: 0.4,              // anything lower the hero just steps or hops onto
     push: 0.1,             // seconds walking into it before climbing
     time: [0.45, 1.0],     // how long the climb takes: a low ledge … one at full reach
@@ -75,10 +75,12 @@ export class PlayerController {
         this.wading = 0;           // how deep the water is, wading (world/WaterBodies.js sets these)
         this.swimming = null;      // the water body, swimming
         this.water = null;         // the water body, wading or swimming
+        // Set each frame by elements/Mobility.js: how much faster, in what pose, thrown by a dash, held by a slam.
+        this.mobility = null; this.pace = 1; this.stance = null; this.push = null; this.held = false;
     }
 
     /** Ask to jump (the button, a flick, Space). Happens now, or as soon as the hero lands. */
-    jump() { this.jumpWant = JUMP.buffer; }
+    jump() { if (!this.mobility?.jump()) this.jumpWant = JUMP.buffer; }
 
     get climbing() { return !!this.climb; }
 
@@ -112,15 +114,17 @@ export class PlayerController {
         const mag = Math.hypot(ix, iz);
         // Channelling slows the hero: you cannot sprint and hold a boulder.
         const top = this.swimming ? SWIM.speed * (channel ? 0.6 : 1)
-            : (move.run > 0.85 ? RUN : WALK + (RUN - WALK) * Math.max(0, (move.run - 0.3) / 0.55)) * (channel ? channel.carry ?? 0.45 : 1) * (this.mired > 0 ? MUD.slow : 1) * (this.gliding ? GLIDE.speed : 1) * (this.wading ? WADE.slow : 1);
+            : (move.run > 0.85 ? RUN : WALK + (RUN - WALK) * Math.max(0, (move.run - 0.3) / 0.55)) * (channel ? channel.carry ?? 0.45 : 1) * (this.mired > 0 ? MUD.slow : 1) * (this.gliding ? GLIDE.speed : 1) * (this.wading && this.stance !== 'slide' ? WADE.slow : 1) * this.pace;
         let tx = mag > 0.05 ? (ix / mag) * top * Math.min(1, mag) : 0;
         let tz = mag > 0.05 ? (iz / mag) * top * Math.min(1, mag) : 0;
+        if (this.held) tx = tz = 0;
         // Walking into a person: step round them at full speed instead of pushing against them.
         if (mag > 0.05) [tx, tz] = this._sidestep(tx, tz);
         const rate = mag > 0.05 ? ACCEL : DECEL;
         const k = Math.min(1, rate * dt / Math.max(0.001, Math.hypot(tx - b.velocity.x, tz - b.velocity.z)));
         b.velocity.x += (tx - b.velocity.x) * k;
         b.velocity.z += (tz - b.velocity.z) * k;
+        if (this.push) { b.velocity.x = this.push.x; b.velocity.z = this.push.z; if (b.velocity.y < 0) b.velocity.y *= 0.6; }
 
         // Swimming: float with the feet SWIM.float under the surface. Gravity's share of the coming step is paid in
         // advance (as Glide does), so the hero holds there whatever the frame rate; a fall in is slowed, not stopped dead.
@@ -139,7 +143,7 @@ export class PlayerController {
             }
         }
         // Climb: walking into a ledge within reach.
-        if (mag > 0.4 && !channel && !this.gliding) {
+        if (mag > 0.4 && (!channel || this.stance === 'surf') && !this.gliding && !this.held) {
             // In water and making no headway for a moment: a bank too steep to walk up is scrambled up like a ledge.
             this.stuckT = this.water && this.speed < 0.35 * top ? this.stuckT + dt : 0;
             const ledge = this._ledge(ix / mag, iz / mag) || (this.stuckT > BANK.stuck ? this._bank(ix / mag, iz / mag) : null);
@@ -160,7 +164,7 @@ export class PlayerController {
         this.facing += d * Math.min(1, TURN * dt);
         this.rig.root.rotation.y = this.facing;
 
-        this.anim.update(dt, { speed: this.speed, channel, swim: !!this.swimming });
+        this.anim.update(dt, { speed: this.speed, channel, swim: !!this.swimming, stance: this.stance });
     }
 
     /** The target velocity with the part aimed into a person taken out, kept at full speed along their side. */

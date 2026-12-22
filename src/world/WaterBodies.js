@@ -71,7 +71,7 @@ export class WaterBodies {
     burn(dt, { vitals, creatures, fire }) {
         if (!this.bodies.some(b => b.lava)) return;
         const p = vitals.player.body.position, L = this.lavaAt(p.x, p.z);
-        if (L && p.y - 0.45 < L.level + 0.3) vitals.hurt(LAVA_FLOW.burn * dt, 'lava');
+        if (L && p.y - 0.45 < L.level + 0.3 && !this.safe?.(p)) vitals.hurt(LAVA_FLOW.burn * dt, 'lava');
         for (const c of creatures?.all || []) { const q = c.pos, l = this.lavaAt(q.x, q.z); if (l && q.y < l.level + 1) c.react('fire', LAVA_FLOW.burn * dt, 'environment'); }
         if ((this._lt = (this._lt || 0) - dt) > 0) return;
         this._lt = 1;
@@ -98,7 +98,7 @@ export class WaterBodies {
         // Standing on something above the water (an ice floe, a bridge): not in it.
         const d = w && b.position.y - 0.45 < w.level - 0.15 ? w.level - Ground.height(b.position.x, b.position.z) : 0;
         player.wading = d > 0.35 ? d : 0;
-        player.swimming = d > WADE.deep ? w : null;
+        player.swimming = d > WADE.deep && !player.mobility?.afloat ? w : null;
         player.water = d > 0.35 ? w : null;
         // Rings off whoever wades or swims, one a stride.
         if (d > 0.05) { this._step = (this._step || 0) + Math.hypot(b.velocity.x, b.velocity.z) + 0.5; if (this._step > 90) { this._step = 0; ripple(b.position.x, b.position.z, 0.7); } }

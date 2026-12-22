@@ -46,7 +46,7 @@ export class Gestures {
         on(el, 'pointercancel', e => this._up(e, true));
         on(el, 'contextmenu', e => e.preventDefault());
         on(el, 'wheel', e => { e.preventDefault(); this.h.zoom?.(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
-        on(window, 'keydown', e => { if (e.code === 'Space' && !e.repeat) { e.preventDefault?.(); this.h.jump?.(); } this.keys.add(e.code); });
+        on(window, 'keydown', e => { if (e.code === 'Space' && !e.repeat) { e.preventDefault?.(); this.h.jump?.(); } else if (!e.repeat) this.h.key?.(e.code); this.keys.add(e.code); });
         on(window, 'keyup', e => this.keys.delete(e.code));
         on(window, 'blur', () => this.keys.clear());
     }
@@ -80,7 +80,7 @@ export class Gestures {
             this.h.stick?.({ active: true, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
             return;
         }
-        const s = { mode: 'orbit', samples: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], lx: e.clientX, ly: e.clientY };
+        const s = { mode: 'orbit', x0: e.clientX, y0: e.clientY, t0: e.timeStamp, samples: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], lx: e.clientX, ly: e.clientY };
         if (this.world.size === 0) {
             if (this.h.press?.(e.clientX, e.clientY)) s.mode = 'world';
         } else if (this.h.second?.(e.clientX, e.clientY)) {
@@ -117,6 +117,7 @@ export class Gestures {
         const dx = e.clientX - s.lx, dy = e.clientY - s.ly;
         s.lx = e.clientX; s.ly = e.clientY;
         if (s.mode === 'world') { if (this.h.drag?.(e.clientX, e.clientY, e.timeStamp) === 'orbit') s.mode = 'orbit'; }
+        else if (s.mode === 'second') this.h.secondDrag?.(e.clientX, e.clientY, e.timeStamp);
         else if (s.mode === 'orbit') this.h.orbit?.(dx, dy);
         else if (s.mode === 'pinch' && this.world.size >= 2) {
             const [a, b] = [...this.world.values()];
@@ -141,6 +142,10 @@ export class Gestures {
             const v = this._velocity(s, e);
             const flick = !cancelled && Math.hypot(v.x, v.y) > FLICK_SPEED;
             this.h.release?.({ flick, vx: v.x, vy: v.y, x: e.clientX, y: e.clientY });
+        } else if (s.mode === 'second' || s.mode === 'orbit') {
+            // A second finger lifting, or a quick swipe that meant nothing on the way (Intent: a flame dash).
+            const v = this._velocity(s, e), flick = !cancelled && Math.hypot(v.x, v.y) > FLICK_SPEED;
+            this.h[s.mode === 'second' ? 'secondRelease' : 'flick']?.({ flick, vx: v.x, vy: v.y, x: e.clientX, y: e.clientY, x0: s.x0, y0: s.y0, ms: e.timeStamp - s.t0 });
         }
     }
 

@@ -58,6 +58,12 @@ export class AirSystem {
     /** The hero's chest: where Air comes from. */
     origin(out = new THREE.Vector3()) { const p = this.hero.position; return out.set(p.x, p.y + 1.3, p.z); }
 
+    /** The hero's middle on screen, px. */
+    center() {
+        const p = this.hero.position, q = new THREE.Vector3(p.x, p.y + 0.95, p.z).project(this.camera);
+        return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight };
+    }
+
     /** Is the screen point (x, y) on the hero (generously)? */
     onHero(x, y) {
         const p = this.hero.position;
@@ -169,6 +175,13 @@ export class AirSystem {
             if (b.type !== CANNON.Body.DYNAMIC || e.tier === TIER.PLAYER || this.channel.held?.entry === e) continue;
             const k = inCone(b.position);
             if (k <= 0) continue;
+            // A stone in flight at you, met by a sure gust: it goes back the way it came.
+            if (gust && e.data.stonebound && this.prog?.level('air', 'control') >= AIR.deflect && b.velocity.length() > 5) {
+                const s = b.velocity.length();
+                b.velocity.set(dir.x * s, Math.max(2, b.velocity.y), dir.z * s);
+                e.data.thrownBy = 'player'; e.data.thrownAt = performance.now(); e.data.stonebound = false; e.data.turned = true;
+                continue;
+            }
             const m = k / (1 + b.mass / 4);
             const dv = gust ? this._s('gustPush') * m : this._s('windPush') * m * dt;
             b.wakeUp();

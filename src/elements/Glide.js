@@ -22,6 +22,7 @@ export class Glide {
         Object.assign(this, { player, prog, fire });
         this.gliding = false;
         this.thermal = false;
+        this.want = false;         // a vault asked for the glide at once
     }
 
     /** Before the physics step: hold the fall, find the heat. */
@@ -29,7 +30,9 @@ export class Glide {
         const b = this.player.body, p = b.position;
         const high = Ground.above(p) > this.player.radius + GLIDE.minHeight;
         const was = this.gliding;
-        this.gliding = this.prog.can('glide') && high && (b.velocity.y < -GLIDE.trigger || was);      // once gliding, until the ground
+        // Once gliding, until the ground; a vault (elements/Mobility.js) opens it at the top of its rise. Never on the way down in a slam.
+        this.gliding = this.prog.can('glide') && high && !this.player.held && (b.velocity.y < (this.want ? 0.5 : -GLIDE.trigger) || was);
+        if (this.gliding || !high) this.want = false;
         this.player.gliding = this.gliding;
         this.thermal = false;
         if (!this.gliding) { if (was) EventBus.emit(EV.GLIDE, { on: false }); return; }

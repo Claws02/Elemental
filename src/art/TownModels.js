@@ -384,6 +384,14 @@ export function gate({ width: W = 4, height: H = 3.6 } = {}) {
 
 const GROUND = { grass: WORLD.grass, dirt: [TOWN.dirt, 0x735f47, 0x5f4e3a], sand: [TOWN.sand, 0xc2ad83, 0xd1bd94], cobble: TOWN.cobble, flagstone: WORLD.flag };
 
+// A tuft: four blades leaning out of one root, swaying (the `leaf` layer).
+function _blades(k, x, z, s, cols) {
+    for (let j = 0; j < 4; j++) {
+        const a = j * 1.57 + s * 1.3, h = 0.2 + seeded(s + j * 3.1) * 0.22;
+        k.geo('leaf', new THREE.ConeGeometry(0.028, h, 3, 1, true), at(x + Math.cos(a) * 0.05, h * 0.46, z + Math.sin(a) * 0.05, Math.sin(a) * 0.38, 0, -Math.cos(a) * 0.38), pick(cols, s + j));
+    }
+}
+
 /** A flat patch laid on the ground: grass, dirt, cobbles, sand or flagstones. */
 export function groundPatch({ width: W = 6, depth: D = 6, style = 'grass', round = false } = {}, seed = 1) {
     const k = new Kit();
@@ -407,7 +415,7 @@ export function groundPatch({ width: W = 6, depth: D = 6, style = 'grass', round
         for (let i = 0; i < n; i++) {
             const x = (seeded(seed + i * 1.7) - 0.5) * W, z = (seeded(seed + i * 2.9) - 0.5) * D;
             if (!inside(x, z)) continue;
-            if (style === 'grass') k.box('body', 0.08, 0.14 + seeded(i) * 0.12, 0.08, at(x, 0.1, z, 0.2, i, 0.2), pick(cols, i + 1));
+            if (style === 'grass') _blades(k, x, z, i + 1, cols);
             else k.box('body', 0.25 + seeded(i) * 0.3, 0.02, 0.2, at(x, 0.05, z, 0, i, 0), pick(cols, i + 1));
         }
     }
@@ -428,7 +436,7 @@ export function groundBase(half, style) {
         col.offsetHSL(0, 0, (seeded(n * 4.9) - 0.5) * 0.015);
         k.box('body', tile + 0.01, 0.02, tile + 0.01, at(x, 0.0, z), col);
         if (style === 'grass') for (let i = 0; i < 6; i++) {
-            k.box('body', 0.08, 0.16, 0.08, at(x + (seeded(n + i * 1.7) - 0.5) * tile, 0.08, z + (seeded(n + i * 2.3) - 0.5) * tile, 0.2, i, 0.2), pick(cols, n + i));
+            _blades(k, x + (seeded(n + i * 1.7) - 0.5) * tile, z + (seeded(n + i * 2.3) - 0.5) * tile, n + i, cols);
         }
     }
     return k.build();

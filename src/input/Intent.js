@@ -36,13 +36,20 @@
 //   SECOND FINGER (a combination: the second touch names the second element's source)
 //     streaming, on the hero          → the stream freezes (Ice, Water + Air) → done
 //     streaming, on open ground       → mud where it lands (Earth + Water); the stream runs on
+//     streaming, on the water too     → swept off together: a tidal wave → done
+//     holding an orb, on the hero     → it freezes to a spear, still in hand
 //     holding a fireball, on the hero → a firestorm toward it (Fire + Air) → done
 //   press on OPEN GROUND in reach         → ground (Earth can raise stone there)
 //   press on nothing usable               → not ours: Gestures orbits the camera
 //
+//   press in the AIR, on the ground       → dive: held a moment, a tectonic slam
+//   press at the FEET or behind, moving   → mount: held a moment, earth surf until the finger lifts
+//   WIND drawn right round the hero       → cyclone until the finger lifts
+//   a quick swipe from the feet, Fire last → a flame dash (flick; it was the camera's until it lifted)
+//
 //   ground     —              → orbit (idle)        progress; at 100% a        → idle           —
 //                                                   column rises → raising
-//   raising    —              → stop (idle)          the column keeps rising    → idle           —
+//   raising    —              → the column leans     the column keeps rising    → idle           —
 //
 // Commit of a CHANGE verb:
 //   pull    a fireball comes away in the hand → holding it
@@ -52,19 +59,19 @@
 import { THREE } from '../engine/lib.js';
 import { changeVerb } from '../data/materials.js';
 import { WILD } from '../data/growth.js';
-import { EARTH, FLAME } from '../data/elements.js';
+import { EARTH, FLAME, COMBO, MOVE } from '../data/elements.js';
 import { EventBus, EV } from '../core/EventBus.js';
 
 const MOVE_PX = 10;          // finger travel that counts as a drag, not a hold
 const RANGE = 14;            // how far from the hero a touch can act
 const RING_AFTER = 0.2;      // seconds of stillness before a holding ring appears
-const YANK_PX = 2200;        // px/s away from the basin that tears the water free (deliberate, not a quick aim)
+const YANK_PX = 2000;        // px/s away from the basin that tears the water free (deliberate, not a quick aim)
 const YANK_WINDOW = 80;
 const DOOR_RANGE = 4;          // a door opens from close by, not across the square      // ms of finger history the yank is measured over
 
 export class Intent {
-    constructor({ camera, hero, channel, interactables, fire, earth, water, air, prog, works = null, ice = null, storm = null, mud = null, jet = null, creatures = null }) {
-        Object.assign(this, { camera, hero, channel, interactables, fire, earth, water, air, prog, works, ice, storm, mud, jet, creatures });
+    constructor({ camera, hero, channel, interactables, fire, earth, water, air, prog, works = null, ice = null, storm = null, mud = null, jet = null, creatures = null, moves = null, combos = null }) {
+        Object.assign(this, { camera, hero, channel, interactables, fire, earth, water, air, prog, works, ice, storm, mud, jet, creatures, moves, combos });
         this.state = 'idle';
         this.thing = null;
         this.verb = null;
@@ -130,6 +137,17 @@ export class Intent {
     // (EARTH.pull); hold on and the stone sinks back as a column rises (EARTH.raise).
     // Not while swimming: no footing. Nothing there: the camera's.
     _groundPress(x, y) {
+        // In the air: held a moment, it is a slam (elements/Mobility.js).
+        if (this.moves?.canSlam() && this.works?.under(x, y)) {
+            Object.assign(this, { x, y, ax: x, ay: y, thing: null, t: 0, state: 'dive', element: 'earth' });
+            return true;
+        }
+        // Moving, on the ground at the hero's feet or behind them: held, the ground carries them.
+        const b = this.works?.under(x, y);
+        if (b && this.moves?.canSurf(b)) {
+            Object.assign(this, { x, y, ax: x, ay: y, thing: null, t: 0, state: 'mount', element: 'earth' });
+            return true;
+        }
         const g = this.works && (this.prog.can('raise') || this.prog.can('pull')) && !this.hero.swimming ? this.works.groundAt(x, y) : null;
         if (!g) return false;
         Object.assign(this, { x, y, ax: x, ay: y, thing: null, t: 0, state: 'ground', ground: g, column: null, element: 'earth', pulled: null });
@@ -184,7 +202,7 @@ export class Intent {
             if (stone) { EventBus.emit(EV.TOO_HEAVY, { id: stone.id, mass: stone.entry.body.mass }); return false; }
         }
         if (!thing && this.prog.has('air') && this.air.onHero(x, y)) {
-            Object.assign(this, { x, y, ax: x, ay: y, thing: null, state: 'wind', blowing: false, element: 'air' });
+            Object.assign(this, { x, y, ax: x, ay: y, thing: null, state: 'wind', blowing: false, before: this.element, element: 'air' });
             return true;
         }
         thing = thing || this.interactables.pick(x, y, this.camera, usable);
@@ -234,6 +252,17 @@ export class Intent {
             Object.assign(this, { element: 'fire', state: 'done', doneT: 0.4, thing: null });
             return true;
         }
+        // Streaming, the second finger on the water too: both swept across the screen send a wave (secondRelease).
+        if (this.state === 'stream' && this.combos && this.prog.can('wave') && !this.air.onHero(x, y) && this._onWater(x, y)) { this.sweep = { x, y }; return true; }
+        // An orb in hand, touch the hero: Water + Air, it freezes to a spear.
+        if (this.state === 'holding' && held?.data.waterOrb && this.combos && this.prog.can('spear') && this.air.onHero(x, y)) {
+            this.channel.let();
+            const s = this.combos.freezeOrb(held);
+            if (!s) { this._cancel(); return true; }
+            this.channel.grab(s.entry, 'water', { lift: 0 });
+            Object.assign(this, { thing: s, still: 0, element: 'water' });
+            return true;
+        }
         // Streaming, touch open ground: Earth + Water, mud where the water lands. The stream keeps running.
         if (this.state === 'stream' && this.mud && this.prog.can('mud') && !this.air.onHero(x, y) && this.works?.groundAt(x, y)) {
             this.mud.make(this.water.stream.cur, 'player');
@@ -250,6 +279,41 @@ export class Intent {
             return true;
         }
         return false;
+    }
+
+    // Is (x, y) on the water the stream came from (its open surface, or beside a basin)?
+    _onWater(x, y) {
+        const s = this.water.stream?.source;
+        if (!s) return false;
+        if (s.surfaceFor && this.water._touched(s, x, y)) return true;
+        const q = s.surface.clone().project(this.camera);
+        return Math.hypot((q.x + 1) / 2 * innerWidth - x, (1 - q.y) / 2 * innerHeight - y) < 130;
+    }
+
+    // A swipe on screen as a direction over the ground.
+    _swipeDir(vx, vy) {
+        const f = this.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(), len = Math.hypot(vx, vy) || 1;
+        return new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(vx / len).addScaledVector(f, -vy / len).normalize();
+    }
+
+    /** The second finger lifts. Swept fast off the water: the wave goes that way. */
+    secondRelease(r) {
+        const s = this.sweep;
+        this.sweep = null;
+        if (!s || this.state !== 'stream' || !this.water.stream) return;
+        if (Math.hypot(r.vx, r.vy) < COMBO.wave.press) return;
+        const from = this.water.freeze();               // the stream is spent into it
+        this.combos.wave(from.S, this._swipeDir(r.vx, r.vy));
+        this.hero.anim?.throw?.();
+        Object.assign(this, { element: 'water', state: 'done', doneT: 0.4 });
+    }
+
+    /** A quick swipe that was nothing else. Begun at the hero's feet, with Fire the element in hand: a flame dash. */
+    flick(r) {
+        if (!r.flick || r.ms > 320 || this.element !== 'fire' || !this.moves || this.state !== 'idle') return false;
+        const c = this.air.center();
+        if (Math.hypot(r.x0 - c.x, r.y0 - c.y) > 190 || r.y0 < c.y - 20) return false;
+        return this.moves.dash(this._swipeDir(r.vx, r.vy));
     }
 
     /** The finger moves. Returns 'orbit' when the gesture should become a camera drag. */
@@ -270,11 +334,25 @@ export class Intent {
         case 'ground':
             if (moved) { this._cancel(); return 'orbit'; }
             return null;
-        case 'raising':
+        case 'raising': {
+            // Drawn aside while it rises, the stone leans that way.
+            const d = this._swipeDir(x - this.ax, y - this.ay), k = Math.max(0, Math.hypot(x - this.ax, y - this.ay) - 14) / 160;
+            if (k > 0) this.works.lean(this.column, d.x * k, d.z * k);
+            return null;
+        }
+        case 'dive': case 'mount': case 'surf': case 'cyclone':
         case 'jet':
             return null;
         case 'wind':
-            if (!this.blowing && moved) this.blowing = true;
+            if (!this.blowing && moved) { this.blowing = true; this.wound = 0; this.wa = null; }
+            if (this._wound(x, y) && this.prog.can('cyclone') && this.combos) {
+                // Drawn right round the hero: the wind closes on itself.
+                this.air.stop(); this.blowing = false;
+                this.combos.startCyclone();
+                this.channel.aimAt(null);
+                this.state = 'cyclone';
+                return null;
+            }
             if (this.blowing) {
                 this.air.aim(x, y);
                 this.channel.aimAt(this.air.wind.aim, 'air');
@@ -282,7 +360,7 @@ export class Intent {
             return null;
         case 'stream':
             this.water.aimStream(x, y);
-            if (this._yanked(x, y, t) && this.prog.can('orb')) this._tearFree();      // an orb waits on Water Control 3 (data/growth.js)
+            if (!this.sweep && this._yanked(x, y, t) && this.prog.can('orb')) this._tearFree();      // an orb waits on Water Control 3 (data/growth.js)
             return null;
         default:
             return null;
@@ -291,12 +369,16 @@ export class Intent {
 
     /** The finger lifts. */
     release(r) {
-        if (this.state === 'wind' && r?.flick) {
+        // Off the hero and back toward you, with Fire the last element in hand: a dash, not a gust at your own feet.
+        if (this.state === 'wind' && r?.flick && this.before === 'fire' && r.vy > 0.75 * Math.hypot(r.vx, r.vy) && this.moves?.dash(this._swipeDir(r.vx, r.vy))) this.element = 'fire';
+        else if (this.state === 'wind' && r?.flick) {
             this.air.gustFromFlick(r.vx, r.vy, r.x, r.y);
             this.hero.anim.throw();
         }
         if (this.state === 'holding') this.channel.release(r);
         else if (this.state === 'stream') {
+            // Both fingers off the water together: whichever lifts first sends the wave.
+            if (this.sweep && Math.hypot(r?.vx || 0, r?.vy || 0) >= COMBO.wave.press) { this.secondRelease(r); this._cancel(); return; }
             if (r?.flick && this.prog.can('orb')) {
                 // A flick breaks the water off and throws it.
                 const orb = this.water.snap();
@@ -313,6 +395,9 @@ export class Intent {
         this.jet?.stop();
         if (this.state === 'stream') this.water.collapse();
         if (this.state === 'wind') { this.air.stop(); this.blowing = false; }
+        if (this.state === 'surf') this.moves.stopSurf();
+        if (this.state === 'cyclone') this.combos.endCyclone();
+        this.sweep = null;
         if (this.state !== 'holding') this.channel.aimAt(null);
         this.state = 'idle';
         this.thing = null;
@@ -371,6 +456,23 @@ export class Intent {
                 }
             } else if (this.t >= EARTH.raise.hold) this._column(this.ground);
             break;
+        case 'dive':
+            this.t += dt;
+            if (!this.moves.canSlam()) { if (!this.moves.slamming) this._cancel(); } else if (this.t >= MOVE.slam.hold && !this.moves.slamming) this.moves.slam();
+            break;
+        case 'mount': {
+            this.t += dt;
+            const g = this.works.under(this.x, this.y);
+            if (!g || !this.moves.canSurf(g)) { this._cancel(); break; }
+            if (this.t >= EARTH.pull.hold * 0.7) { this.moves.surf(); this.state = 'surf'; }
+            break;
+        }
+        case 'surf':
+            if (!this.moves.surfing) this._cancel();
+            break;
+        case 'cyclone':
+            if (!this.combos.cyclone) this._cancel();
+            break;
         case 'raising':
             this.works.grow(this.column, dt, this.prog.power('earth'));
             this.channel.aimAt(this.column.mesh.position, 'earth');
@@ -383,6 +485,16 @@ export class Intent {
             if (!this.water.stream) { this._cancel(); break; }            // it let go (hero walked off)
             break;
         }
+    }
+
+    // How far round the hero the finger has gone, on screen: true once it has closed the circle.
+    _wound(x, y) {
+        const c = this.air.center(), r = Math.hypot(x - c.x, y - c.y);
+        if (r < 36) { this.wa = null; return false; }
+        const a = Math.atan2(y - c.y, x - c.x);
+        if (this.wa !== null && this.wa !== undefined) { const d = a - this.wa; this.wound = (this.wound || 0) + Math.atan2(Math.sin(d), Math.cos(d)); }
+        this.wa = a;
+        return Math.abs(this.wound || 0) > COMBO.cyclone.turn;
     }
 
     // A yank: the finger moving fast, and away from the basin on screen.
@@ -426,11 +538,12 @@ export class Intent {
 
     /** The progress ring at the finger, or null: { x, y, progress 0..1, element }. */
     ring() {
-        if (this.state === 'ground') return { x: this.x, y: this.y, progress: Math.min(1, this.t / EARTH.raise.hold), element: 'earth' };
-        if (this.state === 'pending') return { x: this.x, y: this.y, progress: Math.min(1, this.t / this.verb.hold), element: this.verb.element };
+        if (this.state === 'ground') return { x: this.x, y: this.y, progress: Math.min(1, this.t / EARTH.raise.hold), element: 'earth', verb: this.t > EARTH.pull.hold ? 'raise' : 'pull' };
+        if (this.state === 'mount') return { x: this.x, y: this.y, progress: Math.min(1, this.t / (EARTH.pull.hold * 0.7)), element: 'earth', verb: 'surf' };
+        if (this.state === 'pending') return { x: this.x, y: this.y, progress: Math.min(1, this.t / this.verb.hold), element: this.verb.element, verb: this.verb.verb };
         if (this.state === 'holding') {
             const cv = this._changeVerb(this.thing, false);
-            if (cv?.verb === 'heat' && this.still > RING_AFTER) return { x: this.x, y: this.y, progress: Math.min(1, this.still / cv.hold), element: cv.element };
+            if (cv?.verb === 'heat' && this.still > RING_AFTER) return { x: this.x, y: this.y, progress: Math.min(1, this.still / cv.hold), element: cv.element, verb: 'heat' };
         }
         return null;
     }

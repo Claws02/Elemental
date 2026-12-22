@@ -190,6 +190,7 @@ class Creature {
         this.soaked = 0;
         this.tumble = 0;
         this.frozen = 0;            // seconds left locked in ice (Water + Air)
+        this.dazed = 0;             // seconds left staggered or blinded (a slam, steam, a stone in the chest)
         this.mired = 0;             // in mud (Earth + Water): Mud sets it each frame it wades
         this.home = pos.clone();
         this.facing = seeded(pos.x * 3.1) * Math.PI * 2;
@@ -228,7 +229,9 @@ class Creature {
         const thrown = other.data?.thrownBy && performance.now() - (other.data.thrownAt || 0) < 6000;
         // A hit is something moving INTO it (a thrown rock, falling debris), not it running into a stone at rest.
         const v = e.body.velocity, moving = Math.hypot(v.x, v.y, v.z);
-        this.impacts.push({ speed: Math.min(speed, moving), mass: e.body.mass, static: e.body.type === CANNON.Body.STATIC, bump: speed, cause: thrown ? other.data.thrownBy : 'environment' });
+        const counter = other.data?.counter || 1;
+        if (counter > 1 && moving > 4) other.data.counter = 0;            // a returned stone hits hard once
+        this.impacts.push({ counter, speed: Math.min(speed, moving), mass: e.body.mass, static: e.body.type === CANNON.Body.STATIC, bump: speed, cause: thrown ? other.data.thrownBy : 'environment' });
     }
 
     /** An element acts on it. `amount` is in damage before its weaknesses. */
@@ -247,6 +250,7 @@ class Creature {
         if (cause === 'player') { this.lastKind = kind; EventBus.emit(EV.CREATURE_HIT, { id: this.id, kind, dmg: Math.min(dmg, this.hp) }); }
         this.hp -= dmg;
         this.flash = 0.15;
+        if (kind === 'impact' && cause === 'player' && dmg > 12) this.daze(0.4);          // a stone in the chest
         if (this.hp <= 0) this._die();
     }
 
@@ -263,6 +267,12 @@ class Creature {
         }
         this.ice.visible = true;
         EventBus.emit(EV.FROZEN, { id: this.id, secs, cause });
+    }
+
+    /** Staggered for `secs`: it stands where it is, seeing nothing. Elites shake it off sooner; a charge isn't stopped by it. */
+    daze(secs) {
+        if (this.state === 'dead' || this.gone || this.state === 'charging') return;
+        this.dazed = Math.max(this.dazed, secs * (this.elite ? 0.6 : 1) * (this.sp.steady ?? 1));
     }
 
     _die() {
@@ -290,7 +300,7 @@ class Creature {
 
         // What the physics step recorded.
         for (const i of this.impacts.splice(0)) {
-            if (!i.static && i.speed > 4) this.react('impact', i.speed * Math.min(i.mass, 30) * 0.35, i.cause);
+            if (!i.static && i.speed > 4) this.react('impact', i.speed * Math.min(i.mass, 30) * 0.35 * i.counter, i.cause);
             if (this.state === 'charging' && i.bump > 4 && (i.static || i.mass > 20)) { this._to('stunned'); b.velocity.set(0, 0, 0); }   // a wall or a boulder stops a charge
         }
         if (this.state === 'dead') {
@@ -309,6 +319,13 @@ class Creature {
         }
         // Flyers hold themselves up, unless wet or tumbling.
         if (flyer && !this.soaked && !this.tumble && !this.grounded) b.velocity.y += G * dt;
+        if (this.dazed > 0) {
+            this.dazed -= dt;
+            const k = Math.exp(-4 * dt);
+            b.velocity.x *= k; b.velocity.z *= k;
+            this._pose(dt);
+            return;
+        }
         // A state its own kind holds it in (a shellback on its back, a sentinel gone dark).
         if (this.B?.hold?.(this, dt)) { this._pose(dt); return; }
 

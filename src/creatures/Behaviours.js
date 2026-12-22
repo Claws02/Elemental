@@ -278,7 +278,14 @@ export const BEHAVIOURS = {
             // A stone lifted at it: raise a slab.
             c.shieldCd -= dt;
             if (c.shieldCd <= 0 && !c.shield && c.sys.channel.held?.element === 'earth' && d < 16) _raiseShield(c, to);
-            if (c.shield && (c.shield.t -= dt) <= 0) _dropShield(c);
+            if (c.shield?.broken) {
+                // A stone thrown hard at the slab goes through it, and staggers whoever is behind.
+                const p = c.shield.mesh.position;
+                EventBus.emit(EV.IMPACT, { x: p.x, y: p.y, z: p.z, speed: 26, mass: 30, element: 'earth', cause: 'player', ground: false });
+                EventBus.emit(EV.CREATURE, { id: c.id, species: 'stonebound', to: 'shieldbroken', cause: 'player' });
+                _dropShield(c);
+                c.daze(0.9);
+            } else if (c.shield && (c.shield.t -= dt) <= 0) _dropShield(c);
             // Lift where you can see it, then throw.
             c.nextAttack -= dt;
             if (c.state !== 'windup' && c.nextAttack <= 0 && d < sp.attack.range + 6) { c._to('windup'); c.lift = _liftStone(c); }
@@ -378,7 +385,7 @@ export const BEHAVIOURS = {
 };
 
 // ---- the Stonebound's stones and slab ------------------------------------------------------------------------------
-const STONE_R = 0.3;
+const STONE_R = 0.3, SHIELD_BREAKS = 17;       // m/s that goes through a raised slab
 let _stoneMat = null;
 function _liftStone(c) {
     _stoneMat ||= new THREE.MeshLambertMaterial({ color: 0x8a8274, flatShading: true });
@@ -426,6 +433,7 @@ function _raiseShield(c, to) {
     body.addShape(new CANNON.Box(new CANNON.Vec3(0.9, 1, 0.175)));
     body.position.set(p.x, g + 1, p.z);
     body.quaternion.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), yaw);
+    body.addEventListener('collide', e => { if (e.body.userData?.data?.thrownBy === 'player' && Math.abs(e.contact.getImpactVelocityAlongNormal()) > SHIELD_BREAKS && c.shield) c.shield.broken = true; });
     c.shield = { mesh, entry: Physics.add({ body, tier: TIER.STATIC, id: `${c.id}_slab` }), t: sh.secs };
     EventBus.emit(EV.CREATURE, { id: c.id, species: 'stonebound', to: 'shield' });
 }

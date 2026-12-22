@@ -13,20 +13,21 @@ export const EARTH = {
     // How heavy a stone Earth lifts is Earth's Power (data/growth.js).
     // Raising stone from the ground (elements/Earthworks.js).
     raise: {
-        hold: 0.8,             // seconds of stillness on open ground before it rises
+        hold: 0.75,            // seconds of stillness on open ground before it rises
         reach: 9,              // metres from the hero
         size: 1.4,             // the column's width
         minHeight: 0.7,        // how far it comes up at once
         maxHeight: [1.6, 3.2], // how far it can be raised, at Earth Power 0 … 1
         speed: 1.8,            // m/s rising: slow enough to ride
         sinkSpeed: 0.8,
+        lean: 0.45,            // radians it can be tipped as it rises (a drag while raising)
         last: 25,              // seconds before it sinks back
         most: 3,               // columns standing at once
     },
     // Pulling a stone out of the ground (Earthworks.pull): a shorter hold on open ground
     // tears one up into the hand; keep holding still and it sinks back as a column rises.
     pull: {
-        hold: 0.45,            // seconds of stillness before a stone comes up
+        hold: 0.38,            // seconds of stillness before a stone comes up
         toColumn: 1.0,         // the stone held still this much longer: it becomes a column instead
         radius: 0.36,          // the stone's size (mass 40 r³ ≈ 1.9: any Earth Power lifts it)
         crumble: 5,            // seconds after it's thrown before it crumbles back to earth
@@ -35,7 +36,8 @@ export const EARTH = {
     },
     // Catching a stone thrown at you (a Stonebound's): touch it in the air.
     catch: {
-        pickPx: 90,            // how close on screen the finger must land to a flying stone (no slow motion: it's reflexes)
+        pickPx: 100,           // how close on screen the finger must land to a flying stone (no slow motion: it's reflexes)
+        counter: 1.8,          // thrown back, it hits this much harder
     },
 };
 
@@ -68,7 +70,7 @@ export const LAVA = {
 
 // Firestorm: Fire + Air (elements/Firestorm.js).
 export const FIRESTORM = {
-    reach: 10,          // metres the cone of flame carries
+    reach: 12,          // metres the cone of flame carries
     angle: 0.42,        // half-angle of the cone, radians (~24°)
     burn: 35,           // fire damage to a creature at the root of the cone
     push: 9,            // m/s given to loose things (less for heavy ones)
@@ -148,6 +150,7 @@ export const AIR = {
     gustLen: 9,
     gustAngle: 0.6,
     gustPush: 6,          // m/s given at once by a gust
+    deflect: 5,           // the Air Control level at which a gust turns a thrown stone back
     gustWear: 12,         // damage to timber at the gust's heart: only finishes off nearly-broken planks
 };
 
@@ -157,4 +160,25 @@ export const HOLD = {
     holdSpeed: 18,       // m/s cap while following the finger
     throwMin: 15, throwMax: 36,
     gravity: 22,         // Physics' gravity, cancelled while held
+};
+
+// The elements as ways of moving (elements/Mobility.js).
+export const MOVE = {
+    launch: 13,                                   // m/s up, jumping off a column as it rises (an ordinary jump is 7)
+    vault: { up: 8.5, after: 0.2, height: 0.5 },  // m/s up; seconds off the ground, and metres, before a jump is a vault
+    surf: { speed: 1.4, min: 2, under: 1.9, behind: 4.5 },    // × running speed; m/s to start from; how near the feet, or behind, the finger is
+    slide: { speed: 1.8, near: 2.2, dry: 0.7 },   // × walking or running; metres from open water it can start; seconds it carries over dry land
+    dash: { speed: 19, time: 0.2, wait: 1.6, singe: 1.1 },
+    slam: { height: 1.0, hold: 0.12, windup: 0.16, speed: 26, radius: 5, push: 9, hit: 46, wear: 60, daze: 1.1 },
+};
+
+// Two elements at once, or one used to its full (elements/Combos.js).
+export const COMBO = {
+    wave: { reach: [8, 16], speed: 11, width: 3.4, push: 10, hit: 14, wear: 26, press: 700 },      // reach grows with Water Power; press: px/s of the swipe that sends it
+    cyclone: { radius: [7, 12], turn: 5, pull: 16, last: 2.6, out: 11, hit: 12, mass: 60 },        // turn: radians of circling that raise it
+    spear: { speed: 34, life: 1.3, hit: 34, freeze: 2.6, reach: 0.9, wear: 45 },
+    steam: { radius: 3.4, last: 4.5, daze: 1.6, every: 0.7, most: 4 },
+    obsidian: { radius: 1.7, last: 45, after: 0.35, most: 8 },     // a stream on a lava flow: a step of black glass, this long
+    brick: { last: 40, bake: 0.6, most: 3, height: 1.5 },
+    meteor: { hit: 30, radius: 3 },
 };
