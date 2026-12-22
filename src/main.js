@@ -4,7 +4,7 @@
 // ============================================================
 //
 //   title        a live scene (ui/TitleScene.js) behind: Continue (the newest save) · Begin Journey (pick a slot) ·
-//                Load · Sandbox (nothing saved) · Controls (ui/Guide.js)
+//                Load · Sandbox · Training Arena (nothing saved) · Controls (ui/Guide.js)
 //   play(scene)  fetch scenes/<id>.json and start it (src/Game.js)
 //   dying        back to the last checkpoint: the session drops what happened
 //                since, the scene starts again at the checkpoint's place and step
@@ -53,6 +53,8 @@ const nextCanvas = () => { const c = used ? freshCanvas() : document.getElementB
 
 async function play(id, opts = {}) {
     const data = await loadScene(id);
+    // The Training Arena brings its own controls on top of the game's (src/training/); no other scene loads them.
+    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: training }; }
     if (game) { game.stop(); game = null; }
     if (backdrop) { backdrop.stop(); backdrop = null; }
     document.getElementById('title').classList.remove('on');
@@ -155,6 +157,7 @@ function title() {
         menu.append(btn('Begin Journey', saved.length ? 'A new story: choose a slot' : '', () => (saved.length ? slotsMenu('new') : begin(1)), saved.length ? '' : 'primary'));
         if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
         menu.append(btn('Sandbox', 'Every power, a courtyard to break, nothing saved', () => { session = new Session(0, null, { persist: false }); play('courtyard').catch(fail); }),
+            btn('Training Arena', 'New moves, tried against bots', () => { session = new Session(0, null, { persist: false }); play('training').catch(fail); }),
             btn('Controls', '', () => { t.classList.add('busy'); menu.replaceChildren(btn('Back', '', main), guide()); }));
     };
     const slotsMenu = mode => {

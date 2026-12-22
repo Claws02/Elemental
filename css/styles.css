@@ -264,3 +264,38 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
     #title-menu { gap: 7px; } #title-menu button { min-height: 42px; padding: 9px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .hud-rings .jag, .hud-say.told .more { animation: none; } }
+
+/* ---- the Training Arena (src/training/Panel.js) ---- */
+.tr { position: absolute; inset: 0; pointer-events: none; }
+.tr-trail { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tr-trail polyline { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+.tr-lock { position: absolute; right: calc(var(--right) + 2px); bottom: calc(var(--bottom) + 78px); width: 60px; height: 60px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.4); background: var(--glass); display: grid; place-items: center; cursor: pointer; pointer-events: auto; touch-action: none; }
+.tr-lock svg { width: 30px; height: 30px; fill: none; stroke: rgba(255,255,255,.9); stroke-width: 1.8; stroke-linecap: round; }
+.tr-lock.on { border-color: #ffe08a; background: rgba(255,200,90,.24); }
+.tr-lock.on svg { stroke: #ffe08a; }
+.tr-lock.down { transform: scale(.94); }
+.tr-setup { position: absolute; right: calc(var(--right) + 50px); top: var(--top); height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.22); background: var(--glass); color: var(--ink); font-size: 14px; font-weight: 800; cursor: pointer; pointer-events: auto; touch-action: none; }
+.tr-list { position: absolute; right: var(--right); top: calc(var(--top) + 50px); display: grid; gap: 3px; justify-items: end; }
+.tr-list p { margin: 0; padding: 2px 6px 2px 10px; display: flex; align-items: center; gap: 7px; border-radius: 10px; background: var(--glass); font-size: 13px; font-weight: 700; }
+.tr-list .ico { width: 17px; height: 17px; color: var(--rune); }
+#hud .tr-hint { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); width: max-content; max-width: min(400px, 48vw); padding: 7px 14px; border-radius: 12px; background: var(--glass); font-size: 14px; font-weight: 700; text-align: center; opacity: 0; transition: opacity .4s; }
+#hud .tr-hint.on { opacity: 1; }
+.tr-say { position: absolute; left: 50%; top: 23%; transform: translate(-50%, 0); text-align: center; opacity: 0; transition: opacity .3s; text-shadow: 0 2px 10px rgba(0,0,0,.8), 0 0 3px rgba(0,0,0,.8); }
+.tr-say.on { opacity: 1; transition: none; }
+.tr-say b { display: block; font-size: 24px; font-weight: 900; color: var(--rune); }
+.tr-say span { font-size: 14px; font-weight: 700; }
+.tr-tag { position: absolute; left: 0; top: 0; width: 84px; text-align: center; font-size: 12px; font-weight: 800; text-shadow: 0 1px 4px #000; will-change: transform; --rune: #e8dcc4; }
+.tr-tag .bar { height: 5px; margin-top: 2px; border-radius: 3px; background: rgba(0,0,0,.55); overflow: hidden; }
+.tr-tag i { display: block; height: 100%; background: var(--rune); transition: width .15s; }
+.tr-tag.hit .bar { animation: tr-hit .25s; }
+@keyframes tr-hit { from { background: #fff; transform: scaleY(1.8); } }
+.tr-ring { position: absolute; left: 0; top: 0; width: 58px; height: 58px; border-radius: 50%; border: 2px solid #ffe08a; border-left-color: transparent; border-right-color: transparent; will-change: transform; filter: drop-shadow(0 0 3px rgba(0,0,0,.7)); }
+.tr-opp { display: grid; gap: 6px; }
+.tr-menu .seg { flex-wrap: wrap; }
+.tr-moves { display: grid; gap: 12px; }
+.tr-move h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: var(--rune, var(--ink)); }
+.tr-move p { margin: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.tr-move p span { color: var(--ink-dim); }
+@media (orientation: landscape) { .tr-say { top: 52px; } }
+@media (orientation: portrait) { .tr-setup { right: var(--right); top: calc(var(--top) + 50px); } .tr-list { top: calc(var(--top) + 98px); } }
+@media (prefers-reduced-motion: reduce) { .tr-tag.hit .bar { animation: none; } }

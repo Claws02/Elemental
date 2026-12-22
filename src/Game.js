@@ -83,9 +83,11 @@ import { audio } from './audio/AudioSystem.js';
  * @param {object} [o.spawnAt]    arrive exactly here ({ x, z, facing }): a checkpoint
  * @param {string} [o.step]       resume the story at this step: a checkpoint
  * @param {Function} [o.onDeath]  the hero died: (cause) → the caller goes back to the checkpoint
+ * @param {Function} [o.lab]      an experiment that sits on top of the game: (api) → { press, drag, release, second, on, before, update,
+ *                                focus, pose, dispose } (src/training/Training.js). Without one, nothing here changes.
  * @param {Function} [o.onTravel] an exit or the story leads to another scene: (sceneId, at)
  */
-export function startGame({ canvas, hudEl, data, onLink = null, session = null, fresh = true, at = 'start', spawnAt = null, step = null, onDeath = null, onTravel = null, onQuit = null, onEnding = null }) {
+export function startGame({ canvas, hudEl, data, onLink = null, session = null, fresh = true, at = 'start', spawnAt = null, step = null, onDeath = null, onTravel = null, onQuit = null, onEnding = null, lab: makeLab = null }) {
     EventBus.reset();
     const { renderer, scene, camera } = Renderer.init(canvas);
     Physics.init();
@@ -271,17 +273,17 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     // Arriving is a checkpoint: dying before the next one comes back here.
     if (!spawnAt) checkpoint();
 
-    let pressYaw = 0;
+    let pressYaw = 0, lab = null;
     const input = new Gestures(canvas, {
-        press: (x, y) => { pressYaw = cam.yaw; return intent.press(x, y); },
-        second: (x, y) => intent.second(x, y),
-        claims: (x, y) => prog.has('air') && air.onHero(x, y),
-        drag: (x, y, t) => intent.drag(x, y, t),
-        release: r => intent.release(r),
+        press: (x, y) => { pressYaw = cam.yaw; if (lab?.press(x, y)) return true; return intent.press(x, y); },
+        second: (x, y) => lab?.on ? lab.second(x, y) : intent.second(x, y),
+        claims: (x, y) => !lab?.on && prog.has('air') && air.onHero(x, y),
+        drag: (x, y, t) => lab?.drag(x, y, t) ? undefined : intent.drag(x, y, t),
+        release: r => lab?.release(r) || intent.release(r),
         orbit: (dx, dy) => cam.orbit(dx, dy),
         zoom: f => cam.zoom(f),
         stick: s => hud.stick(s),
-        secondRelease: r => intent.secondRelease(r),
+        secondRelease: r => lab?.on || intent.secondRelease(r),
         flick: r => { if (intent.flick(r)) cam.yaw = pressYaw; },      // the swipe was a dash, not a look round: undo the look
         jump: () => player.jump(),
         // At a desk there is no second finger: E is it on the hero, Q on the ground under the pointer.
@@ -362,13 +364,14 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         assist.update(dt, channel.held);
         earth.update(dt);
         player.rig.setElement(intent.element, { active: !['idle', 'done'].includes(intent.state), progress: intent.ring()?.progress ?? 0, wild: !!intent.element && prog.wild(intent.element) });
-        const pose = channel.pose();
+        const pose = lab?.pose() || channel.pose();
         if (pose && intent.state !== 'idle' && intent.state !== 'done') pose.mode = intent.state;    // the stance: holding, stream, jet, wind, ground, raising
         const mv = stage.on ? STILL : input.moveVector();       // the camera is the story's: the hero stands
         moves.update(dt, Math.hypot(mv.x, mv.y) > 0.2);
         player.update(dt, mv, cam.moveYaw, pose);
         glide.update(dt);
         const tp = performance.now();
+        lab?.before(dt);
         Physics.step(dt);
         const tp1 = performance.now();
         glide.after();
@@ -401,8 +404,9 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         talk.update(dt);
         particles.update(dt, renderer.getDrawingBufferSize(_size).y);
         elementFx.update(dt);
-        const held = channel.held?.entry.mesh.position || channel.aim?.pos || null;
         stage.update(dt);
+        lab?.update(dt);
+        const held = lab?.focus() || channel.held?.entry.mesh.position || channel.aim?.pos || null;
         cam.update(dt, player.position, held);
         cam.wide = moves.surfing || moves.sliding ? 6 : player.gliding ? 5 : jet.on ? 4 : 0;
         juice.wild(intent.element && !['idle', 'done'].includes(intent.state) && prog.wild(intent.element) ? intent.element : null, dt);
@@ -447,7 +451,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     // QA handle: the tests drive the game through this, never through private state.
     const api = {
         ready: true,
-        THREE, Physics, EventBus, world, room: world, player, channel, assist, earth, fire, water, air, fx, intent, interactables, cam, input, prog, story, hud, data, juice, sound: audio, haptics, particles, elementFx,
+        THREE, Physics, EventBus, scene, world, room: world, player, channel, assist, earth, fire, water, air, fx, intent, interactables, cam, input, prog, story, hud, data, juice, sound: audio, haptics, particles, elementFx,
         session, ledger, talk, stage, vitals, creatures, surges, works, ice, lava, storm, mud, glide, jet, moves, combos, wearCharm, checkpoint, travel,
         pause: v => { paused = !!v; },
         isPaused: () => paused,          // a function: main.js copies the api, which would freeze a getter
@@ -462,8 +466,12 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         },
     };
 
+    lab = makeLab?.(api) || null;
+    if (lab) api.lab = lab;
+
     function stop() {
         running = false;
+        lab?.dispose();
         cancelAnimationFrame(raf);
         story?.dispose();
         stage.dispose();

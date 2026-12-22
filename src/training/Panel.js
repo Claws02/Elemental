@@ -1,0 +1,154 @@
+// ============================================================
+// PANEL — what the Training Arena shows, and what can be set there
+// ============================================================
+//
+//   the crosshair    above Jump: lock on, again for the next one, hold to let go
+//   the list         what each motion casts at this moment (it changes as you move)
+//   the trail        the thumb's stroke, in the colour of what it will cast
+//   over each enemy  their name and health; a ring round the one locked
+//   the setup        a drawer (the pause menu's look): what is on trial, and who against
+// ============================================================
+import { ELEMENT } from '../art/Palette.js';
+import { ELEMENTS, MOTIONS, STANCES, MOVES, OPPONENTS, SKILL, HOME, HOLDS, COMBOS, STRING } from '../data/training.js';
+
+const hex = c => '#' + c.toString(16).padStart(6, '0');
+const colour = el => el === 'combo' ? '#ffe08a' : el ? hex(ELEMENT[el].rune) : '#f4ecdc';
+const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+const GLYPH = {
+    tap: '<circle cx="12" cy="12" r="4" fill="currentColor"/>', up: '<path d="M12 20V5M6 11l6-6 6 6"/>',
+    side: '<path d="M4 12h16M8 7l-5 5 5 5M16 7l5 5-5 5"/>', circle: '<path d="M18.5 7.5A8 8 0 1 0 20 12M20 4v4h-4"/>',
+};
+const glyph = m => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${GLYPH[m]}</svg>`;
+const MOTION_NAME = { tap: 'Tap', up: 'Swipe up', side: 'Swipe sideways', circle: 'Circle' };
+
+export class Panel {
+    constructor(t) {
+        this.t = t;
+        const root = this.root = el('div', 'tr');
+        root.innerHTML = `
+            <svg class="tr-trail" aria-hidden="true"><polyline/></svg>
+            <div class="tr-tags"></div>
+            <div class="tr-list" aria-hidden="true"></div>
+            <div class="tr-hint"></div>
+            <div class="tr-say" role="status"><b></b><span></span></div>
+            <button class="tr-setup" type="button" aria-label="Training setup">Setup</button>
+            <button class="tr-lock" type="button" aria-label="Lock on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
+            <div class="hud-menu tr-menu"><div class="panel"><h2>Training</h2><div class="items"></div></div></div>`;
+        document.getElementById('hud').append(root);
+        document.getElementById('hud-hint').classList.add('gone');           // the game's own opening tips: not these controls
+        const $ = this.$ = s => root.querySelector(s);
+        this.line = $('.tr-trail polyline');
+        this.tags = new Map();
+        // Lock: at the touch; held, it lets go.
+        const lock = $('.tr-lock');
+        lock.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); lock.classList.add('down'); this.held = false; const was = t.on; t.next(); this.holdT = setTimeout(() => { this.held = true; if (was) t.unlock(); }, 450); };
+        lock.onpointerup = lock.onpointercancel = lock.onpointerleave = () => { lock.classList.remove('down'); clearTimeout(this.holdT); };
+        $('.tr-setup').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); this.open(); };
+        const menu = $('.tr-menu');
+        menu.onpointerdown = e => { e.stopPropagation(); if (e.target === menu) this.close(); };
+        this.acc = 0;
+    }
+
+    // ---- the drawer -----------------------------------------------------------------------------------------
+
+    open() { this._render(); this.$('.tr-menu').classList.add('on'); this.t.g.pause(true); }
+    close() { this.$('.tr-menu').classList.remove('on'); this.t.g.pause(false); }
+    _render() {
+        const t = this.t, S = t.set, items = this.$('.tr-menu .items');
+        const btn = (text, sub, fn, cls = '') => { const b = el('button', cls, text); b.type = 'button'; if (sub) b.append(el('small', '', sub)); b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
+        const seg = (key, all) => { const row = el('div', 'seg'); for (const [k, name] of all) { const b = btn(name, '', () => { t.choose(key, k); this._render(); }, S[key] === k ? 'on' : ''); b.setAttribute('aria-pressed', String(S[key] === k)); row.append(b); } return row; };
+        const label = s => el('div', 'label', s), note = s => el('div', 'note', s);
+        const onOff = [['on', 'Yes'], ['off', 'No']];
+        const pct = r => r ? `${r.won} of ${r.played} rounds won · ${r.casts ? Math.round(100 * r.landed / r.casts) : 0}% of attacks landed · ${Math.round(r.taken / Math.max(1, r.played))} damage taken a round` : 'no rounds yet';
+        const names = ELEMENTS.map(k => [k, ELEMENT[k].name]);
+        const opp = el('div', 'tr-opp');
+        for (const [k, o] of Object.entries(OPPONENTS)) opp.append(btn(o.name, o.sub, () => { t.choose('opponent', k); this._render(); }, S.opponent === k ? 'primary' : ''));
+        const at = items.parentElement.scrollTop;
+        items.replaceChildren(
+            btn('Fight', 'close this', () => this.close(), 'primary'),
+            btn('Start the round again', '', () => { t.start(); this.close(); }),
+            label('Does moving change the move?'), seg('movement', onOff),
+            note(S.movement === 'on' ? 'Toward them attacks, back defends, in the air hits from above. Moving sideways never changes it.' : 'Dodge as you like: your left thumb never changes the move. Same motion again: the next move of its string. Swipe down: guard.'),
+            label('Your elements'), seg('element', [['all', 'All'], ...names]),
+            note(S.element === 'all' ? 'The motion picks the element.' : `The motion picks the move: sixteen with ${ELEMENT[S.element].name} alone.`),
+            label('Against'), opp,
+            ...(OPPONENTS[S.opponent].wielders ? [label('Their element'), seg('theirs', [['mixed', 'Mixed'], ...names])] : []),
+            label('How good they are'), seg('skill', ['easy', 'normal', 'hard'].map(k => [k, SKILL[k].name])),
+            label('Can you be hurt?'), seg('hurt', onOff),
+            label('Show the moves on screen?'), seg('list', onOff),
+            label('How each way is going'), note(`Moving changes the move: ${pct(t.results.on)}`), note(`Moving never does: ${pct(t.results.off)}`),
+            btn('Clear these', '', () => { t.forget(); this._render(); }),
+            label(S.element === 'all' ? 'Every move' : `Every ${ELEMENT[S.element].name} move`), this._moves());
+        items.parentElement.scrollTop = at;
+    }
+    _moves() {
+        const S = this.t.set, on = S.movement === 'on', box = el('div', 'tr-moves');
+        for (const m of MOTIONS) {
+            const k = S.element === 'all' ? HOME[m] : S.element, row = el('div', 'tr-move');
+            row.style.setProperty('--rune', colour(k));
+            row.innerHTML = `<h3>${glyph(m)} ${MOTION_NAME[m]}</h3>`;
+            const ways = on ? { still: 'Standing or sideways', toward: 'Toward them', back: 'Back', air: 'In the air' } : { [STRING.order[0]]: 'First', [STRING.order[1]]: 'Again', [STRING.order[2]]: 'And again', back: 'Then swipe down' };
+            for (const s of Object.keys(ways)) { const p = el('p'); p.append(el('span', '', ways[s]), el('b', '', MOVES[k][m][s].name)); row.append(p); }
+            if (S.element === 'all') { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', HOLDS[k].name)); row.append(p); }
+            box.append(row);
+        }
+        if (S.element !== 'all') box.append(el('div', 'note', `Keep holding after any motion: ${HOLDS[S.element].name}.`));
+        else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements, one after the other')); for (const [k, o] of Object.entries(COMBOS)) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', o.name)); c.append(p); } box.append(c); }
+        return box;
+    }
+
+    // ---- on screen ---------------------------------------------------------------------------------------------
+
+    say(text, el, sub = '', secs = 1.1) {
+        const s = this.$('.tr-say');
+        s.style.setProperty('--rune', colour(el));
+        s.querySelector('b').textContent = text; s.querySelector('span').textContent = sub;
+        s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
+        clearTimeout(this.sayT);
+        this.sayT = setTimeout(() => s.classList.remove('on'), secs * 1000);
+    }
+    /** A line at the foot of the screen, clear of the fight. */
+    hint(text) { const h = this.$('.tr-hint'); h.textContent = text; h.classList.add('on'); clearTimeout(this.hintT); this.hintT = setTimeout(() => h.classList.remove('on'), 5000); }
+    trail(pts, el = null) {
+        if (!pts) { this.line.setAttribute('points', ''); return; }
+        this.line.setAttribute('points', pts.map(p => `${p.x | 0},${p.y | 0}`).join(' '));
+        this.line.style.stroke = colour(el);
+    }
+    hurt(f) { const g = this.tags.get(f); if (g) { g.el.classList.remove('hit'); void g.el.offsetWidth; g.el.classList.add('hit'); } }
+    refresh() {
+        for (const g of this.tags.values()) g.el.remove();
+        this.tags.clear();
+        for (const f of this.t.fighters) {
+            if (f.hero) continue;
+            const e = el('div', 'tr-tag'), name = el('span', '', f.name), bar = el('i'), wrap = el('div', 'bar');
+            if (f.el) e.style.setProperty('--rune', colour(f.el));
+            wrap.append(bar); e.append(name, wrap);
+            const ring = el('div', 'tr-ring');
+            this.$('.tr-tags').append(e, ring);
+            this.tags.set(f, { el: e, bar, ring, hp: -1 });
+        }
+        this.listKey = null;
+    }
+    update(dt) {
+        const t = this.t;
+        for (const [f, g] of this.tags) {
+            const s = f.c && !f.c.gone && f.alive ? t.screen(f, f.c.sp.person ? 1.05 : f.radius + 0.5) : null, on = !!s && s.x > -20 && s.x < innerWidth + 20 && s.y < innerHeight;
+            g.el.style.display = on ? '' : 'none';
+            if (on) {
+                g.el.style.transform = `translate(${s.x.toFixed(1)}px, ${Math.max(18, s.y).toFixed(1)}px) translate(-50%, -100%)`;
+                if (Math.abs(f.hp - g.hp) > 0.004) { g.hp = f.hp; g.bar.style.width = (f.hp * 100).toFixed(0) + '%'; }
+            }
+            const c = f === t.target && f.alive ? t.screen(f) : null;
+            g.ring.style.display = c ? '' : 'none';
+            if (c) g.ring.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, -50%)`;
+        }
+        this.$('.tr-lock').classList.toggle('on', t.on);
+        if ((this.acc += dt) < 0.08) return;
+        this.acc = 0;
+        const list = t.set.list === 'on' && t.on ? t.list() : [], key = list.map(q => q.name).join();
+        if (key === this.listKey) return;
+        this.listKey = key;
+        this.$('.tr-list').innerHTML = list.map(q => `<p style="--rune:${colour(q.el)}">${q.name}${glyph(q.motion)}</p>`).join('');
+    }
+    dispose() { clearTimeout(this.sayT); clearTimeout(this.hintT); clearTimeout(this.holdT); this.root.remove(); }
+}

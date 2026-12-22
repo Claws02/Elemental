@@ -63,6 +63,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-022 | An attack is a drag from the element's source to the target; five gestures for every element | proposed | 2026-12-22 |
 | D-023 | Water is drawn, then carried | proposed | 2026-12-22 |
 | D-024 | The Aim setting covers streams, jets and wind too | proposed | 2026-12-22 |
+| D-025 | New controls are tried in a separate Training Arena first | decided (the arena); the controls in it are on trial | 2026-12-22 |
 
 ---
 
@@ -329,3 +330,14 @@ Tradeoffs:   (c) one setting to understand, three behaviours to tune.
 Mobile fit:  a thumb covers a 30 px bird. Assist catches within 70 px and lets go at 110 px.
 Decision:    (c). Changes D-008's "thrown things only"; its rules for throws stand. Flips if: Assist on a stream feels like the game playing itself.
 Verify by:   `qa/controls.js`, a stream near a bird under each setting (to be written) · a playtest [unverified]
+
+### D-025 New controls are tried in a separate Training Arena first            Status: decided 2026-12-22 (the arena); the controls in it are on trial, unverified under a thumb
+Question:    How is a fight controlled with two thumbs and no element menu, and with more than two moves an element?
+Player fantasy served:   bending is a motion, not a button
+Loop level:  moment → encounter
+Options:     (a) build D-022 (drag from the source to the enemy) into the game · (b) lock on, then the motion picks the element and how you move picks the move · (c) as (b), but moving never changes the move: the same motion again gives the next of a string
+Evidence:    the playtester plays with two thumbs, so combinations by a second finger are out; two moves an element is too thin; and moving to pick the move may clash with dodging and firing back. The last is a fear, not yet a finding.
+Tradeoffs:   (b) sixteen moves within one motion of each other, but the left thumb has two jobs. (c) the left thumb only moves, but the second and third move take repeating.
+Mobile fit:  a touch on an enemy or the crosshair locks; after that the right thumb works anywhere. Strafing never changes the move in either.
+Decision:    neither yet. (b) and (c) are a switch in the arena, with results kept for each; also one element alone, for training and fights between players, not the story. The game keeps its controls. D-022 to D-024 wait on this trial.
+Verify by:   `qa/training.js` · the five questions in `TRAINING.md`, answered on the phone [unverified]

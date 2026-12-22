@@ -1,0 +1,155 @@
+// ============================================================
+// FIGHTERS — anyone in the Training Arena's ring, seen one way
+// ============================================================
+//
+// The hero, a computer Wielder and a creature each become a Fighter, and
+// Moves.js casts from any of them at any of them. Nothing in a move knows
+// which it is dealing with, so a second player could be one too.
+//
+// The computer Wielder ("duelist") is a creature like the rest of the bestiary,
+// so the game's own elements hurt it as they would anyone. Its species and
+// behaviour are added when the arena opens; no other scene has them.
+// ============================================================
+import { THREE } from '../engine/lib.js';
+import { SPECIES } from '../data/creatures.js';
+import { BEHAVIOURS } from '../creatures/Behaviours.js';
+import { Ground } from '../world/Ground.js';
+import { EventBus, EV } from '../core/EventBus.js';
+import { BOT, ELEMENTS, MARK, SKILL } from '../data/training.js';
+
+const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
+const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+
+class Fighter {
+    constructor(id, name, side) { Object.assign(this, { id, name, side, mark: null, guard: null, slowT: 0, burnT: 0, hiddenT: 0, rush: null }); }
+    /** The chest: what moves aim at. */
+    at(out = new THREE.Vector3()) { const p = this.body.position; return out.set(p.x, p.y + this.chest, p.z); }
+    get height() { return Ground.above(this.body.position) - this.radius; }
+    push(dir, k, up = 0) {
+        const b = this.body, m = Math.min(1, 80 / b.mass);
+        b.wakeUp();
+        b.velocity.x += dir.x * k * m; b.velocity.z += dir.z * k * m;
+        if (up) b.velocity.y = Math.max(b.velocity.y, up * m);
+    }
+    tick(dt) {
+        this.slowT = Math.max(0, this.slowT - dt);
+        this.hiddenT = Math.max(0, this.hiddenT - dt);
+        if (this.mark && (this.mark.t -= dt) <= 0) this.mark = null;
+        if (this.guard && (this.guard.t -= dt) <= 0) this.guard = null;
+    }
+    marked(el) { this.mark = { el, t: MARK }; }
+}
+
+export class HeroFighter extends Fighter {
+    constructor(player, vitals) {
+        super('hero', 'You', 'hero');
+        Object.assign(this, { player, vitals, body: player.body, radius: player.radius, chest: 0.85, hero: true });
+    }
+    get alive() { return !this.vitals.dead && !this.out; }
+    get hp() { return this.vitals.health / 100; }
+    get facing() { return this.player.facing; }
+    hand(out) { return this.player.handPoint(out); }
+    face(dir) { this.player.facing = Math.atan2(dir.x, dir.z); }
+    act(big) { this.player.anim[big ? 'lift' : 'throw'](); }
+    hurt(amount, el, by) { this.vitals.hurt(amount, el, by?.id); }
+    heal(k) { this.vitals.heal(k); }
+    daze(s) { this.slowT = Math.max(this.slowT, s); }
+    freeze(s) { this.slowT = Math.max(this.slowT, s); }
+    tick(dt) { super.tick(dt); if (this.slowT > 0) this.player.mired = Math.max(this.player.mired || 0, 0.1); }
+}
+
+export class CreatureFighter extends Fighter {
+    constructor(c, name, side) {
+        super(c.id, name, side);
+        Object.assign(this, { c, body: c.body, radius: c.entry.data.radius, chest: c.sp.person ? 0.85 : 0.1 });
+        c.fighter = this;
+        c._flee = () => {};                         // nobody runs from practice (a soaked bird stays to be hit)
+    }
+    get alive() { return !this.c.gone && this.c.state !== 'dead' && this.c.state !== 'yield'; }
+    get hp() { return Math.max(0, this.c.hp / this.c.maxHp); }
+    get facing() { return this.c.facing; }
+    hand(out) { const p = this.at(out), f = this.c.facing; p.x += Math.sin(f) * 0.5; p.z += Math.cos(f) * 0.5; return p; }
+    face(dir) { this.c.facing = Math.atan2(dir.x, dir.z); }
+    act(big) { this.c.model.anim?.[big ? 'lift' : 'throw'](); }
+    hurt(amount, el, by) { this.c.react(KIND[el], amount, by?.hero ? 'player' : 'environment'); }
+    heal(k) { this.c.hp = Math.min(this.c.maxHp, this.c.hp + k); }
+    daze(s) { this.c.daze(s); }
+    freeze(s) { this.c.freeze(s, 'player'); }
+    tick(dt) { super.tick(dt); if (this.slowT > 0) this.c.mired = 0.1; }
+}
+
+// ---- the computer Wielder -----------------------------------------------------------------------
+
+export function addDuelists() {
+    for (const el of ELEMENTS) SPECIES[`duelist_${el}`] = {
+        tier: 1, young: false, person: BOT.looks[el], name: BOT.names[el], behaviour: 'duelist', element: el,
+        hp: 100, radius: 0.42, mass: 70, speed: BOT.speed, sense: 60, reach: 1.2,
+        attack: { damage: 0, every: 2 }, charge: { windup: SKILL.normal.windup }, weak: { impact: 1, fire: 1, water: 1, wind: 1 }, fears: [], fleeAt: 0, look: {},
+    };
+    BEHAVIOURS.duelist = {
+        own: true,
+        init: c => { c.wait = 1 + Math.random() * 1.5; c.turnT = 0; c.dodge = null; },
+        hold: (c, dt) => {
+            if (c.state !== 'yield') return false;
+            c.body.velocity.x *= 0.8; c.body.velocity.z *= 0.8;
+            return true;
+        },
+        update: (c, dt, move) => c.mind?.(c, dt, move),
+        // Beaten, they kneel: a Wielder yields, never dies (D-014).
+        react: (c, kind, amount, cause) => {
+            if (c.state === 'yield' || amount <= 0.01) return null;
+            c.hp -= amount; c.flash = 0.15;
+            c.engaged = true;
+            if (cause === 'player') { c.hitBy = 'player'; EventBus.emit(EV.CREATURE_HIT, { id: c.id, kind, dmg: amount }); }
+            if (amount > 6) c.model.anim.flinch();
+            if (c.hp <= 0) { c.hp = 0; c.frozen = 0; if (c.ice) c.ice.visible = false; c._to('yield'); EventBus.emit(EV.CREATURE, { id: c.id, species: 'duelist', to: 'yielded', cause }); }
+            return null;
+        },
+        channel: c => c.state === 'windup' ? { pitch: 0.2, yaw: 0, element: c.sp.element, mode: 'holding' } : null,
+        pose: c => { if (c.state === 'yield') { c.model.root.position.y -= 0.32; c.model.root.rotation.x = 0.25; } },
+    };
+}
+
+/** Give Wielder `c` a mind: `arena` is Training.js (its fighters, moves and settings). */
+export function think(arena, { passive = false } = {}) {
+    if (passive) return (c, dt) => {
+        c.body.velocity.x *= 0.85; c.body.velocity.z *= 0.85;
+        const h = arena.hero.body.position;
+        c._face(Math.atan2(h.x - c.pos.x, h.z - c.pos.z), 3 * dt);
+        if (performance.now() - (c.mended || 0) > 1000) { c.mended = performance.now(); c.hp = Math.min(c.maxHp, c.hp + 3); }
+    };
+    return (c, dt, move) => {
+        const me = c.fighter, S = SKILL[arena.set.skill], b = c.body, foe = arena.nearest(me, true);
+        c.sp.charge.windup = S.windup;
+        if (!foe || arena.over) { b.velocity.x *= 0.85; b.velocity.z *= 0.85; return; }
+        _v.set(foe.body.position.x - c.pos.x, 0, foe.body.position.z - c.pos.z);
+        const d = Math.max(0.01, _v.length()), to = _v.clone().divideScalar(d);
+        if (me.rush) { c._face(Math.atan2(to.x, to.z), 12 * dt); return; }
+        // Something coming at them: step out of its way, or guard, if they are good enough to.
+        const shot = arena.moves.incoming(me);
+        if (shot && shot.seen !== c.id) {
+            shot.seen = c.id;
+            const r = Math.random();
+            if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: -shot.v.z * s, z: shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
+            else if (r < S.dodge + S.guard && !me.guard) { const [m, s] = BOT.guard[c.sp.element].split('.'); arena.cast(me, c.sp.element, m, s, foe); }
+        }
+        if (c.dodge && (c.dodge.t -= dt) > 0) { b.velocity.x = c.dodge.x * BOT.dodgeSpeed; b.velocity.z = c.dodge.z * BOT.dodgeSpeed; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        // Round the target, at a distance that suits, never out of the ring.
+        if ((c.turnT -= dt) <= 0) { c.turnT = 1.2 + Math.random() * 2; c.orbitDir = Math.random() < 0.5 ? 1 : -1; c.like = BOT.range[0] + Math.random() * (BOT.range[1] - BOT.range[0]); }
+        if (c.state !== 'windup') {
+            _w.set(-to.z * c.orbitDir * 0.7 + to.x * Math.max(-1, Math.min(1, (d - c.like) * 0.4)), 0, to.x * c.orbitDir * 0.7 + to.z * Math.max(-1, Math.min(1, (d - c.like) * 0.4)));
+            const o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz);
+            if (out > BOT.leash) { _w.x -= ox / out * 1.5; _w.z -= oz / out * 1.5; }
+            move(_w.normalize(), BOT.speed);
+        } else { b.velocity.x *= 0.85; b.velocity.z *= 0.85; }
+        c._face(Math.atan2(to.x, to.z), 8 * dt);
+        c.wait -= dt;
+        if (c.state !== 'windup' && c.wait <= 0 && d < 20) c._to('windup');
+        if (c.state === 'windup' && c.t >= S.windup) {
+            const list = d < 5 ? BOT.near : BOT.far, [m, s] = list[Math.random() * list.length | 0].split('.');
+            arena.cast(me, c.sp.element, m, s, foe);
+            c.wait = S.every * (0.75 + Math.random() * 0.5);
+            c._to('circle');
+        }
+    };
+}

@@ -231,6 +231,24 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
         `feel tuning is sane (walk ${F.MOVE.walk} < run ${F.MOVE.run} m/s, stops at least as sharply as it starts, ring after ${F.TOUCH.ringAfter} s)`);
 }
 
+// ---- the Training Arena: what a thumb drew, and the table of moves ----------
+{
+    const T = await import('../src/data/training.js');
+    const { readMotion, readStance, nextInString } = await import('../src/training/Motions.js');
+    const line = (dx, dy, n = 8) => Array.from({ length: n + 1 }, (_, i) => ({ x: 600 + dx * i / n, y: 200 + dy * i / n }));
+    const ring = (r, dir, turns = 1, n = 16) => Array.from({ length: n + 1 }, (_, i) => ({ x: 600 + Math.cos(dir * i / n * turns * 6.283) * r, y: 200 + Math.sin(dir * i / n * turns * 6.283) * r }));
+    const bow = Array.from({ length: 9 }, (_, i) => ({ x: 560 + i * 14, y: 200 - Math.sin(i / 8 * Math.PI) * 18 }));          // a thumb's sideways swipe is an arc
+    const read = { tap: readMotion([{ x: 600, y: 200 }, { x: 606, y: 203 }]), up: readMotion(line(18, -90)), down: readMotion(line(-10, 80)), left: readMotion(line(-90, 20)), right: readMotion(line(90, -25)), bow: readMotion(bow),
+        circle: readMotion(ring(40, 1)), back: readMotion(ring(30, -1)), open: readMotion(ring(45, 1, 0.85)) };
+    check(JSON.stringify(read) === JSON.stringify({ tap: 'tap', up: 'up', down: 'down', left: 'side', right: 'side', bow: 'side', circle: 'circle', back: 'circle', open: 'circle' }), `the arena reads a thumb: taps, strokes, a bowed swipe, circles either way and not quite closed (${Object.values(read)})`);
+    check(readStance({ x: 0, y: 1 }, 0) === 'toward' && readStance({ x: 0, y: -1 }, 0) === 'back' && readStance({ x: 1, y: 0.3 }, 0) === 'still' && readStance({ x: 0.7, y: 0.7 }, 0) === 'still' && readStance({ x: 0, y: 1 }, 2) === 'air',
+        'toward, back and in the air are stances; sideways and slantwise are not');
+    let l = null; const s = []; for (let i = 0; i < 4; i++) { l = nextInString(l, 'tap', i * 0.5); s.push(l.stance); }
+    check(s.join() === 'still,toward,air,still' && nextInString(l, 'up', 2).stance === 'still' && nextInString(l, 'tap', 60).stance === 'still', `the same motion again is the next of its string; another motion, or a wait, starts over (${s})`);
+    const all = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => T.STANCES.map(k => T.MOVES[e][m][k])));
+    check(all.length === 64 && all.every(m => m?.name && m.kind) && new Set(all.map(m => m.name)).size === 64 && Object.keys(T.COMBOS).length === 6, `sixty-four moves, no two the same name, and six combinations (${new Set(all.map(m => m.name)).size})`);
+}
+
 console.log(pass.map(p => '  ok   ' + p).join('\n'));
 if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('UNIT FAIL'); process.exit(1); }
 console.log('UNIT PASS');

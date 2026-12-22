@@ -38,7 +38,7 @@ jobs:
           - group: prologue          # the night, played twice
             probes: prologue
           - group: story-1
-            probes: gate talk thornwick ruin yard
+            probes: gate talk thornwick ruin yard training
           - group: story-2
             probes: cistern saltmere forge emberwall skyreach halcyra glass ending
     steps:

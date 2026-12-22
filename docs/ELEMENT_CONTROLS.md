@@ -1,5 +1,7 @@
 # Element controls: how each element is bent (design, 2026-12-22)
 
+> **On hold (2026-12-22).** A different scheme is being tried first in the Training Arena: [`TRAINING.md`](TRAINING.md), D-025. This page stays as the alternative.
+
 **Status: on paper, for approval. Nothing here is built.** §1 to §3 are the rules, §4 is every move for every element, §9 is what still needs a yes.
 
 **Why now:** the note from the phone was "the birds are impossible to beat with water".
