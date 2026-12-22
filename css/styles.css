@@ -243,6 +243,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .credits .tally { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 22px; margin: 12px auto; width: min(380px, 100%); text-align: left; font-size: 14px; color: var(--ink-dim); }
 .credits .tally b { color: var(--ink); }
 .credits .ends { position: absolute; left: 50%; bottom: calc(var(--bottom) + 8px); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: calc(100vw - 32px); }
+/* The words rise out of the dark above the buttons, never through them. */
+.credits .ends::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: -60px; width: 100vw; height: calc(100% + 130px); transform: translateX(-50%); background: linear-gradient(to top, #0a090c calc(100% - 64px), transparent); pointer-events: none; }
 .credits button { min-height: 46px; padding: 12px 20px; border-radius: 999px; border: 1px solid rgba(255,190,100,.5); background: rgba(24,18,24,.8); color: var(--ink); font: 800 15px 'Nunito', system-ui, sans-serif; cursor: pointer; }
 .credits button:hover { background: rgba(255,179,71,.26); }
 
