@@ -36,6 +36,7 @@
 // ============================================================
 
 import { THREE, CANNON } from '../engine/lib.js';
+import * as Lights from '../engine/Lights.js';
 import * as Physics from '../engine/Physics.js';
 import { fireShellMaterial } from '../art/ElementFx.js';
 import { TIER } from '../engine/Physics.js';
@@ -359,6 +360,19 @@ export class FireSystem {
         fb.entry.mesh.traverse(o => { o.geometry?.dispose(); if (o.material !== this._shellMat) o.material?.dispose(); });   // the shell's material is shared: disposing it would recompile it for the next fireball
     }
 
+    // The nearest fires light what's round them: one light each for the three closest to the hero.
+    _lit() {
+        const h = this.hero.position, near = this._nearest ||= [];
+        near.length = 0;
+        for (const f of this.live) if (f.burning) { const q = f.thing.pos(), d = Math.hypot(q.x - h.x, q.z - h.z); if (d < 26) near.push({ d, q, f }); }
+        for (const s of this.sources) { const d = Math.hypot(s.pos.x - h.x, s.pos.z - h.z); if (d < 14) near.push({ d: d + 4, q: s.pos, f: s }); }
+        near.sort((a, b) => a.d - b.d);
+        // Spread out: two planks of one wall share a light.
+        const lit = [];
+        for (const n of near) { if (lit.length >= 3) break; if (lit.some(m => m.q.distanceTo(n.q) < 3.5)) continue; lit.push(n); }
+        for (const n of lit) Lights.hold(n.f, { x: n.q.x, y: n.q.y + 0.7, z: n.q.z }, 0xff8a3c, 11 + Math.sin(this.time * 13 + n.q.x) * 2 + Math.sin(this.time * 23) * 1.2, 10);
+    }
+
     _held(entry) { return this.channel.held?.entry === entry; }
 
     // ---- per frame (after the physics step) ------------------------------
@@ -368,6 +382,8 @@ export class FireSystem {
         this._contacts();
         this._fadeEmbers(dt);
 
+        for (const fb of this.fireballs) { const q = fb.entry.mesh.position; Lights.hold(fb.entry, q, 0xff7a34, 22, 10); this.fx.trail?.(q, dt); }
+        this._lit();
         for (const s of this.sources) this.fx.burn(s.pos, dt, { rate: 12, w: 0.45, h: 0.15, size: 0.5, smoke: 0.2 });
 
         // Burning and spreading. Spread is worked out a few times a second, against a grid of what can still

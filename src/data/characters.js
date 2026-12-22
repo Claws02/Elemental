@@ -25,8 +25,12 @@ export const CHARACTER_LOOKS = {
     bram: look({ scale: 1.08, skin: 0xc49070, hair: 0x6a4020, tunic: 0x4a6a4a, trim: 0xb8a070, cloak: 0x7a5030, trouser: 0x4a4038, extras: ['apron'] }),                        // Bram Holloway
     isolde: look({ scale: 1.0, skin: 0xe0c0a4, hair: 0x2a2224, tunic: 0x3e4e66, trim: 0xc8a85a, cloak: 0x2e3e56, trouser: 0x2e3440, bracer: 0x6a6e76, extras: ['badge', 'tail'] }),   // Isolde Marr
     kestrel: look({ scale: 0.9, skin: 0xd4a888, hair: 0xd88a3a, tunic: 0xd8e4ec, trim: 0x7aa8c8, cloak: 0x7aa8c8, trouser: 0x8a9aa8, extras: ['goggles', 'scarf'] }),          // Kestrel
+    // ---- the Architect: Master Thessaly, Cael's old teacher. Grey cloak, a silver face with nothing on it ----
+    thessaly: look({ scale: 1.14, skin: 0xc8b8a8, hair: 0xd8d8dc, tunic: 0x4e525a, trim: 0xb8c0ca, cloak: 0x8a919c, cloakIn: 0x3a3e48, trouser: 0x34363c, boot: 0x22242a, bracer: 0x9aa4b0, belt: 0x2a2c32, conduit: true, extras: ['hood', 'silvermask', 'robe'] }),
     // ---- the Wielder orders ----
-    stonebound: look({ scale: 1.05, skin: 0xb4865f, hair: 0x5a4632, tunic: 0x6b5a42, trim: 0xb39a64, cloak: 0x544a3a, trouser: 0x4a4234, bracer: 0x7a6a4a, extras: ['hood', 'robe', 'staff', 'beard'] }),   // a Stonebound warden (Earth; they keep the Oruun ruins)
+    emberward: look({ scale: 1.04, skin: 0xa07050, hair: 0x1e1612, tunic: 0x5a2a1e, trim: 0xb06a3a, cloak: 0x3a1e1a, trouser: 0x2e2220, bracer: 0x8a5a3a, conduit: true, extras: ['hood', 'halfmask'] }),       // the Emberwards (Fire; the Cindrel caldera)
+    galesworn: look({ scale: 1.0, skin: 0xdcb498, hair: 0xe0dcd4, tunic: 0xd4dce0, trim: 0x8ab0c4, cloak: 0x9ab8c8, trouser: 0x8a98a4, conduit: true, extras: ['halfmask', 'scarf', 'staff'] }),                // the Galesworn (Air; the high abbeys)
+    stonebound: look({ scale: 1.05, skin: 0xb4865f, hair: 0x5a4632, tunic: 0x6b5a42, trim: 0xb39a64, cloak: 0x544a3a, trouser: 0x4a4234, bracer: 0x7a6a4a, conduit: true, extras: ['hood', 'robe', 'staff', 'halfmask'] }),   // a Stonebound warden (Earth; they keep the Oruun ruins)
     // ---- each kingdom's people ----
     verdant_folk: look({ skin: 0xd0a07a, hair: 0x5a3a22, tunic: 0x6a7a44, trim: 0xc9b98a, cloak: 0x6a5a3a, trouser: 0x5a4a38 }),
     verdant_guard: look({ scale: 1.04, skin: 0xb88a66, hair: 0x2a2018, tunic: 0x3e5a34, trim: 0x9aa2aa, cloak: 0x4a6a3a, trouser: 0x3a3a34, bracer: 0x6a6e76, extras: ['helm', 'spear'] }),
@@ -34,7 +38,7 @@ export const CHARACTER_LOOKS = {
     ember_guard: look({ scale: 1.06, skin: 0xa07050, hair: 0x1e1612, tunic: 0x4a2622, trim: 0x8a8a90, cloak: 0x7a2a20, trouser: 0x2a2626, bracer: 0x5a5e66, extras: ['helm', 'pauldrons', 'spear'] }),
     salt_folk: look({ skin: 0xd8aa86, hair: 0x8a6a3a, tunic: 0x6a8aa0, trim: 0xd8c8a0, cloak: 0x8aa8b8, trouser: 0x6a6a5a, extras: ['scarf'] }),
     salt_guard: look({ scale: 1.02, skin: 0xc49a7a, hair: 0x4a3a2a, tunic: 0x2e4a66, trim: 0xd8d0b8, cloak: 0x3a5a7a, trouser: 0x2e3a48, extras: ['helm', 'spear'] }),
-    tidekeeper: look({ skin: 0xc8a080, hair: 0x2a2a2a, tunic: 0x2a6a72, trim: 0xd8e0d0, cloak: 0x1e4e5a, trouser: 0x2a3a40, extras: ['robe', 'staff'] }),     // the Tidekeepers: Saltmere's water Wielders
+    tidekeeper: look({ skin: 0xc8a080, hair: 0x2a2a2a, tunic: 0x2a6a72, trim: 0xd8e0d0, cloak: 0x1e4e5a, trouser: 0x2a3a40, conduit: true, extras: ['robe', 'staff', 'halfmask'] }),     // the Tidekeepers: Saltmere's water Wielders
     sky_folk: look({ skin: 0xdcb498, hair: 0x2a2a2a, tunic: 0xe4e6e8, trim: 0x7aa8c8, cloak: 0xb8ccd8, trouser: 0xa8b4bc, extras: ['hood'] }),
     sky_guard: look({ scale: 1.02, skin: 0xd0a888, hair: 0x2a2a2a, tunic: 0xdcdcdc, trim: 0x5a8ab0, cloak: 0x7aa8c8, trouser: 0x8a96a0, extras: ['hood', 'staff'] }),
     glass_folk: look({ skin: 0x9a6a48, hair: 0x1e1612, tunic: 0xc8a070, trim: 0x8a3a2a, cloak: 0xb8803a, trouser: 0x7a5a3a, extras: ['headwrap'] }),

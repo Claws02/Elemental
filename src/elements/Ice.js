@@ -61,9 +61,17 @@ export class Ice {
             const d = p1.clone().sub(p0), L = d.length() + 0.08;
             _q.setFromUnitVectors(_z, d.normalize());
             const w = 0.5 - 0.15 * Math.abs(i / N - 0.5);      // thicker at the feet
-            const g = new THREE.BoxGeometry(w, 0.32, L).toNonIndexed();
+            const g = _shard(w, 0.32, L, i);
             g.applyMatrix4(_m.compose(mid, _q, new THREE.Vector3(1, 1, 1)));
             geos.push(g);
+            // Crystals standing off it, thickest where it left the water and where it lands.
+            for (let c = 0, many = Math.abs(i / N - 0.5) > 0.3 ? 3 : 1; c < many; c++) {
+                const a = i * 2.4 + c * 2.1, h = 0.25 + ((i * 7 + c * 5) % 5) * 0.07, k = new THREE.ConeGeometry(0.075, h, 5).toNonIndexed();
+                k.translate(0, h / 2, 0);
+                k.rotateZ(-0.75 * Math.cos(a)); k.rotateX(0.75 * Math.sin(a));
+                k.translate(mid.x + Math.cos(a) * w * 0.42, mid.y + 0.08, mid.z + Math.sin(a) * w * 0.42);
+                geos.push(k);
+            }
             const body = new CANNON.Body({ mass: 0 });
             body.addShape(new CANNON.Box(new CANNON.Vec3(w / 2, 0.16, L / 2)));
             body.position.set(mid.x, mid.y, mid.z);
@@ -126,7 +134,7 @@ export class Ice {
         s.alive = false;
         Physics.remove(s.entry);
         this.fx?.steam(s.mid, 6);
-        EventBus.emit(EV.ICE_BROKEN, { id: s.entry.id });
+        EventBus.emit(EV.ICE_BROKEN, { id: s.entry.id, x: s.mid.x, y: s.mid.y, z: s.mid.z });
     }
 
     _melt(a) {
@@ -137,6 +145,17 @@ export class Ice {
     }
 
     dispose() { for (const a of this.arches.slice()) this._melt(a); this.mat.dispose(); }
+}
+
+// A length of ice: a six-sided bar, its faces cut unevenly.
+function _shard(w, h, l, seed) {
+    const g = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1).rotateX(Math.PI / 2).toNonIndexed(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+        const a = Math.round(Math.atan2(p.getY(i), p.getX(i)) * 3 / Math.PI), k = Math.hypot(p.getX(i), p.getY(i)) < 0.01 ? 1 : 1.04 + 0.16 * Math.sin(a * 5.3 + seed * 2.1 + Math.sign(p.getZ(i)));
+        p.setXYZ(i, p.getX(i) * w * k, p.getY(i) * h * (p.getY(i) > 0 ? 1 : k), p.getZ(i) * l);
+    }
+    g.computeVertexNormals();
+    return g;
 }
 
 // Non-indexed geometries with position + normal into one.

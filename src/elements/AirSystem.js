@@ -48,6 +48,7 @@ export class AirSystem {
         this.time = 0;
         this.gusts = 0;
         this.streaks = Particles.current.pool(220, 'streak');      // thin lines stretched along the wind (art/Particles.js)
+        this.leaves = Particles.current.pool(60, 'chip');          // what a gust picks up off the ground
         this.motes = Particles.current.pool(60, 'mote');           // specks carried in it
     }
 
@@ -107,7 +108,9 @@ export class AirSystem {
         this._blow(d, this._s('gustLen'), this._s('gustAngle'), 0, true);
         const o = this.origin();
         ElementFx.current?.ribbons.show(o, d, this._s('gustLen'), this._s('gustAngle'));
+        ElementFx.current?.shock.fire(o, d, this._s('gustLen'), this._s('gustAngle'));
         for (let i = 0; i < 60; i++) this._streak(o, d, 14, 0.5);
+        this._litter(o, d, this._s('gustLen'));
         EventBus.emit(EV.WIND, { kind: 'gust', cause: 'player' });
     }
 
@@ -172,6 +175,16 @@ export class AirSystem {
             b.velocity.x += dir.x * dv; b.velocity.y += (dir.y + 0.25) * dv; b.velocity.z += dir.z * dv;
             e.data.creature?.react('wind', dv, 'player');
             if (dv > 0.02) { e.data.thrownBy = 'player'; e.data.thrownAt = performance.now(); }
+        }
+    }
+
+    // What the ground gives up to a gust: leaves on grass, grit everywhere.
+    _litter(o, d, len) {
+        for (let i = 0; i < 18; i++) {
+            const k = 1 + Math.random() * len * 0.8, side = (Math.random() - 0.5) * k * 0.9, x = o.x + d.x * k - d.z * side, z = o.z + d.z * k + d.x * side, y = Ground.height(x, z) + 0.1;
+            if (Math.abs(y - o.y) > 3) continue;
+            this.leaves.spawn({ x, y, z, vx: d.x * (4 + Math.random() * 5), vy: 1.5 + Math.random() * 3, vz: d.z * (4 + Math.random() * 5), g: -3, max: 0.9 + Math.random() * 0.8, s0: 0.13, s1: 0.1,
+                c0: [0x8aa84a, 0xb89a4a, 0x9a8264][i % 3], c1: 0x6a5a3a });
         }
     }
 

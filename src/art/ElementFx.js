@@ -25,14 +25,14 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Renderer from '../engine/Renderer.js';
 
-const NOISE = /* glsl */`
+export const NOISE = /* glsl */`
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm3(vec3 p){ return 0.55 * n3(p) + 0.3 * n3(p * 2.03 + 3.1) + 0.15 * n3(p * 4.1 + 7.7); }`;
 
-const clock = { value: 0 };
+export const clock = { value: 0 };
 
 // ---- water ---------------------------------------------------------------------------------------------------------
 
@@ -61,6 +61,9 @@ export function waterStreamMaterial() {
                 vec3 deep = vec3(0.07, 0.32, 0.55), shallow = vec3(0.32, 0.72, 0.86), sky = vec3(0.75, 0.88, 1.0);
                 vec3 col = mix(deep, shallow, 0.35 + 0.5 * flow);
                 col = mix(col, sky, fres * 0.7);
+                // Light bent through it: caustic bands sliding along, brightest in the shallows of the tube.
+                float ca = n3(vec3(vUv.x * 16.0 - uTime * 4.0, vUv.y * 7.0, uTime * 1.4)), cb = n3(vec3(vUv.x * 13.0 - uTime * 2.6, vUv.y * 9.0 + 4.0, uTime * 1.1));
+                col += vec3(0.31, 0.84, 1.0) * pow(1.0 - abs(ca - cb), 14.0) * 0.55;
                 // A sun glint off the moving surface.
                 vec3 H = normalize(uSun + V);
                 col += vec3(1.0) * pow(max(dot(N, H), 0.0), 60.0) * (0.6 + flow);
@@ -102,8 +105,12 @@ export function fireShellMaterial() {
                 float facing = abs(dot(normalize(vN), V));
                 float n = fbm3(vP * 4.0 + vec3(0.0, -uTime * 3.0, uTime));
                 float heat = clamp(facing * 1.0 + n * 0.6 - 0.1, 0.0, 1.0);
-                vec3 col = mix(vec3(0.75, 0.12, 0.02), vec3(1.0, 0.55, 0.12), smoothstep(0.1, 0.6, heat));
-                col = mix(col, vec3(1.0, 0.95, 0.75), smoothstep(0.7, 1.0, heat));
+                // Two layers of tongues, rising at different speeds; blue-white at the heart, ember at the edge.
+                float n2 = fbm3(vP * 7.0 + vec3(3.0, -uTime * 5.2, 1.0));
+                heat = clamp(heat + (n2 - 0.5) * 0.45, 0.0, 1.0);
+                vec3 col = mix(vec3(0.72, 0.09, 0.02), vec3(1.0, 0.353, 0.165), smoothstep(0.05, 0.4, heat));
+                col = mix(col, vec3(1.0, 0.72, 0.28), smoothstep(0.4, 0.72, heat));
+                col = mix(col, vec3(0.86, 0.93, 1.0), smoothstep(0.78, 1.0, heat));
                 float a = smoothstep(0.0, 0.4, heat) * (0.7 + 0.3 * n);
                 gl_FragColor = vec4(col * a * 2.2, a);
             }`,
@@ -134,8 +141,12 @@ export function flameJetMaterial() {
                 float n = fbm3(vec3(vUv.x * 6.0, along * 5.0 - uTime * 7.0, uTime * 1.3));
                 float tongues = smoothstep(0.35 - uWild * 0.15, 0.75, n + axis * 0.35);
                 float heat = tongues * (0.55 + 0.45 * axis) * (1.0 - along * 0.55);
-                vec3 col = mix(vec3(0.85, 0.18, 0.03), vec3(1.0, 0.62, 0.15), smoothstep(0.2, 0.6, heat));
-                col = mix(col, vec3(1.0, 0.95, 0.75), smoothstep(0.65, 0.95, heat));
+                float lick = fbm3(vec3(vUv.x * 11.0 + 2.0, along * 9.0 - uTime * 11.0, uTime * 2.0));
+                heat = clamp(heat + (lick - 0.5) * 0.4, 0.0, 1.0);
+                vec3 col = mix(vec3(0.8, 0.12, 0.03), vec3(1.0, 0.353, 0.165), smoothstep(0.1, 0.35, heat));
+                col = mix(col, vec3(1.0, 0.7, 0.24), smoothstep(0.35, 0.65, heat));
+                // Hottest where it leaves the hands: a blue-white throat.
+                col = mix(col, vec3(0.8, 0.9, 1.0), smoothstep(0.55, 0.9, heat + (1.0 - along) * 0.28 - 0.1));
                 float a = heat * smoothstep(0.0, 0.08, along) * smoothstep(1.0, 0.85, along);
                 gl_FragColor = vec4(col * a * 1.5, a);
             }`,
@@ -145,7 +156,7 @@ export function flameJetMaterial() {
 
 // ---- wind ----------------------------------------------------------------------------------------------------------
 
-const RIBBON = { n: 4, segs: 28, turns: 1.4, width: 0.22, gust: 0.55 };
+const RIBBON = { n: 5, segs: 30, turns: 1.6, width: 0.24, gust: 0.55 };
 
 /** Strands spiralling along the wind: built once along +z (length 1), placed and scaled per gust. */
 export class WindRibbons {
@@ -169,7 +180,7 @@ export class WindRibbons {
                     float edge = smoothstep(1.0, 0.3, abs(vUv.y * 2.0 - 1.0));
                     float a = (0.25 + 0.75 * run) * (0.4 + 0.6 * n) * edge * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.7, u) * uK;
                     if (a < 0.01) discard;
-                    gl_FragColor = vec4(vec3(0.94, 1.0, 0.97), a * 0.55);
+                    gl_FragColor = vec4(mix(vec3(0.62, 0.9, 0.78), vec3(0.95, 1.0, 0.98), run), a * 0.7);
                 }`,
             transparent: true, depthWrite: false, side: THREE.DoubleSide,
         });
@@ -178,7 +189,7 @@ export class WindRibbons {
             const pos = [], uv = [], side = [], idx = [];
             for (let i = 0; i <= N; i++) {
                 const u = i / N, a = u * RIBBON.turns * Math.PI * 2 + k * (Math.PI * 2 / RIBBON.n), r = 0.12 + u * 0.9;
-                const cx = Math.cos(a) * r, cy = Math.sin(a) * r, w = RIBBON.width * (0.4 + u);
+                const cx = Math.cos(a) * r, cy = Math.sin(a) * r, w = RIBBON.width * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.04)) * (0.7 + u * 0.6);        // tapered at both ends
                 pos.push(cx - Math.sin(a) * w * 0.5, cy + Math.cos(a) * w * 0.5, u, cx + Math.sin(a) * w * 0.5, cy - Math.cos(a) * w * 0.5, u);
                 uv.push(u, 0, u, 1); side.push(0, 1);
                 if (i < N) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
@@ -228,7 +239,18 @@ export class GroundPlates {
         const p = g.attributes.position;
         for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * 0.86); p.setZ(i, p.getZ(i) * 0.86); }
         g.computeVertexNormals();
-        this.mesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0x8a7a66, flatShading: true }), PLATES.n);
+        // Heat in the ground: the broken sides glow amber while the plate is up (vHot), then go cold.
+        g.setAttribute('aHot', new THREE.InstancedBufferAttribute(this.hot = new Float32Array(PLATES.n), 1).setUsage(THREE.DynamicDrawUsage));
+        const mat = new THREE.MeshLambertMaterial({ color: 0x8a7a66, flatShading: true });
+        mat.onBeforeCompile = sh => {
+            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHot; varying float vHot; varying vec3 vPp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot = aHot; vPp = position;');
+            sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHot; varying vec3 vPp;')
+                .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ float seam = smoothstep(0.075, 0.0, vPp.y) + 0.6 * smoothstep(0.05, 0.0, abs(vPp.x * 0.7 + vPp.z * 0.5 + 0.06 * sin(vPp.x * 21.0)));
+  totalEmissiveRadiance += vec3(1.0, 0.47, 0.11) * seam * vHot * 1.8; }`);
+        };
+        mat.customProgramCacheKey = () => 'ground-plates';
+        this.mesh = new THREE.InstancedMesh(g, mat, PLATES.n);
         this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         this.mesh.count = 0; this.mesh.castShadow = false; this.mesh.receiveShadow = true;
         this.mesh.frustumCulled = false;
@@ -270,11 +292,73 @@ export class GroundPlates {
             this._s.set(s.size, 1, s.size * 0.8);
             this._m.compose(this._p, this._q, this._s);
             this.mesh.setMatrixAt(i, this._m);
+            this.hot[i] = ease * Math.max(0, 1 - t / 1.6);
         }
+        if (L.length) this.mesh.geometry.attributes.aHot.needsUpdate = true;
         this.mesh.count = L.length;
         if (L.length) this.mesh.instanceMatrix.needsUpdate = true;
     }
     dispose() { this.off.forEach(f => f()); this.mesh.parent?.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+}
+
+// ---- shock cones -----------------------------------------------------------------------------------------------------
+
+const SHOCK = { n: 6, life: 0.42 };
+
+/** A gust's front: translucent ring-cones that race out along it, thinning as they widen. */
+export class ShockCones {
+    constructor(scene) {
+        this.mat = new THREE.ShaderMaterial({
+            uniforms: { uTime: clock },
+            vertexShader: /* glsl */`
+                attribute float aK;
+                varying vec3 vN, vV; varying float vU, vK;
+                void main() {
+                    vU = uv.y; vK = aK;
+                    mat4 im = instanceMatrix;
+                    vec4 mv = modelViewMatrix * im * vec4(position, 1.0);
+                    vN = normalize(normalMatrix * mat3(im) * normal); vV = normalize(-mv.xyz);
+                    gl_Position = projectionMatrix * mv;
+                }`,
+            fragmentShader: /* glsl */`
+                varying vec3 vN, vV; varying float vU, vK;
+                void main() {
+                    float edge = pow(1.0 - abs(dot(vN, vV)), 1.6), a = edge * smoothstep(0.0, 0.5, vU) * smoothstep(1.0, 0.86, vU) * vK * 0.75;
+                    if (a < 0.01) discard;
+                    gl_FragColor = vec4(mix(vec3(0.7, 0.95, 0.85), vec3(1.0), edge), a);
+                }`,
+            transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        });
+        const g = new THREE.CylinderGeometry(1, 0.62, 0.5, 28, 1, true);
+        g.rotateX(Math.PI / 2);
+        this.mesh = new THREE.InstancedMesh(g, this.mat, SHOCK.n);
+        g.setAttribute('aK', this.k = new THREE.InstancedBufferAttribute(new Float32Array(SHOCK.n), 1).setUsage(THREE.DynamicDrawUsage));
+        this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = 4;
+        scene.add(this.mesh);
+        this.live = [];
+        this._o = new THREE.Object3D();
+    }
+    /** Three fronts, one behind another, from `o` along `dir`, `len` far. */
+    fire(o, dir, len, angle) {
+        for (let i = 0; i < 3; i++) { if (this.live.length >= SHOCK.n) this.live.shift(); this.live.push({ o: o.clone(), d: dir.clone().normalize(), len, r: Math.tan(angle) * len, t: -i * 0.07 }); }
+    }
+    update(dt) {
+        const L = this.live, O = this._o, K = this.k.array;
+        for (const s of L) s.t += dt;
+        while (L.length && L[0].t > SHOCK.life) L.shift();
+        L.forEach((s, i) => {
+            const u = Math.max(0, s.t / SHOCK.life), e = 1 - (1 - u) ** 2, r = 0.35 + s.r * e;
+            O.position.copy(s.o).addScaledVector(s.d, 0.6 + s.len * e);
+            O.lookAt(O.position.x + s.d.x, O.position.y + s.d.y, O.position.z + s.d.z);
+            O.scale.set(r, r, 0.6 + r * 0.5);
+            O.updateMatrix();
+            this.mesh.setMatrixAt(i, O.matrix);
+            K[i] = s.t < 0 ? 0 : 1 - u;
+        });
+        this.mesh.count = L.length;
+        if (L.length) { this.mesh.instanceMatrix.needsUpdate = true; this.k.needsUpdate = true; }
+    }
+    dispose() { this.mesh.parent?.remove(this.mesh); this.mesh.geometry.dispose(); this.mat.dispose(); }
 }
 
 // ---- the clock -------------------------------------------------------------------------------------------------------
@@ -284,9 +368,12 @@ export class ElementFx {
     constructor(scene) {
         this.ribbons = new WindRibbons(scene);
         this.plates = new GroundPlates(scene);
+        this.shock = new ShockCones(scene);
         ElementFx.current = this;
     }
-    update(dt) { clock.value += dt; this.ribbons.update(dt); this.plates.update(dt); }
-    dispose() { this.plates.dispose(); this.ribbons.root.parent?.remove(this.ribbons.root); if (ElementFx.current === this) ElementFx.current = null; }
+    update(dt) { clock.value += dt; this.ribbons.update(dt); this.plates.update(dt); this.shock.update(dt); }
+    /** Every material here, for Renderer.warm. */
+    get materials() { return [this.ribbons.mat, this.plates.mesh.material, this.shock.mat]; }
+    dispose() { this.plates.dispose(); this.shock.dispose(); this.ribbons.root.parent?.remove(this.ribbons.root); if (ElementFx.current === this) ElementFx.current = null; }
 }
 ElementFx.current = null;

@@ -23,7 +23,7 @@
 // ============================================================
 
 import { THREE } from '../engine/lib.js';
-import { kitMaterials } from '../engine/Kit.js';
+import { bodyMaterial } from '../engine/Kit.js';
 
 let _mat = null, _depth = null;
 
@@ -44,8 +44,7 @@ if (gone > 0.5) transformed = vec3(0.0);`);
 /** The one material every building is drawn with: the kit's body, plus tint, glow and gone. */
 export function skinMaterial() {
     if (_mat) return _mat;
-    _mat = kitMaterials().body.clone();
-    _mat.onBeforeCompile = shader => {
+    _mat = bodyMaterial({ key: '-skin', also: shader => {
         INJECT_VERTEX(shader);
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', `#include <common>
@@ -55,8 +54,7 @@ varying vec3 vEmit;`)
 diffuseColor.rgb *= vTint;`)
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += vEmit;`);
-    };
-    _mat.customProgramCacheKey = () => 'building-skin';
+    } });
     return _mat;
 }
 
@@ -173,7 +171,7 @@ export class Skin {
      * carrying what the stand-in had (charred, glowing), and no shadow (debris is many and brief).
      */
     release(p) {
-        const real = kitMaterials().body.clone();
+        const real = bodyMaterial();
         real.color.copy(p.mat.color);
         real.emissive.copy(p.mat.emissive);
         real.emissiveIntensity = p.mat.emissiveIntensity;

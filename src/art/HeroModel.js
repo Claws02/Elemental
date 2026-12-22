@@ -2,34 +2,34 @@
 // HERO — the protagonist, modelled and rigged in code
 // ============================================================
 //
-// Hundred Block Dash's figures are armless toys: one flat group that a rig
-// re-parents into hips / neck / two floating mitts. Elemental's hero has to
-// reach for a boulder, hurl it and brace against the recoil, so it is built
-// jointed from the start:
+// Jointed, so the hero can reach for a boulder, hurl it and brace against the
+// recoil:
 //
 //   root                world placement and facing (rotation.y)
 //    ├ shadow           contact disc, stays on the ground
-//    └ hips             bob and lean
-//       ├ pelvis + tunic skirt
+//    └ hips             bob, lean, squash and stretch
+//       ├ pelvis, sash and tunic skirt
 //       ├ thigh[L/R] → knee[L/R] → shin + boot
 //       └ spine         twist and lean
-//          ├ chest, belt, element stone
-//          ├ cloak      pivots at the shoulders, flares with speed
+//          ├ chest, mantle, belt, element stone
+//          ├ cloak      pivots at the shoulders; a cloth of four sprung segments hangs from it
 //          ├ neck → head
-//          └ shoulder[L/R] → elbow[L/R] → forearm + hand
+//          └ shoulder[L/R] → elbow[L/R] → forearm + hand (conduit veins glow on the forearms)
 //
-// Every part is one Kit (body / sheen / glow) so detail stays cheap: the whole
-// hero is about fifteen draw calls. Rotations: a limb hangs along -Y from its
-// joint, and the hero faces +Z, so a NEGATIVE rotation.x swings a limb forward.
+// Bodies are lofted (Kit.loft, Kit.limb): tapered, smooth-shaded, a few hundred
+// triangles a part, about five thousand in all, in some sixteen draw calls.
+// Rotations: a limb hangs along -Y from its joint, and the hero faces +Z, so a
+// NEGATIVE rotation.x swings a limb forward.
 //
-// Proportions are stylized-heroic (a head about 1/6.5 of the height), so the
-// silhouette reads at phone distance without looking like a toy.
+// Everyone in the world is built here (story/Npc.js adds what they wear). Only
+// a CONDUIT (the hero; a look with `conduit`) has the stone and the veins.
 // Height: 1.8 units. The hips sit at 0.95.
 // ============================================================
 
 import { THREE } from '../engine/lib.js';
-import { Kit, at } from '../engine/Kit.js';
+import { Kit, at, kitMaterials } from '../engine/Kit.js';
 import { HERO, ELEMENT } from './Palette.js';
+import { Ground } from '../world/Ground.js';
 
 const HIP_Y = 0.95;
 
@@ -46,10 +46,97 @@ function _joint(parent, x, y, z) {
     return g;
 }
 
-export function buildHero(look = HERO) {
-    const C = { ...HERO, ...look };
+// ---- the cloak ------------------------------------------------------------------------------
+// A cloth of ROWS segments × COLS columns, both faces and a trimmed hem in one mesh. Each row is a sprung hinge
+// on the one above: it trails behind a run, lifts in a fall, snaps in a gust, and spreads into a wing in a glide.
+const CLOTH = { rows: 5, cols: 7, len: 0.92, top: 0.4, foot: 0.68, k: 60, damp: 9 };
+
+class Cloth {
+    constructor(outer, inner, trim) {
+        const { rows, cols } = CLOTH, n = rows * cols;
+        this.pos = new Float32Array(n * 2 * 3); this.nor = new Float32Array(n * 2 * 3);
+        const col = new Float32Array(n * 2 * 3), idx = [], c = [new THREE.Color(outer), new THREE.Color(inner), new THREE.Color(trim)];
+        for (let f = 0; f < 2; f++) for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
+            const q = r === rows - 1 ? c[2] : c[f], shade = (1 - 0.12 * r / rows) * (i % 2 ? 0.86 : 1.04), o = (f * n + r * cols + i) * 3;      // the folds: every other column in shade
+            col[o] = q.r * shade; col[o + 1] = q.g * shade; col[o + 2] = q.b * shade;
+            if (r < rows - 1 && i < cols - 1) {
+                const a = f * n + r * cols + i, b = a + 1, d = a + cols, e = d + 1;
+                if (f) idx.push(a, d, b, b, d, e); else idx.push(a, b, d, b, e, d);
+            }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+        g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        g.setIndex(idx);
+        g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.4, -0.3), 1.6);
+        this.mesh = new THREE.Mesh(g, kitMaterials().body);
+        this.mesh.castShadow = this.mesh.receiveShadow = true;
+        this.mesh.name = 'cloth';
+        this.a = new Float32Array(rows); this.v = new Float32Array(rows);           // each segment's bend, and how fast it's bending
+        this.side = 0; this.sideV = 0; this.wing = 0; this.t = Math.random() * 9;
+        this.write();
+    }
+
+    /** `lift` radians the hem wants to trail back, `sway` sideways, `wing` 0..1 spread for a glide, `flap` how lively. */
+    update(dt, { lift = 0, sway = 0, wing = 0, flap = 0.3 }) {
+        const { rows, k, damp } = CLOTH;
+        dt = Math.min(dt, 0.05);
+        this.t += dt;
+        this.wing += (wing - this.wing) * Math.min(1, dt * 9);
+        for (let r = 1; r < rows; r++) {
+            const u = r / (rows - 1);
+            const want = lift * 0.3 * (1.3 - u) + Math.sin(this.t * (3 + flap * 7) - r * 1.1) * 0.09 * flap * u;
+            this.v[r] += ((want - this.a[r]) * k * (1.15 - 0.45 * u) - this.v[r] * damp) * dt;      // the hem is slowest: it follows
+            this.a[r] = Math.max(-0.5, Math.min(0.9, this.a[r] + this.v[r] * dt));
+        }
+        this.sideV += ((sway - this.side) * 40 - this.sideV * 7) * dt;
+        this.side = Math.max(-0.7, Math.min(0.7, this.side + this.sideV * dt));
+        this.write();
+    }
+
+    write() {
+        const { rows, cols, len, top, foot } = CLOTH, P = this.pos, N = this.nor, n = rows * cols, seg = len / (rows - 1), w = this.wing;
+        let y = 0, z = -0.045, ang = 0;
+        for (let r = 0; r < rows; r++) {
+            if (r) { ang += this.a[r]; y -= Math.cos(ang) * seg; z -= Math.sin(ang) * seg; }
+            const u = r / (rows - 1), half = (top + (foot - top) * u) / 2 * (1 + w * 1.7 * Math.min(1, u * 2.4)), dx = this.side * u * u * 0.6;
+            for (let i = 0; i < cols; i++) {
+                const s = i / (cols - 1) * 2 - 1, o = (r * cols + i) * 3;
+                const fold = (i % 2 ? -0.022 : 0.012) * (0.3 + u) * (1 - w * 0.6);
+                P[o] = s * half + dx;
+                P[o + 1] = y - Math.abs(s) * 0.03 * u - w * s * s * 0.08;
+                P[o + 2] = z + fold + s * s * 0.075 * (1 - u * 0.4) * (1 - w) - 0.035 * Math.sin(Math.min(1, u * 2.2) * Math.PI) * (1 - s * s);              // wrapped round the back
+            }
+        }
+        // Normals from the neighbours; the inner face a hair inside the outer, facing the other way.
+        for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
+            const o = (r * cols + i) * 3, l = (r * cols + Math.max(0, i - 1)) * 3, q = (r * cols + Math.min(cols - 1, i + 1)) * 3, a = (Math.max(0, r - 1) * cols + i) * 3, b = (Math.min(rows - 1, r + 1) * cols + i) * 3;
+            const ux = P[q] - P[l], uy = P[q + 1] - P[l + 1], uz = P[q + 2] - P[l + 2], vx = P[b] - P[a], vy = P[b + 1] - P[a + 1], vz = P[b + 2] - P[a + 2];
+            let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+            const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+            N[o] = nx; N[o + 1] = ny; N[o + 2] = nz;
+            const e = o + n * 3;
+            N[e] = -nx; N[e + 1] = -ny; N[e + 2] = -nz;
+            P[e] = P[o] - nx * 0.012; P[e + 1] = P[o + 1] - ny * 0.012; P[e + 2] = P[o + 2] - nz * 0.012;
+        }
+        const g = this.mesh?.geometry;
+        if (g) { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
+    }
+}
+
+export function buildHero(look = null) {
+    const C = { ...HERO, ...look }, conduit = !look || !look.scale || !!look.conduit;       // (a creator look has colours only; a person has a scale)
     const root = new THREE.Group();
     root.name = 'hero';
+    const veinMat = new THREE.MeshBasicMaterial({ color: ELEMENT.earth.deep });
+    const vein = (parent, fn) => {
+        if (!conduit) return;
+        const k = new Kit(); k.shadows = false; fn(k);
+        const m = k.build().children[0];
+        m.material = veinMat;
+        parent.add(m);
+    };
 
     // Contact shadow: cheap, always readable, even with shadows off.
     const shadow = new THREE.Mesh(
@@ -59,107 +146,162 @@ export function buildHero(look = HERO) {
     shadow.position.y = 0.02;
     root.add(shadow);
 
+    const dark = c => new THREE.Color(c).multiplyScalar(0.72);
     const hips = _joint(root, 0, HIP_Y, 0);
     hips.add(_part(k => {
-        k.box('body', 0.34, 0.16, 0.22, at(0, 0, 0), C.trouser, { ch: 0.04 });
-        // Tunic skirt: a flared box, front and back panels standing proud.
-        k.box('body', 0.4, 0.2, 0.27, at(0, -0.04, 0), C.tunic, { ch: 0.05 });
-        k.box('body', 0.18, 0.26, 0.04, at(0, -0.08, 0.14, -0.08), C.tunic, { ch: 0.015 });
-        k.box('body', 0.2, 0.02, 0.045, at(0, -0.21, 0.15, -0.08), C.trim);
+        k.loft('body', [{ y: -0.1, rx: 0.15, rz: 0.1 }, { y: -0.02, rx: 0.178, rz: 0.125 }, { y: 0.08, rx: 0.17, rz: 0.118 }], 14, null, C.trouser);
+        // Tunic skirt: overlapping panels that hang from the belt and flare over the thighs.
+        for (let i = 0; i < 6; i++) {
+            const a = (i + 0.5) / 6 * Math.PI * 2, front = Math.sin(a) > 0.3 ? 0.04 : 0;
+            const m = new THREE.Matrix4().makeRotationY(Math.PI / 2 - a).multiply(at(0, -0.06 - front / 2, 0.142, -0.2));
+            k.box('body', 0.19, 0.26 + front, 0.02, m, i % 2 ? C.tunic : dark(C.tunic), { ch: 0.008, skipBottom: false });
+            k.box('body', 0.192, 0.022, 0.024, m.clone().multiply(at(0, -0.12 - front / 2, 0.001)), C.trim);
+        }
+        // The sash: wound twice, its ends hanging at the left hip.
+        k.loft('body', [{ y: 0.0, rx: 0.184, rz: 0.134 }, { y: 0.03, rx: 0.194, rz: 0.144 }, { y: 0.075, rx: 0.186, rz: 0.136 }], 16, at(0, 0, 0, 0, 0, 0.05), C.cloak);
+        k.box('body', 0.07, 0.3, 0.018, at(0.165, -0.13, 0.07, -0.06, 0.9, 0.1), C.cloak, { ch: 0.007, skipBottom: false });
+        k.box('body', 0.055, 0.23, 0.016, at(0.18, -0.1, 0.035, -0.02, 1.25, 0.16), dark(C.cloak), { ch: 0.006, skipBottom: false });
+        k.geo('body', new THREE.IcosahedronGeometry(0.036, 1), at(0.165, 0.03, 0.09), C.cloak);
     }));
 
-    // Legs.
+    // Legs: a full thigh, a tapering calf, wrapped boots with a turned cuff and a sole.
     const thigh = [], knee = [];
     for (const side of [-1, 1]) {
         const t = _joint(hips, side * 0.1, -0.05, 0);
-        t.add(_part(k => {
-            k.cyl('body', 0.075, 0.065, 0.42, 8, at(0, -0.21, 0), C.trouser);
-        }));
+        t.add(_part(k => { k.limb('body', 0.094, 0.066, 0.45, null, C.trouser, { swell: 0.1, seg: 11 }); }));
         const kn = _joint(t, 0, -0.43, 0);
         kn.add(_part(k => {
-            k.cyl('body', 0.062, 0.05, 0.3, 8, at(0, -0.15, 0), C.trouser);
-            // Boot: shaft with a folded cuff, and a foot that points forward.
-            k.box('body', 0.13, 0.2, 0.14, at(0, -0.36, 0.005), C.boot, { ch: 0.03 });
-            k.box('body', 0.15, 0.05, 0.16, at(0, -0.25, 0.005), C.bracer, { ch: 0.015 });
-            k.box('body', 0.12, 0.08, 0.14, at(0, -0.43, 0.09), C.boot, { ch: 0.03 });
+            k.geo('body', new THREE.SphereGeometry(0.066, 10, 7), at(0, 0, 0.004), C.trouser);
+            k.limb('body', 0.064, 0.05, 0.3, null, C.trouser, { swell: 0.12, seg: 10 });
+            k.loft('body', [{ y: -0.44, rx: 0.056, rz: 0.066, z: 0.004 }, { y: -0.36, rx: 0.056, rz: 0.062 }, { y: -0.26, rx: 0.066, rz: 0.07 }, { y: -0.2, rx: 0.072, rz: 0.075 }], 11, null, C.boot);
+            k.loft('body', [{ y: -0.245, r: 0.078 }, { y: -0.225, r: 0.084 }, { y: -0.19, r: 0.08 }], 11, null, C.bracer);
+            for (let i = 0; i < 2; i++) k.loft('body', [{ y: -0.335 - i * 0.055, rx: 0.062, rz: 0.069 }, { y: -0.315 - i * 0.055, rx: 0.064, rz: 0.071 }], 10, at(0, 0, 0, 0, 0, (i ? 1 : -1) * 0.12), C.belt);
+            // The foot: heel to toe, a rounded cap, a sole.
+            k.loft('body', [{ y: -0.05, rx: 0.05, rz: 0.04 }, { y: 0.0, rx: 0.058, rz: 0.046 }, { y: 0.08, rx: 0.062, rz: 0.044 }, { y: 0.15, rx: 0.052, rz: 0.034 }, { y: 0.185, rx: 0.03, rz: 0.02 }], 10, at(0, -0.44, 0.02, Math.PI / 2), C.boot);
+            k.box('body', 0.12, 0.022, 0.25, at(0, -0.482, 0.075), C.belt, { ch: 0.009, skipBottom: false });
         }));
         thigh.push(t); knee.push(kn);
     }
 
     const spine = _joint(hips, 0, 0.06, 0);
     spine.add(_part(k => {
-        // Chest tapers to the waist; the collar and a crossed strap stand proud.
-        k.box('body', 0.36, 0.2, 0.22, at(0, 0.1, 0), C.tunic, { ch: 0.05 });
-        k.box('body', 0.44, 0.26, 0.25, at(0, 0.32, 0), C.tunic, { ch: 0.07 });
-        k.box('body', 0.4, 0.035, 0.27, at(0, 0.02, 0), C.belt, { ch: 0.01 });
-        k.box('body', 0.07, 0.07, 0.03, at(0, 0.02, 0.145), C.trim, { ch: 0.01 });  // buckle
-        k.box('body', 0.07, 0.42, 0.03, at(0.02, 0.26, 0.13, 0, 0, 0.55), C.belt, { ch: 0.01 });
-        k.box('body', 0.26, 0.06, 0.26, at(0, 0.46, -0.01), C.trim, { ch: 0.02 });  // collar
-        // Leather pauldron on the lead shoulder only: asymmetry reads as "adventurer".
-        k.box('body', 0.16, 0.08, 0.2, at(0.25, 0.44, 0, 0, 0, -0.35), C.bracer, { ch: 0.03 });
-        // A pouch on the belt, and the other hip.
-        k.box('body', 0.09, 0.1, 0.06, at(-0.16, -0.02, 0.1), C.bracer, { ch: 0.02 });
+        // The torso: waist, ribs, chest, shoulders, sculpted in one loft; a shoulder yoke over it.
+        k.loft('body', [{ y: 0, rx: 0.168, rz: 0.118 }, { y: 0.1, rx: 0.17, rz: 0.118 }, { y: 0.2, rx: 0.193, rz: 0.13, z: 0.006 }, { y: 0.31, rx: 0.216, rz: 0.142, z: 0.01 }, { y: 0.39, rx: 0.222, rz: 0.13 }, { y: 0.455, rx: 0.16, rz: 0.1 }, { y: 0.5, rx: 0.075, rz: 0.072 }], 18, null, C.tunic);
+        k.loft('body', [{ y: 0.335, rx: 0.236, rz: 0.156 }, { y: 0.36, rx: 0.238, rz: 0.158 }, { y: 0.43, rx: 0.2, rz: 0.128 }, { y: 0.475, rx: 0.12, rz: 0.098 }], 16, null, dark(C.tunic));
+        for (const s of [-1, 1]) k.box('body', 0.012, 0.3, 0.016, at(s * 0.035, 0.19, 0.133, -0.05), C.trim, { ch: 0.004 });     // the tunic's worked edge
+        k.box('body', 0.14, 0.012, 0.016, at(0, 0.335, 0.155), C.trim);
+        // Belt, buckle, crossed strap.
+        k.loft('body', [{ y: 0.0, rx: 0.178, rz: 0.13 }, { y: 0.045, rx: 0.18, rz: 0.132 }], 16, null, C.belt);
+        k.geo('body', new THREE.TorusGeometry(0.038, 0.011, 5, 12), at(0, 0.022, 0.138), C.trim);
+        k.box('body', 0.06, 0.47, 0.018, at(0.02, 0.225, 0.146, -0.06, 0, 0.62), C.belt, { ch: 0.007 });
+        k.box('body', 0.03, 0.03, 0.012, at(0.085, 0.31, 0.16, 0, 0, 0.62), C.trim, { ch: 0.005 });
+        // The collar: a folded roll, and the clasp the cloak hangs from.
+        k.loft('body', [{ y: 0.44, rx: 0.135, rz: 0.115 }, { y: 0.47, rx: 0.145, rz: 0.122 }, { y: 0.515, rx: 0.1, rz: 0.092 }], 14, null, C.trim);
+        for (const s of [-1, 1]) k.geo('body', new THREE.SphereGeometry(0.022, 7, 5), at(s * 0.11, 0.425, 0.135), C.trim);
+        // The lead shoulder in layered leather: asymmetry reads as "adventurer".
+        for (let i = 0; i < 3; i++) k.geo('body', new THREE.SphereGeometry(0.105 - i * 0.012, 11, 6, 0, Math.PI * 2, 0, Math.PI / 2.1), at(0.255 + i * 0.022, 0.41 - i * 0.045, 0, 0, 0, -0.55 - i * 0.18, 1, 0.75, 1.12), i % 2 ? dark(C.bracer) : C.bracer);
+        k.geo('body', new THREE.SphereGeometry(0.018, 6, 5), at(0.29, 0.478, 0.0), C.trim);
+        // A pouch, a rolled map, a waterskin's cord at the back.
+        k.box('body', 0.085, 0.095, 0.05, at(-0.15, -0.035, 0.095, 0, -0.6), C.bracer, { ch: 0.02, skipBottom: false });
+        k.box('body', 0.088, 0.035, 0.054, at(-0.15, -0.002, 0.097, 0, -0.6), dark(C.bracer), { ch: 0.012 });
+        k.cyl('body', 0.02, 0.02, 0.2, 7, at(-0.03, 0.0, -0.15, 0, 0, 1.45), 0xd8c8a0);
     }));
 
-    // The element stone on the buckle: its own material so it takes the
-    // colour of the selected element.
+    // The element stone on the buckle, and the veins it feeds: they take the acting element's colour.
     const stoneMat = new THREE.MeshBasicMaterial({ color: ELEMENT.earth.rune });
-    const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.035, 0), stoneMat);
-    stone.position.set(0, 0.02, 0.165);
+    const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(0.03, 0), stoneMat);
+    stone.position.set(0, 0.022, 0.155);
+    stone.visible = conduit;
     spine.add(stone);
+    vein(spine, k => {
+        for (const s of [-1, 1]) {
+            k.box('body', 0.1, 0.007, 0.008, at(s * 0.09, 0.024, 0.126, 0, s * 0.5, 0), 0xffffff);
+            k.box('body', 0.008, 0.13, 0.008, at(s * 0.055, 0.42, 0.112, -0.75, 0, s * -0.5), 0xffffff);
+        }
+    });
 
-    // Cloak: pivots at the shoulders so it can flare back when running.
-    const cloak = _joint(spine, 0, 0.44, -0.13);
+    // Cloak: pivots at the shoulders, a folded hood on top, and the cloth.
+    const cloak = _joint(spine, 0, 0.44, -0.12);
     cloak.add(_part(k => {
-        k.box('body', 0.46, 0.9, 0.035, at(0, -0.45, -0.02), C.cloak, { ch: 0.012 });
-        k.box('body', 0.42, 0.86, 0.02, at(0, -0.44, 0.005), C.cloakIn);
-        k.box('body', 0.5, 0.08, 0.1, at(0, -0.01, 0.02), C.cloak, { ch: 0.03 });   // hood roll
-        k.box('body', 0.47, 0.03, 0.045, at(0, -0.9, -0.02), C.trim);               // hem
+        k.loft('body', [{ y: -0.1, rx: 0.215, rz: 0.06, z: 0.06 }, { y: -0.03, rx: 0.225, rz: 0.075, z: 0.045 }, { y: 0.03, rx: 0.19, rz: 0.085, z: 0.03 }, { y: 0.065, rx: 0.115, rz: 0.06, z: 0.045 }], 14, null, C.cloak);
+        k.loft('body', [{ y: -0.12, rx: 0.02, rz: 0.012, z: -0.03 }, { y: -0.05, rx: 0.1, rz: 0.045, z: -0.02 }, { y: 0.03, rx: 0.135, rz: 0.06, z: -0.005 }, { y: 0.065, rx: 0.12, rz: 0.045, z: 0.015 }], 12, null, C.cloak);      // the hood, down
+        k.loft('body', [{ y: 0.056, rx: 0.1, rz: 0.03, z: 0.014 }, { y: 0.07, rx: 0.095, rz: 0.028, z: 0.014 }], 10, null, C.cloakIn);
     }));
+    const cloth = new Cloth(C.cloak, C.cloakIn, C.trim);
+    cloak.add(cloth.mesh);
 
     const neck = _joint(spine, 0, 0.5, 0);
     neck.add(_part(k => {
-        k.cyl('body', 0.05, 0.06, 0.08, 8, at(0, 0.03, 0), C.skin);
-        // Head.
-        k.box('body', 0.22, 0.25, 0.24, at(0, 0.19, 0.01), C.skin, { ch: 0.06 });
-        k.box('body', 0.16, 0.06, 0.05, at(0, 0.09, 0.1), C.skin, { ch: 0.02 });          // jaw
-        k.box('body', 0.04, 0.06, 0.05, at(0, 0.17, 0.14), C.skin, { ch: 0.012 });        // nose
+        k.cyl('body', 0.047, 0.056, 0.1, 10, at(0, 0.02, 0), C.skin);
+        // The head: chin, jaw, cheekbones, brow, crown.
+        k.loft('body', [{ y: 0.055, rx: 0.034, rz: 0.034, z: 0.052 }, { y: 0.08, rx: 0.07, rz: 0.082, z: 0.03 }, { y: 0.13, rx: 0.098, rz: 0.112, z: 0.012 }, { y: 0.19, rx: 0.11, rz: 0.124, z: 0.006 }, { y: 0.25, rx: 0.11, rz: 0.124, z: 0 }, { y: 0.3, rx: 0.09, rz: 0.1, z: -0.008 }, { y: 0.325, rx: 0.045, rz: 0.05, z: -0.012 }], 16, null, C.skin);
+        k.loft('body', [{ y: 0.135, rx: 0.02, rz: 0.018, z: 0.128 }, { y: 0.15, rx: 0.019, rz: 0.022, z: 0.128 }, { y: 0.21, rx: 0.011, rz: 0.012, z: 0.122 }], 6, null, C.skin);      // nose
+        k.box('body', 0.05, 0.009, 0.01, at(0, 0.106, 0.121), dark(C.skin));                                 // mouth
         for (const s of [-1, 1]) {
-            k.box('body', 0.045, 0.028, 0.02, at(s * 0.05, 0.215, 0.128), 0x1e1812);   // eye
-            k.box('body', 0.06, 0.014, 0.02, at(s * 0.05, 0.25, 0.132, 0, 0, s * 0.12), C.hair); // brow
-            k.box('body', 0.03, 0.06, 0.05, at(s * 0.115, 0.19, 0), C.skin, { ch: 0.01 }); // ear
+            k.geo('body', new THREE.SphereGeometry(0.021, 8, 6), at(s * 0.045, 0.197, 0.107, 0, s * 0.3, 0, 1.15, 0.75, 0.55), 0xf0ece2);
+            k.geo('body', new THREE.SphereGeometry(0.0125, 7, 5), at(s * 0.045, 0.197, 0.115, 0, s * 0.3, 0, 1, 1.15, 0.5), 0x2c2018);
+            k.box('body', 0.054, 0.012, 0.014, at(s * 0.046, 0.228, 0.121, 0, s * 0.34, s * 0.14), C.hair, { ch: 0.003 });
+            k.geo('body', new THREE.SphereGeometry(0.03, 7, 5), at(s * 0.109, 0.185, -0.004, 0, 0, 0, 0.4, 1, 0.7), C.skin);
         }
-        // Hair: a cap, a swept fringe and a short tail at the back.
-        k.box('body', 0.25, 0.1, 0.27, at(0, 0.31, -0.005), C.hair, { ch: 0.04 });
-        k.box('body', 0.2, 0.06, 0.06, at(-0.02, 0.28, 0.11, 0.2, 0, 0.18), C.hair, { ch: 0.02 });
-        k.box('body', 0.24, 0.16, 0.06, at(0, 0.2, -0.11), C.hair, { ch: 0.02 });
-        k.box('body', 0.07, 0.14, 0.05, at(0, 0.1, -0.15, 0.3), C.hair, { ch: 0.02 });
+        // Hair: a cap, locks swept over the brow and past the ears, a tied tuft behind.
+        k.loft('body', [{ y: 0.12, rx: 0.07, rz: 0.03, z: -0.105 }, { y: 0.18, rx: 0.112, rz: 0.09, z: -0.045 }, { y: 0.25, rx: 0.122, rz: 0.118, z: -0.018 }, { y: 0.31, rx: 0.108, rz: 0.112, z: -0.008 }, { y: 0.35, rx: 0.055, rz: 0.06, z: -0.014 }], 14, null, C.hair);
+        const lock = (x, y, z, rx, rz, len, r) => k.loft('body', [{ y: 0, r }, { y: len * 0.5, r: r * 0.85, z: 0.008 }, { y: len, r: 0.003 }], 6, at(x, y, z, rx, 0, rz), C.hair);
+        for (const [x, z, rx, rz, l] of [[-0.07, 0.085, 2.35, -0.5, 0.1], [-0.03, 0.105, 2.2, -0.35, 0.11], [0.02, 0.108, 2.15, -0.2, 0.1], [0.065, 0.09, 2.3, 0.3, 0.09]]) lock(x, 0.315, z, rx, rz, l, 0.028);
+        for (const s of [-1, 1]) lock(s * 0.108, 0.255, 0.035, Math.PI - 0.1, s * 0.05, 0.11, 0.022);
+        for (let i = 0; i < 3; i++) lock((i - 1) * 0.02, 0.24, -0.115, -2.35 - i * 0.15, (i - 1) * 0.15, 0.14, 0.03);
+        k.geo('body', new THREE.TorusGeometry(0.026, 0.008, 4, 9), at(0, 0.235, -0.126, 0.7), C.trim);
     }));
 
-    // Arms.
+    // Arms: a deltoid and sleeve, a bare forearm in a laced bracer, a hand with fingers.
     const shoulder = [], elbow = [];
     for (const side of [-1, 1]) {
-        const sh = _joint(spine, side * 0.27, 0.4, 0);
+        const sh = _joint(spine, side * 0.25, 0.4, 0);
         sh.add(_part(k => {
-            k.geo('body', new THREE.SphereGeometry(0.07, 8, 6), at(0, 0, 0), C.tunic);
-            k.cyl('body', 0.06, 0.052, 0.28, 8, at(0, -0.14, 0), C.tunic);
+            k.geo('body', new THREE.SphereGeometry(0.076, 11, 8), at(side * -0.012, 0.004, 0, 0, 0, 0, 1, 0.95, 1.02), C.tunic);
+            k.limb('body', 0.07, 0.054, 0.3, null, C.tunic, { swell: 0.14, seg: 10 });
+            k.loft('body', [{ y: -0.29, r: 0.058 }, { y: -0.262, r: 0.061 }], 10, null, C.trim);
         }));
         const el = _joint(sh, 0, -0.29, 0);
         el.add(_part(k => {
-            k.cyl('body', 0.048, 0.042, 0.24, 8, at(0, -0.12, 0), C.skin);
-            k.cyl('body', 0.056, 0.05, 0.14, 8, at(0, -0.14, 0), C.bracer);               // bracer
-            k.box('body', 0.055, 0.1, 0.085, at(0, -0.3, 0.005), C.skin, { ch: 0.02 });   // hand
-            k.box('body', 0.03, 0.05, 0.03, at(-side * 0.035, -0.28, 0.04), C.skin, { ch: 0.008 }); // thumb
+            k.limb('body', 0.05, 0.034, 0.26, null, C.skin, { swell: 0.14, seg: 10 });
+            k.loft('body', [{ y: -0.235, r: 0.044 }, { y: -0.225, r: 0.049 }, { y: -0.14, r: 0.054 }, { y: -0.075, r: 0.061 }, { y: -0.065, r: 0.056 }], 11, null, C.bracer);
+            for (const y of [-0.1, -0.205]) k.loft('body', [{ y: y - 0.008, r: 0.058 - (y < -0.15 ? 0.007 : 0) }, { y: y + 0.008, r: 0.06 - (y < -0.15 ? 0.007 : 0) }], 10, null, C.trim);
+            // Palm, four fingers a little curled, a thumb.
+            k.geo('body', new THREE.SphereGeometry(0.036, 8, 6), at(0, -0.285, 0.002, 0, 0, 0, 0.62, 1.15, 1.05), C.skin);
+            for (let i = 0; i < 4; i++) k.loft('body', [{ y: -0.075 + Math.abs(i - 1.4) * 0.006, r: 0.007 }, { y: -0.035, r: 0.0105, x: side * 0.004 }, { y: 0, r: 0.011 }], 5, at(-side * 0.004, -0.31, -0.024 + i * 0.0165, 0.06, 0, side * -0.12), C.skin);
+            k.loft('body', [{ y: -0.055, r: 0.008 }, { y: 0, r: 0.013 }], 5, at(-side * 0.018, -0.275, 0.032, -0.55, 0, side * -0.25), C.skin);
         }));
+        vein(el, k => {
+            for (let i = 0; i < 3; i++) {
+                const a = -0.7 + i * 0.7;
+                k.box('body', 0.006, 0.1 + (i === 1 ? 0.03 : 0), 0.006, at(Math.sin(a) * 0.057, -0.15, Math.cos(a) * 0.057, 0.07, a, 0.1 * (i - 1)), 0xffffff);
+            }
+            k.geo('body', new THREE.OctahedronGeometry(0.014, 0), at(0, -0.215, 0.053), 0xffffff);
+        });
         shoulder.push(sh); elbow.push(el);
     }
 
-    return {
-        root, shadow, hips, spine, neck, cloak, thigh, knee, shoulder, elbow,
-        stone, stoneMat, height: 1.8,
-        /** Recolour the element stone (and anything else that follows the element). */
-        setElement(key) { stoneMat.color.setHex(ELEMENT[key].rune); },
+    const want = new THREE.Color(ELEMENT.earth.rune), have = want.clone(), state = { active: 0, progress: 0, wild: false };
+    const rig = {
+        root, shadow, hips, spine, neck, cloak, cloth, thigh, knee, shoulder, elbow, conduit,
+        stone, stoneMat, veinMat, height: 1.8,
+        /** The acting element: the stone and the veins cross-fade to it. `active` 0..1 how hard it's being used, `progress` a hold filling, `wild` untamed. */
+        setElement(key, { active = 0, progress = 0, wild = false, now = false } = {}) {
+            want.setHex(ELEMENT[key].rune);
+            Object.assign(state, { active, progress, wild });
+            if (now || !conduit) { have.copy(want); stoneMat.color.copy(want); }
+        },
+        /** Per frame: the colours on their way, the glow for how hard the element is worked. */
+        glow(dt, t) {
+            if (!conduit) return;
+            have.lerp(want, Math.min(1, dt * 9));
+            const jitter = state.wild ? 0.7 + 0.6 * Math.abs(Math.sin(t * 23) * Math.sin(t * 7.3 + 1)) : 1;
+            const k = (0.28 + 0.9 * state.active + 0.9 * state.progress) * jitter * (1 + 0.12 * Math.sin(t * (3 + 9 * state.active)));
+            veinMat.color.copy(have).multiplyScalar(k);
+            stoneMat.color.copy(have).multiplyScalar(0.75 + 0.7 * Math.max(state.active, state.progress) * jitter);
+        },
     };
+    return rig;
 }
 
 // ============================================================
@@ -196,21 +338,26 @@ export class HeroAnimator {
         this.mode = null;        // what the hands are doing (Intent's state), and for how long
         this.modeT = 0;
         this.p = {};             // current joint angles
+        this.stance = null;      // a way of moving: glide, surf, slide, slam, dash (PlayerController, elements/Mobility.js)
+        this.stanceT = 0;
+        this.was = null;         // where the root was last frame (the cloak trails behind real movement)
+        this.squash = 0; this.squashV = 0;
+        this.feet = [0, 0];      // how much lower the ground is under each foot than under the hero
     }
 
-    throw() { this.throwT = 0; }
+    throw() { this.throwT = 0; this.squashV -= 1.2; }
     /** Both arms up from low: the ground answering (a stone pulled, a column raised). */
     lift() { this.liftT = 0; }
     /** Struck: knocked back a step, guard up. */
     flinch() { this.flinchT = 0; }
     /** Feet down after a fall at `v` m/s: the knees take it. */
-    land(v) { if (v < 3.5) return; this.landT = 0; this.landK = Math.min(1, (v - 3.5) / 8); }
-    jump() { this.jumpT = 0; }
+    land(v) { if (v < 3.5) return; this.landT = 0; this.landK = Math.min(1, (v - 3.5) / 8); this.squashV -= 1.5 + this.landK * 3.5; }
+    jump() { this.jumpT = 0; this.squashV += 2.4; }
     climb(dur) { this.climbT = 0; this.climbDur = dur; }
     /** A hand laid on something in front, held there a moment (the standing stone). */
     touch(dur = 1.6) { this.touchT = 0; this.touchDur = dur; }
 
-    update(dt, { speed = 0, channel = null, swim = false } = {}) {
+    update(dt, { speed = 0, channel = null, swim = false, stance = null } = {}) {
         this.clock += dt;
         this.speed = speed;
         this.channel = channel;
@@ -273,6 +420,10 @@ export class HeroAnimator {
             T.spineX -= 0.08;
             T.neckX = -channel.pitch * 0.5;
         }
+
+        // A way of moving, over whatever the legs were doing.
+        if (stance !== this.stance) { this.stance = stance; this.stanceT = 0; } else this.stanceT += dt;
+        if (stance) { snap = Math.max(snap, this._moving(T, stance, channel)); }
 
         // Jumping: knees tuck, arms lift and spread, for the hang of the hop.
         if (this.jumpT >= 0) {
@@ -366,6 +517,23 @@ export class HeroAnimator {
         const k = 1 - Math.exp(-DAMP * snap * dt);
         const P = this.p;
         const d = (key, v) => { P[key] = P[key] === undefined ? v : _lerp(P[key], v, k); return P[key]; };
+        // Standing on a slope or a step: each foot finds its own ground, and the hips settle to the lower one.
+        if (r.conduit && moving < 0.2 && !swim && !stance && this.climbT < 0 && r.root.parent) {
+            const p = r.root.position, f = r.root.rotation.y, g0 = Ground.height(p.x, p.z), onGround = Math.abs(p.y - g0) < 0.12;
+            for (let i = 0; i < 2; i++) {
+                const sx = (i ? 1 : -1) * 0.12, g = onGround ? Ground.height(p.x + Math.cos(f) * sx, p.z - Math.sin(f) * sx) - g0 : 0;
+                this.feet[i] += (Math.max(-0.16, Math.min(0.16, g)) - this.feet[i]) * Math.min(1, dt * 10);
+            }
+            const low = Math.min(0, this.feet[0], this.feet[1]);
+            T.hipsY += low;
+            for (let i = 0; i < 2; i++) { const up = this.feet[i] - low; T.thighX[i] -= up * 2.6; T.kneeX[i] += up * 5; }
+        }
+        // Squash and stretch: a spring the jumps, landings and throws knock.
+        this.squashV += (-this.squash * 190 - this.squashV * 17) * Math.min(dt, 0.04);
+        this.squash = Math.max(-0.16, Math.min(0.14, this.squash + this.squashV * Math.min(dt, 0.04)));
+        r.hips.scale.set(1 - this.squash * 0.5, 1 + this.squash, 1 - this.squash * 0.5);
+        this._cloak(dt, T, stance, run);
+
         r.hips.position.y = d('hipsY', T.hipsY);
         r.hips.rotation.y = d('hipsRy', T.hipsRy);
         r.spine.rotation.x = d('spineX', T.spineX);
@@ -384,6 +552,57 @@ export class HeroAnimator {
         const pulse = 1 + Math.sin(this.clock * (channel ? 12 : 3)) * (channel ? 0.25 : 0.1);
         r.stone.scale.setScalar(pulse);
         r.stone.rotation.y += dt * 1.5;
+        r.glow?.(dt, this.clock);
+    }
+
+    // The cloth follows what the body really does: back from a run, up in a fall, sideways in a turn.
+    _cloak(dt, T, stance, run) {
+        const r = this.rig, p = r.root.position;
+        if (!r.cloth) return;
+        let vx = 0, vy = 0, vz = 0;
+        if (this.was && dt > 0) {
+            const f = r.root.rotation.y, dx = (p.x - this.was.x) / dt, dz = (p.z - this.was.z) / dt;
+            if (Math.abs(dx) + Math.abs(dz) < 60) { vz = dx * Math.sin(f) + dz * Math.cos(f); vx = dx * Math.cos(f) - dz * Math.sin(f); vy = (p.y - this.was.y) / dt; }
+        }
+        (this.was ||= new THREE.Vector3()).copy(p);
+        const cl = (v, m) => Math.max(-m, Math.min(m, v));
+        r.cloth.update(dt, {
+            lift: cl(vz * 0.05, 0.5) + cl(-vy * 0.09, 1.1) + (stance === 'dash' || stance === 'surf' || stance === 'slide' ? 0.5 : 0),
+            sway: cl(-vx * 0.08, 0.6), wing: stance === 'glide' ? 1 : 0, flap: 0.25 + run * 0.6 + (stance ? 0.5 : 0),
+        });
+    }
+
+    // Moving on an element: how the body carries it. Returns how sharply the joints follow.
+    _moving(T, stance, channel) {
+        const t = this.stanceT, w = this.clock, sway = Math.sin(w * 2.2);
+        switch (stance) {
+        case 'glide':                                   // laid out on the wind, arms wide, the cloak a wing
+            T.spineX = 0.75; T.neckX = -0.6; T.hipsY = 0.95; T.hipsRy = sway * 0.08; T.spineY = sway * 0.1;
+            T.thighX = [0.25 + sway * 0.06, 0.35 - sway * 0.06]; T.kneeX = [0.35, 0.2]; T.cloakX = 0.95;
+            if (!channel) { T.shX = [-0.35, -0.35]; T.shZ = [-1.35 + sway * 0.06, 1.35 + sway * 0.06]; T.elX = [-0.2, -0.2]; }
+            return 1;
+        case 'surf':                                    // wide and low on the stone wedge, side-on, arms for balance
+            T.hipsY = 0.74 + Math.abs(Math.sin(w * 9)) * 0.012; T.hipsRy = 0.75; T.spineY = -0.45 + sway * 0.12; T.spineX = 0.22; T.neckY = -0.2;
+            T.thighX = [-0.85, 0.42]; T.kneeX = [1.05, 0.62]; T.cloakX = 0.9;
+            if (!channel) { T.shX = [-0.5, 0.35]; T.shZ = [-0.95 + sway * 0.1, 0.95 + sway * 0.1]; T.elX = [-0.55, -0.45]; }
+            return 1.3;
+        case 'slide':                                   // a low crouch, one hand trailing in the water
+            T.hipsY = 0.64; T.hipsRy = 0.4; T.spineX = 0.5; T.spineY = -0.3 + sway * 0.1; T.neckX = -0.45;
+            T.thighX = [-1.35, 0.1]; T.kneeX = [1.6, 1.0]; T.cloakX = 0.95;
+            if (!channel) { T.shX = [-0.9, 0.2]; T.shZ = [-0.45, 0.85]; T.elX = [-0.6, -0.1]; }
+            return 1.3;
+        case 'dash':                                    // thrown forward by the fire behind
+            T.spineX = 0.72; T.neckX = -0.5; T.hipsY = 0.84; T.shX = [0.95, 0.95]; T.shZ = [-0.35, 0.35]; T.elX = [-0.15, -0.15];
+            T.thighX = [-0.95, 0.75]; T.kneeX = [0.9, 0.4]; T.cloakX = 1.1;
+            return 2.6;
+        case 'slam': {                                  // fists over the head, knees up, then driven down
+            const k = Math.min(1, t / 0.14);
+            T.shX = [_lerp(-1.2, -2.9, k), _lerp(-1.2, -2.9, k)]; T.shZ = [-0.1, 0.1]; T.elX = [-0.5, -0.5];
+            T.spineX = _lerp(-0.25, 0.35, k); T.thighX = [-1.2, -0.8]; T.kneeX = [1.5, 1.3]; T.neckX = 0.2; T.cloakX = 1.2;
+            return 2.4;
+        }
+        }
+        return 1;
     }
 
     /**
@@ -412,9 +631,10 @@ export class HeroAnimator {
         }
         case 'jet': {                                    // fire: quick alternating punches, the body behind each
             const p = w * 9, a = Math.max(0, Math.sin(p)), b = Math.max(0, -Math.sin(p));
+            
             const cocked = -0.5, lead = [b, a];
             for (let i = 0; i < 2; i++) { T.shX[i] = _lerp(cocked, reach, lead[i]); T.elX[i] = _lerp(-1.8, -0.05, lead[i]); T.shZ[i] = i ? 0.12 : -0.12; }
-            T.spineY += (a - b) * 0.3; T.spineX = 0.18; T.hipsY -= 0.08 * low; brace(-0.5, 0.35, 0.4);
+            T.spineY += (a - b) * 0.3; T.spineX = 0.02 - 0.16 * Math.max(a, b); T.hipsY -= 0.1 * low; brace(-0.62, 0.5, 0.42);        // leaning back into the recoil
             return true;
         }
         case 'stream': {                                 // water: both arms flow with the stream, the hips sway

@@ -77,7 +77,7 @@ export const TYPES = {
         label: 'Standing stone', group: 'Ruins',
         props: { height: num('Height', 3.2, 1.5, 6, 0.1), cracked: bool('Starts cracked', false), chiselled: bool('Cracked on purpose (chisel marks)', false), seed: SEED, hidden: HIDDEN },
         signals: ['cracked', 'touched'],
-        actions: ['crack'],
+        actions: ['crack', 'wake', 'sleep'],
         note: 'An Oruun marker: a seal. It cracks at the awakening (and stays cracked in a scene that remembers).',
     },
     sealed_door: {
@@ -270,6 +270,12 @@ export const TYPES = {
     },
     chimney: { label: 'Forge chimney', group: 'Buildings', props: { height: num('Height', 6, 1, 16, 0.5), seed: SEED, hidden: HIDDEN } },
     lamp: { label: 'Lamp post', group: 'Props', props: { height: num('Height', 3.2, 2, 6, 0.1), hidden: HIDDEN } },
+    festoon: {
+        label: 'Festival lanterns', group: 'Props',
+        props: { length: num('Length', 8, 2, 20, 0.5), height: num('Height', 3.4, 2, 6, 0.1), lit: bool('Lit', true), seed: SEED, hidden: HIDDEN },
+        signals: ['lit'], actions: ['light', 'out'],
+        note: 'A string of paper lanterns between two poles. They swing, and throw a warm pool of light under them.',
+    },
     banner: { label: 'Banner', group: 'Props', props: { height: num('Height', 5, 2, 12, 0.5), colour: select('Colour', 'green', ['green', 'red', 'blue', 'white', 'gold', 'ochre', 'sky']), seed: SEED, hidden: HIDDEN } },
     statue: { label: 'Statue (Oruun)', group: 'Ruins', props: { height: num('Height', 4, 2, 14, 0.5), style: BSTYLE, seed: SEED, hidden: HIDDEN } },
     fountain: { label: 'Fountain', group: 'Props', props: { radius: num('Radius', 2.5, 1, 6, 0.1), style: BSTYLE, seed: SEED, hidden: HIDDEN } },
@@ -324,7 +330,7 @@ for (const [type, t] of Object.entries(TYPES)) {
 export const GROUND_STYLES = ['flagstone', 'grass', 'dirt', 'cobble', 'sand'];
 export const PROFILES = ['story', 'sandbox'];
 /** The light a scene can open in (src/engine/Renderer.js MOODS). */
-export const MOOD_NAMES = ['day', 'dusk', 'night', 'ember', 'sea', 'peaks', 'glare'];
+export const MOOD_NAMES = ['day', 'dusk', 'night', 'ember', 'sea', 'peaks', 'glare', 'golden', 'twilight', 'embernight', 'dawn', 'rotunda'];
 export const REGION_NAMES = { verdant: 'Verdant Reach', emberwall: 'Emberwall Marches', saltmere: 'Saltmere Coast', skyreach: 'Skyreach Heights', glass: 'The Glass Expanse', capital: 'Halcyra' };
 
 // ---- the script: steps, conditions and actions ------------------------------------------

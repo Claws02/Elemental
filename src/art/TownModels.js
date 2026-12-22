@@ -15,7 +15,7 @@
 import { THREE } from '../engine/lib.js';
 import { Kit, at, seeded } from '../engine/Kit.js';
 import { WORLD, ELEMENT } from './Palette.js';
-import { treeModel } from './NatureModels.js';
+import { treeModel, crown } from './NatureModels.js';
 
 const pick = (arr, n) => arr[Math.floor(seeded(n) * arr.length) % arr.length];
 
@@ -318,18 +318,18 @@ export function tree({ height: H = 5, kind = 'oak', seed = 1 } = {}) {
     const r = 0.16 + H * 0.02;
     k.cyl('body', r * 0.75, r, trunkH + 0.3, 7, at(0, (trunkH + 0.3) / 2, 0, 0, seed, 0), WORLD.timber[2], { flat: true });
     if (kind === 'oak') {
-        const n = 4 + Math.floor(seeded(seed) * 3);
+        const n = 3 + Math.floor(seeded(seed) * 2);
         for (let i = 0; i < n; i++) {
             const a = seeded(seed * 3 + i) * Math.PI * 2, d = i === 0 ? 0 : 0.5 + seeded(seed + i * 1.3) * H * 0.12;
             const s = H * (0.16 + seeded(seed * 5 + i) * 0.07);
-            k.geo('body', new THREE.IcosahedronGeometry(s, 0), at(Math.cos(a) * d, trunkH + s * 0.7 + seeded(i * 2.1 + seed) * H * 0.12, Math.sin(a) * d, i, i * 2, 0), pick(WORLD.moss, seed + i), { flat: true });
+            crown(k, s, Math.cos(a) * d, trunkH + s * 0.7 + seeded(i * 2.1 + seed) * H * 0.12, Math.sin(a) * d, pick(WORLD.moss, seed + i), seed + i);
         }
     } else if (kind === 'pine') {
         const tiers = 4;
         for (let i = 0; i < tiers; i++) {
             const y = trunkH * 0.7 + i * (H - trunkH * 0.7) / tiers;
             const rad = (H * 0.28) * (1 - i / (tiers + 0.5));
-            k.cyl('body', 0.02, rad, (H - trunkH) / tiers * 1.5, 8, at(0, y + (H - trunkH) / tiers * 0.6, 0, 0, i + seed, 0), 0x3f5a34 + i * 0x020201, { flat: true });
+            k.cyl('leaf', 0.02, rad, (H - trunkH) / tiers * 1.5, 10, at(0, y + (H - trunkH) / tiers * 0.6, 0, 0, i + seed, 0), 0x3f5a34 + i * 0x020201, { flat: true });
         }
     } else {
         for (let i = 0; i < 4; i++) {

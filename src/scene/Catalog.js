@@ -36,6 +36,7 @@ import { wielderHold, wielderYield } from '../creatures/Behaviours.js';
 import { Npc, npcModel, parseRoute } from '../story/Npc.js';
 import { buildHero } from '../art/HeroModel.js';
 import { EventBus, EV } from '../core/EventBus.js';
+import * as Lights from '../engine/Lights.js';
 import { waterSheet } from '../world/WaterBodies.js';
 import { CREATURE_MODELS } from '../art/CreatureModels.js';
 import { SPECIES } from '../data/creatures.js';
@@ -95,9 +96,8 @@ export const FORGE = { rise: 0.24, cool: 0.11, lo: 0.55, hi: 0.82, hold: 6, slip
 /** The Oruun forge: a basalt hearth with a heart-stone in its mouth, a hood above, runes cut round the opening. */
 function _forgeModel(it) {
     const g = new THREE.Group();
-    const basalt = new THREE.MeshLambertMaterial({ color: 0x3a3632, flatShading: true });
-    const dark = new THREE.MeshLambertMaterial({ color: 0x24211f, flatShading: true });
-    const box = (w, h, d, x, y, z, m = basalt) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; g.add(b); return b; };
+    const k = new Kit(), basalt = 0x4c4640, dark = 0x2c2825;
+    const box = (w, h, d, x, y, z, c = basalt) => k.box('body', w, h, d, at(x, y, z), c, { ch: Math.min(0.09, Math.min(w, h, d) * 0.25) });
     box(2.6, 0.9, 1.9, 0, 0.45, 0);                       // the hearth
     box(2.8, 0.2, 2.1, 0, 0.98, 0);                       // its lip
     box(1.0, 0.35, 0.9, 0, 1.15, 0.15, dark);              // the mouth
@@ -105,6 +105,9 @@ function _forgeModel(it) {
     box(0.9, 1.2, 0.6, 0, 3.0, -0.55);                    // the flue
     for (const sx of [-1, 1]) box(0.35, 1.4, 0.35, sx * 1.15, 1.7, 0.75);   // the pillars that hold the anvil-stone
     box(2.7, 0.3, 0.45, 0, 2.5, 0.75);
+    for (let i = 0; i < 6; i++) box(0.32, 0.22, 0.12, -1.05 + i * 0.42, 0.55, 0.96, i % 2 ? 0x5a544c : 0x443e39);     // a course of dressed stone round the hearth
+    for (const s of [-1, 1]) box(0.22, 1.5, 0.3, s * 0.72, 1.9, -0.3, 0x5a544c);
+    g.add(k.build());
     const heart = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshLambertMaterial({ color: 0x4a4440, emissive: 0x000000, flatShading: true }));
     heart.position.set(0, 1.32, 0.15); g.add(heart);
     const runes = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 4, 24), new THREE.MeshBasicMaterial({ color: 0xff8a3a }));
@@ -202,32 +205,92 @@ function _waterwheel(it) {
 }
 
 function _standingStone(it, cracked) {
-    const k = new Kit(), H = it.height;
-    k.box('body', 1.6, 0.35, 1.3, at(0, 0.17, 0), WORLD.stoneDark, { ch: 0.08 });
-    const segs = 5;
-    for (let i = 0; i < segs; i++) {
-        const y0 = 0.35 + (H - 0.35) * i / segs, h = (H - 0.35) / segs + 0.02, w = 1.05 - i * 0.1;
-        k.box('body', w, h, w * 0.62, at((seeded(it.seed + i) - 0.5) * 0.06, y0 + h / 2, 0, 0, (seeded(i * 3 + it.seed) - 0.5) * 0.12, 0), WORLD.stone[(i + it.seed) % 4], { ch: 0.06, top: WORLD.stoneTop });
-    }
-    k.box('body', 0.5, 0.05, 0.35, at(0.1, H - 0.05, 0.05), WORLD.moss[1]);
-    const ry = H * 0.55, z = 0.62 * (1.05 - 0.2) / 2 + 0.02;
-    for (const [dx, dy, w, h, rz] of [[0, 0.26, 0.36, 0.05, 0], [0, -0.26, 0.36, 0.05, 0], [0, 0, 0.05, 0.36, 0], [-0.12, 0.08, 0.26, 0.045, 0.8], [0.12, 0.08, 0.26, 0.045, -0.8]]) {
-        k.box('glow', w, h, 0.02, at(dx, ry + dy, z + 0.01, 0, 0, rz), ELEMENT.earth.rune);
-    }
+    const k = new Kit(), H = it.height, S = it.seed;
+    k.box('body', 1.7, 0.3, 1.35, at(0, 0.12, 0, 0, 0.05, 0), WORLD.stoneDark, { ch: 0.1 });
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + S; k.geo('body', new THREE.IcosahedronGeometry(0.2 + 0.08 * seeded(i + S), 0), at(Math.cos(a) * 0.95, 0.08, Math.sin(a) * 0.8, a, i, 0, 1, 0.7, 1), WORLD.rock[i % 4], { flat: true }); }
+    // The stone: one hewn shaft, leaning a little, its corners knocked off by weather.
+    const shaft = (y0, y1, w0, w1, col) => {
+        const g = new THREE.CylinderGeometry(w1 * 0.62, w0 * 0.62, y1 - y0, 8, 3), p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+            const x = p.getX(i), z = p.getZ(i), y = p.getY(i), n = 1 + (seeded(Math.round(x * 31) + Math.round(z * 37) + Math.round(y * 17) + S) - 0.5) * 0.09;
+            p.setXYZ(i, x * n, y, Math.max(-0.34 * w0 / 1.05, Math.min(0.34 * w0 / 1.05, z * 0.8 * n)));
+        }
+        g.computeVertexNormals();
+        k.geo('body', g, at(0, (y0 + y1) / 2, 0, 0, Math.PI / 8, 0), col, { flat: true });
+    };
+    shaft(0.22, H * 0.86, 1.12, 0.92, WORLD.stone[S % 4]);
+    shaft(H * 0.84, H, 0.92, 0.5, WORLD.stoneTop);
+    k.box('body', 0.5, 0.05, 0.35, at(0.1, H - 0.03, 0.05, 0.1, 0.4, 0.1), WORLD.moss[1], { ch: 0.02 });
+    k.box('body', 0.4, 0.3, 0.05, at(-0.28, 0.5, 0.36, 0, 0, 0.2), WORLD.moss[0], { ch: 0.02 });
+    // Relief: a carved channel up the face, and a sunk roundel for each element's rune.
+    const z = 0.4;
+    k.box('body', 0.62, H * 0.74, 0.06, at(0, H * 0.47, z - 0.05), WORLD.stoneDark, { ch: 0.03 });
+    for (const s of [-1, 1]) k.box('body', 0.05, H * 0.76, 0.05, at(s * 0.31, H * 0.47, z), WORLD.stoneTop, { ch: 0.015 });
     if (cracked) {
         // A crack running the height of it, lit from inside: gold, with a thread of the other three elements.
-        let x = 0, y = 0.4;
+        let x = 0.12, y = 0.4;
         for (let i = 0; i < 9; i++) {
-            const nx = (seeded(i * 5.3 + it.seed) - 0.5) * 0.5, ny = y + (H - 0.6) / 9;
+            const nx = 0.12 + (seeded(i * 5.3 + S) - 0.5) * 0.44, ny = y + (H - 0.6) / 9;
             const len = Math.hypot(nx - x, ny - y), a = Math.atan2(ny - y, nx - x);
             k.box('glow', len + 0.03, 0.05, 0.03, at((x + nx) / 2, (y + ny) / 2, z + 0.02, 0, 0, a), [ELEMENT.earth.rune, ELEMENT.fire.rune, ELEMENT.water.rune, ELEMENT.air.rune][i % 4]);
             // Cracked on purpose: chisel bites along the crack, square and even, and a scrap of grey cloth at its foot.
             if (it.chiselled) for (const s of [-1, 1]) k.box('body', 0.07, 0.07, 0.05, at((x + nx) / 2 + s * 0.08, (y + ny) / 2, z + 0.025, 0, 0, Math.PI / 4), WORLD.stoneDark);
             x = nx; y = ny;
         }
-        if (it.chiselled) k.box('body', 0.34, 0.03, 0.22, at(0.55, 0.37, z + 0.15, 0, 0.4, 0), 0x7c7f84);
+        if (it.chiselled) {
+            // The clean wedge someone took out of its foot, and what caught on the edge.
+            k.box('body', 0.42, 0.26, 0.3, at(0.34, 0.5, z - 0.04, 0, 0, 0.5), 0x34322f, { ch: 0.01 });
+            k.box('leaf', 0.3, 0.2, 0.02, at(0.58, 0.42, z + 0.06, 0.2, 0.3, 0.35), 0x9aa0a8, { skipBottom: false });
+        }
     }
     return k.build();
+}
+
+/** The four runes in their roundels, bottom to top: each its own mesh, so they light one after another. */
+function _stoneRunes(it) {
+    const els = [ELEMENT.earth, ELEMENT.water, ELEMENT.fire, ELEMENT.air], H = it.height;
+    const marks = {      // strokes: x, y, length, angle, on a unit roundel
+        earth: [[0, -0.09, 0.26, 0], [-0.065, 0.02, 0.24, 1.05], [0.065, 0.02, 0.24, -1.05]],
+        water: [[-0.06, 0.05, 0.14, 0.6], [0.06, 0.05, 0.14, -0.6], [-0.06, -0.06, 0.14, 0.6], [0.06, -0.06, 0.14, -0.6]],
+        fire: [[-0.05, 0, 0.26, 1.2], [0.05, 0, 0.26, -1.2], [0, -0.03, 0.16, 1.57]],
+        air: [[0, 0.07, 0.24, 0], [0.02, 0, 0.18, 0], [-0.02, -0.07, 0.24, 0]],
+    };
+    return els.map((e, i) => {
+        const k = new Kit();
+        k.geo('glow', new THREE.TorusGeometry(0.17, 0.016, 4, 20), null, e.rune);
+        for (const [x, y, l, a] of marks[e.key]) k.box('glow', l, 0.034, 0.02, at(x, y, 0, 0, 0, a), e.rune);
+        const g = k.build();
+        g.position.set(0, H * (0.2 + i * 0.18), 0.425);
+        const m = new THREE.MeshBasicMaterial({ vertexColors: true });
+        m.color.setScalar(0.35);
+        g.traverse(o => { if (o.isMesh) o.material = m; });
+        return { g, m, lit: 0, color: e.rune };
+    });
+}
+
+/** A string of festival lanterns between two poles: each hangs from the rope and swings in its own time. */
+function _festoon(it) {
+    const L = it.length, H = it.height, n = Math.max(2, Math.round(L / 1.6)), k = new Kit(), root = new THREE.Group();
+    for (const s of [-1, 1]) { k.cyl('body', 0.05, 0.075, H, 7, at(s * L / 2, H / 2, 0), WORLD.timber[1], { flat: true }); k.box('body', 0.18, 0.1, 0.18, at(s * L / 2, H, 0), WORLD.timberDark, { ch: 0.03 }); }
+    const sag = u => H - 0.12 - Math.sin(u * Math.PI) * Math.min(0.9, L * 0.09), seg = 14;
+    for (let i = 0; i < seg; i++) { const a = i / seg, b = (i + 1) / seg, dx = L / seg, dy = sag(b) - sag(a); k.box('body', Math.hypot(dx, dy) + 0.02, 0.022, 0.022, at((a + b - 1) / 2 * L, (sag(a) + sag(b)) / 2, 0, 0, 0, Math.atan2(dy, dx)), 0x4a3a2a); }
+    root.add(k.build());
+    const lamps = [], paper = [0xffc060, 0xff9a4a, 0xffd890, 0xf08a5a];
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
+    for (let i = 0; i < n; i++) {
+        const u = (i + 0.7) / (n + 0.4), q = new Kit(), c = paper[(i + it.seed) % 4];
+        q.cyl('body', 0.012, 0.012, 0.2, 4, at(0, -0.1, 0), 0x4a3a2a);
+        q.cyl('body', 0.05, 0.09, 0.05, 8, at(0, -0.21, 0), WORLD.timberDark);
+        q.loft('glow', [{ y: -0.58, r: 0.07 }, { y: -0.5, r: 0.14 }, { y: -0.38, r: 0.17 }, { y: -0.27, r: 0.13 }, { y: -0.23, r: 0.07 }], 10, null, c);
+        for (let r = 0; r < 3; r++) q.geo('body', new THREE.TorusGeometry([0.145, 0.172, 0.135][r], 0.008, 3, 12), at(0, -0.5 + r * 0.115, 0, Math.PI / 2, 0, 0), 0x8a4a2a);
+        q.box('leaf', 0.02, 0.16, 0.02, at(0, -0.67, 0), 0xb83a2a);
+        const g = q.build();
+        g.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial) o.material = mat; });
+        g.position.set((u - 0.5) * L, sag(u), 0);
+        root.add(g);
+        lamps.push(g);
+    }
+    return { root, lamps, mat };
 }
 
 // Model + colliders for the static types whose model is all they are.
@@ -770,10 +833,11 @@ export const CATALOG = {
             root.add(look);
             ctx.scene.add(root);
             const entries = _boxes(ctx, it, [{ x: 0, y: it.height / 2, z: 0, w: 1.1, h: it.height, d: 0.8 }], { solid: root });
-            let cracked = !!it.cracked, touched = false, hum = 0;
-            // Touched, it hums: its runes brighten and the four elements' lights rise round it, for a few seconds.
-            const glow = () => { let m = null; look.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial) m = o.material; }); return m; };
-            let runes = glow();
+            let cracked = !!it.cracked, touched = false, hum = 0, time = 0;
+            // Touched, it hums: its runes light one after another, foot to head, and the elements' lights rise round it.
+            const runes = _stoneRunes(it);
+            for (const r of runes) root.add(r.g);
+            let woke = 0;                       // a hum called up by the story ('wake') climbs and holds until 'sleep'
             const motes = [ELEMENT.earth, ELEMENT.fire, ELEMENT.water, ELEMENT.air].map(e => {
                 const m = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: e.rune, transparent: true, opacity: 0 }));
                 m.visible = false;
@@ -787,7 +851,6 @@ export const CATALOG = {
                 root.remove(look);
                 look = _standingStone(it, true);
                 root.add(look);
-                runes = glow();
                 if (!quiet) { ctx.world.onGate?.(it.id, 'cracked'); EventBus.emit(EV.STRUCTURE_STATE, { id: it.id, from: 'Intact', to: 'Cracked', cause: 'awakening', name: 'The standing stone' }); }
             };
             return {
@@ -800,10 +863,17 @@ export const CATALOG = {
                     };
                 },
                 update(dt) {
-                    if (hum <= 0) return;
+                    time += dt;
+                    const wasHum = hum;
                     hum = Math.max(0, hum - dt);
-                    const t = HUM - hum, env = Math.sin(Math.PI * t / HUM);          // swells and fades
-                    if (runes) runes.color.setScalar(1 + 1.6 * env * (0.8 + 0.2 * Math.sin(t * 9)));
+                    const t = HUM - hum, env = hum > 0 ? Math.sin(Math.PI * t / HUM) : 0;          // swells and fades
+                    runes.forEach((r, i) => {
+                        const on = woke ? Math.min(1, Math.max(0, (time - woke) * 1.4 - i)) : hum > 0 ? Math.min(1, Math.max(0, t * 2.2 - i * 0.8)) * Math.min(1, hum) : 0;
+                        r.lit += (on - r.lit) * Math.min(1, dt * 8);
+                        r.m.color.setScalar(0.35 + (cracked ? 0.25 + 0.12 * Math.sin(time * 1.7 + i) : 0) + r.lit * (1.7 + 0.35 * Math.sin(time * 9 + i)));
+                        if (r.lit > 0.05) Lights.hold(r, { x: root.position.x + Math.sin(root.rotation.y) * 0.9, y: root.position.y + r.g.position.y, z: root.position.z + Math.cos(root.rotation.y) * 0.9 }, r.color, 9 * r.lit, 7);
+                    });
+                    if (wasHum <= 0) return;
                     motes.forEach((m, i) => {
                         const a = t * 1.6 + i * Math.PI / 2, r = 0.95 + 0.15 * Math.sin(t * 2 + i);
                         m.visible = hum > 0;
@@ -812,9 +882,33 @@ export const CATALOG = {
                     });
                 },
                 signal: n => (n === 'cracked' && cracked) || (n === 'touched' && touched),
-                act: n => { if (n === 'crack') crack(); },
+                act: n => { if (n === 'crack') crack(); else if (n === 'wake') woke = time || 0.001; else if (n === 'sleep') woke = 0; },
                 restoreState: s => { if (s === 'cracked') crack(true); },
                 top: () => (it.y || 0) + it.height,
+            };
+        },
+    },
+
+    festoon: {
+        model: it => _festoon(it).root,
+        spawn(ctx, it) {
+            const F = _festoon(it), root = _place(F.root, it);
+            ctx.scene.add(root);
+            const entries = _boxes(ctx, it, [-1, 1].map(s => ({ x: s * it.length / 2, y: it.height / 2, z: 0, w: 0.16, h: it.height, d: 0.16 })), {});
+            let lit = it.lit !== false, k = lit ? 1 : 0, t = it.seed;
+            const mid = new THREE.Vector3(0, it.height - 1.1, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), it.rotY || 0).add(root.position), ask = {};
+            return {
+                mesh: root, entries,
+                update(dt, f) {
+                    if (f?.hero && Math.hypot(f.hero.x - it.x, f.hero.z - it.z) > 45) return;
+                    t += dt;
+                    k += ((lit ? 1 : 0) - k) * Math.min(1, dt * 1.6);
+                    F.lamps.forEach((g, i) => { g.rotation.x = Math.sin(t * 1.5 + i * 1.3) * 0.13 + Math.sin(t * 0.6 + i) * 0.06; g.rotation.z = Math.sin(t * 1.1 + i * 2.1) * 0.1; });
+                    F.mat.color.setScalar(0.22 + k * (0.95 + 0.06 * Math.sin(t * 7) + 0.04 * Math.sin(t * 17)));
+                    if (k > 0.1) Lights.hold(ask, mid, 0xffa850, 9 * k, 9);
+                },
+                signal: n => n === 'lit' && lit,
+                act: n => { if (n === 'light') lit = true; else if (n === 'out') lit = false; },
             };
         },
     },

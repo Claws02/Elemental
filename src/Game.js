@@ -52,6 +52,9 @@ import { Ground } from './world/Ground.js';
 import { ELEMENT } from './art/Palette.js';
 import { AimAssist } from './input/AimAssist.js';
 import { Particles } from './art/Particles.js';
+import { Grass } from './world/Grass.js';
+import * as Lights from './engine/Lights.js';
+import { lavaMaterial } from './world/WaterBodies.js';
 import { ElementFx, fireShellMaterial } from './art/ElementFx.js';
 import { Ice } from './elements/Ice.js';
 import { Lava } from './elements/Lava.js';
@@ -112,6 +115,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     works.rocks = world.rocks;
     wireScene(world, { interactables, fire, water, channel });
     const forget = rememberScene(world, session);
+    const grass = world.terrain ? new Grass(scene, world.terrain) : null;
     // Whose is it: a piece of a building answers for the building (Veyra_House_02_W1_P03 → Veyra_House_02).
     const ownerOf = id => {
         for (let s = String(id); s; s = s.includes('_') ? s.slice(0, s.lastIndexOf('_')) : '') {
@@ -147,7 +151,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     const lava = new Lava({ scene, fire, fx, water, creatures, vitals, player });
     const surges = new Surges({ prog, player, fire, fx, water, world, creatures, vitals });
     // Compile every shader now, while loading: the first fire, ice or lava then doesn't stall a frame to build one.
-    Renderer.warm([kitMaterials().body, kitMaterials().sheen, kitMaterials().glow, skinMaterial(), ice.mat, mud.mat, lava.hot, lava.crust, water.mat, jet?.beamMat, (fire._shellMat ||= fireShellMaterial()), elementFx.ribbons.mat, elementFx.plates.mesh.material].filter(Boolean));
+    Renderer.warm([kitMaterials().body, kitMaterials().sheen, kitMaterials().glow, kitMaterials().leaf, skinMaterial(), lavaMaterial(), ice.mat, mud.mat, lava.hot, lava.crust, water.mat, jet?.beamMat, (fire._shellMat ||= fireShellMaterial()), ...elementFx.materials].filter(Boolean));
     let leaving = false;
     // A checkpoint: here, now, this step. Dying comes back to it; the save slot gets it.
     // `story` is declared here and set below: a story resuming at a checkpointed step checkpoints
@@ -290,7 +294,9 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         const raw = (now - last) / 1000;
         // A level gained slows the world for a beat (EV.GROWTH below), easing back to full speed.
         if (levelSlow > 0) levelSlow = Math.max(0, levelSlow - raw);
-        const dt = Math.max(0, Math.min(0.1, raw)) * (levelSlow > 0 ? 0.3 + 0.7 * (1 - levelSlow / LEVEL_SLOW) ** 2 : 1);
+        // A blow lands (Juice.stop): the world all but holds still for a few hundredths of a second.
+        juice.rawDt = raw;
+        const dt = Math.max(0, Math.min(0.1, raw)) * (levelSlow > 0 ? 0.3 + 0.7 * (1 - levelSlow / LEVEL_SLOW) ** 2 : 1) * (juice.stopT > 0 ? 0.06 : 1);
         last = now;
         Renderer.adapt(raw);
         EventBus.tick(dt);
@@ -299,7 +305,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         channel.update(dt);
         assist.update(dt, !!channel.held);
         earth.update(dt);
-        player.rig.setElement(intent.element);
+        player.rig.setElement(intent.element, { active: !['idle', 'done'].includes(intent.state), progress: intent.ring()?.progress ?? 0, wild: !!intent.element && prog.wild(intent.element) });
         const pose = channel.pose();
         if (pose && intent.state !== 'idle' && intent.state !== 'done') pose.mode = intent.state;    // the stance: holding, stream, jet, wind, ground, raising
         player.update(dt, input.moveVector(), cam.moveYaw, pose);
@@ -327,6 +333,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         if (player.swimming && !swumOnce) { swumOnce = true; hud.hint?.('Swimming: head for a bank and swim into it to climb out. Fire won’t light in deep water, and stone won’t rise from it.'); }
         world.waters.burn(dt, { vitals, creatures, fire });
         cull(dt);
+        grass?.update(player.position);
         if (charmShown !== prog.flags.charm) { charmShown = prog.flags.charm; hud.charm?.(charmShown === 'refused' ? wearCharm : null); }
         hud.vitals?.(vitals.danger);
         hud.health?.(vitals.health / 100);
@@ -337,7 +344,9 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         elementFx.update(dt);
         const held = channel.held?.entry.mesh.position || channel.aim?.pos || null;
         cam.update(dt, player.position, held);
+        cam.wide = player.gliding ? 5 : jet.on ? 4 : 0;
         juice.update(dt);
+        Lights.update(dt, player.position);
         juice.apply(camera);              // shake, after the rig has placed the camera
         // The compass: the way the camera looks (north is -z, east +x), and where the story's marker is.
         {
@@ -354,7 +363,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         Renderer.updateMood(dt);
         Renderer.followSun(player.position);
         const tr = performance.now();
-        Renderer.render();
+        Renderer.render(dt);
         const tr1 = performance.now();
         ease('frame', raw * 1000); ease('physics', tp1 - tp); ease('render', tr1 - tr); ease('update', (tr - t0) - (tp1 - tp));
         perf.frames++;
@@ -409,6 +418,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         ice.dispose();
         lava.dispose();
         mud.dispose();
+        grass?.dispose();
         vitals.dispose();
         forget();
         input.dispose();

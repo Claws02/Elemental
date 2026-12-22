@@ -25,7 +25,7 @@
 import { THREE, CANNON } from '../engine/lib.js';
 import * as Physics from '../engine/Physics.js';
 import { TIER } from '../engine/Physics.js';
-import { seeded } from '../engine/Kit.js';
+import { seeded, bodyMaterial, kitMaterials } from '../engine/Kit.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { SPECIES, ELITE, YOUNG, tierFor } from '../data/creatures.js';
 import { ICE, MUD, EARTH } from '../data/elements.js';
@@ -38,8 +38,10 @@ import { HeroAnimator } from '../art/HeroModel.js';
 // A Wielder is a person (the hero's rig in their order's colours), animated as one.
 function personModel(look) {
     const rig = npcModel(look);
-    rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    return { root: rig.root, parts: {}, rig, anim: new HeroAnimator(rig) };
+    // Their own copy of the body's material, so a blow or a wind-up can light them.
+    const body = bodyMaterial(), shared = kitMaterials().body;
+    rig.root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; if (o.material === shared) o.material = body; });
+    return { root: rig.root, parts: {}, rig, anim: new HeroAnimator(rig), ownMaterials: { body } };
 }
 
 const G = 22;                 // the world's gravity (Physics.init)
@@ -507,6 +509,16 @@ class Creature {
         this.facing += d * Math.min(1, k);
     }
 
+    /** How near its next blow is, 0..1 (its glow says so before it lands). */
+    _tell() {
+        if (this.frozen > 0 || this.state === 'dead' || this.state === 'flee' || this.state === 'stunned') return 0;
+        const own = this.B?.tell?.(this);
+        if (own !== undefined) return own;
+        if (this.state === 'windup') return Math.min(1, this.t / (this.sp.charge?.windup || 0.9));
+        if (this.state === 'lunge' || this.state === 'dive' || this.state === 'charging') return 0.8;
+        return this.engaged && this.nextAttack < 0.5 && this.state !== 'idle' ? 1 - Math.max(0, this.nextAttack) / 0.5 : 0;
+    }
+
     // Place the model on the body, and move its joints.
     _pose(dt) {
         const r = this.model.root, b = this.body, p = this.model.parts;
@@ -518,7 +530,15 @@ class Creature {
         if (p.legs) p.legs.forEach((l, i) => { l.rotation.x = Math.sin(T * (4 + v * 1.6) + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * Math.min(0.7, v * 0.12); });
         if (p.wings) {
             const beat = this.soaked ? 0.1 : this.state === 'dive' ? 0.3 : 1;
-            p.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(T * 14 * beat + i) * 0.7 * beat; });
+            // Shoulder and wrist: the hand lags the arm, so the wing rolls rather than flaps like a board. Diving, it folds.
+            const rate = this.sp.behaviour === 'flyer' ? 14 : 7, a = T * rate * beat, dive = this.state === 'dive';
+            p.wings.forEach((w, i) => {
+                const s = i ? 1 : -1;
+                w.rotation.z = s * (Math.sin(a) * 0.62 * beat + (dive ? 0.25 : 0.08));
+                w.rotation.y = s * (dive ? 0.75 : 0.06 * Math.cos(a));
+                if (w.userData.hand) { w.userData.hand.rotation.z = s * (Math.sin(a - 1.1) * 0.75 * beat - 0.1); w.userData.hand.rotation.y = s * (dive ? 0.6 : 0.12); }
+            });
+            if (p.tail && this.sp.behaviour === 'flyer') { p.tail.rotation.x = Math.sin(a * 0.5) * 0.16 - b.velocity.y * 0.05; p.tail.rotation.y = Math.sin(T * 3.1 + this.home.x) * 0.22; }
             if (this.state === 'dive') r.rotation.x = 0.5;
         }
         // A person: walking, and whatever their behaviour has them doing with their hands.
@@ -529,8 +549,11 @@ class Creature {
         const m = this.model.ownMaterials?.body;
         if (m) {
             this.flash = Math.max(0, (this.flash || 0) - dt);
-            m.emissive.setRGB(this.flash > 0 ? 1 : 0, this.flash > 0 ? 0.4 : 0, 0);
-            m.emissiveIntensity = this.flash > 0 ? 0.8 : 0;
+            // Struck: white-hot, once, dying away. About to strike: it kindles, brighter as the blow nears.
+            const hit = this.flash / 0.15, tell = this._tell();
+            this.tell = tell;
+            if (hit > 0) { m.emissive.setRGB(1, 0.62, 0.35); m.emissiveIntensity = 1.1 * hit; }
+            else { m.emissive.setRGB(1, 0.3, 0.06); m.emissiveIntensity = tell * (0.45 + 0.25 * Math.sin(T * 26)); }
             if (this.soaked) m.color.setScalar(0.6); else m.color.setScalar(1);
         }
     }

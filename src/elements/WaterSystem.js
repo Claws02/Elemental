@@ -274,7 +274,12 @@ export class WaterSystem {
             const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2;
             this.mist.spawn({ x: p.x, y: p.y + 0.2, z: p.z, vx: Math.cos(a) * v, vy: 0.8 + Math.random(), vz: Math.sin(a) * v, max: 0.8 + Math.random() * 0.5, s0: 0.5, s1: 1.6 });
         }
-        for (let i = 0; i < 40 * strength; i++) {
+        // The crown: a ring of white thrown up at one angle, then the rest every way.
+        for (let i = 0, n = Math.round(18 * strength); i < n; i++) {
+            const a = i / n * Math.PI * 2, v = 2.2 + 0.5 * (i % 2);
+            this.drops.spawn({ x: p.x + Math.cos(a) * 0.2, y: p.y + 0.1, z: p.z + Math.sin(a) * 0.2, vx: Math.cos(a) * v, vy: 4.4 + (i % 2) * 1.2, vz: Math.sin(a) * v, max: 0.7, s0: 0.26, s1: 0.1, c0: 0xf4fcff, c1: 0xc8ecff });
+        }
+        for (let i = 0; i < 30 * strength; i++) {
             const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 3;
             this.drops.spawn({ x: p.x, y: p.y + 0.1, z: p.z, vx: Math.cos(a) * v, vy: 2 + Math.random() * 3, vz: Math.sin(a) * v,
                 max: 0.6 + Math.random() * 0.4, s0: 0.22, s1: 0.08 });
@@ -307,6 +312,12 @@ export class WaterSystem {
             if (!e.body.world) { this._burst(orb); continue; }
             const w = 1 + Math.sin(this.time * 11) * 0.08;
             e.mesh.scale.set(w, 2 - w, w);
+            // A shell of droplets, winding round it on two slanted rings.
+            for (let n = 34 * dt; n > 0; n--) {
+                if (n < 1 && Math.random() > n) break;
+                const a = this.time * 7 + Math.random() * 0.5, up = Math.random() < 0.5 ? 1 : -1, R = WATER.orbRadius * 1.55, q = e.mesh.position, c = Math.cos(a * up), s = Math.sin(a * up);
+                this.drops.spawn({ x: q.x + c * R, y: q.y + s * R * 0.55 * up, z: q.z + s * R * 0.84, vx: -s * R * 7 * up, vy: c * R * 3.6, vz: c * R * 6 * up, g: 0, max: 0.24, s0: 0.09, s1: 0.03 });
+            }
             if (this.channel.held?.entry === e) { orb.born = this.time; continue; }
             if (this.time - orb.born > WATER.orbLife) this._burst(orb);
         }
