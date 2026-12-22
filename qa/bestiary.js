@@ -59,7 +59,7 @@ const SHOTS = path.join(__dirname, 'shots');
         // Warm, not molten (the sandbox knows lava): a hot stone set down gently.
         rock.body.position.set(g.item.x + 5, __EL.world.terrain.height(g.item.x + 5, g.item.z) + 0.4, g.item.z);
         rock.body.velocity.set(0, 0, 0); rock.body.angularVelocity.set(0, 0, 0); rock.body.wakeUp();
-        for (let i = 0; i < 18; i++) __EL.fire.heat(thing, 0.1, 'player');
+        while ((rock.data.heat || 0) < 0.8) __EL.fire.heat(thing, 0.05, 'player');       // past 1 it's molten, and bursts (and goes cold) if it lands hard
         let lured = 0;
         for (let i = 0; i < 20 && !(i > 4 && lured); i++) { await __sleep(400); lured = g.members.filter(m => m.state !== 'dead' && !m.gone && m.lured).length; }
         const why = lured ? undefined : { heat: rock.data.heat, at: [rock.body.position.x - g.item.x, rock.body.position.z - g.item.z].map(v => +v.toFixed(1)), mites: g.members.map(m => [m.state, m.gone, m.dazed, m.frozen, m.scared, +(m.pos.x - g.item.x).toFixed(1), +(m.pos.z - g.item.z).toFixed(1)]) };
