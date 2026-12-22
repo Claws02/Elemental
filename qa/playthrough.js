@@ -34,7 +34,29 @@ function driver(PICK) {
         for (const k of ['water', 'impact', 'fire', 'wind']) c.react(k, 60, 'player');
     } };
     const credit = s => { if (!T.credited.includes(s)) T.credited.push(s); };
-    let stay = 0, last = '', nudged = 0;
+    // What takes a hand: done as each chapter's own probe does it.
+    const W = ms => new Promise(r => setTimeout(r, ms)), V = (x, y, z) => new __EL.THREE.Vector3(x, y, z);
+    const scr = v => { const q = v.clone().project(__EL.cam.cam); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; };
+    const put = (e, x, y, z) => { e.body.wakeUp(); e.body.position.set(x, y, z); e.body.velocity.set(0, 0, 0); e.body.angularVelocity.set(0, 0, 0); };
+    const rockNamed = re => __EL.world.rocks.filter(e => re.test(e.id || '') && e.body.world);
+    const lead = async (id, half) => {          // throw a pile stone at a straw man, ahead of a moving one
+        const E = __EL, b = E.world.objects.get(id).prop.entry.body, st = rockNamed(/^Yard_Pile/)[0];
+        if (!st || E.world.signal(id, 'hit')) return;
+        const f = V(b.position.x - 4, b.position.y + 0.3, b.position.z);
+        put(st, f.x, f.y, f.z);
+        E.channel.throwEntry(st, half ? E.assist.ballistic(f, { pos: V(b.position.x, b.position.y + 0.3, b.position.z), vel: V(b.velocity.x, 0, b.velocity.z) }, 20) || V(1, 0.05, 0) : V(1, 0.05, 0).normalize(), half ? 20 : 18, 'earth');
+        await W(1600);
+    };
+    const HANDS = {
+        'gate:place': async () => { const E = __EL, pl = E.world.objects.get('Lesson1_Plate').plate, st = rockNamed(/^TestRoom_Rock_02/)[0]; if (E.channel.held) E.channel.let(); put(st, pl.pos.x + 3, pl.top + 1, pl.pos.z); await W(400); put(st, pl.pos.x, pl.top + (st.data.radius || 0.4) + 0.12, pl.pos.z); await W(1500); },
+        'verdant:slide': async () => { for (const r of rockNamed(/^Slide_Rock_/)) { const p = r.body.position; put(r, p.x + 9, __EL.world.terrain.height(p.x + 9, p.z + 6) + 0.8, p.z + 6); await W(150); } await W(800); },
+        'verdant:yard': async () => { at(18, -38); for (const i of [1, 2, 3, 4]) await lead('Yard_Dummy_' + i); },
+        'verdant:moving': async () => { at(18, -38); for (const i of [1, 2]) await lead('Yard_Mover_' + i, true); },
+        'cistern:sluice': async () => { const E = __EL, w = E.world.objects.get('Sluice_Wheel').item, pool = [...E.interactables.things].find(t => t.id === 'Cistern_Pool'); at(3.5, 9); E.cam.yaw = Math.PI - 0.6; await W(600); E.water.beginStream(pool); for (let k = 0; k < 24 && !E.world.signal('Sluice_Wheel', 'spun'); k++) { E.water.aimStream(...scr(V(w.x, w.y, w.z))); await W(400); } E.water.endStream?.(); },
+        'saltmere:tide': async () => { const st = rockNamed(/^Breach_Stone_/); [1, 2, 3].forEach((i, n) => { const p = __EL.world.objects.get('Breach_Socket_' + i).plate; put(st[n], p.pos.x, p.top + 0.5, p.pos.z); }); await W(2500); },
+        'forge:forge': async () => { const E = __EL, F = E.world.objects.get('Oruun_Forge'), h = [...E.interactables.things].find(t => t.id === 'Oruun_Forge').pos(), I = E.intent; at(h.x, h.z + 4); E.cam.yaw = 0; await W(900); let on = false; for (let i = 0; i < 1200 && !F.signal('lit') && E.mode === 'forge'; i++) { const v = parseFloat(document.querySelector('#hud-gauge .needle')?.style.left || '0') / 100; if (!on && v < 0.62) { I.press(...scr(h)); on = true; } else if (on && v > 0.72) { I._cancel(); on = false; } await W(30); } I._cancel(); },
+    };
+    let stay = 0, last = '', nudged = 0, busy = false;
     window.__pt = setInterval(() => {
         const E = window.__EL; if (!E?.ready || !E.story) return;
         const S = E.story, s = S.current, key = E.mode + ':' + (S.step || 'done');
@@ -44,7 +66,9 @@ function driver(PICK) {
         stay++;
         if (!s) return;
         if (S.choosing) { if (stay % 4 === 0) S.choose(PICK === 'last' ? s.choices.length - 1 : Math.min(+PICK, s.choices.length - 1)); return; }
-        if (S.talking) return;
+        if (S.talking) { stay--; return; }
+        if (busy) return;
+        if (HANDS[key] && stay < 160 && (stay < 6 || stay % 30 === 0)) { busy = true; HANDS[key]().catch(e => credit(`${key}: ${e.message}`)).finally(() => { busy = false; }); return; }
         // The endings it could reach, the best first: what its first ending wants.
         const wants = [s.until, ...(s.ends || []).slice(0, 1).map(e => e.when)].flatMap(flat);
         for (const c of wants) {
@@ -73,6 +97,7 @@ function driver(PICK) {
                     const near = E.world.rocks.filter(r => r.body.world && !r.__used).sort((a, b) => a.body.position.distanceTo(p) - b.body.position.distanceTo(p));
                     if (stay % 25 === 1) { const r = near.find(r => (r.data?.radius || 0) >= 0.3) || near[0]; if (r) { r.__used = true; if (E.channel.held) E.channel.let(); r.body.wakeUp(); r.body.position.set(p.x, p.y + (r.data?.radius || 0.4) + 0.25, p.z); r.body.velocity.set(0, 0, 0); credit(`${key}: a stone set on ${o.id}`); } }
                 }
+                else if (sig === 'hit' || sig === 'spun' || sig === 'lit') { /* HANDS */ }
                 else if (sig === 'raised' || sig === 'open') { o.act?.(sig === 'open' ? 'open' : 'raise'); credit(`${key}: ${o.id} ${sig}`); }
                 else if (stay === 60) nudged++;
             }

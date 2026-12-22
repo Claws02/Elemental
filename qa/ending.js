@@ -18,6 +18,7 @@ const { campaign, TRAINED } = require('./lib/campaign');
         // His pillars and stones reach you if you stand there.
         const hp = __EL.vitals.health; for (let t = 0; t < 160 && __EL.vitals.health >= hp; t++) await __W(60);
         out.hurt = Math.round(hp - __EL.vitals.health);
+        for (let t = 0; t < 200 && !(seen.has('stones') && seen.has('pillars')); t++) await __W(80);      // both of the first phase's attacks
         // Real steam, a real cyclone on him: a rune each.
         const r1 = c.runes; __EL.combos.steam({ x: c.pos.x, y: c.pos.y, z: c.pos.z }); for (let t = 0; t < 30 && c.runes >= r1; t++) await __W(60);
         out.steam = +(r1 - c.runes).toFixed(2);
