@@ -7,13 +7,13 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-- **Fight controls are on trial in the Training Arena** ([`TRAINING.md`](TRAINING.md), D-025): built and passing its probe, waiting to be played. The game's own controls are unchanged. The earlier paper design ([`ELEMENT_CONTROLS.md`](ELEMENT_CONTROLS.md), D-022 to D-024) waits on it. Water still can't hit flyers in the game itself.
+- **Fight controls are on trial in the Training Arena** ([`TRAINING.md`](TRAINING.md)). First phone playtest: moving changes the move, yes (D-026). Combinations, the bots' moves, the looks and the Lessons were redone after it and wait for a second. The game's own controls are unchanged; Water still can't hit flyers there.
 - The overhaul and the whole story to the credits (PR #7) are merged into the default branch and live on Pages.
 - Phase `feel` (PR #6, merged) is waiting on a device playtest: `docs/playtests/PLAYTEST_02.md`. Its numbers for coyote time, jump buffer, climb reach and yank changed in PR #7.
 
 ## Next up (ranked)
 
-0. Play the Training Arena and answer its five questions; then what won goes into the game, Water first, with the Cistern flock beaten by touch in a probe.
+0. Decide D-027 (one game: motions when locked on, hands on the world when not). If yes, put the arena's controls into one story fight, the Cistern flock, and play it with the puzzle beside it.
 1. Play it on the iPhone 15, prologue to credits, and run `?bench`: nothing since December has been felt on a device.
 2. Run Elemental-Editor's tests against this `scene/schema.js` before bumping its submodule.
 3. Put `qa/playthrough.js` in CI (it passes; about 6 minutes).
@@ -28,7 +28,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
-- Training Arena: Duel, five rounds with "Does moving change the move?" on Yes, five on No.
+- Training Arena, second look: Setup → Lessons, then a Duel; do the combinations come? Then D-027.
 - Switch the GitHub default branch to `main` once this PR merges (Settings > General > Default branch).
 - Build the first town in the editor on the iPad and press Save for Claude.
 - Play the current build with `docs/AUDIT_2026-12.md` open, run `?bench`, and agree or reorder its top 10 (`docs/playtests/PLAYTEST_01.md`).

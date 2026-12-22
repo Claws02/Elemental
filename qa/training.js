@@ -46,7 +46,7 @@ const W = 852, H = 393;
     const ready = () => page.waitForFunction(() => window.__EL?.lab && window.__EL.ready, null, { timeout: 90000 });
     const setup = async o => { await ev(async o => {
         const L = __EL.lab;
-        Object.assign(L.set, { element: 'all', movement: 'on', opponent: 'partners', theirs: 'mixed', skill: 'normal', hurt: 'off', list: 'on' }, o);
+        Object.assign(L.set, { element: 'all', movement: 'on', opponent: 'partners', theirs: 'same', skill: 'normal', hurt: 'off', list: 'on' }, o);
         L.results = {}; L.start();
         window.__cast = []; if (!L.__on) { L.__on = true; const c = L.moves.cast.bind(L.moves); L.moves.cast = (by, mv, t, q) => { if (by.hero) window.__cast.push(mv.name); return c(by, mv, t, q); }; }
         await __W(250);
@@ -67,7 +67,7 @@ const W = 852, H = 393;
         await ready(); await helpers();
         await ev(() => __W(600));
         const open = await ev(() => ({ on: __EL.lab.on, scene: __EL.mode, n: __EL.lab.fighters.length, lock: !!document.querySelector('.tr-lock') }));
-        check(open.scene === 'training' && !open.on && open.n === 4 && open.lock, `it opens from the title, with three practice partners and nobody locked on (${JSON.stringify(open)})`);
+        check(open.scene === 'training' && !open.on && open.n === 2 && open.lock, `it opens from the title at the lessons, with one partner and nobody locked on (${JSON.stringify(open)})`);
         const free = await ev(async () => { const y0 = __EL.cam.yaw; return { y0 }; });
         await put(2, 600, 90); await put(2, 640, 92); await put(2, 690, 92); await ev(() => __W(200)); await lift(2);
         check(Math.abs(await ev(() => __EL.cam.yaw) - free.y0) > 0.1, 'not locked on, a drag still turns the camera');
@@ -97,7 +97,7 @@ const W = 852, H = 393;
         const holds = {};
         for (const [m, el] of [['tap', 'fire'], ['up', 'earth'], ['side', 'water'], ['circle', 'air']]) {
             await idle();
-            await ev(() => { const f = __EL.lab.target; f.c.hp = f.c.maxHp; f.mark = null; f.body.position.set(0, 3.5, -4); f.body.velocity.set(0, 0, 0); __EL.player.body.position.set(0, 3.6, 4); });
+            await ev(() => { const f = __EL.lab.target; f.c.hp = f.c.maxHp; f.body.position.set(0, 3.5, -4); f.body.velocity.set(0, 0, 0); __EL.player.body.position.set(0, 3.6, 4); });
             await draw(m, { stay: true });
             holds[el] = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 40 && !L.holdOn; i++) await __W(60); const el = L.holdOn?.el, h0 = L.target.c.hp; await __W(1500); return { el, hurt: +(h0 - L.target.c.hp).toFixed(1) }; });
             if (m === 'tap') await shot('jet');
@@ -125,7 +125,7 @@ const W = 852, H = 393;
         await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); __EL.lab.motion('up'); });
         stances.air = (await names())[0];
         const landed = await ev(async () => { await __W(1500); return { h: +__EL.lab.hero.height.toFixed(2), dives: __EL.lab.moves.dives.length }; });
-        check(JSON.stringify(stances) === JSON.stringify({ toward: 'Stone Ram', back: 'Stone Wall', left: 'Boulder', right: 'Boulder', air: 'Earth Slam' }) && landed.h < 0.3 && !landed.dives,
+        check(JSON.stringify(stances) === JSON.stringify({ toward: 'Rolling Boulder', back: 'Stone Wall', left: 'Boulder', right: 'Boulder', air: 'Earth Slam' }) && landed.h < 0.3 && !landed.dives,
             `toward, back and in the air change the move; dodging sideways doesn't (${JSON.stringify(stances)})`);
     }
 
@@ -179,7 +179,7 @@ const W = 852, H = 393;
             const L = __EL.lab, out = {}, t = L.target;
             for (const [a, b] of [['water', 'air'], ['fire', 'air'], ['earth', 'fire'], ['water', 'fire'], ['earth', 'water'], ['air', 'earth']]) {
                 L.moves.clear(); t.c.hp = t.c.maxHp; t.c.frozen = 0; t.c.dazed = 0; L.combo = null;
-                L.moves.hit(L.hero, t, 5, a); L.moves.hit(L.hero, t, 5, b); out[`${a}+${b}`] = L.combo; await __W(60);
+    L.hero.charge = null; L.hero.charged(a); L.moves.hit(L.hero, t, 5, b, { chain: L.hero.charged(b) }); out[`${a}+${b}`] = L.combo; await __W(60);
             }
             return out;
         });
@@ -187,6 +187,27 @@ const W = 852, H = 393;
         await idle(); await names(); await ev(() => { __EL.lab.combo = null; __EL.lab.moves.clear(); __EL.player.body.position.set(0, 3.6, 3); });
         await draw('side'); await idle0(); await draw('circle'); await ev(() => __W(400));
         const byHand = await ev(() => ({ combo: __EL.lab.combo }));
+        // The first need not land: every way of moving, against someone who moves, dodges and guards.
+        const ways = await ev(async () => {
+            const L = __EL.lab, out = {}, st = __EL.input.stick; L.set.opponent = 'duel'; L.set.hurt = 'off';
+            for (const [k, x, y] of [['still', 0, 0], ['strafe', 1, 0], ['toward', 0, 1], ['back', 0, -1]]) {
+                out[k] = 0;
+                for (let i = 0; i < 4; i++) {
+                    L.start(); await __W(300); L.next(); await __W(700); L.combo = null; document.querySelector('.tr-combo').classList.remove('on');
+                    st.x = x; st.y = y; await __W(120); L.motion('circle'); await __W(550); if (k === 'back') { st.x = st.y = 0; await __W(120); } L.motion('side'); await __W(450); st.x = st.y = 0;
+                    if (L.combo === 'Freeze' && document.querySelector('.tr-combo.on')?.textContent.startsWith('Freeze!')) out[k]++;
+                }
+            }
+            return out;
+        });
+        check(ways.still >= 3 && ways.strafe >= 3 && ways.toward >= 3 && ways.back >= 3, `a circle, then a sideways swipe, freezes them and says so, however you move for the first (${JSON.stringify(ways)}, of 4)`);
+        const again = await ev(async () => {          // in turn, over and over: every hit combines, but nobody is held for good
+            const L = __EL.lab; L.set.opponent = 'partners'; L.start(); await __W(300); L.next(); let n = 0, free = 0;
+            L.hero.charge = null; L.hero.charged('fire');                        // left over from something else
+            for (let i = 0; i < 8; i++) { L.combo = null; L.moves.hit(L.hero, L.target, 1, i % 2 ? 'water' : 'air', { chain: L.hero.charged(i % 2 ? 'water' : 'air') }); if (L.combo) n++; await __W(450); if (!(L.target.c.frozen > 0)) free++; }
+            return { n, free };
+        });
+        check(again.n === 8 && again.free >= 2, `one after the other, every hit combines, whatever came before; the freeze lets go in between (${JSON.stringify(again)})`);
         check(byHand.combo === 'Freeze', `by hand: a swipe sideways, then a circle, freezes them (${byHand.combo})`);
     }
 
@@ -200,8 +221,8 @@ const W = 852, H = 393;
         check(duel.won && duel.state === 'yield' && duel.results.won === 1 && duel.results.landed > 0, `a duel won by touch in ${n} motions; they kneel (${JSON.stringify(duel)})`);
         await shot('won');
         await setup({ opponent: 'duel', hurt: 'on' });
-        const lost = await ev(async () => { const L = __EL.lab, r = L.round; __EL.vitals.hurt(500, 'fire'); await __W(300); const over = L.over && !L.over.won; for (let i = 0; i < 60 && L.round === r; i++) await __W(100); return { over, again: L.round > r, hp: __EL.vitals.health, dead: __EL.vitals.dead }; });
-        check(lost.over && lost.again && lost.hp === 100 && !lost.dead, `beaten: a new round, health back, no death (${JSON.stringify(lost)})`);
+        const lost = await ev(async () => { const L = __EL.lab, r = L.round; __EL.vitals.hurt(500, 'fire'); await __W(300); const over = L.over && !L.over.won; for (let i = 0; i < 60 && L.round === r; i++) await __W(100); return { over, again: L.round > r, rings: document.querySelectorAll('.tr-ring').length, hp: __EL.vitals.health, dead: __EL.vitals.dead }; });
+        check(lost.over && lost.again && lost.rings === 1 && lost.hp === 100 && !lost.dead, `beaten: a new round, health back, no death (${JSON.stringify(lost)})`);
     }
 
     // ---- 9
@@ -217,17 +238,46 @@ const W = 852, H = 393;
     // ---- 10
     if (want(10)) {
         const all = {};
-        for (const o of ['partners', 'birds', 'duel', 'team', 'ffa', 'beasts', 'golem']) { await setup({ opponent: o }); all[o] = await ev(async () => { await __W(300); return __EL.lab.fighters.length - 1; }); }
-        check(JSON.stringify(all) === JSON.stringify({ partners: 3, birds: 4, duel: 1, team: 3, ffa: 4, beasts: 3, golem: 1 }), `every opponent turns up (${JSON.stringify(all)})`);
+        for (const o of ['lessons', 'partners', 'birds', 'duel', 'team', 'ffa', 'beasts', 'golem']) { await setup({ opponent: o }); all[o] = await ev(async () => { await __W(300); return __EL.lab.fighters.length - 1; }); }
+        check(JSON.stringify(all) === JSON.stringify({ lessons: 1, partners: 3, birds: 4, duel: 1, team: 3, ffa: 4, beasts: 3, golem: 1 }), `every opponent turns up (${JSON.stringify(all)})`);
         await setup({ opponent: 'ffa', skill: 'hard' });
         const ffa = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 40; i++) { await __W(300); const h = L.fighters.slice(1).filter(f => f.hp < 0.95).length; if (h >= 3) break; } return L.fighters.slice(1).map(f => +f.hp.toFixed(2)); });
         check(ffa.filter(h => h < 0.95).length >= 2, `last one standing: they fight each other while you watch (${ffa})`);
+        const theirs = await ev(async () => {
+            const L = __EL.lab; Object.assign(L.set, { opponent: 'ffa', element: 'all', theirs: 'same', skill: 'hard' }); L.start();
+            const { MOVES, HOME, MOTIONS, STANCES, BOT } = await import('/src/data/training.js'.replace(/^/, location.pathname.replace(/\/[^/]*$/, '')));
+            const mine = new Set(MOTIONS.flatMap(m => STANCES.map(s => MOVES[HOME[m]][m][s].name))), seen = new Set(), c = L.moves.cast;
+            L.moves.cast = (by, mv, ...a) => { if (!by.hero) seen.add(mv.name); return c(by, mv, ...a); };
+            for (let i = 0; i < 40 && seen.size < 10; i++) await __W(300);
+            L.moves.cast = c;
+            return { can: new Set([...BOT.near, ...BOT.far, ...BOT.guard]).size, seen: seen.size, other: [...seen].filter(n => !mine.has(n)) };
+        });
+        check(theirs.can === 16 && theirs.seen >= 8 && !theirs.other.length, `the bots fight with your sixteen moves, and no others (${JSON.stringify(theirs)})`);
         const setupBox = await page.locator('.tr-setup').boundingBox();
         await put(2, setupBox.x + 20, setupBox.y + 20); await lift(2); await page.waitForTimeout(500);
         await shot('setup');
         check(await ev(() => __EL.isPaused() && document.querySelectorAll('.tr-menu .tr-move').length === 5), 'the setup opens, the fight waits, every move is listed');
         await page.click('.tr-menu button:has-text("Air")'); await page.click('.tr-menu button:has-text("Fight")');
         check(await ev(() => !__EL.isPaused() && __EL.lab.set.element === 'air' && JSON.parse(localStorage.getItem('elemental.training')).set.element === 'air'), 'one element is a touch away, and it is remembered');
+    }
+
+    // ---- 12
+    if (want(12)) {
+        await setup({ opponent: 'lessons' });
+        const f = await ev(() => __EL.lab.screen(__EL.lab.fighters[1])); await put(2, f.x, f.y); await lift(2);
+        const done = [];
+        for (let n = 0; n < 24; n++) {
+            const s = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 60 && (L.coach.rest > 0 || L.wait > 0 || L.hero.rush || !__EL.player.grounded); i++) await __W(60); return L.coach.step; });
+            if (!s) break;
+            if (n === 4 || s.then && !done.includes('shot')) { await ev(() => __W(700)); await shot('lesson-' + n); if (s.then) done.push('shot'); }
+            if (s.stick) await stick(0, s.stick === 'up' ? 1 : -1);
+            if (s.need[1] === 'tap.air') { await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); }); }
+            await ev(() => __W(100));
+            if (s.need[0] === 'hold') { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.holdOn; i++) await __W(50); }); await lift(2); }
+            else { await draw(s.draw); if (s.then) { await idle0(); await draw(s.then); await ev(() => __W(300)); if (s.need[1] === 'Freeze') await shot('freeze'); } }
+            await stick(null);
+        }
+        check(await ev(() => !__EL.lab.coach.step), `the lessons, done by touch from first to last (${await ev(() => __EL.lab.coach.step?.title || 'all')})`);
     }
 
     // ---- 11

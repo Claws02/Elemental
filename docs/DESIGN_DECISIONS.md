@@ -64,6 +64,8 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-023 | Water is drawn, then carried | proposed | 2026-12-22 |
 | D-024 | The Aim setting covers streams, jets and wind too | proposed | 2026-12-22 |
 | D-025 | New controls are tried in a separate Training Arena first | decided (the arena); the controls in it are on trial | 2026-12-22 |
+| D-026 | In a fight, how you move picks the move; any hit with a new element combines | decided for the arena; in the game once D-027 is | 2026-12-22 |
+| D-027 | One game: motions when locked on, hands on the world when not | proposed | 2026-12-22 |
 
 ---
 
@@ -341,3 +343,25 @@ Tradeoffs:   (b) sixteen moves within one motion of each other, but the left thu
 Mobile fit:  a touch on an enemy or the crosshair locks; after that the right thumb works anywhere. Strafing never changes the move in either.
 Decision:    neither yet. (b) and (c) are a switch in the arena, with results kept for each; also one element alone, for training and fights between players, not the story. The game keeps its controls. D-022 to D-024 wait on this trial.
 Verify by:   `qa/training.js` · the five questions in `TRAINING.md`, answered on the phone [unverified]
+
+### D-026 In a fight, how you move picks the move; any hit with a new element combines            Status: decided 2026-12-22 after a phone playtest (the arena); the new combination rule unverified under a thumb
+Question:    D-025's open one, and why combinations didn't come in the playtest.
+Player fantasy served:   bending is a motion
+Loop level:  moment
+Options:     combine by (a) both elements landing on one target · (b) the element of your last move, landed or not, with the next hit
+Evidence:    playtest: moving changing the move felt right; no combination was managed. Replayed 32 times: 16 of 16 standing or strafing, but its name was written over at once; 2 of 8 moving in; 0 of 8 moving back, where both moves are guards.
+Tradeoffs:   (b) comes far more often, so a stun can't repeat on the same target within 4.5 s.
+Mobile fit:  one thumb, one motion after another. The list says what each would make now.
+Decision:    moving picks the move; (b). The motions need teaching: the Lessons.
+Verify by:   `qa/training.js` 7 and 12 · a playtest [unverified]
+
+### D-027 One game: motions when locked on, hands on the world when not            Status: proposed 2026-12-22
+Question:    Motions work for fighting and not for puzzles. One game, or two?
+Player fantasy served:   actually controlling the elements
+Loop level:  encounter → session
+Options:     (a) one game, two ways of touching, the lock switching between them · (b) one app, the story and a separate Arena mode · (c) two games · (d) motions everywhere
+Evidence:    the playtest: motions suit a fight, and would lose the feel of holding an element in a puzzle. The game's own touch (hold, drag, pour) is already that, and already runs in the arena while nobody is locked on.
+Tradeoffs:   (a) two things to learn, though only the lock divides them. (c) two of everything to build, and neither has both halves.
+Mobile fit:  the lock is already the one visible switch: crosshair lit, camera on the enemy.
+Decision:    (a) for the story, with (b)'s Arena beside it for one element and players against each other. Flips to (c) if a story fight with the lock feels like leaving the game.
+Verify by:   one story fight with the arena's controls, then a puzzle straight after it, on the phone [unverified]

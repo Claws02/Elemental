@@ -83,7 +83,7 @@ import { audio } from './audio/AudioSystem.js';
  * @param {object} [o.spawnAt]    arrive exactly here ({ x, z, facing }): a checkpoint
  * @param {string} [o.step]       resume the story at this step: a checkpoint
  * @param {Function} [o.onDeath]  the hero died: (cause) → the caller goes back to the checkpoint
- * @param {Function} [o.lab]      an experiment that sits on top of the game: (api) → { press, drag, release, second, on, before, update,
+ * @param {Function} [o.lab]      an experiment that sits on top of the game: (api) → { press, drag, release, second, on, carry, before, update,
  *                                focus, pose, dispose } (src/training/Training.js). Without one, nothing here changes.
  * @param {Function} [o.onTravel] an exit or the story leads to another scene: (sceneId, at)
  */
@@ -368,6 +368,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         if (pose && intent.state !== 'idle' && intent.state !== 'done') pose.mode = intent.state;    // the stance: holding, stream, jet, wind, ground, raising
         const mv = stage.on ? STILL : input.moveVector();       // the camera is the story's: the hero stands
         moves.update(dt, Math.hypot(mv.x, mv.y) > 0.2);
+        lab?.carry();
         player.update(dt, mv, cam.moveYaw, pose);
         glide.update(dt);
         const tp = performance.now();

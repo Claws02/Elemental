@@ -19,6 +19,7 @@ const GLYPH = {
     side: '<path d="M4 12h16M8 7l-5 5 5 5M16 7l5 5-5 5"/>', circle: '<path d="M18.5 7.5A8 8 0 1 0 20 12M20 4v4h-4"/>',
 };
 const glyph = m => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${GLYPH[m]}</svg>`;
+const STROKE = { tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20' };
 const MOTION_NAME = { tap: 'Tap', up: 'Swipe up', side: 'Swipe sideways', circle: 'Circle' };
 
 export class Panel {
@@ -29,6 +30,9 @@ export class Panel {
             <svg class="tr-trail" aria-hidden="true"><polyline/></svg>
             <div class="tr-tags"></div>
             <div class="tr-list" aria-hidden="true"></div>
+            <div class="tr-combo" role="status"><b></b><span></span></div>
+            <div class="tr-coach" role="status"><small></small><b></b><span></span></div>
+            <svg class="tr-show" viewBox="0 0 120 120" aria-hidden="true"></svg>
             <div class="tr-hint"></div>
             <div class="tr-say" role="status"><b></b><span></span></div>
             <button class="tr-setup" type="button" aria-label="Training setup">Setup</button>
@@ -72,7 +76,7 @@ export class Panel {
             label('Your elements'), seg('element', [['all', 'All'], ...names]),
             note(S.element === 'all' ? 'The motion picks the element.' : `The motion picks the move: sixteen with ${ELEMENT[S.element].name} alone.`),
             label('Against'), opp,
-            ...(OPPONENTS[S.opponent].wielders ? [label('Their element'), seg('theirs', [['mixed', 'Mixed'], ...names])] : []),
+            ...(OPPONENTS[S.opponent].wielders ? [label('Their moves'), seg('theirs', [['same', 'Same as yours'], ['each', 'One each'], ...names])] : []),
             label('How good they are'), seg('skill', ['easy', 'normal', 'hard'].map(k => [k, SKILL[k].name])),
             label('Can you be hurt?'), seg('hurt', onOff),
             label('Show the moves on screen?'), seg('list', onOff),
@@ -93,7 +97,7 @@ export class Panel {
             box.append(row);
         }
         if (S.element !== 'all') box.append(el('div', 'note', `Keep holding after any motion: ${HOLDS[S.element].name}.`));
-        else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements, one after the other')); for (const [k, o] of Object.entries(COMBOS)) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', o.name)); c.append(p); } box.append(c); }
+        else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements: any move, then a hit with another')); for (const [k, o] of Object.entries(COMBOS)) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', o.name)); c.append(p); } box.append(c); }
         return box;
     }
 
@@ -107,8 +111,30 @@ export class Panel {
         clearTimeout(this.sayT);
         this.sayT = setTimeout(() => s.classList.remove('on'), secs * 1000);
     }
+    /** Two elements met: its own banner, which no move's name can write over. */
+    combo(name, els) {
+        const c = this.$('.tr-combo');
+        c.querySelector('b').textContent = name + '!';
+        c.querySelector('span').replaceChildren(...els.flatMap((e, i) => { const s = el('i', '', ELEMENT[e].name); s.style.color = colour(e); return i ? [' + ', s] : [s]; }));
+        this.$('.tr-say').classList.remove('on');
+        c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
+        clearTimeout(this.comboT);
+        this.comboT = setTimeout(() => c.classList.remove('on'), 1700);
+    }
+    /** A lesson's step: what to do, and the stroke drawn where the thumb would. */
+    coach(s) {
+        const c = this.$('.tr-coach'), show = this.$('.tr-show');
+        c.classList.toggle('on', !!s); c.classList.remove('done');
+        show.innerHTML = '';
+        if (!s) return;
+        c.querySelector('small').textContent = `${s.n} of ${s.of}`; c.querySelector('b').textContent = s.title; c.querySelector('span').textContent = s.text;
+        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(HOME[m])}" d="${STROKE[m]}"/>`;
+        if (s.draw) show.innerHTML = draw(s.draw, s.then ? 'first' : 'one') + (s.then ? draw(s.then, 'second') : '');
+        document.getElementById('hud').dataset.trStick = s.stick || '';
+    }
+    coachDone() { this.$('.tr-coach').classList.add('done'); this.$('.tr-show').innerHTML = ''; }
     /** A line at the foot of the screen, clear of the fight. */
-    hint(text) { const h = this.$('.tr-hint'); h.textContent = text; h.classList.add('on'); clearTimeout(this.hintT); this.hintT = setTimeout(() => h.classList.remove('on'), 5000); }
+    hint(text) { const h = this.$('.tr-hint'); h.textContent = text; h.classList.add('on'); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; this.hintT = setTimeout(() => h.classList.remove('on'), 5000); }
     trail(pts, el = null) {
         if (!pts) { this.line.setAttribute('points', ''); return; }
         this.line.setAttribute('points', pts.map(p => `${p.x | 0},${p.y | 0}`).join(' '));
@@ -116,7 +142,7 @@ export class Panel {
     }
     hurt(f) { const g = this.tags.get(f); if (g) { g.el.classList.remove('hit'); void g.el.offsetWidth; g.el.classList.add('hit'); } }
     refresh() {
-        for (const g of this.tags.values()) g.el.remove();
+        for (const g of this.tags.values()) { g.el.remove(); g.ring.remove(); }
         this.tags.clear();
         for (const f of this.t.fighters) {
             if (f.hero) continue;
@@ -145,10 +171,10 @@ export class Panel {
         this.$('.tr-lock').classList.toggle('on', t.on);
         if ((this.acc += dt) < 0.08) return;
         this.acc = 0;
-        const list = t.set.list === 'on' && t.on ? t.list() : [], key = list.map(q => q.name).join();
+        const list = t.set.list === 'on' && t.on ? t.list() : [], key = list.map(q => q.name + q.combo).join();
         if (key === this.listKey) return;
         this.listKey = key;
-        this.$('.tr-list').innerHTML = list.map(q => `<p style="--rune:${colour(q.el)}">${q.name}${glyph(q.motion)}</p>`).join('');
+        this.$('.tr-list').innerHTML = list.map(q => `<p style="--rune:${colour(q.el)}">${q.name}${q.combo ? `<em>${q.combo}</em>` : ''}${glyph(q.motion)}</p>`).join('');
     }
-    dispose() { clearTimeout(this.sayT); clearTimeout(this.hintT); clearTimeout(this.holdT); this.root.remove(); }
+    dispose() { clearTimeout(this.sayT); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; clearTimeout(this.holdT); this.root.remove(); }
 }
