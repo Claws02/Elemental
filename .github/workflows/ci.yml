@@ -4,10 +4,11 @@ on:
   push:
   pull_request:
 
+# Pinned to 24.04: ubuntu-latest is 26.04 now, which Playwright 1.56 has no Chromium for.
 jobs:
-  check:
-    runs-on: ubuntu-24.04          # Playwright 1.56 has no Chromium for 26.04, which ubuntu-latest now is
-    timeout-minutes: 60
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,35 +22,46 @@ jobs:
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON qa/unit.mjs
       - name: Web build for Capacitor
         run: node scripts/build-web.js
+
+  # Every browser probe, in four groups side by side; one failing hides none of the others (qa/run.sh).
+  probes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: core
+            probes: smoke lesson core creatures terrain bestiary world movement moves
+          - group: systems
+            probes: ui buildings growth controls abilities swim juice particles elementfx resume
+          - group: story-1
+            probes: prologue gate talk thornwick ruin yard
+          - group: story-2
+            probes: cistern saltmere forge emberwall skyreach halcyra glass ending
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Install Playwright Chromium
         run: npm install --no-save playwright@1.56 && npx playwright install --with-deps chromium
-      - name: Smoke (boot, move, grab, flick, break, budget)
+      - name: Probes (${{ matrix.probes }})
         run: |
           npx --yes http-server -p 8140 -s -c-1 . &
           npx --yes wait-on -t 30000 http://127.0.0.1:8140/index.html
-          node qa/smoke.js
-          node qa/lesson.js
-          node qa/core.js
-          node qa/creatures.js
-          node qa/prologue.js
-          node qa/abilities.js
-          node qa/terrain.js
-          node qa/bestiary.js
-          node qa/world.js
-          node qa/movement.js
-          node qa/moves.js
-          node qa/ui.js
-          node qa/buildings.js
-          node qa/growth.js
-          node qa/controls.js
-          node qa/emberwall.js
-          node qa/skyreach.js
-          node qa/halcyra.js
-          node qa/glass.js
-          node qa/ending.js
+          bash qa/run.sh ${{ matrix.probes }}
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-shots
+          name: shots-${{ matrix.group }}
           path: qa/shots/
+
+  # One result for the whole run.
+  check:
+    needs: [static, probes]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.static.result }}" = success && test "${{ needs.probes.result }}" = success

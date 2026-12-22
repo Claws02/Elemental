@@ -105,14 +105,19 @@ const SHOTS = path.join(__dirname, 'shots');
         // The stone: you must touch it (a tap on it, no powers needed). It answers, and Wynn talks it over with you.
         await until(() => __EL.story.step === 'touch', 15000);
         const stone = await ev(async () => {
-            __EL.cam.yaw = 0;                                              // looking along -z: the stone ahead
-            await new Promise(r => setTimeout(r, 600));
-            const p = __EL.world.objects.get('StandingStone').mesh.position, s = __screen(new __EL.THREE.Vector3(p.x, 2.4, p.z));
-            const was = __EL.world.signal('StandingStone', 'touched');
-            __touch('pointerdown', 9, s.x, s.y); await new Promise(r => setTimeout(r, 60)); __touch('pointerup', 9, s.x, s.y);
-            await new Promise(r => setTimeout(r, 900));
+            const was = __EL.world.signal('StandingStone', 'touched'), took = [];
+            let s = null;
+            // Up to three taps, as you would: someone walking by can be the one a tap lands on (said in `took`).
+            while (took.length < 3 && !__EL.world.signal('StandingStone', 'touched')) {
+                __EL.cam.yaw = 0;                                          // looking along -z: the stone ahead
+                await new Promise(r => setTimeout(r, 600));
+                const p = __EL.world.objects.get('StandingStone').mesh.position; s = __screen(new __EL.THREE.Vector3(p.x, 2.4, p.z));
+                __touch('pointerdown', 9, s.x, s.y); took.push(__EL.intent.thing?.id || [...__EL.story.spokeTo].join() || 'nothing');
+                await new Promise(r => setTimeout(r, 60)); __touch('pointerup', 9, s.x, s.y);
+                await new Promise(r => setTimeout(r, 900));
+            }
             const motes = __EL.world.objects.get('StandingStone').mesh.children.filter(m => m.isMesh && m.visible && m.material.opacity > 0.05).length;
-            return { was, touched: __EL.world.signal('StandingStone', 'touched'), motes, on: s.on };
+            return { was, touched: __EL.world.signal('StandingStone', 'touched'), motes, on: s.on, took };
         });
         stone.talk = await until(() => __EL.story.step === 'wynn' && !!__EL.story.choosing, 20000);
         await ev(() => __EL.story.choose(0));

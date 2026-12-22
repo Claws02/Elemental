@@ -19,7 +19,7 @@ node qa/<area>.js             # lesson, core, creatures, prologue, abilities, te
 ?bench                        # fixed Thornwick run, frame-time card (docs/PERFORMANCE.md)
 ```
 
-CI runs all of the above. A gameplay change gets a probe in `qa/`.
+CI runs all of the above except the playthrough and ?bench, the probes in four parallel groups (`qa/run.sh`). A gameplay change gets a probe in `qa/`.
 
 ## Map
 
