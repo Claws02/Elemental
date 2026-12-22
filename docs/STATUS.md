@@ -14,7 +14,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 1. Play it on the iPhone 15, prologue to credits, and run `?bench`: nothing since December has been felt on a device.
 2. Run Elemental-Editor's tests against this `scene/schema.js` before bumping its submodule.
-3. `qa/playthrough.js`: set the gate's stone down gently, so the run is green; then put it in CI.
+3. Put `qa/playthrough.js` in CI (it passes; about 6 minutes).
 4. Screenshots of Acts III to V, looked at for clipping and camera trouble.
 5. Decide D-021 (one sound engine) after listening on the phone.
 6. Decide how Bram leaves (audit top 10, item 9).
@@ -32,7 +32,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Known issues
 
-- `qa/playthrough.js` reports FAIL for one skipped step (above); every chapter and the credits are reached.
+- None open. The browser probes depend on machine speed: wait in game time (`__W`), never real seconds.
 
 ## Read more
 

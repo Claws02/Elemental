@@ -62,7 +62,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const g = __EL.creatures.all.filter(c => c.id.startsWith('Stonebound'));
         const seen = new Set(); __EL.EventBus.on('Creature', e => seen.add(e.to));
         let hurt = 0; const offHurt = __EL.EventBus.on('Hurt', e => { if (e.cause === 'Stonebound') hurt += e.amount || 1; });
-        __at(34, -100);
+        __at(40, -96);                                 // in the open: the Watchstone (34, -100) would take the stones for you
         // Standing still, some throws land and some fall short: until one has (at least a few throws' worth).
         await __W(8000); for (let i = 0; i < 30 && !hurt; i++) await __W(1000);
         offHurt();

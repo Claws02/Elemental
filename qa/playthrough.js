@@ -48,7 +48,14 @@ function driver(PICK) {
         await W(1600);
     };
     const HANDS = {
-        'gate:place': async () => { const E = __EL, pl = E.world.objects.get('Lesson1_Plate').plate, st = rockNamed(/^TestRoom_Rock_02/)[0]; if (E.channel.held) E.channel.let(); put(st, pl.pos.x + 3, pl.top + 1, pl.pos.z); await W(400); put(st, pl.pos.x, pl.top + (st.data.radius || 0.4) + 0.12, pl.pos.z); await W(1500); },
+        'gate:place': async () => {           // held over the plate, lowered, let go: set down, not dropped
+            const E = __EL, pl = E.world.objects.get('Lesson1_Plate').plate, st = rockNamed(/^TestRoom_Rock_02/)[0], ch = E.channel;
+            if (ch.held) ch.let();
+            for (const r of E.world.rocks) if (r !== st && r.body.world && Math.hypot(r.body.position.x - pl.pos.x, r.body.position.z - pl.pos.z) < 1) put(r, pl.pos.x + 4, pl.top + 1, pl.pos.z + 2);
+            at(pl.pos.x + 2.5, pl.pos.z + 1); put(st, pl.pos.x + 1.2, pl.pos.y + 0.8, pl.pos.z); await W(300);
+            ch.grab(st, 'earth'); ch.holdAt(V(pl.pos.x, pl.top + st.data.radius + 0.1, pl.pos.z)); await W(2200);
+            ch.release({}); await W(1800);
+        },
         'verdant:slide': async () => { for (const r of rockNamed(/^Slide_Rock_/)) { const p = r.body.position; put(r, p.x + 9, __EL.world.terrain.height(p.x + 9, p.z + 6) + 0.8, p.z + 6); await W(150); } await W(800); },
         'verdant:yard': async () => { at(18, -38); for (const i of [1, 2, 3, 4]) await lead('Yard_Dummy_' + i); },
         'verdant:moving': async () => { at(18, -38); for (const i of [1, 2]) await lead('Yard_Mover_' + i, true); },
@@ -93,7 +100,7 @@ function driver(PICK) {
                 else if (sig === 'passed') { const y = p.y, n = [Math.sin(o.item.rotY || 0), Math.cos(o.item.rotY || 0)], side = stay % 6 < 3 ? -1 : 1, b = E.player.body; b.position.set(p.x + n[0] * side, y - 0.9, p.z + n[1] * side); b.velocity.set(0, 0, 0); credit(`${key}: carried through the ring`); }
                 else if (sig === 'sealed') { if (stay % 5 === 0) E.EventBus.emit('Splash', { x: p.x, y: p.y, z: p.z, strength: 2 }); if (E.world.signal(o.id, 'cooled')) o.act('seal'); }
                 else if (sig === 'held' && o.type === 'rockslide') { if (E.works.columns.filter(c => c.state !== 'sinking').length < 3) { for (const dx of [-1.5, 0, 1.5]) { const x = o.item.x + dx, z = o.item.z - 3.4, c = E.works.raise({ x, y: E.world.terrain.height(x, z), z }); for (let i = 0; i < 14; i++) E.works.grow(c, 0.1); } } }
-                else if (sig === 'weighted' || sig === 'gentle') {      // a stone set on the plate
+                else if ((sig === 'weighted' || sig === 'gentle') && !HANDS[key]) {      // a stone set on the plate
                     const near = E.world.rocks.filter(r => r.body.world && !r.__used).sort((a, b) => a.body.position.distanceTo(p) - b.body.position.distanceTo(p));
                     if (stay % 25 === 1) { const r = near.find(r => (r.data?.radius || 0) >= 0.3) || near[0]; if (r) { r.__used = true; if (E.channel.held) E.channel.let(); r.body.wakeUp(); r.body.position.set(p.x, p.y + (r.data?.radius || 0.4) + 0.25, p.z); r.body.velocity.set(0, 0, 0); credit(`${key}: a stone set on ${o.id}`); } }
                 }

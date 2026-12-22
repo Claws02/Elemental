@@ -19,6 +19,7 @@ const { campaign } = require('./lib/campaign');
         const drop = (n, i) => { const o = v(i).item, b = stone(n); b.wakeUp(); b.position.set(o.x, o.y + 1.2, o.z); b.velocity.set(0, 0, 0); };
         drop(1, 1); let up = 0; for (let t = 0; t < 25; t++) { await __W(60); up = Math.max(up, stone(1).velocity.y); }
         out.thrown = up > 3 && !__EL.world.signal('Vent_1', 'sealed');
+        { const b = stone(1), o = v(1).item; b.position.set(o.x + 6, o.y + 1.2, o.z); b.velocity.set(0, 0, 0); }        // out of the way: falling back on the crust, it would seal it early
         for (const i of [1, 2, 3]) {
             const o = v(i).item;
             for (let t = 0; t < 120 && !__EL.world.signal('Vent_' + i, 'cooled'); t++) { if (t % 5 === 0) __EL.EventBus.emit('Splash', { x: o.x, y: o.y, z: o.z, strength: 1 }); await __W(80); }
