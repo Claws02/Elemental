@@ -35,7 +35,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await page.waitForFunction(() => window.__EL?.ready, null, { timeout: 90000 });
         await page.waitForTimeout(1200);
         await ev(() => {
-            window.__W = ms => new Promise(r => setTimeout(r, ms));
+            window.__W = async ms => { const g = () => window.__EL?.particles?.t ?? 1e9, g0 = g(), t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((g() - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); };
             // Drop the hero at (x, z), y above the ground at least; let them settle.
             window.__drop = async (x, y, z) => {
                 const b = __EL.player.body;

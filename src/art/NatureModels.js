@@ -31,6 +31,25 @@ const jitter = (geo, seed, amt = 0.15) => {
     return geo;
 };
 
+/**
+ * A mass of leaves: a soft lump with smaller ones breaking its outline, in the `leaf` layer (it stirs in the wind).
+ * Lit as one round mass (normals from its centre), lighter at the top than underneath. Shared with TownModels.
+ */
+export function crown(k, s, x, y, z, col, seed = 1, sq = 0.82) {
+    const c = new THREE.Color(), h = { h: 0, s: 0, l: 0 };
+    c.setHex(col).getHSL(h);
+    const lump = (r, dx, dy, dz, lift, n) => {
+        const g = jitter(new THREE.IcosahedronGeometry(r, 1), seed + n * 5.1 + x * 3 + z, 0.26), p = g.attributes.position, nn = g.attributes.normal;
+        for (let i = 0; i < p.count; i++) { const vx = p.getX(i) + dx, vy = (p.getY(i) + dy) * 1.1, vz = p.getZ(i) + dz, L = Math.hypot(vx, vy, vz) || 1; nn.setXYZ(i, vx / L, vy / L, vz / L); }
+        k.geo('leaf', g, at(x + dx, y + dy, z + dz, 0, 0, 0, 1, sq, 1), c.setHSL(h.h + (seeded(seed + n) - 0.5) * 0.02, h.s, Math.max(0, Math.min(1, h.l + lift))).getHex());
+    };
+    lump(s * 0.92, 0, 0, 0, -0.015, 0);
+    for (let i = 0; i < 4; i++) {
+        const a = i / 4 * 6.283 + seeded(seed * 3 + i + x) * 1.4, u = -0.15 + seeded(seed + i * 7 + z) * 0.9;
+        lump(s * (0.46 + 0.14 * seeded(seed + i)), Math.cos(a) * s * 0.72, u * s * 0.72, Math.sin(a) * s * 0.72, (u - 0.1) * 0.06, i + 1);
+    }
+}
+
 export const NATURE = {
     birchBark: 0xe6e2d8, birchLeaf: [0x9ab84a, 0xa8c45a, 0x8aa83e],
     willow: [0x7a9a48, 0x86a652, 0x6e8e40],
@@ -56,7 +75,7 @@ export function treeModel({ kind = 'birch', height: H = 6, seed = 1 } = {}) {
     let trunkR = 0.14 + H * 0.02, trunkH = H * 0.5;
     const trunk = (col, rt = trunkR * 0.7, rb = trunkR, h = trunkH + 0.3, lean = 0) =>
         k.cyl('body', rt, rb, h, 7, at(0, h / 2, 0, lean, seed, 0), col, { flat: true });
-    const blob = (s, x, y, z, col, layer = 'body', detail = 0) => k.geo(layer, jitter(new THREE.IcosahedronGeometry(s, detail), seed + x * 3 + z), at(x, y, z, seed, x, z), col, { flat: true });
+    const blob = (s, x, y, z, col) => crown(k, s, x, y, z, col, seed);
 
     switch (kind) {
     case 'birch': {
@@ -75,7 +94,7 @@ export function treeModel({ kind = 'birch', height: H = 6, seed = 1 } = {}) {
         // Hanging curtains of leaves.
         for (let i = 0; i < 10; i++) {
             const a = (i / 10) * Math.PI * 2 + seeded(seed + i), d = H * 0.22;
-            k.box('body', 0.35, H * 0.4, 0.08, at(Math.cos(a) * d, trunkH - H * 0.02, Math.sin(a) * d, 0, -a + Math.PI / 2, 0), pick(NATURE.willow, seed + i * 2));
+            k.box('leaf', 0.35, H * 0.4, 0.08, at(Math.cos(a) * d, trunkH - H * 0.02, Math.sin(a) * d, 0, -a + Math.PI / 2, 0), pick(NATURE.willow, seed + i * 2));
         }
         break;
     }
@@ -98,8 +117,8 @@ export function treeModel({ kind = 'birch', height: H = 6, seed = 1 } = {}) {
         const tiers = 5;
         for (let i = 0; i < tiers; i++) {
             const y = trunkH * 0.6 + i * (H - trunkH * 0.6) / tiers, rad = H * 0.3 * (1 - i / (tiers + 0.6)), h = (H - trunkH) / tiers * 1.6;
-            k.cyl('body', 0.02, rad, h, 7, at(0, y + h / 2, 0, 0, i + seed, 0), pick(NATURE.fir, seed + i), { flat: true });
-            k.cyl('body', 0.02, rad * 0.75, h * 0.35, 7, at(0, y + h * 0.82, 0, 0, i + seed + 0.3, 0), NATURE.snow, { flat: true });   // snow on each tier
+            k.cyl('leaf', 0.02, rad, h, 9, at(0, y + h / 2, 0, 0, i + seed, 0), pick(NATURE.fir, seed + i), { flat: true });
+            k.cyl('leaf', 0.02, rad * 0.75, h * 0.35, 9, at(0, y + h * 0.82, 0, 0, i + seed + 0.3, 0), NATURE.snow, { flat: true });   // snow on each tier
         }
         break;
     }
@@ -127,8 +146,8 @@ export function treeModel({ kind = 'birch', height: H = 6, seed = 1 } = {}) {
         for (let i = 0; i < 10; i++) {
             const a = (i / 10) * Math.PI * 2 + seeded(seed + i) * 0.3, len = H * 0.24;
             const base = new THREE.Matrix4().makeTranslation(x, y, 0).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeRotationZ(0.15));
-            k.box('body', len, 0.05, 0.5, base.clone().multiply(at(len / 2, 0, 0)), pick(NATURE.palmLeaf, seed + i));
-            k.box('body', len, 0.05, 0.36, base.clone().multiply(new THREE.Matrix4().makeTranslation(len, 0, 0)).multiply(new THREE.Matrix4().makeRotationZ(-0.7)).multiply(at(len / 2, 0, 0)), pick(NATURE.palmLeaf, seed + i + 3));
+            k.box('leaf', len, 0.05, 0.5, base.clone().multiply(at(len / 2, 0, 0)), pick(NATURE.palmLeaf, seed + i));
+            k.box('leaf', len, 0.05, 0.36, base.clone().multiply(new THREE.Matrix4().makeTranslation(len, 0, 0)).multiply(new THREE.Matrix4().makeRotationZ(-0.7)).multiply(at(len / 2, 0, 0)), pick(NATURE.palmLeaf, seed + i + 3));
         }
         k.geo('body', new THREE.IcosahedronGeometry(0.25, 0), at(x, y - 0.2, 0), 0x6a4a2a, { flat: true });     // coconuts
         trunkH = H * 0.8;
@@ -136,7 +155,7 @@ export function treeModel({ kind = 'birch', height: H = 6, seed = 1 } = {}) {
     }
     case 'cypress': {
         trunkH = H * 0.15; trunk(WORLD.timber[1]);
-        k.geo('body', jitter(new THREE.ConeGeometry(H * 0.14, H * 0.9, 8, 3), seed, 0.12), at(0, trunkH + H * 0.42, 0, 0, seed, 0), pick(NATURE.cypress, seed), { flat: true });
+        k.geo('leaf', jitter(new THREE.ConeGeometry(H * 0.14, H * 0.9, 10, 5), seed, 0.16), at(0, trunkH + H * 0.42, 0, 0, seed, 0), pick(NATURE.cypress, seed), { flat: true });
         break;
     }
     case 'juniper': {
@@ -167,12 +186,12 @@ export function plantModel({ kind = 'bush', size: S = 1, seed = 1 } = {}) {
     const r = n => seeded(seed * 13.7 + n);
     switch (kind) {
     case 'bush':
-        for (let i = 0; i < 3; i++) k.geo('body', jitter(new THREE.IcosahedronGeometry(S * (0.45 + r(i) * 0.2), 0), seed + i), at((r(i + 3) - 0.5) * S * 0.7, S * 0.35, (r(i + 6) - 0.5) * S * 0.7, i, i * 2, 0), pick(WORLD.moss, seed + i), { flat: true });
+        for (let i = 0; i < 2; i++) crown(k, S * (0.42 + r(i) * 0.16), (r(i + 3) - 0.5) * S * 0.7, S * 0.3, (r(i + 6) - 0.5) * S * 0.7, pick(WORLD.moss, seed + i), seed + i);
         break;
     case 'fern':
         for (let i = 0; i < 7; i++) {
             const a = (i / 7) * Math.PI * 2 + r(i), len = S * (0.6 + r(i + 9) * 0.3);
-            k.box('body', len, 0.03, 0.18 * S, new THREE.Matrix4().makeRotationY(a).multiply(new THREE.Matrix4().makeRotationZ(0.5)).multiply(at(len / 2, 0, 0)), pick(NATURE.giantLeaf, seed + i));
+            k.box('leaf', len, 0.03, 0.18 * S, new THREE.Matrix4().makeRotationY(a).multiply(new THREE.Matrix4().makeRotationZ(0.5)).multiply(at(len / 2, 0, 0)), pick(NATURE.giantLeaf, seed + i));
         }
         break;
     case 'reeds': case 'tallgrass': case 'dunegrass': case 'heather': case 'snowtuft': {
@@ -180,7 +199,7 @@ export function plantModel({ kind = 'bush', size: S = 1, seed = 1 } = {}) {
         const n = kind === 'reeds' ? 9 : 12, hgt = kind === 'reeds' ? 1.4 : kind === 'heather' ? 0.35 : 0.6;
         for (let i = 0; i < n; i++) {
             const a = r(i) * Math.PI * 2, d = r(i + 20) * 0.45 * S, h = S * hgt * (0.6 + r(i + 40) * 0.6);
-            k.box('body', 0.05, h, 0.05, at(Math.cos(a) * d, h / 2, Math.sin(a) * d, (r(i + 60) - 0.5) * 0.5, a, (r(i + 80) - 0.5) * 0.5), pick(cols, seed + i));
+            k.geo('leaf', new THREE.ConeGeometry(0.04, h, 3, 1, true), at(Math.cos(a) * d, h / 2, Math.sin(a) * d, (r(i + 60) - 0.5) * 0.5, a, (r(i + 80) - 0.5) * 0.5), pick(cols, seed + i));
             if (kind === 'reeds' && i % 3 === 0) k.box('body', 0.09, 0.25, 0.09, at(Math.cos(a) * d, h + 0.08, Math.sin(a) * d), 0x5a3e24);   // bulrush heads
         }
         if (kind === 'snowtuft') k.geo('body', new THREE.IcosahedronGeometry(0.3 * S, 0), at(0, 0.05, 0, 0, 0, 0, 1.4, 0.4, 1.4), NATURE.snow, { flat: true });
@@ -189,8 +208,8 @@ export function plantModel({ kind = 'bush', size: S = 1, seed = 1 } = {}) {
     case 'flowers':
         for (let i = 0; i < 10; i++) {
             const a = r(i) * Math.PI * 2, d = r(i + 20) * 0.6 * S, h = 0.25 + r(i + 30) * 0.2;
-            k.box('body', 0.03, h, 0.03, at(Math.cos(a) * d, h / 2, Math.sin(a) * d), WORLD.grass[1]);
-            k.box('body', 0.12, 0.06, 0.12, at(Math.cos(a) * d, h, Math.sin(a) * d, 0, a, 0), pick(NATURE.flowers, seed + i));
+            k.geo('leaf', new THREE.ConeGeometry(0.018, h, 3, 1, true), at(Math.cos(a) * d, h / 2, Math.sin(a) * d), WORLD.grass[1]);
+            k.geo('leaf', new THREE.ConeGeometry(0.085, 0.07, 6, 1), at(Math.cos(a) * d, h, Math.sin(a) * d, Math.PI + (r(i + 50) - 0.5) * 0.7, a, 0), pick(NATURE.flowers, seed + i));
         }
         break;
     case 'mushrooms':
@@ -237,7 +256,7 @@ export function boulderModel({ kind = 'crag', size: S = 2, seed = 1 } = {}) {
     const k = new Kit();
     const r = n => seeded(seed * 7.7 + n);
     let box = { x: 0, y: S * 0.4, z: 0, w: S * 1.4, h: S * 0.8, d: S * 1.4 };
-    const lump = (s, x, y, z, col, sq = 0.7, layer = 'body') => k.geo(layer, jitter(new THREE.IcosahedronGeometry(s, 0), seed + x * 5 + z, 0.3), at(x, y, z, r(x) * 3, r(z) * 3, 0, 1, sq, 1), col, { flat: true });
+    const lump = (s, x, y, z, col, sq = 0.7, layer = 'body') => k.geo(layer, jitter(new THREE.IcosahedronGeometry(s, 1), seed + x * 5 + z, 0.3), at(x, y, z, r(x) * 3, r(z) * 3, 0, 1, sq, 1), col, { flat: true });
     switch (kind) {
     case 'crag': case 'mossy': case 'snowy':
         lump(S * 0.8, 0, S * 0.35, 0, pick(WORLD.rock, seed));

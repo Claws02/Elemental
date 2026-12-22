@@ -126,7 +126,52 @@ export const HOME = {
 const told = { flag: { name: 'prologue', is: 'done' } };
 const notTold = { not: told };
 
+const is = (name, v) => ({ flag: { name, ...(v ? { is: v } : {}) } });
+/** What a kingdom is talking about: said by its folk and guards along with their usual lines. First match wins. */
+export const NEWS = {
+    verdant: [
+        { when: is('ended'), say: [['They say you went under the palace and came up with the sunrise.'], ['My cousin in Halcyra has a poster of you. The nose is wrong.']] },
+        { when: is('act4'), say: [['The Stonebound went by, all four gates’ worth, with their hoods down. I took my hat off. I don’t know why.']] },
+        { when: is('act1.ruin'), say: [['The Stonebound were seen walking home. Walking. They usually march.']] },
+        { when: is('gate.slide', 'held'), say: [['Hob the carter won’t shut up about you. He’s added a dragon.']] },
+    ],
+    saltmere: [
+        { when: is('ended'), say: [['The tide came in when Oriel said it would. She cried. Don’t tell her I said.']] },
+        { when: is('saltmere.wall', 'held'), say: [['They’ve put your three stones on the harbour board. Under “Friends”.']] },
+        { when: is('act2.saltmere'), say: [['A man paid for his fish in silver with no face on it. Who trusts money that won’t look at you?']] },
+    ],
+    emberwall: [
+        { when: is('ended'), say: [['The forge went quiet the same hour. We all just stood there. You could hear birds.']] },
+        { when: is('ally.emberwall', 'pledged'), say: [['Lower quarter’s standing. My mother lives in the lower quarter.'], ['The Queen gave her word. She’s given it twice in thirty years.']] },
+        { when: is('ally.emberwall', 'sealed'), say: [['There were houses there. On that side. You can still see the doorsteps.'], ['Take the Switchback. Don’t stop to look.']] },
+        { when: is('lesson3'), say: [['The road’s hot through your boots, down by the south gate. It didn’t used to be.']] },
+    ],
+    skyreach: [
+        { when: is('ended'), say: [['The bells carry again. You can hear them in the next valley. They’ve complained.']] },
+        { when: is('skyreach.choice', 'chase'), say: [['We sing for three, at evening. You may stand at the back.']] },
+        { when: is('skyreach.choice', 'protect'), say: [['Old Tobit has told the story eleven times. In his, he helped.']] },
+        { when: is('act2.cindrel'), say: [['Nine days without wind. The flags hang like washing.']] },
+    ],
+    glass: [
+        { when: is('act4'), say: [['We go round the stone at the Heart, not past it. The children leave water.']] },
+        { when: is('act3.halcyra'), say: [['Four Orders, one well. Nobody has looked at anybody else since morning.']] },
+    ],
+    capital: [
+        { when: is('ended'), say: [['High Lantern Marr answered my letter. In ink. With an apology.'], ['Is it you? It is you! …The nose is much better.']] },
+        { when: is('act4'), say: [['There’s been a light under the palace since last night. Nobody will say what it is.']] },
+        { when: is('halcyra.fire', 'saved'), say: [['The broadsheet says you lit the East District. My aunt lives there. She says you put it out, and she’s louder than the broadsheet.']] },
+        { when: is('act3'), say: [['You look like someone. …No. It’s gone.']] },
+    ],
+};
+
 export const NAMED = {
+    // Veyra's others.
+    Edda: [{ when: notTold, say: [['Hold still, I’m counting lanterns. Forty-one. Forty. Who’s got my lantern?']] }, { when: told, say: [['I’ve eleven lanterns left. I’m hanging all eleven.']] }],
+    Old_Per: [{ when: notTold, say: [['In my day we danced till the wicks went out. In my day I had knees.']] }, { when: told, say: [['I’ve seen three bad nights in this village. We had breakfast after every one.']] }],
+    Nan: [{ when: notTold, say: [['You’ve got soot on you. Come here. …There.']] }, { when: { flag: { name: 'veyra.blame', is: 'you' } }, say: [['You’ve got soot on you.', '…No. I can’t. Not today.']] }, { when: told, say: [['You’ve got soot on you. Come here. …There. That’s better.']] }],
+    Corin: [{ when: notTold, say: [['Fiddle’s in tune. That’s as good as it gets, so enjoy it.']] }, { when: told, say: [['I lost the bow. I’ve still got the fiddle. I’ll pluck it.']] }],
+    Dace: [{ say: [['I don’t apologise well. I’m working on it.']] }],
+    Ren: [{ say: [['He taught us that wind is only the world changing its mind. I thought he meant it kindly.']] }],
     // Veyra, before the fire and after it.
     Bram: [
         { when: notTold, say: [['Dad’s watching. Look busy.'], ['Lanterns at the stone tonight. Don’t be late.'], ['I made you something for the festival. You’ll see.']] },

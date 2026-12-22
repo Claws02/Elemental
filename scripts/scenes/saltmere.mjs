@@ -128,8 +128,8 @@ const script = {
           ] },
         // The tide comes in: the sea rises; Lowtown fills through the gap unless the wall closes first.
         { id: 'tide', do: [{ checkpoint: true }, { water: { prefix: 'Sea', level: TIDE, secs: 90 } }, { water: { prefix: 'Lowtown_Flood', level: TIDE - 0.05, secs: 100 } },
-                           { hint: 'Lift the fallen wall stones and set one on each of the three sockets in the gap.' }],
-          say: ['@Nerys The tide’s turned in. Here it comes.', '@Cael Three sockets, three stones. Set them. Don’t drop them.'],
+                           { hint: 'Lift the fallen wall stones and set one on each of the three sockets in the gap.' }, { learn: ['wave'] }],
+          say: ['@Nerys The tide’s turned in. Here it comes.', '@Cael Three sockets, three stones. Set them. Don’t drop them.', '@Nerys And if it comes over at you, push it back! Both hands, like you mean it!'],
           objective: 'Set a stone on each of the wall’s three sockets', mark: 'Breach_Socket_2',
           waiting: [{ when: sockets(1), say: ['@Cael One.'] }, { when: sockets(2), say: ['@Bram Two! One more!'] },
                     { when: { all: [{ flag: { name: 'lesson2.unready' } }, { time: 4 }] }, say: ['@Cael Stay close. You left the cistern before you were sure.'] },      // the soft gate, remembered
@@ -145,8 +145,8 @@ const script = {
         { id: 'stone', do: [{ npc: { id: 'Cael', role: 'walk', target: { x: -62, z: 9 } } }],
           say: ['@Cael The stone that split. Put your hand on it. I need to know.'],
           objective: 'Touch the Tidestone', mark: 'Tidestone', until: { signal: { obj: 'Tidestone', name: 'touched' } } },
-        { id: 'marks',
-          say: ['@Cael Chisel marks. Square, patient. The same hand as the Watchstone.', '@Cael Once is a grudge. Twice is a pattern.',
+        { id: 'marks', do: [{ setFlag: { name: 'clue.saltmere', value: true } }],
+          say: ['@Cael Chisel marks. Square, patient. The same hand as the Watchstone, and a wedge gone from the base.', '@you And a thread. Grey, with silver in it.', '@Cael Once is a grudge. This is a pattern.',
                 '@Nerys Every stone that breaks, the Conduit’s just been, or is on the way. Doesn’t that bother you?'],
           choices: [
               { label: 'Look at the marks. Someone cut it.', flag: { name: 'saltmere.told', value: 'shown' }, do: [{ ledger: { tally: 'care', add: 0.5 } }],

@@ -213,12 +213,18 @@ function _freeze(e) {
     e.data.frozen = true;
 }
 
+export const STEP = 1 / 60;
+let _owed = 0;               // game time not yet stepped
+
 export function step(dt) {
     if (!world) return;
     // Fixed 1/60 s steps, as many as the frame needs (up to 6: a 100 ms frame). The spiral this once risked (a slow
     // frame costing more steps) is gone with one body per structure: a step is now a fraction of a millisecond.
     // Longer steps were tried and changed how things meet (a fireball struck the brazier it came out of).
-    world.step(1 / 60, Math.min(dt, 0.1), 6);
+    // The steps are counted here, not by cannon: handed a frame time, it stops early whenever a frame's steps take over
+    // 1/60 s of real time, and on a slow machine everything thrown went into slow motion while the game's timers ran on.
+    _owed = Math.min(_owed + Math.min(dt, 0.1), 0.1);
+    for (let n = 0; n < 6 && _owed >= STEP - 1e-6; n++) { world.beforeStep?.(STEP); world.step(STEP); _owed -= STEP; }
     _sync();
 }
 

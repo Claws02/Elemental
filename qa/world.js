@@ -97,8 +97,8 @@ const BUDGET = { calls: 400, triangles: 600000 };          // at the start point
             await new Promise(r => setTimeout(r, 300));
             window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
             let lowest = 99, along = 0;
-            const t0 = performance.now();
-            while (performance.now() - t0 < 25000) {
+            const t0 = performance.now(), g0 = __EL.particles.t;          // 25 s of the game's time
+            while (performance.now() - t0 < 90000 && __EL.particles.t - g0 < 25) {
                 await new Promise(r => setTimeout(r, 100));
                 __EL.cam.yaw = Math.atan2(-dx, -dz);
                 const p = body.position;
@@ -177,6 +177,7 @@ const BUDGET = { calls: 400, triangles: 600000 };          // at the start point
             await into();
             const went = await until(to => window.__EL?.mode === to && window.__EL?.ready, e.to, 60000);
             await wait(800);
+            await until(() => __EL.player.grounded, null, 15000);          // on their feet (a slow machine is still landing)
             const at = scenes[e.to].objects.find(o => o.type === 'spawn' && o.name === e.at);
             const where = went ? await ev(() => { const b = __EL.player.body.position, T = __EL.world.terrain; return { x: +b.x.toFixed(1), z: +b.z.toFixed(1), stand: +(b.y - T.height(b.x, b.z)).toFixed(2), mode: __EL.mode }; }) : null;
             const near = where && Math.hypot(where.x - at.x, where.z - at.z) < 3;

@@ -48,8 +48,17 @@ export class FireFx {
             if (Math.random() < smoke) this.smoke.spawn({
                 x: p.x + (Math.random() - 0.5) * w, y: p.y + 0.4, z: p.z + (Math.random() - 0.5) * w,
                 vx: (Math.random() - 0.5) * 0.3, vy: 0.5 + Math.random() * 0.4, vz: (Math.random() - 0.5) * 0.3,
-                max: 1.6 + Math.random() * 1.2, s0: size * 0.6, s1: size * 2.4, white: false,
+                max: 1.6 + Math.random() * 1.2, s0: size * 0.6, s1: size * 2.4, white: false, c0: 0x1c1816, c1: 0x4a4440,
             });
+        }
+    }
+
+    /** What a fireball in the air sheds behind it: licks of flame, a cinder now and then. */
+    trail(p, dt) {
+        for (let n = 40 * dt; n > 0; n--) {
+            if (n < 1 && Math.random() > n) break;
+            this.flame.spawn({ x: p.x + (Math.random() - 0.5) * 0.25, y: p.y + (Math.random() - 0.5) * 0.25, z: p.z + (Math.random() - 0.5) * 0.25, vx: (Math.random() - 0.5) * 0.6, vy: 0.5, vz: (Math.random() - 0.5) * 0.6, max: 0.22 + Math.random() * 0.2, s0: 0.42, s1: 0.06 });
+            if (Math.random() < 0.18) this.embers.spawn({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 1.5, vy: 0.5 + Math.random(), vz: (Math.random() - 0.5) * 1.5, max: 0.7 + Math.random() * 0.6, s0: 0.07, s1: 0.03 });
         }
     }
 

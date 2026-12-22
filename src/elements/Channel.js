@@ -132,7 +132,10 @@ export class Channel {
             // Swimming, there's nothing to throw from: weaker.
             const speed = (HOLD.throwMin + (max - HOLD.throwMin) * Math.min(1, Math.max(0, (len - 900) / 2600))) * (this.hero.swimming ? SWIM.weak : 1);
             // Aim assist (input/AimAssist.js): the flick chooses; assist finishes it onto a target it was already near.
-            const aimed = this.assist ? this.assist.resolve(entry.body.position, dir, speed) : dir;
+            // A frost spear flies flat and straight: aimed as if it had no weight.
+            const flat = entry.data.spear;
+            if (flat) dir.setY(0.02).normalize();
+            const aimed = this.assist ? this.assist.resolve(entry.body.position, dir, flat ? 400 : speed) : dir;
             this.throwEntry(entry, aimed, speed, element);
         } else {
             entry.data.droppedAt = performance.now();
@@ -158,6 +161,7 @@ export class Channel {
         _impactOnce(b, element, 'player');
         this.hero.anim.throw();
         this.throws++;
+        this.lastThrown = entry;
         EventBus.emit(EV.OBJECT_THROWN, { id: entry.id, element, speed: Math.round(speed), cause: 'player' });
     }
 

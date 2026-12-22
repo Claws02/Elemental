@@ -79,6 +79,16 @@ const E = town(L, S, { id: 'East_District', x: EAST.x, z: EAST.z, r: 18, plazaR:
 S.add('East_District_Well', 'basin', EAST.x, EAST.z, 0, { seed: 9, owner: 'civilian' }, 2);
 people(S, { id: 'East_District', x: EAST.x, z: EAST.z, folk: 'halcyra_folk', guard: 'imperial_guard', n: 4, r: 4, guards: [] });
 // The walls: whitestone round the city, a gatehouse where each kingdom's road comes in.
+// ---- Act V: Isolde Marr of the Lantern Office, the posters, and the night the East District burned ----
+S.add('Isolde', 'npc', 38, -72, Math.PI, { name: 'Isolde Marr', look: 'isolde', role: 'idle', showWhen: 'act3, !act3.halcyra' });
+S.add('Isolde_Gate', 'npc', EAST.x + 14, EAST.z + 1.5, Math.PI / 2, { name: 'Isolde Marr', look: 'isolde', role: 'idle', showWhen: 'act4, !ended' });
+S.add('Isolde_Free', 'npc', 3.5, 13, 0, { name: 'High Lantern Marr', look: 'isolde', role: 'idle', showWhen: 'ended' });
+S.add('Zone_Isolde', 'trigger', 38, -72, 0, { width: 14, depth: 12, height: 8 });
+S.add('Zone_Office', 'trigger', OFFICE.x + ox * 11, OFFICE.z + oz * 11, of, { width: 14, depth: 9, height: 8 });
+S.add('Zone_East', 'trigger', EAST.x, EAST.z, 0, { width: 24, depth: 24, height: 8 });
+S.add('Zone_Return', 'trigger', EAST.x + 13, EAST.z, 0, { width: 14, depth: 12, height: 8 });
+S.add('Zone_Palace', 'trigger', 0, 10, 0, { width: 14, depth: 8, height: 8 });
+[[EAST.x - 5, EAST.z + 4], [EAST.x + 5, EAST.z - 4], [EAST.x + 1, EAST.z + 6]].forEach(([x, z], i) => { S.add(`East_Trough_${i + 1}`, 'basin', x, z, 0, { seed: 30 + i, owner: 'civilian' }, 1); S.add(`East_Hay_${i + 1}`, 'hay', x + 3.4, z + 1.2, i, { seed: 30 + i, owner: 'civilian' }, 1); });
 const gates = [];
 for (const [side, along] of LINKS.halcyra) {
     const e = edgePoint(side, along, 16), heads = [[0, SHORE + 4], [0, -SHORE - 4], [SHORE + 4, 0], [-SHORE - 4, 0]];
@@ -115,5 +125,94 @@ L.paint((x, z, h, s, cur) => {
     if (d > ISLE && d < SHORE + 1) return h < LEVEL + 0.5 ? 'sand' : 'grass';
     return fbm(x, z, 25, 3) > 0.45 ? 'moss' : null;
 });
-fs.writeFileSync('scenes/halcyra.json', JSON.stringify(scene('halcyra', 'Halcyra · the Mirror Lake', L, S, { region: 'capital', mood: 'day', far: 180 }), null, 1) + '\n');
+const burning = max => ({ many: { prefix: 'East_', signal: 'burning', max } });
+const flag = (name, is) => ({ flag: { name, ...(is ? { is } : {}) } });
+const script = {
+    id: 'Halcyra', speaker: 'Isolde', face: 'Isolde', when: 'act3', flags: {},
+    reactions: [{ on: 'combo', match: { kind: 'wave' }, count: 'waves', throttle: 20, lines: [['@Isolde Again! Bring the whole lake if you have to!']] }],
+    steps: [
+        { id: 'arrive', ends: [
+            { when: flag('ended'), next: 'free' },
+            { when: flag('act4'), next: 'return' },
+            { when: flag('act3.halcyra'), next: 'gone' },
+            { when: { time: 0 }, next: 'gates' } ] },
+        // ---- first time: the likeness on every corner ----
+        { id: 'gates', do: [{ setFlag: { name: 'journey', value: '' } }, { mood: { name: 'dusk', secs: 0 } }, { cam: [{ from: [70, 26, -100], to: [52, 22, -88], look: [0, 14, 0], secs: 7 }] }],
+          say: ['@you Halcyra. That’s my face. That’s my face on the gate.'],
+          objective: 'Find Isolde Marr, inside the north gate', mark: 'Isolde', until: { signal: { obj: 'Zone_Isolde', name: 'inside' } } },
+        { id: 'isolde', do: [{ checkpoint: true }],
+          say: ['@Isolde Don’t stop walking. Look at the lamp. Lovely lamp.', '@Isolde Isolde Marr, Lantern Office, third desk. The Abbess wrote. I’m the one who’s meant to have you arrested.',
+                '@Isolde There’s a likeness on every corner, and the order for it came down with the High Lantern’s seal. I file his seals. I’ve never seen him use that one.'],
+          choices: [
+              { label: 'Why would you help me?', flag: { name: 'halcyra.isolde', value: 'wary' }, say: ['@Isolde Because I read things before I file them. It’s ruined my career.'] },
+              { label: 'I’m looking for a man named Cael.', flag: { name: 'halcyra.isolde', value: 'cael' }, say: ['@Isolde Grey hair, sad eyes, walks like he’s late? He was at the records hall two days ago. He asked for one name and left without saying it.'] },
+              { label: 'Is the nose really that bad?', flag: { name: 'halcyra.isolde', value: 'joke' }, say: ['@Isolde It’s a very fair nose. Keep it pointed at the lamp.'] },
+          ] },
+        { id: 'walk', do: [{ npc: { id: 'Isolde', role: 'lead', route: '46,-60; 47,-47' } }], say: ['@Isolde You want to know who’s signing for him? So do I. He’s at the Office now. Come and look him in the face.'],
+          objective: 'Go with Isolde to the Lantern Office', mark: 'Corvane', until: { signal: { obj: 'Zone_Office', name: 'inside' } } },
+        // The red herring: a cold man, who has been robbed.
+        { id: 'corvane', do: [{ checkpoint: true }, { cam: [{ from: [44, 3, -40], to: [45.4, 2.4, -42], look: 'Corvane', secs: 4 }] }],
+          say: ['@Corvane So. The Conduit walks in by the front door. Clerk Marr, you’re dismissed.', '@Isolde I’m on my lunch.',
+                '@Corvane Five seals broken in one season, and you at every one. If I were you I would be sitting very still.'],
+          choices: [
+              { label: 'Your silver paid for it. Coins with no face.', flag: { name: 'halcyra.corvane', value: 'accuse' },
+                say: ['@Corvane Blanks? From MY mint? …I stopped that run in spring. Two chests never came back.', '@Isolde Who signed for them, High Lantern?', '@Corvane …I did. It says I did.'] },
+              { label: 'Someone’s using your seal.', flag: { name: 'halcyra.corvane', value: 'warn' },
+                say: ['@Corvane Nobody touches my seal but me and—', '@Corvane …And the tutor. When I was a boy in this building. He taught half the Office its letters.', '@Isolde Which tutor?'] },
+          ] },
+        { id: 'smoke', do: [{ sound: { name: 'alarm', k: 1 } }, { horizon: { k: 0.6, secs: 4 } }, { ignite: { prefix: 'East_Hay,East_District_04', dry: true } }, { ash: 0.4 },
+              { cam: [{ from: [58, 13, -30], to: [62, 11, -24], look: [83, 3, 0], secs: 4 }] }],
+          say: ['@Isolde That’s smoke. That’s the East District!', '@Corvane How convenient that you should be standing here.', '@Isolde That’s an alibi, you beautiful idiot. RUN!'],
+          until: { talking: false } },
+        // The East District burns: water, and a lot of it.
+        { id: 'fire', do: [{ checkpoint: true }, { npc: { id: 'Isolde', role: 'follow' } }, { mood: { name: 'embernight', secs: 12 } }, { hint: 'Tidal Wave: draw a stream, put a second finger on the water, and sweep both. It takes a street of fire at once.' }],
+          objective: 'Put out the East District', mark: 'East_District_Well',
+          waiting: [{ when: { signal: { obj: 'Zone_East', name: 'entered' } }, say: ['@Isolde Oil. Can you smell it? Somebody poured this.'] },
+                    { when: { all: [{ signal: { obj: 'Zone_East', name: 'inside' } }, { time: 30 }] }, say: ['@Isolde There are troughs by every wall! Use all of it!'] }],
+          ends: [{ when: { all: [burning(0), { time: 8 }, { signal: { obj: 'Zone_East', name: 'inside' } }] }, do: [{ setFlag: { name: 'halcyra.fire', value: 'saved' } }, { ledger: { tally: 'care', add: 3 } }], next: 'blamed' },
+                 { when: { time: 130 }, do: [{ douseAll: { by: 'environment' } }, { setFlag: { name: 'halcyra.fire', value: 'lost' } }], next: 'blamed' }] },
+        { id: 'blamed', do: [{ checkpoint: true }, { ash: 0.15 }, { horizon: { k: 0, secs: 10 } }, { mood: { name: 'dusk', secs: 16 } }],
+          ends: [
+            { when: flag('halcyra.fire', 'saved'), say: ['@Isolde They’re going to say you did it. The broadsheet was already printed. I found it in the outbox, dated tomorrow.', '@Isolde But there are forty people in this street who just watched you put it out. I’m going to write down every name.'] },
+            { when: { time: 0 }, say: ['@Isolde They’re going to say you did it. The broadsheet was already printed. I found it in the outbox, dated tomorrow.', '@Isolde We were too slow. All right. All right. Then we’re not slow again.'] } ] },
+        { id: 'friend',
+          say: ['@Isolde I pulled the records Cael asked for. One name’s been cut out of every page. With a very sharp chisel.', '@Isolde And he signed out a rider’s pass. East gate, for the Glass Expanse. The Heart. The first stone.',
+                '@you He went after the man in grey. Alone.', '@Isolde Then don’t you be. Here. My lantern. It opens the east road, and it means you’ve a friend at the third desk.'],
+          choices: [
+              { label: 'You’ll lose your post for this.', flag: { name: 'ally.isolde', value: 'friend' }, say: ['@Isolde I’ve got a better one. I’m the clerk who was right.'] },
+              { label: 'Thank you, Isolde.', flag: { name: 'ally.isolde', value: 'friend' }, say: ['@Isolde Come back and say it again. That’s the condition.'] },
+          ] },
+        { id: 'leave', do: [{ setFlag: { name: 'act3.halcyra', value: 'done' } }, { setFlag: { name: 'journey', value: 'glass' } }, { learn: ['mud'] }, { checkpoint: true }, { hint: 'Out by the east gate to the Glass Expanse. The compass shows the way.' }], next: 'gone', until: { time: 1 } },
+        // Halcyra waits (and isn't told out) until you come back from the desert.
+        { id: 'gone', do: [{ checkpoint: true }], until: { flag: { name: 'act4' } }, next: 'return' },
+        // ---- back, without him ----
+        { id: 'return', do: [{ setFlag: { name: 'journey', value: '' } }, { mood: { name: 'night', secs: 0 } }, { ash: 0.2 }], objective: 'Find Isolde inside the east gate', mark: 'Isolde_Gate', until: { signal: { obj: 'Zone_Return', name: 'inside' } } },
+        { id: 'news', do: [{ checkpoint: true }],
+          say: ['@Isolde_Gate You came b— where’s Cael?', '@Isolde_Gate …Oh.', '@Isolde_Gate Oh, I’m so sorry.', '@you Thessaly. The name they cut out. Master Thessaly.',
+                '@Isolde_Gate The tutor. He taught Corvane his letters. He taught half the Office. He’s got rooms under the palace. He’s had them forty years. Nobody ever asked what for.', '@Isolde_Gate The Great Rotunda. It’s older than the lake.'],
+          until: { talking: false } },
+        { id: 'palace', do: [{ npc: { id: 'Isolde_Gate', role: 'follow' } }], objective: 'Cross the east bridge to the palace', mark: 'Ilvane', until: { signal: { obj: 'Zone_Palace', name: 'inside' } } },
+        { id: 'empress', do: [{ checkpoint: true }],
+          say: ['@Ilvane Let them through.', '@Ilvane I have heard five accounts of you from five kingdoms, Conduit. No two agree, and every one of them says you stayed until it was over.',
+                '@Ilvane He taught me to read. He told me the world was a house on fire, and kindness was locking the doors.', '@Ilvane There’s a stair behind the throne. I’ve sent for everyone who’d come.'],
+          choices: [
+              { label: 'I’m ready.', flag: { name: 'halcyra.stair', value: 'ready' }, say: ['@Isolde_Gate I’m not. Let’s go.'] },
+              { label: 'I’m not ready.', flag: { name: 'halcyra.stair', value: 'afraid' }, say: ['@Isolde_Gate Good. Nobody who’s ready should be allowed down there.'] },
+          ] },
+        { id: 'down', do: [{ sound: { name: 'resonance', k: 0.8 } }], until: { talking: false }, then: { do: [{ travel: { scene: 'rotunda', at: 'start' } }] }, next: 'below' },
+        { id: 'below', until: { flag: { name: 'ended' } }, next: 'free' },
+        // ---- after the end: the Empire's yours to walk ----
+        { id: 'free', do: [{ mood: { name: 'golden', secs: 0 } }, { hint: 'The story’s told. Every road is open, and everyone remembers.' }], until: { time: 2 } },
+    ],
+    card: null,
+};
+script.talk = {
+    Isolde: [{ say: [['Lamp. Look at the lamp.']] }],
+    Isolde_Gate: [{ say: [['He’d want you to have eaten something. I’ve got half a bun.']] }],
+    Isolde_Free: [{ say: [['High Lantern Marr. I keep looking behind me to see who they mean.'], ['The first thing I did was open the window. The second was find out who’d painted your nose.']] }],
+    Corvane: [{ when: flag('ended'), say: [['I signed what I was handed for twenty years. I am learning to read again.']] }, { when: flag('act4'), say: [['He taught me my letters. I have been going over what else he taught me.']] }, { when: flag('act3.halcyra'), say: [['Two chests. My seal. Under my nose.', 'I don’t like you. I find I like being used rather less.']] }],
+    Ilvane: [{ when: flag('ended'), say: [['No more lanterns, then. We shall have to learn to see in the dark, like everyone else.']] }],
+};
+const out = { ...scene('halcyra', 'Halcyra · the Mirror Lake', L, S, { region: 'capital', mood: 'day', far: 180 }), script };
+fs.writeFileSync('scenes/halcyra.json', JSON.stringify(out, null, 1) + '\n');
 console.log('halcyra:', S.objects.length, 'objects');

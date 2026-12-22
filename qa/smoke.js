@@ -223,7 +223,7 @@ const SHOTS = path.join(__dirname, 'shots');
         window.__screen = p => { const q = p.clone().project(__EL.cam.cam); return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight, on: q.z < 1 && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95 }; };
         window.__piece = (r, c) => __EL.interactables.things.find(t => t.id === `TestRoom_Barricade_01_P${r}${c}`);
     });
-    const waitFor = (fn, ms, arg) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true).catch(() => false);
+    const waitFor = (fn, ms, arg) => page.waitForFunction(fn, arg, { timeout: ms * (process.env.CI ? 3 : 1) }).then(() => true).catch(() => false);
 
     // 7a. Hold a rock still: Earth holds it, then Fire heats it in the grip.
     const hot = await page.evaluate(() => {

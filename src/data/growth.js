@@ -88,6 +88,7 @@ export const WILD = {
 // Wild surges: without the charm, an untrained element goes off on its own
 // around you (src/elements/Surges.js). Stress makes it come sooner.
 export const SURGE = {
+    warn: 1.2,              // seconds of warning before one goes off: the hands spark, the ground hums
     every: [40, 90],        // seconds between surges, calm
     stress: { creatures: 1.0, fire: 0.5, hurt: 0.5 },   // added to the clock's speed: 1 + these
     creatureRange: 14,      // an engaged creature this close is stress
@@ -114,6 +115,17 @@ export const ABILITIES = {
     firestorm: { name: 'Firestorm',   needs: ['fire', 'air'] },
     mud:       { name: 'Mud',         needs: ['earth', 'water'] },
     glide:     { name: 'Glide',       needs: ['air'] },
+    // Ways of moving (elements/Mobility.js).
+    vault:     { name: 'Air Vault',     needs: ['air'] },
+    surf:      { name: 'Earth Surf',    needs: ['earth'], control: 3 },
+    slide:     { name: 'Tide-Slide',    needs: ['water'] },
+    dash:      { name: 'Flame Dash',    needs: ['fire'] },
+    slam:      { name: 'Tectonic Slam', needs: ['earth'], control: 4 },
+    // An element in full, and two at once (elements/Combos.js).
+    wave:      { name: 'Tidal Wave',    needs: ['water'], control: 4 },
+    cyclone:   { name: 'Cyclone Pull',  needs: ['air'] },
+    spear:     { name: 'Frost Spear',   needs: ['water', 'air'] },
+    steam:     { name: 'Steam Veil',    needs: ['water'] },
 };
 
 // Where a new story starts, and the sandbox.

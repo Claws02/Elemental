@@ -161,7 +161,7 @@ export class Terrain {
             }
             ring.push(row);
         }
-        const push = (v, sf) => { pos.push(v[0], v[1], v[2]); c.setHex(sf.col[0]).convertSRGBToLinear(); col.push(c.r, c.g, c.b); };
+        const push = (v, sf) => { pos.push(v[0], v[1], v[2]); c.setHex(sf.col[0]).multiplyScalar(0.62); col.push(c.r, c.g, c.b); };
         for (let s = 0; s < steps; s++) for (let r = 0; r < out; r++) {
             const a = ring[s][r], b = ring[s + 1][r], cc = ring[s + 1][r + 1], d = ring[s][r + 1];
             for (const t of [[a, cc, b], [a, d, cc]]) {
@@ -218,17 +218,20 @@ export class Terrain {
             // Colour per corner (its own surface, a gentle variation that is the same wherever the corner is shared),
             // so surfaces blend across a triangle; a steep face shows rock.
             const steep = N.y < 0.62;
-            const shade = 1 + (seeded(ia * 3.3 + ja * 9.1 + ic * 0.7) - 0.5) * 0.09;     // each facet a touch lighter or darker
+            const shade = 1 + (seeded(ia * 3.3 + ja * 9.1 + ic * 0.7) - 0.5) * 0.05;     // each facet a touch lighter or darker
             const corners = [[ia, ja, A], [ib, jb, B], [ic, jc, C]];
             for (const [ci2, cj2, v] of corners) {
                 let sf = SURFACES[this.p[this.idx(ci2, cj2)]] || SURFACES[0];
                 if (steep && !['snow', 'glass', 'basalt', 'ash', 'salt'].includes(sf.key)) sf = SURFACES[SURFACE_INDEX.rock];
                 const r = seeded(ci2 * 7.13 + cj2 * 3.71);
                 c.setHex(sf.col[0]).lerp(tmp.setHex(sf.col[1 + Math.floor(r * (sf.col.length - 1)) % (sf.col.length - 1)]), 0.35 * r);
-                c.offsetHSL(0, 0, (r - 0.5) * 0.02 - (1 - N.y) * 0.06);
-                c.convertSRGBToLinear();
+                c.offsetHSL(0, -0.05, (r - 0.5) * 0.03 - (1 - N.y) * 0.06);
+                c.multiplyScalar(0.62);
                 pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z;
-                nor[o] = N.x; nor[o + 1] = N.y; nor[o + 2] = N.z;
+                // Rolling, not folded paper: mostly the land's own smooth slope, a little of the facet. A cliff stays cut.
+                const S = this._slope(ci2, cj2, e1), k = steep ? 0.25 : 0.8;
+                S.lerp(N, 1 - k).normalize();
+                nor[o] = S.x; nor[o + 1] = S.y; nor[o + 2] = S.z;
                 col[o] = c.r * shade; col[o + 1] = c.g * shade; col[o + 2] = c.b * shade;
                 o += 3;
             }
@@ -250,6 +253,12 @@ export class Terrain {
         mesh.userData.chunk = key;
         this.group.add(mesh);
         this.chunks.set(key, mesh);
+    }
+
+    // The land's normal at a corner, from its neighbours.
+    _slope(i, j, out) {
+        const m = this.n - 1, a = Math.max(0, i - 1), b = Math.min(m, i + 1), c = Math.max(0, j - 1), d = Math.min(m, j + 1);
+        return out.set((this.h[this.idx(a, j)] - this.h[this.idx(b, j)]) / (b - a), this.cell, (this.h[this.idx(i, c)] - this.h[this.idx(i, d)]) / (d - c)).normalize();
     }
 
     _physics() {

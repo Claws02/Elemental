@@ -141,7 +141,7 @@ const script = {
           ends: [{ when: { level: { el: 'water', atLeast: 4 } }, say: ['@Cael Good. Now the sea.'], next: 'onward' },
                  { when: { not: { signal: { obj: 'Zone_Cistern', name: 'inside' } } }, say: ['@Cael Already? All right. Stay close at the wall.'],
                    do: [{ setFlag: { name: 'lesson2.unready', value: 'true' } }], next: 'onward' }] },
-        { id: 'onward', do: [{ setFlag: { name: 'lesson2', value: 'done' } }, { checkpoint: true }, { npc: { id: 'Cael', role: 'lead', route: '0,14; 0,24; -1,40; -1,52' } }],
+        { id: 'onward', do: [{ setFlag: { name: 'lesson2', value: 'done' } }, { learn: ['slide', 'mud'] }, { checkpoint: true }, { npc: { id: 'Cael', role: 'lead', route: '0,14; 0,24; -1,40; -1,52' } }],
           say: ['@Cael Saltmere’s past the throat. The sea, and a town that lives with it.'],
           objective: 'Follow Cael south to Saltmere', mark: 'Cael', until: { signal: { obj: 'Zone_South', name: 'inside' } } },
     ],

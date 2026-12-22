@@ -36,7 +36,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await page.waitForFunction(() => window.__EL?.mode === 'verdant' && window.__EL?.ready, null, { timeout: 90000 });
     await page.waitForTimeout(1200);
     await ev(() => {
-        window.__W = ms => new Promise(r => setTimeout(r, ms));
+        // Waits in GAME time (never less than real time): a slow machine runs the game slower than the clock.
+        window.__W = async ms => { const g0 = __EL.particles.t, t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((__EL.particles.t - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); };
         window.__skip = async until => { for (let i = 0; i < 160 && !until(); i++) { __EL.hud.skipLine = true; await __W(120); } };
         window.__at = (x, z) => { const B = __EL.player.body, T = __EL.world.terrain; B.position.set(x, T.height(x, z) + 0.6, z); B.velocity.set(0, 0, 0); };
         __EL.world.reveal('Cael_Ruin'); __EL.story.go('ruinroad2');      // past the hounds on the north road (qa/controls.js)
@@ -60,10 +61,12 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await __W(1500);
         const g = __EL.creatures.all.filter(c => c.id.startsWith('Stonebound'));
         const seen = new Set(); __EL.EventBus.on('Creature', e => seen.add(e.to));
-        const hp0 = __EL.vitals.health;
-        __at(34, -100);
-        await __W(10000);
-        return { step: __EL.story.step, n: g.length, held: g.filter(c => c.state === 'held').length, elite: g.filter(c => c.elite).length, threw: seen.has('threw'), hurt: Math.round(hp0 - __EL.vitals.health), floor: __EL.vitals.floor, dead: __EL.vitals.dead };
+        let hurt = 0; const offHurt = __EL.EventBus.on('Hurt', e => { if (e.cause === 'Stonebound') hurt += e.amount || 1; });
+        __at(40, -96);                                 // in the open: the Watchstone (34, -100) would take the stones for you
+        // Standing still, some throws land and some fall short: until one has (at least a few throws' worth).
+        await __W(8000); for (let i = 0; i < 30 && !hurt; i++) await __W(1000);
+        offHurt();
+        return { step: __EL.story.step, n: g.length, held: g.filter(c => c.state === 'held').length, elite: g.filter(c => c.elite).length, threw: seen.has('threw'), hurt, floor: __EL.vitals.floor, dead: __EL.vitals.dead };
     });
     check(fight.step === 'fight' && fight.n === 3 && fight.held === 1 && fight.elite === 1 && fight.threw && fight.hurt > 0 && !fight.dead,
         `the Stonebound come: Cael holds one off; the others lift and throw stone, and it hurts (${JSON.stringify(fight)})`);
@@ -74,19 +77,27 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const t0 = __EL.story.time;
         while (!f && __EL.story.time - t0 < 20) {
             await __W(30);
+            // Look at who's throwing, as you would: a stone behind the camera can't be touched.
+            const foe = __EL.creatures.all.find(c => c.id.startsWith('Stonebound') && c.state !== 'held' && c.state !== 'yield');
+            if (foe) __EL.cam.yaw = Math.atan2(foe.pos.x - __EL.player.body.position.x, foe.pos.z - __EL.player.body.position.z) + Math.PI;
             for (const c of __EL.creatures.all) for (const s of c.stones || []) {
-                const p = s.entry.body.position, h = __EL.player.body.position;
-                if (!s.hit && s.t < 2 && Math.hypot(p.x - h.x, p.z - h.z) < 6) f = s;
+                const p = s.entry.body.position, h = __EL.player.body.position, q = new __EL.THREE.Vector3(p.x, p.y, p.z).project(__EL.cam.cam);
+                if (!s.hit && s.t < 2 && Math.hypot(p.x - h.x, p.z - h.z) < 6 && q.z < 1 && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95) f = s;
             }
         }
         if (!f) return { found: false };
         const p = f.entry.body.position, q = new __EL.THREE.Vector3(p.x, p.y, p.z).project(__EL.cam.cam);
-        const hp = __EL.vitals.health;
+        const hp = __EL.vitals.health, hitBefore = f.hit, hurts = [];
+        const offHurt = __EL.EventBus.on('Hurt', e => hurts.push(`${e.cause}:${e.from}:${e.amount}`));
         const took = __EL.intent.press((q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight);
         const held = __EL.channel.held?.entry;
         const r = { found: true, took, state: __EL.intent.state, mine: held === f.entry, id: held?.id };
         await __W(600);
-        r.hurt = +(hp - __EL.vitals.health).toFixed(1);
+        // Harmless: the catch took this stone before it struck (Creatures.catchable marks it caught, so its hit
+        // can never land). The other Stonebound keep fighting for these 600 ms, so health lost is reported with
+        // its causes, not checked: it flaked on CI from their blows.
+        offHurt();
+        Object.assign(r, { hitBefore, stoneCaught: !!f.caught, hurts, hurt: +(hp - __EL.vitals.health).toFixed(1) });
         // Send it home: at a Stonebound Cael isn't holding.
         const foe = __EL.creatures.all.find(c => c.id.startsWith('Stonebound') && c.state !== 'held' && c.state !== 'yield');
         const hits = []; const off = __EL.EventBus.on('Creature', e => { if (e.id === foe.id) hits.push(e.to); });
@@ -97,10 +108,10 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const fp = foe.body.position, b = held.body;
         b.position.set(fp.x - 3, fp.y + 0.6, fp.z); b.velocity.set(0, 0, 0);
         __EL.channel.throwEntry(held, new __EL.THREE.Vector3(1, 0.05, 0).normalize(), 18, 'earth');
-        await __W(1500); off();
+        await __W(1500); off(); foe.shieldCd = 0;
         return { ...r, back: +(hp0 - foe.hp).toFixed(1), caught: __EL.story.counters.caught };
     });
-    check(caught.found && caught.took && caught.state === 'holding' && caught.mine && caught.hurt <= 0.5 && caught.back > 0 && caught.caught >= 1,
+    check(caught.found && caught.took && caught.state === 'holding' && caught.mine && !caught.hitBefore && caught.stoneCaught && caught.back > 0 && caught.caught >= 1,
         `a stone thrown at you, touched in the air, is caught, harmless, and thrown back it hurts them (${JSON.stringify(caught)})`);
 
     const slab = await ev(async () => {

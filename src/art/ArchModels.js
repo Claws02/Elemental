@@ -175,10 +175,13 @@ export function chimneyModel({ height: H = 6, seed = 1 } = {}) {
 
 /** A lamp post: iron, a glass lantern that glows (Halcyra, Lanthe's bridges, Vaelmont's stairs). */
 export function lampModel({ height: H = 3.2 } = {}) {
-    const k = new Kit();
-    k.cyl('body', 0.05, 0.08, H, 6, at(0, H / 2, 0), WORLD.iron, { flat: true });
-    k.box('body', 0.4, 0.06, 0.06, at(0.15, H - 0.1, 0), WORLD.iron);
-    k.box('glow', 0.2, 0.3, 0.2, at(0.3, H - 0.35, 0), 0xffd68a);
+    const k = new Kit(), I = WORLD.iron;
+    k.loft('body', [{ y: 0, r: 0.17 }, { y: 0.1, r: 0.16 }, { y: 0.16, r: 0.09 }, { y: 0.4, r: 0.065 }, { y: H, r: 0.045 }], 8, null, I);
+    k.geo('body', new THREE.TorusGeometry(0.2, 0.022, 5, 12, Math.PI), at(0.2, H - 0.08, 0), I);
+    k.cyl('body', 0.02, 0.13, 0.12, 6, at(0.4, H - 0.14, 0), I, { flat: true });
+    k.cyl('glow', 0.1, 0.075, 0.24, 6, at(0.4, H - 0.32, 0), 0xffd68a);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; k.box('body', 0.016, 0.26, 0.016, at(0.4 + Math.cos(a) * 0.1, H - 0.32, Math.sin(a) * 0.1), I); }
+    k.cyl('body', 0.09, 0.06, 0.05, 6, at(0.4, H - 0.46, 0), I, { flat: true });
     return { group: k.build(), boxes: [{ x: 0, y: H / 2, z: 0, w: 0.2, h: H, d: 0.2 }] };
 }
 
@@ -188,7 +191,7 @@ export function bannerModel({ height: H = 5, colour = 'green', seed = 1 } = {}) 
     const c = { green: 0x3a6a3a, red: 0x8a2a24, blue: 0x2a4a7a, white: 0xe8e4da, gold: 0xc8a85a, ochre: 0xb8803a, sky: 0x7aa8c8 }[colour] || 0x3a6a3a;
     k.cyl('body', 0.05, 0.07, H, 6, at(0, H / 2, 0), WORLD.timber[1], { flat: true });
     k.box('body', 0.9, 0.06, 0.06, at(0.45, H - 0.15, 0), WORLD.timber[1]);
-    for (let i = 0; i < 4; i++) k.box('body', 0.8, 0.45, 0.03, at(0.45 + Math.sin(i + seed) * 0.03, H - 0.45 - i * 0.44, 0, 0, Math.sin(i * 1.3 + seed) * 0.12, 0), c);
+    for (let i = 0; i < 4; i++) k.box('leaf', 0.8, 0.45, 0.03, at(0.45 + Math.sin(i + seed) * 0.03, H - 0.45 - i * 0.44, 0, 0, Math.sin(i * 1.3 + seed) * 0.12, 0), c);
     return { group: k.build(), boxes: [{ x: 0, y: H / 2, z: 0, w: 0.15, h: H, d: 0.15 }] };
 }
 

@@ -36,6 +36,7 @@ import { Ground } from '../world/Ground.js';
 import { CANNON } from '../engine/lib.js';
 import * as Physics from '../engine/Physics.js';
 import { TIER } from '../engine/Physics.js';
+import { architect } from './Architect.js';
 
 const G = 22;
 const _v = new THREE.Vector3();
@@ -278,7 +279,14 @@ export const BEHAVIOURS = {
             // A stone lifted at it: raise a slab.
             c.shieldCd -= dt;
             if (c.shieldCd <= 0 && !c.shield && c.sys.channel.held?.element === 'earth' && d < 16) _raiseShield(c, to);
-            if (c.shield && (c.shield.t -= dt) <= 0) _dropShield(c);
+            if (c.shield?.broken) {
+                // A stone thrown hard at the slab goes through it, and staggers whoever is behind.
+                const p = c.shield.mesh.position;
+                EventBus.emit(EV.IMPACT, { x: p.x, y: p.y, z: p.z, speed: 26, mass: 30, element: 'earth', cause: 'player', ground: false });
+                EventBus.emit(EV.CREATURE, { id: c.id, species: 'stonebound', to: 'shieldbroken', cause: 'player' });
+                _dropShield(c);
+                c.daze(0.9);
+            } else if (c.shield && (c.shield.t -= dt) <= 0) _dropShield(c);
             // Lift where you can see it, then throw.
             c.nextAttack -= dt;
             if (c.state !== 'windup' && c.nextAttack <= 0 && d < sp.attack.range + 6) { c._to('windup'); c.lift = _liftStone(c); }
@@ -301,6 +309,47 @@ export const BEHAVIOURS = {
         pose: (c, dt) => {
             const r = c.model.root;
             if (c.state === 'yield') { r.position.y -= 0.32; r.rotation.x = 0.25; }       // on one knee, head down
+        },
+    },
+
+    // ---- Golem (an Oruun construct, or one a forge made) -------------------------------------------------------
+    // Slow and heavy. It lifts both arms (a ring on the ground shows how far), then brings them down: anyone standing
+    // inside is thrown; in the air, nothing. Water sets its joints, and for a moment a stone breaks what it couldn't.
+    golem: {
+        init: c => { c.set = 0; c.nextAttack = 1.5; },
+        update: (c, dt, move, speed, dist) => {
+            const S = c.sp.slam, d = toward(c, c.sys.player.position).clone();
+            c.set = Math.max(0, c.set - dt);
+            if (c.state === 'windup') {
+                c.body.velocity.x *= 0.7; c.body.velocity.z *= 0.7;
+                if (!c.mark) { c.mark = new THREE.Mesh(_markGeo ||= new THREE.RingGeometry(0.92, 1, 40).rotateX(-Math.PI / 2), _markMat ||= new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); c.sys.scene.add(c.mark); }
+                const r = S.radius * (c.elite ? 1.25 : 1);
+                c.mark.visible = true; c.mark.position.set(c.pos.x, Ground.height(c.pos.x, c.pos.z) + 0.08, c.pos.z); c.mark.scale.setScalar(r * Math.min(1, 0.35 + c.t / S.tell));
+                if (c.t < S.tell) return;
+                c.mark.visible = false;
+                c.nextAttack = c.sp.attack.every;
+                c._to('approach');
+                EventBus.emit(EV.IMPACT, { x: c.pos.x, y: Ground.height(c.pos.x, c.pos.z), z: c.pos.z, speed: 22, mass: 60, element: 'earth', ground: true, cause: 'golem' });
+                if (dist < r + 0.3 && Ground.above(c.sys.player.position) < 1.1) c._hitHero(c.sp.attack.damage, d.normalize(), 9);
+                return;
+            }
+            c.nextAttack -= dt;
+            if (dist > c.sp.reach) move(d.normalize(), speed * (c.set > 0 ? 0.4 : 1), 3);
+            else { c.body.velocity.x *= 0.8; c.body.velocity.z *= 0.8; c._face(Math.atan2(d.x, d.z), 3 * dt); }
+            if (c.nextAttack <= 0 && dist < c.sp.reach + 0.8) c._to('windup');
+        },
+        react: (c, kind, amount) => {
+            if (kind === 'water' && amount > 0.02) { if (c.set <= 0) EventBus.emit(EV.CREATURE, { id: c.id, species: 'golem', to: 'set', cause: 'player' }); c.set = c.sp.setTime; }
+            return amount;
+        },
+        weakness: (c, kind) => (c.sp.weak[kind] ?? 1) * (kind === 'impact' && c.set > 0 ? c.sp.weak.set : 1),
+        pose: (c, dt, T) => {
+            const p = c.model.parts, up = c.state === 'windup' ? Math.min(1, c.t / c.sp.slam.tell) : 0, loose = c.flash > 0 ? 1 : 0;
+            c.loose = Math.max(loose, (c.loose || 0) - dt * 2.5);
+            c.model.root.rotation.x = 0;
+            p.arms.forEach((a, i) => { a.rotation.x = up > 0 ? -2.7 * up : Math.sin(T * 2 + i * Math.PI) * 0.18; });
+            p.plates.forEach((q, i) => { const h = q.userData.home, k = 1 + 0.03 * Math.sin(T * 1.6 + i) + c.loose * 0.35; q.position.set(h.x * k, 1.6 + (h.y - 1.6) * k, h.z * k); });
+            if (c.state === 'dead' && c.mark) c.mark.visible = false;
         },
     },
 
@@ -377,8 +426,10 @@ export const BEHAVIOURS = {
     },
 };
 
+let _markGeo = null, _markMat = null;
+
 // ---- the Stonebound's stones and slab ------------------------------------------------------------------------------
-const STONE_R = 0.3;
+const STONE_R = 0.3, SHIELD_BREAKS = 17;       // m/s that goes through a raised slab
 let _stoneMat = null;
 function _liftStone(c) {
     _stoneMat ||= new THREE.MeshLambertMaterial({ color: 0x8a8274, flatShading: true });
@@ -406,7 +457,7 @@ function _throwStone(c, mesh) {
         c.sys.vitals.hurt(sp.damage * c.dmgK, 'Stonebound', c.id);
     });
     c.stones.push(s);
-    EventBus.emit(EV.CREATURE, { id: c.id, species: 'stonebound', to: 'threw' });
+    EventBus.emit(EV.CREATURE, { id: c.id, species: c.group.item.species, to: 'threw' });
 }
 function _wielderStones(c, dt) {
     for (const s of c.stones) s.t += dt;
@@ -426,6 +477,7 @@ function _raiseShield(c, to) {
     body.addShape(new CANNON.Box(new CANNON.Vec3(0.9, 1, 0.175)));
     body.position.set(p.x, g + 1, p.z);
     body.quaternion.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), yaw);
+    body.addEventListener('collide', e => { if (e.body.userData?.data?.thrownBy === 'player' && Math.abs(e.contact.getImpactVelocityAlongNormal()) > SHIELD_BREAKS && c.shield) c.shield.broken = true; });
     c.shield = { mesh, entry: Physics.add({ body, tier: TIER.STATIC, id: `${c.id}_slab` }), t: sh.secs };
     EventBus.emit(EV.CREATURE, { id: c.id, species: 'stonebound', to: 'shield' });
 }
@@ -442,8 +494,11 @@ function _yield(c, cause) {
     _dropShield(c);
     c._to('yield');
     c.yielded = true;
-    EventBus.emit(EV.CREATURE, { id: c.id, species: 'stonebound', to: 'yielded', cause: cause === 'player' || c.hitBy === 'player' ? 'player' : cause });
+    EventBus.emit(EV.CREATURE, { id: c.id, species: c.group.item.species, to: 'yielded', cause: cause === 'player' || c.hitBy === 'player' ? 'player' : cause });
 }
 /** The story's speaker holds one off (it stands, facing them, out of the fight), or ends it: everyone yields. */
 export function wielderHold(c, holder) { if (c.state === 'yield') return; if (c.lift) { c.lift.parent?.remove(c.lift); c.lift = null; } _dropShield(c); c.holder = holder; c._to('held'); }
 export function wielderYield(c) { _yield(c, 'story'); }
+
+// Master Thessaly (Architect.js): he throws and kneels as a Wielder does.
+BEHAVIOURS.architect = architect({ throws: { lift: _liftStone, fling: _throwStone, age: _wielderStones }, kneel: _yield });

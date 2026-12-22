@@ -14,7 +14,7 @@
 //   step: { id, say: [lines], objective, mark: objId, do: [actions],
 //           waiting: [{ when, say, do }],   each time `when` becomes true in the step
 //           until: cond, then: { say, do, next, outcome },
-//           ends: [{ when, say, do, next, outcome }] }   first that holds wins
+//           ends: [{ when, say, do, next, outcome }] }   first that holds wins (a step's own `next` serves those without one)
 //
 // Conditions and actions are listed in src/scene/schema.js. A step whose
 // objective contains {held} shows the heldFor timer and a progress bar.
@@ -27,6 +27,8 @@ import { THREE } from '../engine/lib.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { ELEMENT } from '../art/Palette.js';
+import { ABILITIES } from '../data/growth.js';
+import { howTo } from '../ui/Guide.js';
 
 const EVENTS = {
     playerFire:  [[EV.FIRE_STARTED, e => e.cause === 'player'], [EV.WILD_BURST, () => true]],
@@ -44,7 +46,12 @@ const EVENTS = {
     creatureDown: [[EV.CREATURE, e => e.to === 'dead' && e.cause === 'player']],   // `match: { species }` for one kind
     playerDouse: [[EV.FIRE_OUT, e => e.cause === 'player' && e.doused]],       // a fire the player put out with water (`match: { id: 'Drill_*' }`)
     burnedOut:   [[EV.FIRE_OUT, e => e.burnedOut]],                            // something burned away (a drill's target, too slow)
+    combo:       [[EV.COMBO, e => e.cause === 'player' && e.on !== false && e.phase !== 'made']],       // `match: { kind: 'steam' }` for one kind
+    moved:       [[EV.MOBILITY, () => true]],                                  // a vault, a surf, a slam…  (`match: { kind }`)
+    creature:    [[EV.CREATURE, () => true]],                                  // anything a creature does (`match: { species, to }`)
 };
+
+const RANK = { locked: 0, wild: 1, trained: 2 };        // New Game+ never takes back what you know
 
 export class Story {
     /**
@@ -70,7 +77,10 @@ export class Story {
         for (const [k, v] of Object.entries(script.flags || {})) prog.flags[k] = prog.flags[k] ?? v;
 
         this.reactions = (script.reactions || []).map(r => ({ ...r, saidAt: -99, said: 0 }));
-        this.off = [];
+        // Who has been spoken to in this step (the `talked` condition).
+        this.spokeTo = new Set();
+        this.taught = []; this.taughtT = 0;          // techniques just learned, shown one after another
+        this.off = [EventBus.on(EV.TALK, e => this.spokeTo.add(e.id))];
         for (const r of this.reactions) {
             // `match` picks events by their fields (a creature's species); `when` is a condition that must hold.
             for (const [type, ok] of EVENTS[r.on] || []) this.off.push(EventBus.on(type, e => {
@@ -129,7 +139,7 @@ export class Story {
         EventBus.emit(EV.LESSON, { id: this.id, step: this.step, choice: i, label: c.label });
         this.say(c.say);
         this.act(c.do);
-        this.go(c.next || this._next(s));
+        this.go(c.next || s.next || this._next(s));
     }
 
     get talking() { return this.sayT > 0 || this.queue.length > 0; }
@@ -162,6 +172,8 @@ export class Story {
         switch (k) {
         case 'talking': return this.talking === !!v;
         case 'time': return this.t >= v;
+        case 'talked': return this.spokeTo.has(v);
+        case 'near': { const o = this.world.objects.get(v.obj), q = o?.npc?.position || o?.mesh?.position, h = this.player.position; return !!q && !o.hidden && Math.hypot(q.x - h.x, q.z - h.z) <= (v.r ?? 4); }
         case 'level': return this.prog.level(v.el, v.track || 'control') >= (v.atLeast ?? 1);     // an element's level, 1 … 11
         case 'held': return v === '*' ? !!held : held === v;
         case 'heldFor': return this.heldT >= v.secs;
@@ -210,7 +222,7 @@ export class Story {
         case 'setFlag': this.prog.flags[v.name] = v.value === 'true' ? true : v.value === 'false' ? false : isNaN(+v.value) || v.value === '' ? v.value : +v.value; break;
         case 'setState': this.hooks.session?.setState(v.id, v.value || null); break;
         case 'ledger': this.hooks.ledger?.add(v.tally, v.add, v.region); break;
-        case 'setElement': this.prog.setState(v.el, v.state); if (v.power !== undefined) this.prog.els[v.el].power = v.power; this.prog._save(); break;
+        case 'setElement': if (this.prog.flags.ngplus && RANK[v.state] <= RANK[this.prog.state(v.el)]) break; this.prog.setState(v.el, v.state); if (v.power !== undefined) this.prog.els[v.el].power = v.power; this.prog._save(); break;
         case 'mood': this.hooks.mood?.(v.name, v.secs ?? 0); break;
         case 'douseAll': this.hooks.douseAll?.(v); break;
         case 'hint': this.hud.hint?.(this.fill(String(v))); break;
@@ -231,8 +243,28 @@ export class Story {
         case 'protect': this.hooks.protect?.(+v || 0); break;
         case 'flameSpill': this.hooks.flameSpill?.(v); break;
         case 'surge': this.hooks.surge?.(v.el, { cause: v.cause || 'awakening', target: v.target || null }); break;
+        case 'cam': this.hooks.stage?.shoot(v); break;
+        case 'ash': this.hooks.stage?.ash(v); break;
+        case 'horizon': this.hooks.stage?.horizon(v.k, v.secs); break;
+        case 'carry': this.hooks.stage?.carry(v || null); break;
+        case 'sound': { const o = v.obj && this.world.objects.get(v.obj)?.item; EventBus.emit(EV.SOUND, { name: v.name, k: v.k ?? 1, ...(o ? { x: o.x, z: o.z } : {}) }); break; }
+        case 'shake': this.hooks.shake?.(v); break;
+        case 'learn': for (const id of [].concat(v)) this._learn(id); break;
+        case 'ending': if (v) this.hooks.ending?.(); break;
         default: console.warn('[story] unknown action', a);
         }
+    }
+
+    /** An ability taught: from now on it answers. The lesson brings the Control it needs with it. */
+    _learn(id) {
+        const a = ABILITIES[id];
+        if (!a || this.prog.flags['learned.' + id]) return;
+        this.prog.flags['learned.' + id] = true;
+        const el = this.prog.els[a.needs[0]];
+        if (a.control && el && this.prog.level(a.needs[0], 'control') < a.control) el.control = (a.control - 1) / 10 + 0.001;
+        this.prog._save();
+        EventBus.emit(EV.LEARNED, { ability: id, el: a.needs[0], name: a.name });
+        this.taught.push(`${a.name}. ${howTo(id)}`);
     }
 
     // ---- steps -------------------------------------------------------------------------------
@@ -261,6 +293,7 @@ export class Story {
         this.t = 0;
         this.heldT = 0;
         this.edges.clear();
+        this.spokeTo.clear();
         const s = this.current;
         this._objective(s);
         this._mark(null);
@@ -312,6 +345,7 @@ export class Story {
     }
 
     update(dt) {
+        if (this.taught.length && (this.taughtT -= dt) <= 0 && !this.talking) { this.hud.hint?.(this.taught.shift()); this.taughtT = 6; }
         this.time += dt;
         this.t += dt;
         this._dialogue(dt);
@@ -345,7 +379,7 @@ export class Story {
             }
             this.say(e.say);
             this.act(e.do);
-            this.go(e.next || this._next(s));
+            this.go(e.next || s.next || this._next(s));
             break;
         }
     }
@@ -360,6 +394,9 @@ export class Story {
         scene.add(m);
         return m;
     }
+
+    /** The thing this step is waiting for you to touch or work (its id), or null: a bystander mustn't take that touch. */
+    get asking() { const s = this.current, o = s?.until?.signal?.obj; return o && o === s.mark ? o : null; }
 
     _mark(id) {
         const inst = id && this.world.objects.get(id);

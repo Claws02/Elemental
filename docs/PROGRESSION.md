@@ -68,6 +68,10 @@ The story opens facing Cael, with only three stones out: the small one he points
    - **Loud:** break it or burn it open. Power from the breaking, Cael's trust −.
 5. **Close:** Cael's words depend on how; then the lesson card (outcome, levels, how often you reached for fire). The outcome is saved.
 
+## When each thing is learned
+
+The Gate: pull, raise. Thornwick's yard: catch. The Watchstone: surf, slam. The Cistern: orb, slide, mud. Saltmere: wave. The Cold Forge: dash. Cindrel: steam, lava. Skyreach: glide, vault, cyclone, freeze, spear, firestorm. The Rotunda gives anything still missing, so nobody meets Thessaly without a way through his seal. New Game+ keeps all of it.
+
 ## Still to decide
 
 - How Water and Air are first learned (story beats in Acts II–III).

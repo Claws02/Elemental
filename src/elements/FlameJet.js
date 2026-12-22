@@ -17,6 +17,7 @@
 // ============================================================
 
 import { THREE } from '../engine/lib.js';
+import * as Lights from '../engine/Lights.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { FLAME } from '../data/elements.js';
 import { flameJetMaterial } from '../art/ElementFx.js';
@@ -115,6 +116,8 @@ export class FlameJet {
         this.beam.scale.set(w, w, len0);
         this.beamMat.uniforms.uWild.value = wild ? 1 : 0;
         this.beam.visible = true;
+        Lights.hold('jet-hand', from, 0xffa050, 14, 7);
+        Lights.hold('jet-end', end, 0xff7028, 26, 11);
         const n = Math.ceil(FLAME.particles * dt);
         _d.subVectors(end, from);
         const len = _d.length();

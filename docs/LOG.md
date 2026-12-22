@@ -1,0 +1,67 @@
+# Work log: Elemental
+
+Newest first. One entry per piece of work, written in the same PR as the work:
+what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
+
+## 2026-12-22 · The overhaul: five acts to the credits, merged with `main` (PR #7)
+
+- **Did:**
+  - **Look:** new materials, shaders, water, grass, particles and light; the title scene; models for all kingdoms.
+  - **Control:** vault, surf, dash, slam, launch, tide-slide; combos (wave, cyclone, spear, steam, brick, meteor, obsidian).
+  - **HUD and sound:** element rings, typed dialogue, guide, pause drawer, settings; a synthesised sound engine.
+  - **Story:** the prologue in four beats; the rockslide at the Oruun Gate; Act II clues and lessons; Emberwall, Skyreach, Halcyra, Glass and the Rotunda; epilogue, credits, New Game+, Free Roam.
+  - **Fixed:** leaving a chapter midway and coming back no longer starts it over (Thornwick restarted after Saltmere); a raised column always finishes sinking; Veyra is back inside its draw budget.
+  - **Also fixed:** the stone in Veyra couldn't be touched while someone stood in front of it (the story could stick there): what the story asks you to touch now comes before a bystander. A swipe that began on the ground at your feet lost Fire, so no dash. The Forge road into Thornwick and the Glass road into Saltmere put you in deep water: both roads now run on dry land. Nothing grows in the training yard any more. Skyreach's three rings hung 4 to 8 m below the line a glide from the dock flies; they are on it now, and the probe flies from the dock.
+  - **A stone you pick up again stays whole:** a thrown yard stone (or one pulled from the ground) kept counting down to its crumbling after it was picked up again, so it could vanish from the hand or in mid-throw.
+  - **Physics keeps the game's time** (`engine/Physics.js`): cannon stopped stepping early on any frame whose steps took over 1/60 s of real time, so on a slow device thrown things went into slow motion while every timer ran on. The steps are counted by the game now (still at most 6 a frame). A glide now sinks at the same rate at any frame rate (it sank up to three times slower on long frames).
+  - **Merge of `main`:** 8 conflicts. Haptics, element shapes, `data/feel.js` and the docs kept whole. The two sound engines became one (D-021). The overhaul's coyote time (0.14 s), jump buffer (0.12 s), climb reach (2.6 m) and yank (2000 px/s) moved into `data/feel.js`.
+  - **CI:** pinned to 24.04; every probe runs, in five parallel groups (`qa/run.sh`), and one failing hides none of the others. Checks that waited a fixed number of real seconds now wait in game time.
+- **Verified:** `parsecheck`, scenes, `unit.mjs`; the browser probes (results on PR #7). `qa/playthrough.js` passes, New Game to the credits on one save, with both sets of choices.
+- **Not verified:** sound, haptics, feel and frame rate on a phone. Nobody has played Acts III to V by hand. Elemental-Editor's tests against the changed `scene/schema.js`.
+- **Left:** see STATUS. The playthrough credits eight drills it can't do by hand (it lists them); each has its own probe.
+
+## 2026-12-13 · Director pass, phase `feel`: CI, sound, haptics, element shapes, feel cards
+
+- **Did:** Top-10 items 1, 2, 4, 6 and 7, plus the feel cards.
+  - **CI:** pinned the runner to Ubuntu 24.04, because Playwright 1.56 refuses 26.04. Added a step that runs the 13 probes CI never ran.
+  - **Debug readout:** now shown only with `?debug` or `?bench`.
+  - **Sound (D-018):** synthesised Web Audio in `src/art/Sound.js`, tuned in `src/data/sound.js`, with one family per element. Impacts are pitched by mass, and sounds are panned and faded with distance. Loops for fire, stream, wind, glide and the hold ring; a bed per kingdom; ducking under dialogue; a chime as the music hook; iOS unlock on the first touch.
+  - **Haptics (D-019):** `src/art/Haptics.js` uses the Capacitor plugin on the app and `navigator.vibrate` elsewhere, with `?nohaptics` to turn it off.
+  - **Second cue (D-020):** the hold ring is cut in each element's pattern and carries a glyph, also shown in the element badge (`src/data/cues.js`).
+  - **Tuning moved:** movement, camera, touch, flick and aim-assist numbers moved from their modules into `src/data/feel.js`, unchanged.
+  - **Feel cards:** `docs/FEEL.md` has 34 of them, one per verb.
+  - **Device card:** `docs/playtests/PLAYTEST_02.md`.
+- **Verified:**
+  - `parsecheck`, 17 scenes, `unit.mjs` (new checks: heavier lands lower, loudness, falloff, pulse lengths, every element's shape distinct, Earth and Fire closing from 0.186 to 0.132 OKLab for a deuteranope, D-008's 10° unchanged) and the web build.
+  - On CI (ubuntu-24.04), Install Playwright Chromium passed for the first time since 2026-10-10.
+  - New probe sections: `qa/juice.js` §6–7 (sound unlock, one-shots, far sounds silent, loops, ducking, haptics counted) and `qa/elementfx.js` §6 (ring and badge shapes).
+  - **CI:** all 26 browser probes passed on ubuntu-24.04, the new sections included. That is the first fully green browser run since October. Two older checks failed once each in a parallel run of the same commit and passed in the other: `creatures.js` §4 (the last hound died before it could flee) and `ruin.js` (the catch-and-throw-back hurt). Both are timing-sensitive physics, flaky, not caused by this work. `ruin.js` is now fixed at the cause: it measured all health lost in the 600 ms after the catch, while the other Stonebound kept throwing and striking. It now checks that the stone had not struck before the touch and that the catch took it (the game marks a caught stone so its hit can never land), and reports the health lost with each hurt's cause.
+  - **Not verified:** anything about how it sounds or feels, `?bench` on the phone, and haptics on a device. `@capacitor/haptics` ^8.0.2 added to `package.json` at Caleb's yes (matches core 8; 9.x needs core 9). No native project is committed here, so `npx cap sync` runs on the Mac.
+- **Left:**
+  - Device stop (`PLAYTEST_02.md`).
+  - Then the rest of §3.3: hero animation, impact juice per verb, the camera, lighting and colour.
+  - Then top-10 items 5 (Saltmere stones probe), 8, 9 and 10.
+  - Debt found: WADE/SWIM and JUICE tuning still live beside their code; no probes for yank-to-orb, catching a thrown stone, a door tapped at range or turning the camera.
+  - Make `creatures.js` §4 deterministic (flaky on CI).
+
+## 2026-12-12 · Director pass, phase `audit`: the December audit
+
+- **Did:** Wrote `docs/AUDIT_2026-12.md` in the October format: each October item's status (S1, S2, T4 done; T5 fixed in #2; S3 partly; the rest open), every player verb with its probe and whether CI runs it (no feel cards yet), the story beat by beat against `STORY.md`, a first pass at what can break (one P0 risk: Saltmere's breach stones lost to the sea), what looks or sounds cheap in the first 60 s (always-on debug readout, no sound, no haptics, Earth and Fire hard to tell apart for colour-blind players), and a top 10 ranked by impact over cost. Wrote `docs/playtests/PLAYTEST_01.md` for the device stop. Refreshed `CHECKLIST.md` (five built Phase 2 items ticked, two superseded items closed, the "no bar" line corrected, a director-pass section) and `STATUS.md`.
+- **Verified:** Static suite green (`parsecheck`, 17 scenes, `unit.mjs` 30 ok, web build). Colour distances computed (CIE76 with Machado deuteranopia/protanopia matrices). Everything else is by reading the code and data, cited by file and line. **Not verified:** no browser probe ran and no screenshot was rendered (headless Chromium couldn't be installed here; CI's browser step has been red since 2026-10-10); §5 leans on the 2026-10-02 screenshots in `docs/assets/`.
+- **Left:** Device stop: Caleb plays with the audit open, runs `?bench`, and agrees the top 10. Then phase `feel`.
+
+## 2026-12-12 · Director pass, phase `decide`: the decision log
+
+- **Did:** Added `docs/DESIGN_DECISIONS.md`: the D-### template, the nine lenses, and D-001 to D-016 written retroactively from the docs, commits and tests (context controls, no buttons or cooldowns with the jump, pause and charm named as exceptions, water's yank, air from the hero, fire that runs away, carrying, aim assist, checkpoint commit, people not meters with the health bar and element rings named as exceptions, Power and Control, element states after the prologue, the charm, Wielders yield, gated roads, the Act III–V cast). D-017 (proposed): this log is the director's devlog, so there's one log, not two. `CLAUDE.md`'s docs table points to the log.
+- **Verified:** Static suite green at the start: `parsecheck` OK, `validate-scenes` OK, `unit.mjs` 30 ok, web build 100 files. Browser probes couldn't run (no Chromium download in this session) and have been red in CI since 2026-10-10 (Ubuntu 26.04 runner). Every claim in the log cites a doc, commit or probe; reasons that were never written down are marked as such.
+- **Left:** Phase `audit` (next PR). Open question for Caleb: keep D-017, or a separate `DEVLOG.md`.
+
+## 2026-12-12 · Adopt the CLAW repo standard
+
+- **Did:** Added `docs/STATUS.md` (this repo's hand-off), `docs/LOG.md`, the session protocol in `CLAUDE.md` and the `.claude/hooks/docs-check.sh` Stop hook, which stops a session once if it changed files but not these two docs. Moved `swim-halcyra.png` and `swim-verdant.png` from the root to `docs/assets/` (the audit's own fix T5) and `AUDIT_2026-10.md` to `docs/archive/`. Created `main` from `claude/elemental-game-design-os46tu`; this PR targets it.
+- **Verified:** The hook was run against a scratch repo: clean tree passes, a code change without docs is stopped with the message, the second stop is let through, work plus docs passes. Links in moved files were checked with grep. The two pictures weren't referenced anywhere.
+- **Left:** Default branch switch on GitHub (Caleb).
+
+## Before this log
+
+Last code change: Nov 2, 2026 (aim assist, pause menu, controls workshop). Earlier history is in git log.

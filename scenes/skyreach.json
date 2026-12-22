@@ -717,6 +717,264 @@
    "aggressive": false
   },
   {
+   "id": "Windstone",
+   "type": "standing_stone",
+   "x": 59,
+   "y": 0,
+   "z": -50,
+   "rotY": 0,
+   "height": 3.6,
+   "cracked": true,
+   "chiselled": true,
+   "seed": 21
+  },
+  {
+   "id": "Ring_1",
+   "type": "wind_ring",
+   "x": 76,
+   "y": 10.8,
+   "z": -46,
+   "rotY": 1.571,
+   "radius": 2.6,
+   "hidden": true
+  },
+  {
+   "id": "Ring_2",
+   "type": "wind_ring",
+   "x": 87,
+   "y": 13,
+   "z": -42,
+   "rotY": 1.221,
+   "radius": 2.6,
+   "hidden": true
+  },
+  {
+   "id": "Ring_3",
+   "type": "wind_ring",
+   "x": 97,
+   "y": 15.3,
+   "z": -34,
+   "rotY": 0.871,
+   "radius": 2.6,
+   "hidden": true
+  },
+  {
+   "id": "Updraft_1",
+   "type": "brazier",
+   "x": 73,
+   "y": 0,
+   "z": -46,
+   "rotY": 0,
+   "seed": 4
+  },
+  {
+   "id": "Updraft_2",
+   "type": "brazier",
+   "x": 82,
+   "y": 0,
+   "z": -44.4,
+   "rotY": 0,
+   "seed": 5
+  },
+  {
+   "id": "Updraft_3",
+   "type": "brazier",
+   "x": 92.5,
+   "y": 0,
+   "z": -38.5,
+   "rotY": 0,
+   "seed": 6
+  },
+  {
+   "id": "Wind_Dummy_1",
+   "type": "dummy",
+   "x": 53,
+   "y": 0,
+   "z": -41,
+   "rotY": 0,
+   "seed": 3
+  },
+  {
+   "id": "Wind_Dummy_2",
+   "type": "dummy",
+   "x": 55.5,
+   "y": 0,
+   "z": -49,
+   "rotY": 1,
+   "seed": 4
+  },
+  {
+   "id": "Wind_Dummy_3",
+   "type": "dummy",
+   "x": 58,
+   "y": 0,
+   "z": -39.5,
+   "rotY": 2,
+   "seed": 5
+  },
+  {
+   "id": "Practice_Pool",
+   "type": "basin",
+   "x": 56,
+   "y": 0,
+   "z": -43,
+   "rotY": 0,
+   "seed": 8
+  },
+  {
+   "id": "Grey",
+   "type": "npc",
+   "x": 24,
+   "y": 0,
+   "z": -36,
+   "rotY": 0,
+   "name": "The grey cloak",
+   "look": "thessaly",
+   "role": "idle",
+   "hidden": true
+  },
+  {
+   "id": "Silver_Sentinels",
+   "type": "creature",
+   "x": 30,
+   "y": 0,
+   "z": -33,
+   "rotY": 0,
+   "species": "sentinel",
+   "count": 2,
+   "spread": 5,
+   "aggressive": true,
+   "tier": "always",
+   "hidden": true
+  },
+  {
+   "id": "Silver_Kites",
+   "type": "creature",
+   "x": 34,
+   "y": 0,
+   "z": -38,
+   "rotY": 0,
+   "species": "galekite",
+   "count": 3,
+   "spread": 6,
+   "aggressive": true,
+   "tier": "always",
+   "hidden": true
+  },
+  {
+   "id": "Monk_1",
+   "type": "npc",
+   "x": 27,
+   "y": 0,
+   "z": -44,
+   "rotY": 0,
+   "name": "Brother Ansel",
+   "look": "sky_folk",
+   "role": "idle"
+  },
+  {
+   "id": "Monk_2",
+   "type": "npc",
+   "x": 33.5,
+   "y": 0,
+   "z": -45,
+   "rotY": 0,
+   "name": "Sister Wren",
+   "look": "sky_folk",
+   "role": "idle"
+  },
+  {
+   "id": "Monk_3",
+   "type": "npc",
+   "x": 25.5,
+   "y": 0,
+   "z": -36,
+   "rotY": 0,
+   "name": "Old Tobit",
+   "look": "sky_folk",
+   "role": "idle"
+  },
+  {
+   "id": "Cael",
+   "type": "npc",
+   "x": -100,
+   "y": 0,
+   "z": 2.5,
+   "rotY": 1.571,
+   "name": "Cael",
+   "look": "cael",
+   "role": "idle",
+   "showWhen": "act2.cindrel, !act3"
+  },
+  {
+   "id": "Bram",
+   "type": "npc",
+   "x": -101,
+   "y": 0,
+   "z": -2.5,
+   "rotY": 1.571,
+   "name": "Bram",
+   "look": "bram",
+   "role": "idle",
+   "showWhen": "act2.cindrel, !act3"
+  },
+  {
+   "id": "Bram_Stays",
+   "type": "npc",
+   "x": 25,
+   "y": 0,
+   "z": -46,
+   "rotY": 0,
+   "name": "Bram",
+   "look": "bram",
+   "role": "idle",
+   "showWhen": "act3, !ended"
+  },
+  {
+   "id": "Zone_Vael",
+   "type": "trigger",
+   "x": 30,
+   "y": 0,
+   "z": -19,
+   "rotY": 0,
+   "width": 14,
+   "depth": 12,
+   "height": 8
+  },
+  {
+   "id": "Zone_Temple",
+   "type": "trigger",
+   "x": 30,
+   "y": 0,
+   "z": -48,
+   "rotY": 0,
+   "width": 9,
+   "depth": 6,
+   "height": 6
+  },
+  {
+   "id": "Zone_Launch",
+   "type": "trigger",
+   "x": 60,
+   "y": 0,
+   "z": -45,
+   "rotY": 0,
+   "width": 10,
+   "depth": 9,
+   "height": 6
+  },
+  {
+   "id": "Zone_Stair",
+   "type": "trigger",
+   "x": -70,
+   "y": 0,
+   "z": -57,
+   "rotY": 0,
+   "width": 12,
+   "depth": 9,
+   "height": 8
+  },
+  {
    "id": "Alpine_Tree_001",
    "type": "tree",
    "x": 43.31,
@@ -2477,5 +2735,993 @@
    "seed": 30
   }
  ],
- "wires": []
+ "wires": [],
+ "script": {
+  "id": "Vaelmont",
+  "speaker": "Cael",
+  "face": "Cael",
+  "when": "act2.cindrel",
+  "flags": {},
+  "reactions": [
+   {
+    "on": "playerFire",
+    "count": "fires",
+    "throttle": 30,
+    "lines": [
+     [
+      "@Kestrel Careful with that. Everything up here is rope."
+     ]
+    ]
+   },
+   {
+    "on": "combo",
+    "match": {
+     "kind": "cyclone"
+    },
+    "count": "whirls"
+   },
+   {
+    "on": "moved",
+    "match": {
+     "kind": "vault"
+    },
+    "count": "vaults"
+   }
+  ],
+  "steps": [
+   {
+    "id": "arrive",
+    "do": [
+     {
+      "setFlag": {
+       "name": "journey",
+       "value": ""
+      }
+     }
+    ],
+    "ends": [
+     {
+      "when": {
+       "flag": {
+        "name": "act3"
+       }
+      },
+      "next": "after"
+     },
+     {
+      "when": {
+       "time": 0
+      },
+      "next": "climb"
+     }
+    ]
+   },
+   {
+    "id": "climb",
+    "do": [
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "lead",
+       "route": "-80,-4; -50,-20; -20,-26; 10,-30; 24,-18; 30,-14"
+      }
+     },
+     {
+      "npc": {
+       "id": "Bram",
+       "role": "follow"
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         -60,
+         40,
+         40
+        ],
+        "to": [
+         -30,
+         34,
+         24
+        ],
+        "look": [
+         30,
+         20,
+         -40
+        ],
+        "secs": 7
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Bram I don’t like that I can see the tops of birds.",
+     "@Cael Vaelmont. They’ve prayed to the wind here for a thousand years.",
+     "@Bram Does it answer?",
+     "@Cael It did. Listen.",
+     "@Bram …I don’t hear anything.",
+     "@Cael No."
+    ],
+    "objective": "Follow Cael up to Vaelmont",
+    "mark": "Cael",
+    "until": {
+     "signal": {
+      "obj": "Zone_Vael",
+      "name": "inside"
+     }
+    }
+   },
+   {
+    "id": "temple",
+    "do": [
+     {
+      "checkpoint": true
+     }
+    ],
+    "objective": "Speak with the Abbess-Prince at the temple",
+    "mark": "Senn",
+    "until": {
+     "signal": {
+      "obj": "Zone_Temple",
+      "name": "inside"
+     }
+    }
+   },
+   {
+    "id": "senn",
+    "say": [
+     "@Senn The wind stopped nine days ago. We rang the bells to call it, and the bells didn’t carry.",
+     "@Senn You are the one who carries all four. Three of them are loud in you. The last is holding its breath.",
+     "@Cael There’s a Windstone.",
+     "@Senn There is a Windstone with a piece cut out of it."
+    ],
+    "choices": [
+     {
+      "label": "I can wake it. I think.",
+      "flag": {
+       "name": "skyreach.senn",
+       "value": "willing"
+      },
+      "say": [
+       "@Senn “I think” is the most honest prayer there is."
+      ]
+     },
+     {
+      "label": "Every stone I touch gets worse first.",
+      "flag": {
+       "name": "skyreach.senn",
+       "value": "wary"
+      },
+      "say": [
+       "@Senn So does every wound, when you clean it."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "launch",
+    "do": [
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "follow"
+      }
+     }
+    ],
+    "objective": "Go to the glider launch, east of the plaza",
+    "mark": "Kestrel",
+    "until": {
+     "signal": {
+      "obj": "Zone_Launch",
+      "name": "inside"
+     }
+    }
+   },
+   {
+    "id": "kestrel",
+    "do": [
+     {
+      "checkpoint": true
+     }
+    ],
+    "say": [
+     "@Kestrel You’re the Conduit? You’re shorter than the posters.",
+     "@Cael Posters?",
+     "@Kestrel From the capital. It’s a good likeness. Bad nose.",
+     "@Kestrel I fly these peaks. Flew. Nine days of dead air, and I’ve been sitting on a dock like a duck.",
+     "@Kestrel So go on. Touch the stone. If it kills us, at least there’ll be a breeze."
+    ],
+    "objective": "Touch the Windstone",
+    "mark": "Windstone",
+    "until": {
+     "signal": {
+      "obj": "Windstone",
+      "name": "touched"
+     }
+    }
+   },
+   {
+    "id": "air",
+    "do": [
+     {
+      "do": {
+       "obj": "Windstone",
+       "action": "wake"
+      }
+     },
+     {
+      "sound": {
+       "name": "resonance",
+       "k": 1
+      }
+     },
+     {
+      "sound": {
+       "name": "gust",
+       "k": 1
+      }
+     },
+     {
+      "shake": 0.4
+     },
+     {
+      "setElement": {
+       "el": "air",
+       "state": "trained"
+      }
+     },
+     {
+      "learn": [
+       "glide",
+       "vault"
+      ]
+     },
+     {
+      "reveal": [
+       "Ring_1",
+       "Ring_2",
+       "Ring_3"
+      ]
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         62,
+         3,
+         -52
+        ],
+        "to": [
+         66,
+         6,
+         -53
+        ],
+        "look": "Windstone",
+        "lookTo": [
+         90,
+         14,
+         -40
+        ],
+        "secs": 6
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Kestrel There it is. Oh, there it IS.",
+     "@Cael Air is the last lesson, and the hardest for people like us. Earth you hold. Water you lead. Fire you keep. Air you let go of.",
+     "@Kestrel What he means is: jump off the dock. Jump again in the air, and hold on."
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "rings",
+    "do": [
+     {
+      "checkpoint": true
+     }
+    ],
+    "objective": "Glide from the dock through the three rings",
+    "mark": "Ring_1",
+    "waiting": [
+     {
+      "when": {
+       "signal": {
+        "obj": "Ring_1",
+        "name": "passed"
+       }
+      },
+      "say": [
+       "@Kestrel Yes! Now over the brazier. The hot air’ll carry you."
+      ]
+     },
+     {
+      "when": {
+       "signal": {
+        "obj": "Ring_2",
+        "name": "passed"
+       }
+      },
+      "say": [
+       "@Bram They’re FLYING. Cael! They’re—",
+       "@Cael I can see, Bram."
+      ]
+     },
+     {
+      "when": {
+       "time": 45
+      },
+      "say": [
+       "@Kestrel Missed one? Walk back up. Everyone walks back up."
+      ]
+     }
+    ],
+    "ends": [
+     {
+      "when": {
+       "all": [
+        {
+         "signal": {
+          "obj": "Ring_1",
+          "name": "passed"
+         }
+        },
+        {
+         "signal": {
+          "obj": "Ring_2",
+          "name": "passed"
+         }
+        },
+        {
+         "signal": {
+          "obj": "Ring_3",
+          "name": "passed"
+         }
+        }
+       ]
+      },
+      "say": [
+       "@Kestrel Three for three. It took me a month and an ankle."
+      ],
+      "do": [
+       {
+        "setFlag": {
+         "name": "skyreach.rings",
+         "value": "flown"
+        }
+       },
+       {
+        "grant": {
+         "el": "air",
+         "track": "control",
+         "amount": 0.15
+        }
+       }
+      ]
+     },
+     {
+      "when": {
+       "time": 110
+      },
+      "say": [
+       "@Kestrel Close enough! Nobody’s ever flown it clean the first day."
+      ],
+      "do": [
+       {
+        "grant": {
+         "el": "air",
+         "track": "control",
+         "amount": 0.1
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "whirl",
+    "do": [
+     {
+      "learn": [
+       "cyclone",
+       "freeze",
+       "spear"
+      ]
+     },
+     {
+      "checkpoint": true
+     }
+    ],
+    "say": [
+     "@Kestrel Come back up to the dock. One more. The monks don’t teach it, so naturally I will.",
+     "@Kestrel Wind doesn’t only push. Turn it, and it takes hold."
+    ],
+    "objective": "Turn a cyclone on the straw men by the dock",
+    "mark": "Wind_Dummy_1",
+    "until": {
+     "any": [
+      {
+       "count": {
+        "name": "whirls",
+        "min": 1
+       }
+      },
+      {
+       "time": 75
+      }
+     ]
+    },
+    "then": {
+     "say": [
+      "@Kestrel Ha! There’s straw in my teeth."
+     ]
+    }
+   },
+   {
+    "id": "bell",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "sound": {
+       "name": "bell",
+       "k": 1
+      }
+     },
+     {
+      "mood": {
+       "name": "twilight",
+       "secs": 14
+      }
+     },
+     {
+      "reveal": [
+       "Silver_Sentinels",
+       "Silver_Kites",
+       "Grey"
+      ]
+     },
+     {
+      "npc": {
+       "id": "Monk_1",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Monk_2",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Monk_3",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Senn",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Bram",
+       "role": "cower"
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         42,
+         6,
+         -30
+        ],
+        "to": [
+         38,
+         4,
+         -32
+        ],
+        "look": [
+         30,
+         1,
+         -34
+        ],
+        "secs": 3
+       },
+       {
+        "from": [
+         18,
+         2.4,
+         -28
+        ],
+        "to": [
+         19,
+         2,
+         -30
+        ],
+        "look": "Grey",
+        "secs": 3
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Senn The temple bell. That’s the temple bell!",
+     "@Kestrel Those are Lantern Sentinels. What are Lantern Sentinels doing up HERE?",
+     "@Cael There. In the grey. He’s going for the old stair.",
+     "@Cael That’s him. That’s the hand. If he reaches the door we’ve lost him."
+    ],
+    "choices": [
+     {
+      "label": "The monks first.",
+      "flag": {
+       "name": "skyreach.choice",
+       "value": "protect"
+      },
+      "say": [
+       "@Cael You want to save everyone.",
+       "@you What’s wrong with that?",
+       "@Cael Nothing. That’s what makes you dangerous.",
+       "@Cael I’m going after him.",
+       "@you Cael—",
+       "@Cael Look after them."
+      ]
+     },
+     {
+      "label": "Go. We end this now.",
+      "flag": {
+       "name": "skyreach.choice",
+       "value": "chase"
+      },
+      "say": [
+       "@Cael …No. One of us has to stay with them.",
+       "@you You said we’d lose him!",
+       "@Cael I did. And you didn’t even look at them. Go, then. I’ll hold the plaza."
+      ],
+      "next": "chase"
+     }
+    ],
+    "next": "protect"
+   },
+   {
+    "id": "protect",
+    "do": [
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "walk",
+       "target": {
+        "x": 8,
+        "z": -30
+       }
+      }
+     },
+     {
+      "npc": {
+       "id": "Grey",
+       "role": "walk",
+       "target": {
+        "x": -20,
+        "z": -30
+       }
+      }
+     }
+    ],
+    "objective": "Protect the monks",
+    "mark": "Silver_Sentinels",
+    "fight": [
+     "Silver_Sentinels",
+     "Silver_Kites"
+    ],
+    "waiting": [
+     {
+      "when": {
+       "time": 6
+      },
+      "do": [
+       {
+        "hide": [
+         "Grey",
+         "Cael"
+        ]
+       }
+      ]
+     },
+     {
+      "when": {
+       "time": 30
+      },
+      "say": [
+       "@Kestrel Water dulls their lanterns! Get their lights out!"
+      ]
+     }
+    ],
+    "ends": [
+     {
+      "when": {
+       "all": [
+        {
+         "all": [
+          {
+           "signal": {
+            "obj": "Silver_Sentinels",
+            "name": "gone"
+           }
+          },
+          {
+           "signal": {
+            "obj": "Silver_Kites",
+            "name": "gone"
+           }
+          }
+         ]
+        },
+        {
+         "time": 6
+        }
+       ]
+      },
+      "next": "kept"
+     },
+     {
+      "when": {
+       "time": 120
+      },
+      "do": [
+       {
+        "hide": [
+         "Silver_Sentinels",
+         "Silver_Kites"
+        ]
+       }
+      ],
+      "next": "kept"
+     }
+    ]
+   },
+   {
+    "id": "kept",
+    "do": [
+     {
+      "hide": [
+       "Cael",
+       "Grey"
+      ]
+     },
+     {
+      "ledger": {
+       "tally": "care",
+       "add": 3
+      }
+     },
+     {
+      "setFlag": {
+       "name": "ally.skyreach",
+       "value": "given"
+      }
+     },
+     {
+      "npc": {
+       "id": "Monk_1",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Monk_2",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Monk_3",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Senn",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Bram",
+       "role": "idle"
+      }
+     }
+    ],
+    "say": [
+     "@Senn Every one of them. You kept every one of them.",
+     "@Kestrel I went over the stair twice. There’s no grey cloak and there’s no Cael. The door’s shut. This was on the step.",
+     "@you “He’s going to the capital. I know the road he’ll take, because he taught it to me. Don’t follow. C.”",
+     "@Bram Taught it to him? What does that mean, taught it to him?"
+    ],
+    "until": {
+     "talking": false
+    },
+    "next": "part"
+   },
+   {
+    "id": "chase",
+    "do": [
+     {
+      "npc": {
+       "id": "Grey",
+       "role": "walk",
+       "target": {
+        "x": -40,
+        "z": -34
+       }
+      }
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "cast",
+       "target": {
+        "x": 30,
+        "z": -34
+       }
+      }
+     }
+    ],
+    "fight": [
+     "Silver_Kites"
+    ],
+    "objective": "Chase the grey cloak down to the old stair",
+    "mark": "Zone_Stair",
+    "waiting": [
+     {
+      "when": {
+       "time": 14
+      },
+      "do": [
+       {
+        "hide": [
+         "Grey"
+        ]
+       }
+      ]
+     }
+    ],
+    "until": {
+     "any": [
+      {
+       "signal": {
+        "obj": "Zone_Stair",
+        "name": "inside"
+       }
+      },
+      {
+       "time": 150
+      }
+     ]
+    }
+   },
+   {
+    "id": "lost",
+    "do": [
+     {
+      "hide": [
+       "Grey",
+       "Silver_Sentinels",
+       "Silver_Kites",
+       "Cael",
+       "Monk_1",
+       "Monk_2",
+       "Monk_3"
+      ]
+     },
+     {
+      "ledger": {
+       "tally": "harm",
+       "add": 3
+      }
+     },
+     {
+      "setFlag": {
+       "name": "ally.skyreach",
+       "value": "refused"
+      }
+     },
+     {
+      "sound": {
+       "name": "bell",
+       "k": 0.5
+      }
+     }
+    ],
+    "say": [
+     "@you The door’s shut. There’s nobody. There’s a coin on the step. Silver. No face on it.",
+     "@Bram You were gone a long time.",
+     "@Bram Three of them didn’t get to the temple. Cael had two sentinels on him and he couldn’t…",
+     "@Bram He’s gone. He left this. “I know the road he’ll take, because he taught it to me. Don’t follow. C.”",
+     "@Bram He wouldn’t look at me."
+    ],
+    "until": {
+     "talking": false
+    },
+    "next": "part"
+   },
+   {
+    "id": "part",
+    "do": [
+     {
+      "mood": {
+       "name": "dusk",
+       "secs": 20
+      }
+     }
+    ],
+    "say": [
+     "@Bram I’m staying. They need hands, and I’ve got hands. And you walk faster when you’re not waiting for me."
+    ],
+    "choices": [
+     {
+      "label": "I’ll come back for you.",
+      "flag": {
+       "name": "bram.stay",
+       "value": "promise"
+      },
+      "say": [
+       "@Bram You’d better. I haven’t danced since Lantern Night."
+      ]
+     },
+     {
+      "label": "You should have been a monk.",
+      "flag": {
+       "name": "bram.stay",
+       "value": "joke"
+      },
+      "say": [
+       "@Bram In these boots?"
+      ]
+     },
+     {
+      "label": "I don’t know how to do this without him.",
+      "flag": {
+       "name": "bram.stay",
+       "value": "honest"
+      },
+      "say": [
+       "@Bram You’ve been doing it without him for weeks. You just hadn’t looked."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "leave",
+    "do": [
+     {
+      "setFlag": {
+       "name": "act3",
+       "value": "done"
+      }
+     },
+     {
+      "setFlag": {
+       "name": "clue.windstone",
+       "value": true
+      }
+     },
+     {
+      "setFlag": {
+       "name": "journey",
+       "value": "halcyra"
+      }
+     },
+     {
+      "learn": [
+       "firestorm"
+      ]
+     },
+     {
+      "checkpoint": true
+     }
+    ],
+    "say": [
+     "@Senn The capital road is open. I have written to a clerk in the Lantern Office. Isolde Marr. She answers her letters, which in Halcyra is a kind of heroism."
+    ],
+    "until": {
+     "talking": false
+    },
+    "then": {
+     "do": [
+      {
+       "hint": "South over the Wind Bridge, and down to Halcyra. The compass shows the way."
+      }
+     ]
+    }
+   },
+   {
+    "id": "after",
+    "until": {
+     "time": 0
+    }
+   }
+  ],
+  "card": null,
+  "talk": {
+   "Senn": [
+    {
+     "when": {
+      "flag": {
+       "name": "skyreach.choice",
+       "is": "protect"
+      }
+     },
+     "say": [
+      [
+       "They ask me what you said when you came running. I tell them you didn’t say anything. They like that better."
+      ]
+     ]
+    },
+    {
+     "when": {
+      "flag": {
+       "name": "skyreach.choice",
+       "is": "chase"
+      }
+     },
+     "say": [
+      [
+       "We buried them facing the wind.",
+       "I am not angry. I would like you to go."
+      ]
+     ]
+    },
+    {
+     "say": [
+      [
+       "Breathe out. No. Further."
+      ]
+     ]
+    }
+   ],
+   "Kestrel": [
+    {
+     "when": {
+      "flag": {
+       "name": "act3"
+      }
+     },
+     "say": [
+      [
+       "Race you to Halcyra. I’ll give you a day’s start."
+      ],
+      [
+       "If you ever need something dropped on somebody from a great height, you know where I live."
+      ]
+     ]
+    },
+    {
+     "say": [
+      [
+       "Off the dock. It’s only frightening until it’s wonderful."
+      ]
+     ]
+    }
+   ],
+   "Bram_Stays": [
+    {
+     "say": [
+      [
+       "They’ve given me a bell. A small one. I’m told I’ve got to earn the rope."
+      ],
+      [
+       "Any word? …No. All right."
+      ]
+     ]
+    }
+   ]
+  }
+ }
 }

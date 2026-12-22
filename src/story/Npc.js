@@ -17,6 +17,8 @@
 //   cower     keeps away from creatures
 //   patrol    walks its route (scene prop `route`: "x,z; x,z; …"), pausing at each point
 //   follow    walks with the player: keeps a step or two to their side
+//   cast      holds a working of stone toward `target` (Cael's rampart, a seal)
+//   down      lies where they fell
 //   lead      walks a route ahead of the player (Cael showing the way): waits when they fall behind
 //
 // Anyone caught in one of the player's surges flinches away (startle()).
@@ -36,7 +38,7 @@ import { CHARACTER_LOOKS } from '../data/characters.js';
 
 export const LOOKS = {
     cael: {
-        scale: 1.06,
+        scale: 1.06, conduit: true,
         skin: 0xb98b68, hair: 0x9a9a94, tunic: 0x2f3a36, trim: 0xb8bcc0,
         cloak: 0x2c4a3a, cloakIn: 0x1e3328, belt: 0x2a2420, trouser: 0x34302a,
         boot: 0x241c16, bracer: 0x4a4238,
@@ -110,18 +112,29 @@ function addExtras(rig, L) {
             for (let i = 0; i < 4; i++) head.geo('body', new THREE.ConeGeometry(0.025, 0.1, 4), at(-0.09 + i * 0.06, 0.38, 0.12), iron, { flat: true });
             break;
         case 'shellcirclet': head.box('body', 0.27, 0.03, 0.29, at(0, 0.29, 0), 0xe8dcc8); head.geo('body', new THREE.ConeGeometry(0.04, 0.07, 6), at(0, 0.33, 0.14, Math.PI / 2, 0, 0), 0xf0c8b0, { flat: true }); break;
-        case 'hood': head.box('body', 0.3, 0.3, 0.32, at(0, 0.22, -0.03), L.cloak, { ch: 0.06 }); break;
+        case 'hood':          // up: a cowl round the face, deep at the back, shadowed inside
+            head.loft('body', [{ y: -0.02, rx: 0.17, rz: 0.14, z: -0.03 }, { y: 0.08, rx: 0.15, rz: 0.15, z: -0.035 }, { y: 0.2, rx: 0.145, rz: 0.165, z: -0.03 }, { y: 0.3, rx: 0.13, rz: 0.165, z: -0.03 }, { y: 0.38, rx: 0.07, rz: 0.1, z: -0.06 }, { y: 0.4, rx: 0.02, rz: 0.03, z: -0.1 }], 14, null, L.cloak);
+            for (const s of [-1, 1]) head.loft('body', [{ y: 0.02, r: 0.02, x: s * 0.1, z: 0.12 }, { y: 0.16, r: 0.022, x: s * 0.125, z: 0.115 }, { y: 0.3, r: 0.022, x: s * 0.09, z: 0.125 }, { y: 0.355, r: 0.018, x: 0, z: 0.13 }], 6, null, L.trim);
+            break;
+        case 'silvermask':    // a face with nothing on it: smooth metal, two dark slits
+            head.loft('sheen', [{ y: 0.05, rx: 0.03, rz: 0.03, z: 0.085 }, { y: 0.09, rx: 0.075, rz: 0.09, z: 0.055 }, { y: 0.16, rx: 0.105, rz: 0.125, z: 0.03 }, { y: 0.24, rx: 0.108, rz: 0.13, z: 0.024 }, { y: 0.3, rx: 0.085, rz: 0.1, z: 0.02 }], 16, null, 0xc8ced6);
+            for (const s of [-1, 1]) head.box('body', 0.05, 0.007, 0.01, at(s * 0.045, 0.2, 0.148, 0, s * 0.32, s * -0.08), 0x08080a);
+            break;
+        case 'halfmask':      // a Wielder's: bone or bronze over the brow and eyes, in their order's metal
+            head.loft('sheen', [{ y: 0.165, rx: 0.108, rz: 0.13, z: 0.016 }, { y: 0.22, rx: 0.114, rz: 0.134, z: 0.014 }, { y: 0.27, rx: 0.106, rz: 0.122, z: 0.012 }], 14, null, L.trim);
+            for (const s of [-1, 1]) { head.box('body', 0.045, 0.014, 0.01, at(s * 0.045, 0.2, 0.143, 0, s * 0.32), 0x120e0a); head.geo('body', new THREE.ConeGeometry(0.018, 0.12, 5), at(s * 0.085, 0.31, 0.07, 0.3, 0, s * -0.35), L.trim, { flat: true }); }
+            break;
         case 'headwrap': head.box('body', 0.29, 0.13, 0.31, at(0, 0.31, -0.01), L.trim, { ch: 0.05 }); head.box('body', 0.08, 0.2, 0.05, at(0.05, 0.18, -0.15), L.trim); break;
-        case 'helm': head.box('body', 0.28, 0.14, 0.3, at(0, 0.3, 0), iron, { ch: 0.05 }); head.box('body', 0.04, 0.1, 0.04, at(0, 0.2, 0.15), iron); break;
-        case 'plumedhelm': head.box('body', 0.28, 0.14, 0.3, at(0, 0.3, 0), gold, { ch: 0.05 }); head.box('body', 0.05, 0.12, 0.26, at(0, 0.43, -0.02), 0xb8302a); break;
+        case 'helm': head.loft('sheen', [{ y: 0.23, rx: 0.132, rz: 0.148 }, { y: 0.26, rx: 0.135, rz: 0.15 }, { y: 0.33, rx: 0.112, rz: 0.13 }, { y: 0.39, rx: 0.045, rz: 0.055 }], 14, null, iron); head.box('body', 0.04, 0.1, 0.04, at(0, 0.2, 0.15), iron); break;
+        case 'plumedhelm': head.loft('sheen', [{ y: 0.23, rx: 0.132, rz: 0.148 }, { y: 0.26, rx: 0.135, rz: 0.15 }, { y: 0.33, rx: 0.112, rz: 0.13 }, { y: 0.39, rx: 0.045, rz: 0.055 }], 14, null, gold); head.box('body', 0.05, 0.12, 0.26, at(0, 0.43, -0.02), 0xb8302a); break;
         case 'goggles': head.box('body', 0.26, 0.05, 0.03, at(0, 0.22, 0.135), 0x4a3a2a); for (const s of [-1, 1]) head.box('sheen', 0.07, 0.05, 0.02, at(s * 0.055, 0.22, 0.15), 0x9ad0e8); break;
-        case 'beard': head.box('body', 0.18, 0.1, 0.05, at(0, 0.08, 0.11), L.hair, { ch: 0.02 }); break;
+        case 'beard': head.loft('body', [{ y: -0.03, rx: 0.02, rz: 0.015, z: 0.1 }, { y: 0.03, rx: 0.06, rz: 0.045, z: 0.085 }, { y: 0.095, rx: 0.088, rz: 0.085, z: 0.045 }, { y: 0.115, rx: 0.07, rz: 0.075, z: 0.05 }], 10, null, L.hair); break;
         case 'tail': head.box('body', 0.06, 0.22, 0.05, at(0, 0.08, -0.16, 0.25), L.hair); break;
-        case 'robe': body.box('body', 0.44, 0.75, 0.3, at(0, -0.42, 0), L.tunic, { ch: 0.04 }); body.box('body', 0.45, 0.04, 0.31, at(0, -0.79, 0), L.trim); break;
-        case 'apron': body.box('body', 0.3, 0.55, 0.03, at(0, -0.05, 0.14), 0x6a4a30); break;
-        case 'badge': body.box('glow', 0.06, 0.08, 0.02, at(-0.12, 0.33, 0.135), 0xffd68a); body.box('body', 0.09, 0.11, 0.015, at(-0.12, 0.33, 0.128), gold); break;
-        case 'pauldrons': for (const s of [-1, 1]) body.box('body', 0.18, 0.09, 0.22, at(s * 0.26, 0.45, 0, 0, 0, -s * 0.35), iron, { ch: 0.03 }); break;
-        case 'scarf': body.box('body', 0.3, 0.07, 0.28, at(0, 0.47, 0), L.trim, { ch: 0.02 }); body.box('body', 0.06, 0.3, 0.03, at(0.08, 0.3, 0.15, 0.1), L.trim); break;
+        case 'robe': body.loft('body', [{ y: -0.84, rx: 0.3, rz: 0.24 }, { y: -0.5, rx: 0.25, rz: 0.19 }, { y: -0.15, rx: 0.205, rz: 0.158 }, { y: 0.03, rx: 0.186, rz: 0.14 }], 16, null, L.tunic); body.loft('body', [{ y: -0.85, rx: 0.306, rz: 0.246 }, { y: -0.79, rx: 0.3, rz: 0.24 }], 16, null, L.trim); break;
+        case 'apron': body.box('body', 0.27, 0.36, 0.02, at(0, 0.15, 0.158, -0.05), 0x6a4a30, { ch: 0.008 }); body.box('body', 0.32, 0.36, 0.02, at(0, -0.17, 0.165, -0.12), 0x634428, { ch: 0.008, skipBottom: false }); break;
+        case 'badge': body.box('glow', 0.05, 0.065, 0.02, at(-0.12, 0.31, 0.145, -0.05, -0.4), 0xffd68a); body.box('body', 0.08, 0.1, 0.015, at(-0.12, 0.31, 0.138, -0.05, -0.4), gold); break;
+        case 'pauldrons': for (const s of [-1, 1]) for (let i = 0; i < 2; i++) body.geo('sheen', new THREE.SphereGeometry(0.125 - i * 0.015, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.1), at(s * (0.255 + i * 0.025), 0.41 - i * 0.05, 0, 0, 0, -s * (0.5 + i * 0.2), 1, 0.75, 1.1), iron); break;
+        case 'scarf': body.loft('body', [{ y: 0.42, rx: 0.15, rz: 0.13 }, { y: 0.47, rx: 0.165, rz: 0.145 }, { y: 0.53, rx: 0.12, rz: 0.11 }], 12, at(0, 0, 0, 0, 0, 0.08), L.trim); body.box('body', 0.07, 0.32, 0.025, at(0.08, 0.28, 0.165, 0.02, 0, 0.08), L.trim, { ch: 0.01, skipBottom: false }); break;
         case 'staff': hand.cyl('body', 0.022, 0.026, 1.7, 6, at(0, -0.1, 0.03), 0x6a4a2a, { flat: true }); hand.geo('glow', new THREE.OctahedronGeometry(0.06, 0), at(0, 0.78, 0.03), L.trim, { flat: true }); break;
         // ---- the rulers' signs: one each, big enough to tell them apart across a square ----
         case 'widehat': head.box('body', 0.52, 0.025, 0.52, at(0, 0.3, 0), 0x4a3a28, { ch: 0.01 }); head.box('body', 0.27, 0.12, 0.29, at(0, 0.37, 0), 0x4a3a28, { ch: 0.03 }); head.box('body', 0.28, 0.03, 0.3, at(0, 0.33, 0), L.trim); break;
@@ -343,8 +356,13 @@ export class Npc {
             if (!this.pause && this._walk(this.route[this.leg % this.route.length], dt, 1.6)) { this.leg++; this.pause = 1.5; }
         }
         const p = this.position, t = this.point || hero;
-        if (!this.speed) this._turn(Math.atan2(t.x - p.x, t.z - p.z), dt, 3);
-        let channel = null;
+        if (this.role === 'cast' && this.target) this._turn(Math.atan2(this.target.x - p.x, this.target.z - p.z), dt, 6);
+        else if (!this.speed && this.role !== 'down') this._turn(Math.atan2(t.x - p.x, t.z - p.z), dt, 3);
+        let channel = this.role === 'cast' && !this.speed ? { mode: 'raising', element: 'earth', pitch: 0.1, yaw: 0 } : null;
+        // Down: laid on their back, and still.
+        const lie = this.role === 'down' ? 1 : 0;
+        this.lie = (this.lie || 0) + (lie - (this.lie || 0)) * Math.min(1, dt * 5);
+        if (this.lie > 0.001 || lie) { this.rig.root.rotation.x = -this.lie * 1.5; p.y = Ground.height(p.x, p.z) + this.lie * 0.22; }
         if (this.point) {
             const dx = this.point.x - p.x, dz = this.point.z - p.z;
             channel = { pitch: Math.atan2(this.point.y - 1.4, Math.max(0.3, Math.hypot(dx, dz))) * 0.6, yaw: 0 };
@@ -378,7 +396,7 @@ export function parseRoute(r) {
     return String(r).split(';').map(s => s.split(',').map(Number)).filter(a => a.length === 2 && a.every(Number.isFinite)).map(([x, z]) => ({ x, z }));
 }
 
-export const NPC_LOD = { far: 28, near: 24 };
+export const NPC_LOD = { far: 22, near: 19 };
 /** follow: keep `beside` m to one side of the player; walk when `far` from there, stop at `near`, run past `run`; past `lost`, catch up at once. */
 /** lead: walk at `pace`; stop to wait when the player is `wait` m away, go on once they're within `resume`. */
 export const LEAD = { pace: 3.6, wait: 9, resume: 5 };

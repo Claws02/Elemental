@@ -164,6 +164,73 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
         `creature tiers: a new hero faces tier 1, a grown one more, the sandbox everything; the charm doesn't lower it (${JSON.stringify({ fresh: +fresh.toFixed(2), grown: +grown.toFixed(2), full, tiers: [tierFor(fresh), tierFor(grown), tierFor(full)] })})`);
 }
 
+// ---- the end of the story: what the epilogue remembers, and New Game+ -----------------------------------
+{
+    const { epilogue } = await import('../src/ui/Ending.js');
+    const { newGamePlus, blankSave } = await import('../src/core/SaveGame.js');
+    const save = (flags, led = {}) => { const s = blankSave(2); s.meta.name = 'Rowan'; Object.assign(s.progress.flags, flags); Object.assign(s.ledger, led); return s; };
+    const T = (o) => ({ harm: 0, care: 0, excess: 0, spared: 0, killed: 0, ...o }), text = e => e.pages.map(p => p.lines.join(' ')).join(' ');
+    const kind = epilogue(save({ 'bram.barn': 'saved', charm: 'worn', 'ally.emberwall': 'pledged', 'skyreach.choice': 'protect', 'ending.thessaly': 'spared', 'ending.choice': 'mend' }, { verdant: T({ care: 9 }) }));
+    const hard = epilogue(save({ 'bram.barn': 'burned', charm: 'refused', 'ally.emberwall': 'sealed', 'skyreach.choice': 'chase', 'ending.thessaly': 'left', 'ending.choice': 'break' }, { emberwall: T({ harm: 12, killed: 2 }) }));
+    check(kind.kind === 'care' && /barn still stands/.test(text(kind)) && /You wear Cael/.test(text(kind)) && /gave the wedges back/.test(text(kind)) && kind.tally.length === 6
+        && hard.kind === 'harm' && /barn went up again/.test(text(hard)) && /pass was shut/.test(text(hard)) && /three who didn/.test(text(hard)) && /You broke it/.test(text(hard)) && !/without killing/.test(text(hard)),
+        'the epilogue: barn, charm, Emberwall, the monks, the seal and six kingdoms, told by what you did');
+    const s = save({ 'learned.glide': true, act4: 'done', charm: 'worn' }, { verdant: T({ care: 9 }) }); s.progress.els = { air: { state: 'trained', power: 0.5, control: 0.6 } };
+    const n = newGamePlus(s);
+    check(n.meta.name === 'Rowan' && n.meta.slot === 2 && n.progress.els.air.control === 0.6 && n.progress.flags['learned.glide'] && !n.progress.flags.act4 && !n.progress.flags.charm && n.progress.flags.ngplus === 1 && !(n.ledger.verdant?.care), 'New Game+ keeps what you learned and forgets what you did');
+}
+
+// ---- the sound language's numbers (data/sound.js; D-018) -------------------------------
+{
+    const { impactVoice, falloff, SOUND, HAPTICS } = await import('../src/data/sound.js');
+    const pebble = impactVoice(0.2, 14), rock = impactVoice(1, 14), boulder = impactVoice(8, 14), soft = impactVoice(8, 3);
+    check(boulder.hi < rock.hi && rock.hi < pebble.hi && boulder.lo <= rock.lo,
+        `a heavier thing lands lower (thud start ${[pebble, rock, boulder].map(v => Math.round(v.hi)).join(' > ')} Hz)`);
+    check(boulder.loud > rock.loud && soft.loud < boulder.loud && [pebble, rock, boulder, soft].every(v => v.loud > 0 && v.loud <= 1),
+        `loudness grows with mass and speed and stays within 0..1 (${[pebble, rock, boulder, soft].map(v => v.loud.toFixed(2)).join(', ')})`);
+    check(falloff(0) === 1 && falloff(SOUND.falloff.near) === 1 && falloff(SOUND.falloff.far) === 0 && falloff(20) > falloff(30) && falloff(30) > 0,
+        'a sound fades with distance from the hero and is silent past the far edge');
+    check(['LIGHT', 'MEDIUM', 'HEAVY'].every(k => HAPTICS.ms[k] > 0) && HAPTICS.ms.LIGHT < HAPTICS.ms.HEAVY,
+        'haptic pulses: light is shorter than heavy');
+}
+
+// ---- the second cue for each element: shape as well as colour (data/cues.js; D-020) ----
+{
+    const { CUES, ringDuty, ringPattern } = await import('../src/data/cues.js');
+    const { ELEMENT } = await import('../src/art/Palette.js');
+    const keys = ['earth', 'fire', 'water', 'air'];
+    const pairs = keys.flatMap((a, i) => keys.slice(i + 1).map(b => [a, b]));
+    const apart = pairs.every(([a, b]) => CUES[a].glyph !== CUES[b].glyph && CUES[a].segments !== CUES[b].segments && Math.abs(ringDuty(a) - ringDuty(b)) >= 0.15);
+    check(apart && keys.every(k => /^M/.test(CUES[k].glyph) && ringPattern(k).length > 0),
+        `every element has its own glyph and ring cut, and no two rings are lit within 15% of each other (${keys.map(k => `${k} ${CUES[k].segments}x${ringDuty(k).toFixed(2)}`).join(', ')})`);
+    // Why: Earth's and Fire's rune colours lose their hue difference for a deuteranope (Machado 2009, full
+    // severity) and part with lightness alone; OKLab distance, normal vision vs deutan.
+    const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const rgb = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map(lin);
+    const mul = (M, v) => M.map(r => Math.max(0, r[0] * v[0] + r[1] * v[1] + r[2] * v[2]));
+    const DEUT = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]];
+    const oklab = v => {
+        const [l, m, q] = [[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]].map(r => Math.cbrt(r[0] * v[0] + r[1] * v[1] + r[2] * v[2]));
+        return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * q, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * q, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * q];
+    };
+    const d = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+    const E = rgb(ELEMENT.earth.rune), F = rgb(ELEMENT.fire.rune);
+    const seen = d(oklab(E), oklab(F)), deutSeen = d(oklab(mul(DEUT, E)), oklab(mul(DEUT, F)));
+    check(CUES.earth.glyph !== CUES.fire.glyph && deutSeen < seen,
+        `Earth and Fire differ in shape, since their colours close from ${seen.toFixed(3)} to ${deutSeen.toFixed(3)} apart (OKLab) for a deuteranope`);
+}
+
+// ---- feel tuning moved into data (data/feel.js): decided values stay decided ----------
+{
+    const F = await import('../src/data/feel.js');
+    const AA = await import('../src/input/AimAssist.js');
+    const PC = await import('../src/player/PlayerController.js');
+    check(Math.abs(F.ASSIST.bend - 10 * Math.PI / 180) < 1e-9 && AA.ASSIST === F.ASSIST && PC.JUMP === F.JUMP && PC.CLIMB === F.CLIMB,
+        'aim assist still bends within 10° (D-008), and the modules read the same tuning objects as data/feel.js');
+    check(F.MOVE.walk < F.MOVE.run && F.MOVE.decel >= F.MOVE.accel && F.CAMERA.minDist < F.CAMERA.maxDist && F.TOUCH.ringAfter > 0 && F.GESTURE.flickSpeed > 0,
+        `feel tuning is sane (walk ${F.MOVE.walk} < run ${F.MOVE.run} m/s, stops at least as sharply as it starts, ring after ${F.TOUCH.ringAfter} s)`);
+}
+
 console.log(pass.map(p => '  ok   ' + p).join('\n'));
 if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('UNIT FAIL'); process.exit(1); }
 console.log('UNIT PASS');

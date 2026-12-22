@@ -77,7 +77,7 @@ export const TYPES = {
         label: 'Standing stone', group: 'Ruins',
         props: { height: num('Height', 3.2, 1.5, 6, 0.1), cracked: bool('Starts cracked', false), chiselled: bool('Cracked on purpose (chisel marks)', false), seed: SEED, hidden: HIDDEN },
         signals: ['cracked', 'touched'],
-        actions: ['crack'],
+        actions: ['crack', 'wake', 'sleep', 'forget'],          // forget: whoever touched it before now, it doesn't count
         note: 'An Oruun marker: a seal. It cracks at the awakening (and stays cracked in a scene that remembers).',
     },
     sealed_door: {
@@ -110,7 +110,7 @@ export const TYPES = {
     },
     boulder: {
         label: 'Boulder (scenery)', group: 'Nature',
-        props: { kind: select('Kind', 'crag', BOULDER_KINDS), size: num('Size', 2, 0.5, 10, 0.1), seed: SEED },
+        props: { kind: select('Kind', 'crag', BOULDER_KINDS), size: num('Size', 2, 0.5, 10, 0.1), seed: SEED, hidden: HIDDEN },
         note: 'Fixed stone: crags, mossy and snowy boulders, basalt columns, obsidian, lava rock, sea stacks, glass spires, salt pillars, glass shards. Too big for Earth to lift (a rock is what Earth lifts).',
     },
     hay: { label: 'Hay bundle', group: 'Nature', props: { seed: SEED, fuel: num('Burns for (s; 0 = loose hay)', 0, 0, 30, 0.5), hidden: HIDDEN }, signals: ['burning', 'burned'] },
@@ -118,6 +118,26 @@ export const TYPES = {
     // ---- elements -----------------------------------------------------------------
     brazier: { label: 'Brazier (fire source)', group: 'Elements', props: { seed: SEED, hidden: HIDDEN } },
     basin: { label: 'Basin (water source)', group: 'Elements', props: { seed: SEED, hidden: HIDDEN } },
+
+    magma_vent: {
+        label: 'Magma vent', group: 'Elements',
+        props: { radius: num('Radius', 1.1, 0.6, 2.5, 0.1), erupting: bool('Starts erupting', false), rate: num('Pressure rises by (per s)', 0.012, 0, 0.2, 0.001), seed: SEED, hidden: HIDDEN },
+        signals: ['erupting', 'cooled', 'sealed', 'quiet', 'burst'],
+        actions: ['erupt', 'seal'],
+        note: 'A crack with magma in it. Water cools it to a crust ("cooled"; it breaks out again after a while); stone on the crust, dropped or raised, seals it for good. Stone on a live vent is thrown off. Left alone its pressure climbs, and at the top it spits fire on what burns near by ("burst").',
+    },
+    rockslide: {
+        label: 'Rockslide', group: 'Elements',
+        props: { prefix: { t: 'text', label: 'Stones (id prefix)', def: 'Slide_Rock_' }, every: num('Seconds between stones', 2.2, 0.3, 10, 0.1), wait: num('Seconds before the first', 4, 0, 30, 0.5), spare: num('May get through', 2, 0, 20, 1) },
+        signals: ['running', 'held', 'lost', 'through'], actions: ['start'],
+        note: 'Hidden stones, by id prefix, let go one at a time and driven at this point. One that is stopped short (a raised column, a hand that catches it) is held; one that arrives is through. "held" at the end if no more than the spare number got through; "lost" if more did.',
+    },
+    wind_ring: {
+        label: 'Wind ring', group: 'Elements',
+        props: { radius: num('Radius', 1.8, 1, 5, 0.1), y: num('Height', 4, 0, 40, 0.5), hidden: HIDDEN },
+        signals: ['passed'], actions: ['reset'],
+        note: 'A hoop of light in the air to glide through. "passed" once the player has.',
+    },
 
     // ---- props ------------------------------------------------------------------------
     crate: { label: 'Crate', group: 'Props', props: { size: num('Size', 0.9, 0.4, 2, 0.05), seed: SEED, hidden: HIDDEN }, signals: ['burning', 'burned', 'moved'] },
@@ -171,13 +191,13 @@ export const TYPES = {
     creature: {
         label: 'Creatures', group: 'Creatures',
         props: {
-            species: select('Species', 'thornhound', ['emberwing', 'bristleback', 'thornhound', 'shellback', 'cindermite', 'mudling', 'brinecoil', 'galekite', 'frostmaw', 'glasswight', 'sentinel', 'wellspawn', 'stonebound']),
+            species: select('Species', 'thornhound', ['emberwing', 'bristleback', 'thornhound', 'shellback', 'cindermite', 'mudling', 'brinecoil', 'galekite', 'frostmaw', 'glasswight', 'sentinel', 'wellspawn', 'stonebound', 'golem', 'architect']),
             count: int('How many', 3, 1, 12), spread: num('Spread (m)', 3, 0, 30, 0.5),
             aggressive: bool('Attacks on sight', true), elite: bool('One is an elite', false), embers: bool('Emberwings drop embers', true),
             fragile: bool('Fragile: any hit kills (a first fight)', false), vent: bool('Pours from a vent until it is blocked (Cindermites)', false), damage: num('Damage they do (×)', 1, 0, 3, 0.05),
             tier: select('Appears from tier (kind: its species’; always: the story needs them)', 'kind', ['kind', 'always', '1', '2', '3', '4']), hidden: HIDDEN,
         },
-        signals: ['gone', 'engaged', 'visible', 'yielded'],
+        signals: ['gone', 'engaged', 'visible', 'yielded', 'phase2', 'phase3', 'open'],
         actions: ['release', 'hold', 'yieldAll'],
         note: 'A group. Hidden, it arrives when revealed (or released). "gone" = every one of them dead or driven off. Wielders (Stonebound) yield instead of dying: "yielded" = every one not held has yielded; "hold" has the speaker hold one off; "yieldAll" ends it.',
     },
@@ -190,7 +210,7 @@ export const TYPES = {
     },
     npc: {
         label: 'Character', group: 'Characters',
-        props: { name: text('Name', 'Cael'), look: select('Look', 'cael', ['cael', 'villager', 'elder', 'guard', 'smith', 'baker', 'youth', ...CHARACTER_NAMES]), role: select('Does', 'idle', ['idle', 'brigade', 'cower', 'patrol', 'follow', 'lead']), route: text('Patrol route (x,z; x,z; …)', ''), home: ref('Lives in (else the nearest house)', ['timber_house', 'prefab', 'tent']), hidden: HIDDEN },
+        props: { name: text('Name', 'Cael'), look: select('Look', 'cael', ['cael', 'villager', 'elder', 'guard', 'smith', 'baker', 'youth', ...CHARACTER_NAMES]), role: select('Does', 'idle', ['idle', 'brigade', 'cower', 'patrol', 'follow', 'lead', 'cast', 'down']), route: text('Patrol route (x,z; x,z; …)', ''), home: ref('Lives in (else the nearest house)', ['timber_house', 'prefab', 'tent']), hidden: HIDDEN },
         note: 'The script\'s lines are spoken by the character named as its speaker. Tap a character in play to talk: they answer from what the world remembers (data/talk.js), or from the script\'s talk lines for them.',
     },
 
@@ -270,6 +290,12 @@ export const TYPES = {
     },
     chimney: { label: 'Forge chimney', group: 'Buildings', props: { height: num('Height', 6, 1, 16, 0.5), seed: SEED, hidden: HIDDEN } },
     lamp: { label: 'Lamp post', group: 'Props', props: { height: num('Height', 3.2, 2, 6, 0.1), hidden: HIDDEN } },
+    festoon: {
+        label: 'Festival lanterns', group: 'Props',
+        props: { length: num('Length', 8, 2, 20, 0.5), height: num('Height', 3.4, 2, 6, 0.1), lit: bool('Lit', true), seed: SEED, hidden: HIDDEN },
+        signals: ['lit'], actions: ['light', 'out'],
+        note: 'A string of paper lanterns between two poles. They swing, and throw a warm pool of light under them.',
+    },
     banner: { label: 'Banner', group: 'Props', props: { height: num('Height', 5, 2, 12, 0.5), colour: select('Colour', 'green', ['green', 'red', 'blue', 'white', 'gold', 'ochre', 'sky']), seed: SEED, hidden: HIDDEN } },
     statue: { label: 'Statue (Oruun)', group: 'Ruins', props: { height: num('Height', 4, 2, 14, 0.5), style: BSTYLE, seed: SEED, hidden: HIDDEN } },
     fountain: { label: 'Fountain', group: 'Props', props: { radius: num('Radius', 2.5, 1, 6, 0.1), style: BSTYLE, seed: SEED, hidden: HIDDEN } },
@@ -324,7 +350,7 @@ for (const [type, t] of Object.entries(TYPES)) {
 export const GROUND_STYLES = ['flagstone', 'grass', 'dirt', 'cobble', 'sand'];
 export const PROFILES = ['story', 'sandbox'];
 /** The light a scene can open in (src/engine/Renderer.js MOODS). */
-export const MOOD_NAMES = ['day', 'dusk', 'night', 'ember', 'sea', 'peaks', 'glare'];
+export const MOOD_NAMES = ['day', 'dusk', 'night', 'ember', 'sea', 'peaks', 'glare', 'golden', 'twilight', 'embernight', 'dawn', 'rotunda'];
 export const REGION_NAMES = { verdant: 'Verdant Reach', emberwall: 'Emberwall Marches', saltmere: 'Saltmere Coast', skyreach: 'Skyreach Heights', glass: 'The Glass Expanse', capital: 'Halcyra' };
 
 // ---- the script: steps, conditions and actions ------------------------------------------
@@ -347,6 +373,8 @@ export const CONDITIONS = {
     ledger:   { label: 'The ledger', arg: { tally: 'tally', min: 'number' } },
     standing: { label: 'How a kingdom sees you', arg: { region: 'region', atLeast: 'int' } },
     many:     { label: 'How many objects give a signal', arg: { prefix: 'text', type: 'text', signal: 'text', min: 'int', max: 'int' } },
+    talked:   { label: 'Has talked to (in this step)', arg: 'ref' },
+    near:     { label: 'Within r metres of', arg: { obj: 'ref', r: 'number' } },
     all:      { label: 'All of', arg: 'list' },
     any:      { label: 'Any of', arg: 'list' },
     not:      { label: 'Not', arg: 'cond' },
@@ -378,6 +406,15 @@ export const ACTIONS = {
     setFlag:  { label: 'Set a saved flag', arg: { name: 'text', value: 'text' } },
     setState: { label: 'Set a world state', arg: { id: 'ref', value: 'text' } },
     ledger:   { label: 'Add to the ledger', arg: { tally: 'tally', add: 'number' } },
+    // Stage directions (src/story/Stage.js): they change the picture, never the world.
+    cam:      { label: 'Camera shots', arg: 'shots' },          // [{ from, to, look, lookTo, secs, hold }]: a point is [x, metres above the ground, z] or an object's id
+    ash:      { label: 'Falling ash (0..1)', arg: 'number' },
+    horizon:  { label: 'Fire beyond the eastern ridge', arg: { k: 'number', secs: 'number' } },
+    carry:    { label: 'Put something on the hero\'s shoulder (hoop; empty: set it down)', arg: 'text' },
+    sound:    { label: 'Play a sound', arg: { name: 'text', k: 'number', obj: 'ref' } },
+    shake:    { label: 'Shake the ground (0..1)', arg: 'number' },
+    learn:    { label: 'Teach techniques', arg: 'abilities' },  // ids from data/growth.js ABILITIES
+    ending:   { label: 'The epilogue and the credits', arg: 'bool' },
 };
 
 export const ELEMENTS = ['earth', 'fire', 'water', 'air'];
@@ -401,6 +438,9 @@ export const REACTION_EVENTS = {
     creatureDown: 'The player kills a creature (match: { species } for one kind)',
     playerDouse: 'The player puts a fire out with water (match: { id: "Drill_*" } for some)',
     burnedOut: 'Something burns away (match: { id } to pick it)',
+    combo:      'The player uses two elements at once, or one in full (match: { kind })',
+    moved:      'The player vaults, surfs, dashes, slams… (match: { kind })',
+    creature:   'A creature does something (match: { species, to })',
 };
 
 /** A new object of `type` with every prop at its default. */

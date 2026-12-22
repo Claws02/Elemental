@@ -11,7 +11,8 @@
 //      burned it. A person's house is the scene's `home` for them, else the
 //      nearest lived-in building to where they stand (not a ruler's hall)
 //   3. their own lines (NAMED, by id)
-//   4. their kingdom's folk or guards, by how the kingdom sees you (FOLK)
+//   4. what their kingdom is talking about (NEWS), then its folk's or guards'
+//      lines by how the kingdom sees you (FOLK)
 //
 // Each time you talk to someone they say the next of their lines. Nobody
 // talks over the story: while it speaks or waits for a choice, a tap on a
@@ -23,7 +24,7 @@
 
 import { EventBus, EV } from '../core/EventBus.js';
 import { Story } from './Story.js';
-import { FOLK, HOME, NAMED, GROUPS, NAMELESS } from '../data/talk.js';
+import { FOLK, HOME, NAMED, NEWS, GROUPS, NAMELESS } from '../data/talk.js';
 import { PREFABS } from '../data/prefabs.js';
 
 export const TALK = { range: 5, pickPx: 70, hold: 5, homeRange: 22 };
@@ -129,7 +130,8 @@ export class Talk {
     _folk(region, kind) {
         const pools = FOLK[region]?.[kind] || FOLK.verdant.folk;
         const s = this.ledger?.standing(region) ?? 2;
-        return pools[s <= 1 ? 0 : s >= 3 ? 2 : 1];
+        const news = (NEWS[region] || []).find(n => this.cond.test(n.when));        // what everyone's talking about, first
+        return [...(news?.say || []), ...pools[s <= 1 ? 0 : s >= 3 ? 2 : 1]];
     }
 
     talkTo(npc) {

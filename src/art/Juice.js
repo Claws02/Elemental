@@ -27,8 +27,11 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Renderer from '../engine/Renderer.js';
 import { Particles } from './Particles.js';
+import * as Lights from '../engine/Lights.js';
+import { ripple } from '../world/WaterBodies.js';
 
 export const JUICE = {
+    stop: { catch: 35, shatter: 45, slam: 55, phase: 55, heavy: 25 },      // milliseconds the world holds its breath on a blow (hitstop)
     shake: { decay: 1.7, offset: 0.32, roll: 0.035, freq: 22, far: 28 },  // trauma per second; metres; radians; Hz; falloff
     flares: 40, rings: 24, decals: 48,
     decalLife: 22,                                                         // seconds a mark stays
@@ -151,6 +154,7 @@ const decalMat = () => new THREE.ShaderMaterial({
             vUv = position.xy; vAge = age; vKind = aData.w; vSeed = aExtra.w;
         }`,
     fragmentShader: /* glsl */`
+        uniform float uTime;
         varying vec2 vUv; varying float vAge, vKind, vSeed;
         ${NOISE}
         void main() {
@@ -161,17 +165,21 @@ const decalMat = () => new THREE.ShaderMaterial({
             vec3 col; float a;
             if (vKind < 0.5) {                      // scorch: a charred blotch, embers at its edge while fresh
                 float m = smoothstep(1.0, 0.25, d + (n - 0.5) * 0.7);
-                float rim = smoothstep(0.2, 0.0, abs(m - 0.35)) * max(0.0, 1.0 - vAge * 8.0);
-                col = mix(vec3(0.05, 0.04, 0.035), vec3(1.0, 0.45, 0.1), rim);
+                float cool = max(0.0, 1.0 - vAge * 5.0), rim = smoothstep(0.24, 0.0, abs(m - 0.35 - 0.25 * (1.0 - cool))) * cool;
+                float veins = smoothstep(0.12, 0.0, abs(n - 0.5)) * m * cool;                     // it glows in its cracks, then goes to ash
+                rim = max(rim, veins);
+                col = mix(mix(vec3(0.05, 0.04, 0.035), vec3(0.32, 0.3, 0.29), smoothstep(0.25, 0.8, vAge) * smoothstep(0.45, 0.75, n)), vec3(1.0, 0.42 + 0.3 * cool, 0.1), rim);
                 a = max(m * 0.82, rim * 0.9);
             } else if (vKind < 1.5) {               // wet: a dark, soft-edged patch
                 float m = smoothstep(1.0, 0.35, d + (n - 0.5) * 0.5);
-                col = vec3(0.04, 0.06, 0.09); a = m * 0.58;
+                float gl = smoothstep(0.93, 1.0, 1.0 - abs(fbm(uv * 3.0 + uTime * 0.25) - fbm(uv * 2.7 - uTime * 0.21 + 4.0))) * (1.0 - vAge);
+                col = mix(vec3(0.04, 0.06, 0.09), vec3(0.75, 0.9, 1.0), gl * 0.5); a = m * (0.58 + gl * 0.2);      // a sheen moving over it
             } else {                                // cracked earth: a dent and radial fissures
                 float ang = atan(uv.y, uv.x);
                 float f = pow(abs(sin(ang * 4.0 + n * 5.0 + vSeed)), 60.0) + pow(abs(sin(ang * 7.0 - n * 4.0 + vSeed * 2.0)), 90.0) * 0.7;
                 float lines = f * smoothstep(1.0, 0.15, d) * step(0.12, d);
                 float dent = smoothstep(0.45, 0.0, d + (n - 0.5) * 0.3) * 0.5;
+                lines = max(lines, smoothstep(0.045, 0.0, abs(d + (n - 0.5) * 0.35 - 0.72)) * 0.55 * step(0.35, n));      // and a broken ring round it
                 col = vec3(0.08, 0.065, 0.05); a = max(lines, dent) * 0.85;
             }
             a *= fade;
@@ -195,6 +203,7 @@ export class Juice {
         Object.assign(this, { scene, hero, cam });
         this.t = 0;
         this.trauma = 0;
+        this.stopT = 0;              // seconds of hitstop left (Game.js slows the frame while it runs)
         this.flares = new Quads(scene, JUICE.flares, flareMat());
         this.rings = new Quads(scene, JUICE.rings, ringMat());
         this.decals = new Quads(scene, JUICE.decals, decalMat());
@@ -213,14 +222,21 @@ export class Juice {
             EventBus.on(EV.SPLASH, e => this._splash(e)),
             EventBus.on(EV.EARTH_RAISED, e => this._earth(e, 1)),
             EventBus.on(EV.EARTH_PULLED, e => this._earth(e, 0.5)),
-            EventBus.on(EV.ICE, e => { const p = this._ground(e.x, e.z); this.flare(p, 'ice', 2.2); this.ring(p, 'ice', 2.5); }),
+            EventBus.on(EV.ICE, e => { const p = this._ground(e.x, e.z); this.flare(p, 'ice', 2.2); this.ring(p, 'ice', 2.5); this.light(p, 0x9ae8ff, 34); this.crystals(p, 14); }),
+            EventBus.on(EV.ICE_BROKEN, e => { if (e.x === undefined) return; const p = { x: e.x, y: e.y, z: e.z }; this.flare(p, 'ice', 2.4); this.crystals(p, 22); this.light(p, 0x9ae8ff, 30); this.stop('shatter', p); this.shake(0.2, p); }),
+            EventBus.on(EV.CREATURE_HIT, e => { if (e.dmg > 24) this.stop('heavy'); }),
+            EventBus.on(EV.WIND, e => { if (e.kind === 'gust') this.cam.kick?.(4); }),
             EventBus.on(EV.MUD, e => this.decal(this._ground(e.x, e.z), 'wet', 2.6)),
             EventBus.on(EV.LAVA, e => { const p = this._ground(e.x, e.z); this.decal(p, 'scorch', 2.8); this.shake(0.3, p); }),
             EventBus.on(EV.PIECE_BROKEN, e => { if (e.pos && e.cause !== 'environment') { this.shake(0.12, e.pos); this.flare(e.pos, 'dust', 1.2); this.debris(e.pos, 0.6, e.burned ? 0x2a2420 : 0x8a6a48); } }),
-            EventBus.on(EV.STONE_CAUGHT, () => { const p = this.hero.position; this.flare({ x: p.x, y: p.y + 1.4, z: p.z }, 'earth', 1.0); this.shake(0.12); }),
+            EventBus.on(EV.STONE_CAUGHT, () => { const p = this.hero.position; this.flare({ x: p.x, y: p.y + 1.4, z: p.z }, 'earth', 1.6); this.ring({ x: p.x, y: p.y + 0.1, z: p.z }, 0xffb347, 2.6, 0.4); this.light({ x: p.x, y: p.y + 1.6, z: p.z }, 0xffb347, 30); this.stop('catch'); this.shake(0.16); }),
             EventBus.on(EV.HURT, e => this._hurt(e)),
             EventBus.on(EV.LANDED, e => { const p = { x: e.x, y: e.y, z: e.z }; this.ring(p, 'dust', 1.6 + e.k * 1.5); this.shake(0.12 + e.k * 0.3, p); this.puff(p, 4 + e.k * 6, 1.6 + e.k * 2); if (e.k > 0.5) this.decal(p, 'crack', 1.4); }),
+            EventBus.on(EV.MOBILITY, e => this._mobility(e)),
+            EventBus.on(EV.COMBO, e => this._combo(e)),
+            EventBus.on(EV.SURGE_COMING, e => this._surgeComing(e)),
             EventBus.on(EV.LANDMARK, () => this.shake(1)),
+            EventBus.on(EV.STONE_TOUCHED, () => { const p = this.hero.position; this.light({ x: p.x, y: p.y + 1.8, z: p.z }, 0xffd68a, 26, 1.4); }),
         ];
     }
 
@@ -231,6 +247,24 @@ export class Juice {
         let k = 1;
         if (at) { const h = this.hero.position; k = Math.max(0, 1 - Math.hypot(at.x - h.x, at.z - h.z) / JUICE.shake.far); }
         this.trauma = Math.min(1, this.trauma + amount * k);
+    }
+
+    /** Hold the world still a few hundredths of a second: a blow lands harder. Never adds up: the longest wins. */
+    stop(kind, at = null) {
+        if (at) { const h = this.hero.position; if (Math.hypot(at.x - h.x, at.z - h.z) > 14) return; }
+        this.stopT = Math.max(this.stopT, (JUICE.stop[kind] || 25) / 1000);
+    }
+
+    /** A real light, for a moment (engine/Lights.js lends it). */
+    light(p, color, power = 30, life = 0.4) { Lights.flash({ x: p.x, y: p.y + 0.5, z: p.z }, color, power, 11, life); }
+
+    /** Splinters of ice. */
+    crystals(p, n = 14) {
+        if (!this.chips) return;
+        for (let i = 0, m = this._n(n); i < m; i++) {
+            const a = Math.random() * 6.283, v = 2 + Math.random() * 4;
+            this.chips.spawn({ x: p.x, y: p.y + 0.3, z: p.z, vx: Math.cos(a) * v, vy: 2 + Math.random() * 4, vz: Math.sin(a) * v, max: 0.6 + Math.random() * 0.5, s0: 0.1 + Math.random() * 0.2, s1: 0.06, c0: 0xeafaff, c1: 0x8fd8f4 });
+        }
     }
 
     flare(p, tint, size = 1.5, life = 0.32) {
@@ -317,6 +351,9 @@ export class Juice {
         else if (tint === 'fire') this.blastFx(p, 0.4 + energy * 0.4);
         if (energy > 0.45 && e.ground) this.decal(p, 'crack', 0.9 + energy * 1.4);
         this.shake(energy * 0.45, p);
+        if (energy > 0.55 && e.cause === 'player') this.stop('heavy', p);
+        if (tint === 'fire') this.light(p, 0xff7a34, 20 + energy * 30);
+        ripple(e.x, e.z, 0.5 + energy);
     }
 
     _blast(p, k) {
@@ -325,13 +362,67 @@ export class Juice {
         this.ring(this._ground(p.x, p.z), 'fire', 3.5 * k, 0.6);
         this.decal(p, 'scorch', 2.4 * k);
         this.shake(0.5 * k, p);
+        this.light(p, 0xff8a40, 70 * k, 0.55);
         const h = this.hero.position;
         if (Math.hypot(p.x - h.x, p.z - h.z) < 10) this.flash('rgba(255,190,120,1)', 0.22 * k, 0.4);
+    }
+
+    // The elements as ways of moving (elements/Mobility.js): each kicks the lens its own way.
+    _mobility(e) {
+        if (!e.on && e.phase !== 'land') return;
+        const p = { x: e.x, y: e.y, z: e.z }, g = this._ground(e.x, e.z);
+        if (e.kind === 'vault') { this.cam.kick?.(6); this.ring({ ...p, y: p.y - 0.5 }, 'air', 2.2, 0.45); this.flare({ ...p, y: p.y - 0.4 }, 0xa8f0d4, 1.8); }
+        else if (e.kind === 'dash') { this.cam.kick?.(11); this.blastFx(g, 0.5); this.decal(g, 'scorch', 1.5); this.light(p, 0xff7a34, 46); this.shake(0.18); }
+        else if (e.kind === 'surf') { this.cam.kick?.(6); this._earth({ x: e.x, z: e.z, cause: 'player' }, 0.4); }
+        else if (e.kind === 'slide') { this.cam.kick?.(6); this.ring(g, 'water', 2.4); ripple(e.x, e.z, 1); }
+        else if (e.kind === 'launch') { this.cam.kick?.(9); this.puff(g, 10, 3); this.debris(g, 0.6); this.ring(g, 0xffb347, 2.6); this.shake(0.25); }
+        else if (e.kind === 'slam') {
+            if (e.phase === 'dive') { this.cam.kick?.(8); return; }
+            const k = e.k ?? 1, r = e.radius || 5;
+            this.ring(g, 0xffb347, r * 1.05, 0.6); this.ring(g, 'dust', r * 0.7, 0.8);
+            this.decal(g, 'crack', 2.6 + k * 1.6);
+            this.puff(g, 14, 5); this.debris(g, 1, 0x8a7a64); this.debris(g, 0.5, 0xffb347);
+            this.light(g, 0xffb347, 80, 0.6); this.flare({ ...g, y: g.y + 0.5 }, 0xffb347, 3.6, 0.4);
+            this.stop('slam'); this.shake(0.75);
+        }
+    }
+
+    // Two elements, or one used in full (elements/Combos.js).
+    _combo(e) {
+        const p = { x: e.x, y: e.y, z: e.z }, g = this._ground(e.x, e.z);
+        if (e.kind === 'wave') { this.cam.kick?.(7); this.shake(0.4, p); this.light(p, 0x4fd6ff, 50, 0.8); this.ring(g, 'water', 4); }
+        else if (e.kind === 'cyclone') { this.cam.kick?.(!e.on ? 10 : 4); this.ring(g, 'air', !e.on ? 9 : 5, 0.7); if (!e.on) { this.shake(0.4, p); this.puff(g, 12, 6); } }
+        else if (e.kind === 'spear') { this.flare(p, 'ice', 2); this.light(p, 0x9ae8ff, 34); this.crystals(p, 8); }
+        else if (e.kind === 'steam') { this.flare(p, 0xffffff, 2.6, 0.4); this.ring(g, 'water', 3.4); this.light(p, 0xdff4ff, 24); }
+        else if (e.kind === 'brick') { this.puff(g, 8, 1.6); this.light(g, 0xff7a34, 26, 0.7); this.stop('heavy', p); }
+        else if (e.kind === 'meteor') { this.cam.kick?.(6); this.light(p, 0xff5a2a, 60, 0.5); this.flare(p, 'fire', 2.6); }
+        else if (e.kind === 'obsidian') { this.puff(g, 6, 1.4); this.shake(0.08, p); }
+    }
+
+    // Wild power about to go: the edges take its colour, and it crackles at the hands until it does (update).
+    _surgeComing(e) {
+        this.wildT = e.secs; this.wildEl = e.el;
+        const c = _c.set({ earth: 0xffb347, water: 0x4fd6ff, fire: 0xff5a2a, air: 0xa8f0d4 }[e.el] || 0xffffff);
+        this.flash(`rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},1)`, 0.3, e.secs, true);
+        this.shake(0.15);
+    }
+
+    /** Sparks arcing off the hands in the element's colour: what is wild and in use, or about to surge. `el` or null. */
+    wild(el, dt) {
+        if (this.wildT > 0) { this.wildT -= dt; el = this.wildEl; }
+        if (!el || !this.sparks || (this._arc = (this._arc || 0) - dt) > 0) return;
+        this._arc = this.wildT > 0 ? 0.03 : 0.09;
+        const h = this.hero.position, f = this.hero.facing, side = Math.random() < 0.5 ? 0.38 : -0.38, a = Math.random() * 6.283;
+        const col = { earth: 0xffb347, water: 0x4fd6ff, fire: 0xff5a2a, air: 0xa8f0d4 }[el];
+        this.sparks.spawn({ x: h.x + Math.cos(f) * side + Math.sin(f) * 0.3, y: h.y + 0.15, z: h.z - Math.sin(f) * side + Math.cos(f) * 0.3,
+            vx: Math.cos(a) * 1.8, vy: 0.6 + Math.random() * 2, vz: Math.sin(a) * 1.8, max: 0.25 + Math.random() * 0.25, s0: 0.09, s1: 0.03, c0: 0xffffff, c1: col });
     }
 
     _splash(e) {
         const p = this._ground(e.x, e.z);
         this.flare({ x: e.x, y: e.y, z: e.z }, 'water', 1.2 + e.strength, 0.25);
+        ripple(e.x, e.z, 0.6 + e.strength);
+        this.light({ x: e.x, y: e.y, z: e.z }, 0x6adcff, 12 * e.strength, 0.3);
         this.ring(p, 'water', 1.5 + e.strength * 1.5);
         this.decal(p, 'wet', 1.2 + e.strength * 1.2);
     }
@@ -358,6 +449,7 @@ export class Juice {
 
     update(dt) {
         if (!this._freeze) this.t += dt;                 // _freeze: hold every effect still (screenshots, QA)
+        if (this.stopT > 0) this.stopT = Math.max(0, this.stopT - (this.rawDt ?? dt));
         for (const q of [this.flares, this.rings, this.decals]) { q.mat.uniforms.uTime.value = this.t; q.tick(this.t); }
         this.flares.mat.uniforms.uK.value = 0.6 + 0.4 * (Renderer.quality.fx ?? 1);
         this.trauma = Math.max(0, this.trauma - JUICE.shake.decay * dt);

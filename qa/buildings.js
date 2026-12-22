@@ -38,7 +38,7 @@ const SHOTS = path.join(__dirname, 'shots');
         await page.waitForFunction(() => window.__EL?.ready, null, { timeout: 60000 });
         await wait(1200);
         await ev(() => {
-            window.__W = ms => new Promise(r => setTimeout(r, ms));
+            window.__W = async ms => { const g = () => window.__EL?.particles?.t ?? 1e9, g0 = g(), t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((g() - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); };
             window.__S = id => __EL.world.objects.get(id).structure;
             // Set a structure's pieces of a material alight (the first `n`).
             window.__light = (id, mat, n = 2, cause = 'environment') => { const s = __S(id); for (const p of s.pieces.filter(q => q.mat === mat).slice(0, n)) __EL.fire.ignite(s.things.get(p), cause, { direct: true }); };

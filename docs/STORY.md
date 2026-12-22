@@ -31,9 +31,9 @@ Every road out of a kingdom is closed until the story gets there, by someone you
 
 **Wynn.** Veyra's elder and keeper of the stone. Half-remembers the verse. The first to see the stone answer you.
 
-**Isolde Marr.** A Lantern Office officer (badge, braid). Assigned to watch you in Act III; becomes the only person in Halcyra who listens. **Decided: a true friend.** Recruited to watch you, she chooses you; the betrayal is elsewhere.
+**Isolde Marr.** A Lantern Office officer (badge, braid). Assigned to watch you in Act V; becomes the only person in Halcyra who listens. **Decided: a true friend.** Recruited to watch you, she chooses you; the betrayal is elsewhere.
 
-**Kestrel.** A Skyreach glider-girl who wants to fly more than anything. Teaches Air by example (Act II). Comic heart, high stakes: she is the person your Firestorm can hurt.
+**Kestrel.** A Skyreach glider-girl who wants to fly more than anything. Teaches Air by example (Act IV). Comic heart, high stakes: she is the person your Firestorm can hurt.
 
 **The rulers** (one per kingdom, each with a hall: a landmark that can be destroyed, at heavy cost):
 
@@ -52,20 +52,18 @@ Every road out of a kingdom is closed until the story gets there, by someone you
 
 **The Oruun.** The vanished civilisation that learned to hold the elements in balance. Their stones stand all over Aerath; their ruins can't be destroyed. The standing stones are the balance's nails; one cracked in Veyra the night you woke.
 
-## Prologue: The Awakening (Veyra) — built
+## Prologue: The Night the Lanterns Lit (Veyra) — built
 
-1. Festival morning. Find Bram at the forge (a choice: earnest or teasing).
-2. The square; Mira's bread.
-3. **The standing stone.** Wynn sends you to put a hand on it for luck. It answers: runes swell, the four elements' lights rise round it, for you alone. Wynn has kept it sixty years and never seen it answer a hand; she half-remembers the verse. You answer her (*what does it mean* / *it was nothing* / *can I touch it again*); she keeps it from the others.
-4. Dusk, home. Emberwings come for you, not the thatch; you can't fight back.
-5. The stone cracks; all four elements wake wild in you. Fire from your hands drives off the birds and spills onto your own roof.
-6. Cael arrives, puts out every fire, and stills you. Wynn tells him the stone answered your hand; he answers what you told her.
-7. At dawn Water and Air fall quiet again (dormant until Lessons II and IV); Fire stays wild. The night is counted: what burned, Bram's barn, who Veyra blames. The charm (wear it or not). Help clear the ashes, hunt the birds, or say nothing. The verse.
-8. **Dawn: the road out.** Cael leads you out of Veyra up the east road (he waits if you fall behind). No teleport.
+Four beats, one night (`scripts/scenes/veyra.mjs`, `qa/prologue.js`); each has its own light.
+
+1. **Lantern Night** (golden hour, into twilight). Bram at the forge (earnest or teasing); you carry his lantern hoop across the square to Mira's table; the festoons light as you set it down. Tam points at a red line on the ridge.
+2. **The stone.** Wynn sends you to put a hand on it for luck. It answers, for you alone. You answer her (*what does it mean* / *it was nothing* / *can I touch it again*). Then it cracks, all four elements go through you, and the flock comes out of the dark.
+3. **The fire** (ember night). For a moment nothing answers and you can only run; then Fire wakes in your hands and spills onto your own roof. The village runs a bucket line; the barn is burning. Cael arrives mid-fight and raises a rampart across the square against the last dive.
+4. **Dawn.** The night is counted: what burned, Bram's barn, who Veyra blames. Cael shows you a wedge cut out of the stone's foot, square and patient. The charm (wear it, or carry it). Help, hunt, or say nothing. The road east, behind Cael, on foot.
 
 ## Act I: The Road and the Reach
 
-**The Oruun Gate** (the pass between Veyra and the Verdant Reach; Lesson I, *The Quiet Element*). An Oruun ruin across the road with a sealed passage. Cael teaches Earth: lift, hold still, set down on the plate. Then the trial: the passage is the way through. Break it (loud), burn it (if you didn't wear the charm), or find the counterweight and open it standing (quiet). Cael remembers how you did it. Then he leads you on into the Reach. *(Built: `scenes/gate.json`.)*
+**The Oruun Gate** (the pass between Veyra and the Verdant Reach; Lesson I, *The Quiet Element*). An Oruun ruin across the road with a sealed passage. Cael teaches Earth: lift, hold still, set down on the plate. Then the trial: the passage is the way through. Break it (loud), burn it (if you didn't wear the charm), or find the counterweight and open it standing (quiet). Cael remembers how you did it. Then through the gorge: the slope above the road lets go, with a carter called Hob under it. Cael teaches you to pull and raise the ground; hold it between Hob and the slide (*held*: care) or don't (*lost*: he limps). The seal stone that kept the slope up has had a square cut out of its foot (clue 1). *(Built: `scenes/gate.json`, `qa/gate.js`.)*
 
 **Thornwick: The Dry Mill** *(built: `scripts/scenes/verdant.mjs`, `qa/thornwick.js`)*. Cael leads you over the bridge into town.
 - *Before you arrive:* since the night the stone cracked, a rockslide has dammed the river in the hills above town. The river is low enough to ford; the mill has stopped; the lower fields are drying. Maren's men can't move the stones. Folk mention it when you talk to them.
@@ -81,7 +79,7 @@ Every road out of a kingdom is closed until the story gets there, by someone you
 
 **The training yard** *(built: `qa/yard.js`)*. Before the ruin, Cael takes you to the Lord-Warden's yard east of the hall: Sergeant Brask, four straw men that stand back up, and a pile of stones that never runs out (a thrown stone crumbles and a fresh one rises). Knock three down; Cael counts with you. Then Brask brings out two that slide up and down the yard on runners: throw where they'll be. Then the drill: set stones down softly on three plates until your hold is sure (Earth Control 3), and Brask mentions the boar in the north fields (an optional hunt). Then the ground: hold your hand on bare earth and a stone tears up into it (throw it), and hold on and the earth rises as cover (Control 4). Practise to Control 5 and Cael calls you ready; walk out before then and you go anyway, and he tells you to stay behind him at the ruin. Cael goes ahead north. On the road north, alone, Thornhounds come out of the long grass: the first fight on a road, after the yard has taught throwing. The yard stays for practice. (At the ruin you can also catch a Stonebound's stone in the air and send it back.)
 
-**The Watchstone** (end of Act I) *(built: `qa/ruin.js`)*. An Oruun ruin north of Thornwick's fields. Cael has gone ahead; he asks you to put your hand on its stone, cracked like Veyra's. Inside the crack: chisel marks, square and patient, and a scrap of grey cloth at its foot. Cael goes quiet: *"I know this hand."* (He won't say whose yet.) Then the Stonebound come, led by Varn, thinking you're the ones cracking their stones. The first Wielder fight: Cael holds one off; you make the other two yield. They keep their distance, lift a stone where you can see it and throw it; lift one yourself and they raise a slab. Wielders never die: beaten, they kneel and yield (spared). Cael ends it without breaking a stone. Let them go, send them to Maren, or ask who told them you'd come (a grey man at the Loom, "very sure" the Conduit would crack the next stone).
+**The Watchstone** (end of Act I) *(built: `qa/ruin.js`)*. An Oruun ruin north of Thornwick's fields. Cael has gone ahead; he asks you to put your hand on its stone, cracked like Veyra's. Inside the crack: chisel marks, square and patient, and a shred of grey cloth with a silver thread at its foot (clue 2). Cael goes quiet: *"I know this hand."* (He won't say whose yet.) Then the Stonebound come, led by Varn, thinking you're the ones cracking their stones. The first Wielder fight: Cael holds one off; you make the other two yield. They keep their distance, lift a stone where you can see it and throw it; lift one yourself and they raise a slab. Wielders never die: beaten, they kneel and yield (spared). Cael ends it without breaking a stone. Let them go, send them to Maren, or ask who told them you'd come (a grey man at the Loom, "very sure" the Conduit would crack the next stone).
 
 > **PLAYER:** "Why are these people attacking us?" **CAEL:** "Because they think we're the problem." **PLAYER:** "Are we?" **CAEL:** "Not yet."
 
@@ -92,36 +90,39 @@ Every road out of a kingdom is closed until the story gets there, by someone you
 **Saltmere: The Sea Wall** *(built: `scenes/saltmere.json`, `qa/saltmere.js`)*. Cael leads you down to Lowtown, a quarter that has lived below the sea for eight hundred years behind an Oruun wall. Three nights ago the stone in the wall split and the wall opened; the Tidekeepers (Saltmere's water Wielders, captain Nerys) have held the water since, and the spring tide comes tonight. Tide-Regent Oriel Sand meets you at the wall (the Stonebound's letter about you came the day before Cael's). Answer her (*I'll close it* / *they think I did this* / let Bram answer).
 - *The tide:* the sea rises on the whole coast; Lowtown fills through the gap. The Oruun built the wall to close itself: lift the fallen wall stones (Earth) and set one on each of the three sockets in the gap, and the wall rises whole.
 - *Outcomes:* closed before the water tops the sill, Lowtown stays dry (*held*: care); late, it's wet to the knee (*wet*: less care). Folk and Oriel remember which.
-- *The Tidestone:* Cael asks you to touch the stone that split. Chisel marks again, the same hand as the Watchstone: *"Once is a grudge. Twice is a pattern."* Nerys: every stone that breaks, the Conduit's just been. Show her the marks, tell her it bothers you, or ask who told her (a grey coat at the fish market, silver with no face on it).
+- *The Tidestone:* Cael asks you to touch the stone that split. Chisel marks again, the same hand as the Watchstone, a wedge gone from the base, and the same grey thread (clue 3): *"Once is a grudge. This is a pattern."* Nerys: every stone that breaks, the Conduit's just been. Show her the marks, tell her it bothers you, or ask who told her (a grey coat at the fish market, silver with no face on it).
 - *After:* the tide turns; the Regent goes home to the council house; the wall stays closed on every later visit.
 
-**The Cold Forge** *(built: `scenes/forge.json`, `qa/forge.js`)*. After Saltmere the compass shows the way north (the journey marker: back through the cistern and the Reach, then up a pass toward the Marches). Halfway up, in a ruined court, stands an Oruun forge, cold a thousand years, and beyond it a door the Oruun closed across the pass. Lesson III, *Fire, held*: Fire answers now, trained; hold it on the forge's heart and its heat climbs, let go and it cools. Keep it in the gold band for six seconds and the forge is lit for good, and the door opens. Feed it more than it needs and its heart-stone cracks (the crack stays, and Cael says so: *"That's what fire does when you want too much from it."*). That night, a camp at the forge: *"You could become something incredible." "A hero?" "Something more important than that." "What's more important than being a hero?" "Knowing when not to be one."* (or say you just want to help, or say nothing; remembered). Cael on the stones: *"Two. If there's a third in the Marches, I won't be able to hope anymore."* In the morning, through the door to the Marches.
+**The Cold Forge** *(built: `scenes/forge.json`, `qa/forge.js`)*. After Saltmere the compass shows the way north (the journey marker: back through the cistern and the Reach, then up a pass toward the Marches). Halfway up, in a ruined court, stands an Oruun forge, cold a thousand years, and beyond it a door the Oruun closed across the pass. Lesson III, *Fire, held*: Fire answers now, trained; hold it on the forge's heart and its heat climbs, let go and it cools. Keep it in the gold band for six seconds and the forge is lit for good, and the door opens. Feed it more than it needs and its heart-stone cracks (the crack stays, and Cael says so: *"That's what fire does when you want too much from it."*). That night, a camp at the forge: *"You could become something incredible." "A hero?" "Something more important than that." "What's more important than being a hero?" "Knowing when not to be one."* (or say you just want to help, or say nothing; remembered). Cael on why anyone would cut a stone: every seal has a wedge at its foot that the Oruun turned to close it; take it and the seal cracks, keep it and you have a key. In the morning, through the door to the Marches.
 
-The road east and south. One lesson on each road, one town problem in each kingdom:
+## Act III: The Marches (Cindrel) — built
 
-| Road | Lesson | Kingdom | Town problem (sketch) |
-|---|---|---|---|
-| Reach → Saltmere | II, *Water*: a flooded Oruun cistern | Saltmere | The sea wall is cracking at spring tide |
-| Reach → Emberwall | III, *Fire, held*: a cold Oruun forge | Emberwall | A furnace fire the Guard can't put out |
-| Emberwall → Skyreach | IV, *Air*: the bell tower stair | Skyreach | Kestrel's glider and the storm |
+`scripts/scenes/emberwall.mjs`, `qa/emberwall.js`. Forge-Queen Talia Vorn's great forge was built round a stone nobody could move; the stone split, and the forge has climbed ever since. While you talk, magma breaks out under the timber houses of the lower quarter.
 
-Combinations come in the kingdoms where they matter (Ice on the coast, Firestorm in the Marches, Mud in the Reach, Lava as the line you learn not to cross). Cael criticises sometimes, admires often. Camps between towns: short scenes, the friendship (*"You could become something incredible." "A hero?" "Something more important than that." "What's more important than being a hero?" "Knowing when not to be one."*).
+- *The crisis:* three vents. Water crusts one over for a while; stone on the crust, dropped or raised, seals it for good. A stone on a live vent is thrown off. Left alone the pressure climbs and it spits fire on the houses. Steam Veil is taught here.
+- *The Slagheart:* the heat goes up through the forge instead and stands up in Oruun plate. Its slam shows its ring first (get out, or get off the ground). Water sets its joints; then stone breaks them.
+- *The Kilnstone:* the same cut. A scholar in a grey coat asked to study it in spring; she gave him lunch. Cael goes quiet about a teacher who cut his own chisels.
+- *The verdict:* the lower quarter standing and Emberwall not against you: the Ember Guard is **pledged**. Otherwise the pass is **sealed** behind you.
 
-**The first separation** (end of Act II, Skyreach). Cael has found Oruun stones cracked on purpose: someone is causing the disturbances. He wants to follow it; you want to keep helping. *"You want to save everyone." "What's wrong with that?" "Nothing. That's what makes you dangerous."* You part.
+## Act IV: Skyreach (Vaelmont) — built
 
-## Act III: The Hero (Halcyra)
+`scripts/scenes/skyreach.mjs`, `qa/skyreach.js`. Nine days without wind. Abbess-Prince Senn; then Kestrel on the glider dock, who is less reverent. The Windstone, touched, wakes Air. **Lesson IV:** glide off the dock through three rings, over the braziers' heat; then a cyclone.
 
-*Built (blockout): `scripts/scenes/halcyra.mjs`. Halcyra is walled, with a gatehouse on each kingdom's road; the villa quarter is on the west shore, the Lantern Office in the north-east, the market on the south road, and **the Eastern District** on the Glass road: plaster and timber, the only quarter that burns, where Act III's damage happens.*
+- *The choice:* the bell rings; Lantern Sentinels and galekites are in the plaza, and a grey cloak is going for the old stair. **Protect** the monks, or **chase**.
+- *The first separation*, either way: *"You want to save everyone." "What's wrong with that?" "Nothing. That's what makes you dangerous."* Cael goes after him alone. Chase, and three monks die and the cloak is gone anyway (a silver coin with no face on the step).
+- Bram stays with the monks. The capital road opens.
 
-Alone in the capital. Everyone talks about Cael: he stopped the flood, saved the miners, killed the Ash Wyrm. And *some other Wielder* tore up the eastern district (you). The Lantern Office posts your likeness; Isolde is assigned to you. The Glass Expanse (the oasis dying from below) is where you go to prove them wrong, and where the Architect's work is clearest.
+## Act V: Halcyra, the Heart, the Rotunda — built
 
-## Act IV: The Conflict
+**Halcyra** (`scripts/scenes/halcyra.mjs`, `qa/halcyra.js`). Your likeness is on every corner. Isolde Marr, third desk, was meant to have you arrested and reads things before she files them. High Lantern Corvane: two chests of blank silver gone from his mint, under his own signature; it isn't him. The East District is burned to hang it on you: put it out. The broadsheet blaming you was printed the day before. Cael has gone to the Heart, alone.
 
-The four Wielder orders move against you, each for reasons that are half right. Fight, negotiate, evade or provoke; every fight can break a town. **The second Cael encounter**: he is cheered in the street; you think he turned them against you; you fight. **The terrible accident**: your strongest combination, Cael in the middle of it. *"You finally did it."*
+**The Glass Expanse** (`scripts/scenes/glass.mjs`, `qa/glass.js`). The four Orders are waiting at the first stone, and Cael is between them and you. Show them the cut, or dare them; three fight, and yield. All that power over an open seal calls up a Wellspawn; you beat it with Cael. It goes on coming, through you. **The accident:** *hold it* (Control) or *let it go* (Power). Cael steps into it either way. *"You didn't hurt anyone." "I hurt YOU." "…You didn't hurt anyone else."* *"You finally did it."* His satchel: every stone, every road, and a letter signed Thessaly.
 
-## Act V: The Truth, and the Finale
+**The Great Rotunda** (`scripts/scenes/rotunda.mjs`, `src/creatures/Architect.js`, `qa/ending.js`). Back in Halcyra Isolde is at the gate; Empress Ilvane was taught to read by him. Whoever you won over comes down the stair. **Master Thessaly** was nine when a kind Conduit sneezed and he had no town; four wedges and one Conduit turn the key, and nobody ever carries anything again. Three phases behind a seal of runes that only combinations and full-strength moves break (steam, ice, a wave, a cyclone, a slam, his own stone thrown back; never the same one twice for full effect): Earth pillars and stones; Water sweeps and Fire jets; all four and a cyclone that follows you. He kneels. **Spare** him to answer for it, or walk past. Then the seal: **mend** it and give the wedges back, or **break** it and teach everyone.
 
-Cael's belongings: maps, notes, his record of every disturbance, his notes on you, and the Architect's name. The Architect did a great deal, but not everything: some of the burned houses are yours, and the people who lived in them say so. The Architect's fortress is built round the elemental balance; its puzzles are moral (*destroying this bridge strands the people on it*). The final battle reflects the world you left. No perfect ending.
+**The epilogue and credits** (`src/ui/Ending.js`): a page for each kingdom, from the ledger and the flags (Bram's barn, the charm, the Guard, the monks, Cael's stone, Thessaly, the seal). Then the title, **New Game+** (what you learned stays; the world forgets) or **Free Roam** (every road open, everyone remembers).
+
+*Changed from the first outline:* the brief's "second Cael encounter", where you fight him, became the two of you fighting side by side before the accident; and the Architect's fortress of moral puzzles became one room.
 
 ## How people answer you (the rules)
 
@@ -139,4 +140,5 @@ Cael's belongings: maps, notes, his record of every disturbance, his notes on yo
 5. ✅ **The road south:** the Sunken Cistern, Bram joins, Lesson II (Water: draw, aim, douse; drive a wheel).
 6. ✅ **Saltmere: the sea wall** at spring tide: Oriel, Nerys and the Tidekeepers; the wall's sockets; the second stone cut on purpose.
 7. ✅ **The Cold Forge:** the journey marker north; Lesson III (hold the forge's heat in its band; overfeed and it cracks); the camp at the forge.
-8. **Next:** Cindrel, the Emberwall Marches: Forge-Queen Talia Vorn and a furnace fire the Ember Guard can't put out (several ways, all costly: smother it with earth, flood it from the hot springs, or draw it into yourself).
+8. ✅ **Cindrel, Skyreach, Halcyra, the Heart, the Rotunda**, the epilogue and the credits. `qa/playthrough.js` plays the whole story on one save, by the real roads.
+9. **Next:** play it on a phone, and tune the last four chapters by feel: they've been played by probes, not by people.

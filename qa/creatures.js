@@ -67,6 +67,7 @@ const SHOTS = path.join(__dirname, 'shots');
         }
         await new Promise(r => setTimeout(r, 300));
         const ev = __events('Creature').find(x => x.id === 'Hounds_2');
+        e.body.velocity.set(0, 0, 0); e.body.position.set(h.pos.x + 60, h.pos.y + 1, h.pos.z); delete e.data.thrownBy;      // out of the way: loose, it can roll into the hound that runs next
         return { hits, event: ev?.to, cause: ev?.cause, killed: __EL.ledger.get('killed') };
     });
     check(killed.event === 'dead' && killed.cause === 'player' && killed.killed >= 1, `a thrown rock kills a hound, and it's counted as the player's (${JSON.stringify(killed)})`);
@@ -80,7 +81,7 @@ const SHOTS = path.join(__dirname, 'shots');
     const gone = await until(() => __EL.world.objects.get('Hounds').signal('gone'), 20000);
     const fled = await until(() => __events('Creature').some(e => e.to === 'fled'), 25000);        // spared when it has actually gone
     const spared = await ev(() => __events('Creature').filter(e => e.to === 'fled').length);
-    const why = fled ? '' : await ev(() => JSON.stringify(__EL.creatures.all.map(c => c.id + ':' + c.state + ':' + c.t.toFixed(1)).concat(__events('Creature').map(e => e.id + '>' + e.to))));
+    const why = fled ? '' : await ev(() => JSON.stringify(__EL.creatures.all.map(c => c.id + ':' + c.state + ':' + c.t.toFixed(1)).concat(__events('Creature').map(e => e.id + '>' + e.to + ':' + e.cause))));
     check(alone === 'flee' && gone && spared >= 1, `the last hound flees; the pack is "gone" to wires and the story (${JSON.stringify({ alone, gone, spared, why })})`);
 
     // 5. A charge that ends in a wall stuns the boar.

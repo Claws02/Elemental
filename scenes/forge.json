@@ -1607,7 +1607,10 @@
     "say": [
      "@you The chisel marks. You know whose they are.",
      "@Cael I think I do. I hope I’m wrong.",
-     "@Cael Two stones. If there’s a third in the Marches, I won’t be able to hope anymore."
+     "@Bram Why would anybody want bits of old rock, though?",
+     "@Cael Every seal has a wedge at its foot. It’s what the Oruun turned to close it. Take the wedge and the seal cracks. Keep the wedge, and you’ve a key.",
+     "@Bram A key to what?",
+     "@Cael …If there’s another cut in the Marches, that makes one from every element but the wind. Go to sleep, Bram."
     ],
     "until": {
      "talking": false
@@ -1627,6 +1630,11 @@
        "name": "lesson3",
        "value": "done"
       }
+     },
+     {
+      "learn": [
+       "dash"
+      ]
      },
      {
       "setFlag": {

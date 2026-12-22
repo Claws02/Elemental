@@ -3,7 +3,8 @@
 // between scenes
 // ============================================================
 //
-//   title        Continue (the newest save) · New game (pick a slot) · Load
+//   title        a live scene (ui/TitleScene.js) behind: Continue (the newest save) · Begin Journey (pick a slot) ·
+//                Load · Sandbox (nothing saved) · Controls (ui/Guide.js)
 //   play(scene)  fetch scenes/<id>.json and start it (src/Game.js)
 //   dying        back to the last checkpoint: the session drops what happened
 //                since, the scene starts again at the checkpoint's place and step
@@ -17,13 +18,17 @@
 // ============================================================
 
 import { startGame } from './Game.js';
-import { Session, readSlot, listSlots, deleteSlot, blankSave } from './core/SaveGame.js';
+import { Session, readSlot, listSlots, deleteSlot, blankSave, newGamePlus } from './core/SaveGame.js';
 import { CREATOR, lookFrom } from './data/looks.js';
+import { NAMES } from './data/world.js';
+import { startTitle } from './ui/TitleScene.js';
+import { guide } from './ui/Guide.js';
+import { showEnding } from './ui/Ending.js';
 
 const ALIAS = { lesson: 'lesson1', sandbox: 'courtyard' };
 const NEW_GAME_SCENE = 'veyra';          // the prologue: the night of the fire
 
-let game = null, session = null;
+let game = null, session = null, backdrop = null, used = false;       // used: the canvas has had a WebGL context
 const cache = new Map();
 
 async function loadScene(id) {
@@ -44,16 +49,28 @@ function freshCanvas() {
     return c;
 }
 
+const nextCanvas = () => { const c = used ? freshCanvas() : document.getElementById('game'); used = true; return c; };
+
 async function play(id, opts = {}) {
     const data = await loadScene(id);
     if (game) { game.stop(); game = null; }
-    const canvas = document.body.classList.contains('ready') ? freshCanvas() : document.getElementById('game');
+    if (backdrop) { backdrop.stop(); backdrop = null; }
+    document.getElementById('title').classList.remove('on');
+    const canvas = nextCanvas();
     game = startGame({
         canvas, hudEl: document.getElementById('hud'), data, session, ...opts,
         onDeath: () => backToCheckpoint(),
         onTravel: (to, at) => play(to, { fresh: true, at }).catch(fail),
-        // Save and quit (the settings menu): back to the title. A test scene (?scene=) has no title to go back to.
-        onQuit: session?.persist ? () => { if (game) { game.stop(); game = null; } title(); } : null,
+        // Return to Title (the pause menu). A test scene (?scene=) has no title to go back to.
+        onEnding: save => {
+            window.__EL_END = showEnding({
+                save,
+                onTitle: titled ? () => { if (game) { game.stop(); game = null; } title(); } : null,
+                onNewGamePlus: () => { session = new Session(session.slot, newGamePlus(session.work), { persist: session.persist }); play(NEW_GAME_SCENE, { fresh: true }).catch(fail); },
+                onFreeRoam: () => play('halcyra', { fresh: false }).catch(fail),
+            });
+        },
+        onQuit: titled ? () => { if (game) { game.stop(); game = null; } title(); } : null,
     });
     // QA handle: the tests drive the game through this, never through private state.
     window.__EL = { ...game.api, mode: id, restart: backToCheckpoint };
@@ -73,11 +90,16 @@ function fail(e) {
 
 // ---- the title screen -------------------------------------------------------------------------
 
+let titled = false;            // this page began at the title
+
 function title() {
+    titled = true;
+    delete window.__EL;
+    if (!backdrop) try { backdrop = startTitle(nextCanvas()); } catch (e) { console.warn('[title] no scene behind the menu', e); }
     const t = document.getElementById('title'), menu = document.getElementById('title-menu');
     t.classList.add('on');
     const slots = listSlots();
-    const used = slots.filter(s => !s.empty).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+    const saved = slots.filter(s => !s.empty).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
     const btn = (label, sub, fn, cls = '') => {
         const b = document.createElement('button');
         b.className = cls;
@@ -90,6 +112,7 @@ function title() {
     const begin = slot => creator(slot);
     // Who you are: a name and a look. Nothing else; the rest is what you do.
     const creator = slot => {
+        t.classList.add('busy');
         const picks = { skin: CREATOR.skin[2], hair: CREATOR.hair[1], tunic: CREATOR.tunic[0], cloak: CREATOR.cloak[0] };
         menu.replaceChildren();
         const name = Object.assign(document.createElement('input'), { id: 'creator-name', value: 'Ash', maxLength: 16, placeholder: 'Your name' });
@@ -112,7 +135,6 @@ function title() {
             }
         }
         menu.append(btn('Begin', 'Harvest eve in Veyra', () => {
-            t.classList.remove('on');
             const save = blankSave(slot);
             save.custom = { name: name.value.trim() || 'Ash', look: lookFrom(picks) };
             save.meta.name = save.custom.name;
@@ -121,22 +143,25 @@ function title() {
         }, 'primary'), btn('Back', '', main));
     };
     const resume = s => {
-        t.classList.remove('on');
         const r = readSlot(s.slot);
         session = new Session(s.slot, r.save);
         const cp = r.save.checkpoint;
         play(cp?.scene || r.save.meta.scene || NEW_GAME_SCENE, { fresh: !cp, spawnAt: cp?.spawn || null, at: cp?.at || 'start', step: cp?.step || null }).catch(fail);
     };
     const main = () => {
+        t.classList.remove('busy');
         menu.replaceChildren();
-        if (used.length) menu.append(btn('Continue', `${used[0].scene || ''} · ${when(used[0])}${used[0].recovered ? ' · recovered from backup' : ''}`, () => resume(used[0]), 'primary'));
-        menu.append(btn('New game', used.length ? 'Choose a slot' : 'The story begins', () => (used.length ? slotsMenu('new') : begin(1)), used.length ? '' : 'primary'));
-        if (used.length) menu.append(btn('Load', `${used.length} saved`, () => slotsMenu('load')));
+        if (saved.length) menu.append(btn('Continue', `${NAMES[saved[0].scene] || saved[0].scene || ''} · ${when(saved[0])}${saved[0].recovered ? ' · recovered from backup' : ''}`, () => resume(saved[0]), 'primary'));
+        menu.append(btn('Begin Journey', saved.length ? 'A new story: choose a slot' : '', () => (saved.length ? slotsMenu('new') : begin(1)), saved.length ? '' : 'primary'));
+        if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
+        menu.append(btn('Sandbox', 'Every power, a courtyard to break, nothing saved', () => { session = new Session(0, null, { persist: false }); play('courtyard').catch(fail); }),
+            btn('Controls', '', () => { t.classList.add('busy'); menu.replaceChildren(btn('Back', '', main), guide()); }));
     };
     const slotsMenu = mode => {
+        t.classList.add('busy');
         menu.replaceChildren();
         for (const s of slots) {
-            const sub = s.empty ? 'Empty' : `${s.scene || ''} · ${when(s)}`;
+            const sub = s.empty ? 'Empty' : `${NAMES[s.scene] || s.scene || ''} · ${when(s)}`;
             if (mode === 'load' && s.empty) continue;
             menu.append(btn(`Slot ${s.slot}`, sub, () => {
                 if (mode === 'load') return resume(s);

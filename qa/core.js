@@ -32,7 +32,7 @@ const SHOTS = path.join(__dirname, 'shots');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await wait(400);
     const menu = await ev(() => [...document.querySelectorAll('#title-menu button')].map(b => b.firstChild.textContent));
-    check(menu.join() === 'New game', `a first launch offers only New game (${menu.join(', ')})`);
+    check(menu.join() === 'Begin Journey,Sandbox,Controls', `a first launch offers a new journey, the sandbox and the controls (${menu.join(', ')})`);
     await shot('C0-title');
     await page.click('#title-menu button');                       // New game → the creator
     await page.click('#title-menu button.primary');               // Begin
@@ -65,7 +65,7 @@ const SHOTS = path.join(__dirname, 'shots');
     await wait(400);
     const cp = await ev(() => __EL.checkpoint());
     await ev(() => { for (const o of __EL.world.objects.values()) if (o.hidden) __EL.world.reveal(o.id); __EL.player.body.position.set(-4, 0.45, 8); });
-    await wait(1600);
+    await page.waitForFunction(() => __EL.world.rocks.filter(e => e.body.world).length === 10, null, { timeout: 20000 }).catch(() => {});      // they rise in game time, slower than real time on a busy machine
     const out = await ev(() => __EL.world.rocks.filter(e => e.body.world).length);
     await ev(() => __EL.vitals.hurt(999, 'fall'));
     await wait(400);

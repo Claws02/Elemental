@@ -15,7 +15,7 @@
 import { THREE } from '../engine/lib.js';
 import { Kit, at, seeded } from '../engine/Kit.js';
 import { WORLD, ELEMENT } from './Palette.js';
-import { treeModel } from './NatureModels.js';
+import { treeModel, crown } from './NatureModels.js';
 
 const pick = (arr, n) => arr[Math.floor(seeded(n) * arr.length) % arr.length];
 
@@ -318,18 +318,18 @@ export function tree({ height: H = 5, kind = 'oak', seed = 1 } = {}) {
     const r = 0.16 + H * 0.02;
     k.cyl('body', r * 0.75, r, trunkH + 0.3, 7, at(0, (trunkH + 0.3) / 2, 0, 0, seed, 0), WORLD.timber[2], { flat: true });
     if (kind === 'oak') {
-        const n = 4 + Math.floor(seeded(seed) * 3);
+        const n = 3 + Math.floor(seeded(seed) * 2);
         for (let i = 0; i < n; i++) {
             const a = seeded(seed * 3 + i) * Math.PI * 2, d = i === 0 ? 0 : 0.5 + seeded(seed + i * 1.3) * H * 0.12;
             const s = H * (0.16 + seeded(seed * 5 + i) * 0.07);
-            k.geo('body', new THREE.IcosahedronGeometry(s, 0), at(Math.cos(a) * d, trunkH + s * 0.7 + seeded(i * 2.1 + seed) * H * 0.12, Math.sin(a) * d, i, i * 2, 0), pick(WORLD.moss, seed + i), { flat: true });
+            crown(k, s, Math.cos(a) * d, trunkH + s * 0.7 + seeded(i * 2.1 + seed) * H * 0.12, Math.sin(a) * d, pick(WORLD.moss, seed + i), seed + i);
         }
     } else if (kind === 'pine') {
         const tiers = 4;
         for (let i = 0; i < tiers; i++) {
             const y = trunkH * 0.7 + i * (H - trunkH * 0.7) / tiers;
             const rad = (H * 0.28) * (1 - i / (tiers + 0.5));
-            k.cyl('body', 0.02, rad, (H - trunkH) / tiers * 1.5, 8, at(0, y + (H - trunkH) / tiers * 0.6, 0, 0, i + seed, 0), 0x3f5a34 + i * 0x020201, { flat: true });
+            k.cyl('leaf', 0.02, rad, (H - trunkH) / tiers * 1.5, 10, at(0, y + (H - trunkH) / tiers * 0.6, 0, 0, i + seed, 0), 0x3f5a34 + i * 0x020201, { flat: true });
         }
     } else {
         for (let i = 0; i < 4; i++) {
@@ -384,6 +384,14 @@ export function gate({ width: W = 4, height: H = 3.6 } = {}) {
 
 const GROUND = { grass: WORLD.grass, dirt: [TOWN.dirt, 0x735f47, 0x5f4e3a], sand: [TOWN.sand, 0xc2ad83, 0xd1bd94], cobble: TOWN.cobble, flagstone: WORLD.flag };
 
+// A tuft: four blades leaning out of one root, swaying (the `leaf` layer).
+function _blades(k, x, z, s, cols) {
+    for (let j = 0; j < 4; j++) {
+        const a = j * 1.57 + s * 1.3, h = 0.2 + seeded(s + j * 3.1) * 0.22;
+        k.geo('leaf', new THREE.ConeGeometry(0.028, h, 3, 1, true), at(x + Math.cos(a) * 0.05, h * 0.46, z + Math.sin(a) * 0.05, Math.sin(a) * 0.38, 0, -Math.cos(a) * 0.38), pick(cols, s + j));
+    }
+}
+
 /** A flat patch laid on the ground: grass, dirt, cobbles, sand or flagstones. */
 export function groundPatch({ width: W = 6, depth: D = 6, style = 'grass', round = false } = {}, seed = 1) {
     const k = new Kit();
@@ -407,7 +415,7 @@ export function groundPatch({ width: W = 6, depth: D = 6, style = 'grass', round
         for (let i = 0; i < n; i++) {
             const x = (seeded(seed + i * 1.7) - 0.5) * W, z = (seeded(seed + i * 2.9) - 0.5) * D;
             if (!inside(x, z)) continue;
-            if (style === 'grass') k.box('body', 0.08, 0.14 + seeded(i) * 0.12, 0.08, at(x, 0.1, z, 0.2, i, 0.2), pick(cols, i + 1));
+            if (style === 'grass') _blades(k, x, z, i + 1, cols);
             else k.box('body', 0.25 + seeded(i) * 0.3, 0.02, 0.2, at(x, 0.05, z, 0, i, 0), pick(cols, i + 1));
         }
     }
@@ -428,7 +436,7 @@ export function groundBase(half, style) {
         col.offsetHSL(0, 0, (seeded(n * 4.9) - 0.5) * 0.015);
         k.box('body', tile + 0.01, 0.02, tile + 0.01, at(x, 0.0, z), col);
         if (style === 'grass') for (let i = 0; i < 6; i++) {
-            k.box('body', 0.08, 0.16, 0.08, at(x + (seeded(n + i * 1.7) - 0.5) * tile, 0.08, z + (seeded(n + i * 2.3) - 0.5) * tile, 0.2, i, 0.2), pick(cols, n + i));
+            _blades(k, x + (seeded(n + i * 1.7) - 0.5) * tile, z + (seeded(n + i * 2.3) - 0.5) * tile, n + i, cols);
         }
     }
     return k.build();

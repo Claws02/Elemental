@@ -48,6 +48,7 @@ export class AirSystem {
         this.time = 0;
         this.gusts = 0;
         this.streaks = Particles.current.pool(220, 'streak');      // thin lines stretched along the wind (art/Particles.js)
+        this.leaves = Particles.current.pool(60, 'chip');          // what a gust picks up off the ground
         this.motes = Particles.current.pool(60, 'mote');           // specks carried in it
     }
 
@@ -56,6 +57,12 @@ export class AirSystem {
 
     /** The hero's chest: where Air comes from. */
     origin(out = new THREE.Vector3()) { const p = this.hero.position; return out.set(p.x, p.y + 1.3, p.z); }
+
+    /** The hero's middle on screen, px. */
+    center() {
+        const p = this.hero.position, q = new THREE.Vector3(p.x, p.y + 0.95, p.z).project(this.camera);
+        return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight };
+    }
 
     /** Is the screen point (x, y) on the hero (generously)? */
     onHero(x, y) {
@@ -107,7 +114,9 @@ export class AirSystem {
         this._blow(d, this._s('gustLen'), this._s('gustAngle'), 0, true);
         const o = this.origin();
         ElementFx.current?.ribbons.show(o, d, this._s('gustLen'), this._s('gustAngle'));
+        ElementFx.current?.shock.fire(o, d, this._s('gustLen'), this._s('gustAngle'));
         for (let i = 0; i < 60; i++) this._streak(o, d, 14, 0.5);
+        this._litter(o, d, this._s('gustLen'));
         EventBus.emit(EV.WIND, { kind: 'gust', cause: 'player' });
     }
 
@@ -166,12 +175,29 @@ export class AirSystem {
             if (b.type !== CANNON.Body.DYNAMIC || e.tier === TIER.PLAYER || this.channel.held?.entry === e) continue;
             const k = inCone(b.position);
             if (k <= 0) continue;
+            // A stone in flight at you, met by a sure gust: it goes back the way it came.
+            if (gust && e.data.stonebound && this.prog?.level('air', 'control') >= AIR.deflect && b.velocity.length() > 5) {
+                const s = b.velocity.length();
+                b.velocity.set(dir.x * s, Math.max(2, b.velocity.y), dir.z * s);
+                e.data.thrownBy = 'player'; e.data.thrownAt = performance.now(); e.data.stonebound = false; e.data.turned = true;
+                continue;
+            }
             const m = k / (1 + b.mass / 4);
             const dv = gust ? this._s('gustPush') * m : this._s('windPush') * m * dt;
             b.wakeUp();
             b.velocity.x += dir.x * dv; b.velocity.y += (dir.y + 0.25) * dv; b.velocity.z += dir.z * dv;
             e.data.creature?.react('wind', dv, 'player');
             if (dv > 0.02) { e.data.thrownBy = 'player'; e.data.thrownAt = performance.now(); }
+        }
+    }
+
+    // What the ground gives up to a gust: leaves on grass, grit everywhere.
+    _litter(o, d, len) {
+        for (let i = 0; i < 18; i++) {
+            const k = 1 + Math.random() * len * 0.8, side = (Math.random() - 0.5) * k * 0.9, x = o.x + d.x * k - d.z * side, z = o.z + d.z * k + d.x * side, y = Ground.height(x, z) + 0.1;
+            if (Math.abs(y - o.y) > 3) continue;
+            this.leaves.spawn({ x, y, z, vx: d.x * (4 + Math.random() * 5), vy: 1.5 + Math.random() * 3, vz: d.z * (4 + Math.random() * 5), g: -3, max: 0.9 + Math.random() * 0.8, s0: 0.13, s1: 0.1,
+                c0: [0x8aa84a, 0xb89a4a, 0x9a8264][i % 3], c1: 0x6a5a3a });
         }
     }
 

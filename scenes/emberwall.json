@@ -357,6 +357,290 @@
    "name": "start"
   },
   {
+   "id": "Lower_House_1",
+   "type": "timber_house",
+   "x": 3.4,
+   "y": 0,
+   "z": 15.5,
+   "rotY": 1.571,
+   "kind": "house",
+   "cols": 4,
+   "depth": 4,
+   "rows": 3,
+   "seed": 50,
+   "owner": "civilian"
+  },
+  {
+   "id": "Lower_House_2",
+   "type": "timber_house",
+   "x": 17,
+   "y": 0,
+   "z": 13.8,
+   "rotY": -1.571,
+   "kind": "house",
+   "cols": 4,
+   "depth": 4,
+   "rows": 3,
+   "seed": 51,
+   "owner": "civilian"
+  },
+  {
+   "id": "Lower_House_3",
+   "type": "timber_house",
+   "x": 17.2,
+   "y": 0,
+   "z": 21,
+   "rotY": -1.571,
+   "kind": "house",
+   "cols": 4,
+   "depth": 4,
+   "rows": 3,
+   "seed": 52,
+   "owner": "civilian"
+  },
+  {
+   "id": "Lower_Cart_1",
+   "type": "crate",
+   "x": 13.2,
+   "y": 0,
+   "z": 6.4,
+   "rotY": 0,
+   "size": 1,
+   "seed": 60,
+   "owner": "civilian"
+  },
+  {
+   "id": "Lower_Cart_2",
+   "type": "crate",
+   "x": 6.6,
+   "y": 0,
+   "z": 18.6,
+   "rotY": 1,
+   "size": 1,
+   "seed": 61,
+   "owner": "civilian"
+  },
+  {
+   "id": "Lower_Cart_3",
+   "type": "crate",
+   "x": 13.4,
+   "y": 0,
+   "z": 17.4,
+   "rotY": 2,
+   "size": 1,
+   "seed": 62,
+   "owner": "civilian"
+  },
+  {
+   "id": "Vent_1",
+   "type": "magma_vent",
+   "x": 8.4,
+   "y": 0,
+   "z": 9.6,
+   "rotY": 0,
+   "radius": 1.1,
+   "rate": 0.011,
+   "seed": 1,
+   "hidden": true
+  },
+  {
+   "id": "Vent_2",
+   "type": "magma_vent",
+   "x": 12,
+   "y": 0,
+   "z": 13.4,
+   "rotY": 0,
+   "radius": 1.1,
+   "rate": 0.011,
+   "seed": 2,
+   "hidden": true
+  },
+  {
+   "id": "Vent_3",
+   "type": "magma_vent",
+   "x": 8.2,
+   "y": 0,
+   "z": 17.6,
+   "rotY": 0,
+   "radius": 1.1,
+   "rate": 0.011,
+   "seed": 3,
+   "hidden": true
+  },
+  {
+   "id": "Quench_1",
+   "type": "basin",
+   "x": 12.6,
+   "y": 0,
+   "z": 9.4,
+   "rotY": 0,
+   "seed": 70,
+   "owner": "civilian"
+  },
+  {
+   "id": "Quench_2",
+   "type": "basin",
+   "x": 7.6,
+   "y": 0,
+   "z": 13.5,
+   "rotY": 0,
+   "seed": 71,
+   "owner": "civilian"
+  },
+  {
+   "id": "Quench_3",
+   "type": "basin",
+   "x": 12.6,
+   "y": 0,
+   "z": 21,
+   "rotY": 0,
+   "seed": 72,
+   "owner": "civilian"
+  },
+  {
+   "id": "Slag_1",
+   "type": "rock",
+   "x": 11,
+   "y": 0,
+   "z": 7,
+   "rotY": 0,
+   "radius": 0.42,
+   "seed": 80
+  },
+  {
+   "id": "Slag_2",
+   "type": "rock",
+   "x": 6.8,
+   "y": 0,
+   "z": 7.4,
+   "rotY": 1,
+   "radius": 0.45999999999999996,
+   "seed": 81
+  },
+  {
+   "id": "Slag_3",
+   "type": "rock",
+   "x": 9.8,
+   "y": 0,
+   "z": 11.6,
+   "rotY": 2,
+   "radius": 0.5,
+   "seed": 82
+  },
+  {
+   "id": "Slag_4",
+   "type": "rock",
+   "x": 10,
+   "y": 0,
+   "z": 15.6,
+   "rotY": 3,
+   "radius": 0.42,
+   "seed": 83
+  },
+  {
+   "id": "Slag_5",
+   "type": "rock",
+   "x": 10.6,
+   "y": 0,
+   "z": 19.6,
+   "rotY": 4,
+   "radius": 0.45999999999999996,
+   "seed": 84
+  },
+  {
+   "id": "Slag_6",
+   "type": "rock",
+   "x": 6.6,
+   "y": 0,
+   "z": 20.6,
+   "rotY": 5,
+   "radius": 0.5,
+   "seed": 85
+  },
+  {
+   "id": "Slag_7",
+   "type": "rock",
+   "x": 12.8,
+   "y": 0,
+   "z": 11.4,
+   "rotY": 6,
+   "radius": 0.42,
+   "seed": 86
+  },
+  {
+   "id": "Slagheart",
+   "type": "creature",
+   "x": 10,
+   "y": 0,
+   "z": -3.5,
+   "rotY": 0,
+   "species": "golem",
+   "count": 1,
+   "spread": 0.5,
+   "aggressive": true,
+   "elite": true,
+   "tier": "always",
+   "hidden": true
+  },
+  {
+   "id": "Kilnstone",
+   "type": "standing_stone",
+   "x": 16.5,
+   "y": 0,
+   "z": -18,
+   "rotY": 0,
+   "height": 3.4,
+   "cracked": true,
+   "chiselled": true,
+   "seed": 12
+  },
+  {
+   "id": "Cael",
+   "type": "npc",
+   "x": 12,
+   "y": 0,
+   "z": 25,
+   "rotY": 3.142,
+   "name": "Cael",
+   "look": "cael",
+   "role": "idle",
+   "showWhen": "lesson3, !act2.cindrel"
+  },
+  {
+   "id": "Bram",
+   "type": "npc",
+   "x": 8,
+   "y": 0,
+   "z": 26,
+   "rotY": 3.142,
+   "name": "Bram",
+   "look": "bram",
+   "role": "idle",
+   "showWhen": "lesson3, !act2.cindrel"
+  },
+  {
+   "id": "Zone_Low",
+   "type": "trigger",
+   "x": 10,
+   "y": 0,
+   "z": 24,
+   "rotY": 0,
+   "width": 12,
+   "depth": 9,
+   "height": 6
+  },
+  {
+   "id": "Zone_Hall",
+   "type": "trigger",
+   "x": 10,
+   "y": 0,
+   "z": -18,
+   "rotY": 0,
+   "width": 12,
+   "depth": 7,
+   "height": 6
+  },
+  {
    "id": "Exit_forge",
    "type": "exit",
    "x": -36,
@@ -2297,5 +2581,858 @@
    "seed": 45
   }
  ],
- "wires": []
+ "wires": [],
+ "script": {
+  "id": "Cindrel",
+  "speaker": "Cael",
+  "face": "Cael",
+  "when": "lesson3",
+  "flags": {},
+  "voices": [
+   "Guard"
+  ],
+  "reactions": [
+   {
+    "on": "combo",
+    "match": {
+     "kind": "steam"
+    },
+    "count": "veils",
+    "throttle": 25,
+    "lines": [
+     [
+      "@Cael That’s it. Water on heat. They lose you in it."
+     ]
+    ]
+   },
+   {
+    "on": "creature",
+    "match": {
+     "species": "golem",
+     "to": "set"
+    },
+    "count": "set",
+    "throttle": 10,
+    "lines": [
+     [
+      "@Cael It’s set! Now, stone!"
+     ],
+     [
+      "@Vorn The joints! Break the joints!"
+     ]
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "id": "arrive",
+    "do": [
+     {
+      "setFlag": {
+       "name": "journey",
+       "value": ""
+      }
+     }
+    ],
+    "ends": [
+     {
+      "when": {
+       "flag": {
+        "name": "act2.cindrel"
+       }
+      },
+      "next": "after"
+     },
+     {
+      "when": {
+       "time": 0
+      },
+      "next": "road"
+     }
+    ]
+   },
+   {
+    "id": "road",
+    "objective": "Enter Cindrel by the south gate",
+    "mark": "Lower_House_2",
+    "until": {
+     "signal": {
+      "obj": "Zone_Low",
+      "name": "inside"
+     }
+    }
+   },
+   {
+    "id": "city",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "ash": 0.3
+     },
+     {
+      "sound": {
+       "name": "alarm",
+       "k": 0.8,
+       "obj": "Vent_1"
+      }
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "follow"
+      }
+     },
+     {
+      "npc": {
+       "id": "Bram",
+       "role": "follow"
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         10,
+         15,
+         40
+        ],
+        "to": [
+         10,
+         11,
+         30
+        ],
+        "look": [
+         10,
+         4,
+         8
+        ],
+        "lookTo": [
+         10,
+         6,
+         -10
+        ],
+        "secs": 6
+       },
+       {
+        "from": [
+         15,
+         3,
+         -14
+        ],
+        "to": [
+         13,
+         2.2,
+         -14.5
+        ],
+        "look": "Vorn",
+        "secs": 3.5
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Bram It’s a city in a cauldron.",
+     "@Cael Cindrel. Every blade in the Empire starts here.",
+     "@Vorn You at the gate! If you’ve come to buy, come back when the ground’s stopped moving."
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "queen",
+    "objective": "Speak with the Forge-Queen at her hall",
+    "mark": "Vorn",
+    "until": {
+     "signal": {
+      "obj": "Zone_Hall",
+      "name": "inside"
+     }
+    }
+   },
+   {
+    "id": "vorn",
+    "do": [
+     {
+      "checkpoint": true
+     }
+    ],
+    "say": [
+     "@Vorn Talia Vorn. I run this fire.",
+     "@Vorn My grandmothers built the great forge over a stone they couldn’t move. Eleven days ago the stone split, and the forge has been climbing ever since. I can’t bank it. Nobody can.",
+     "@Cael May we see the stone?",
+     "@Vorn You’re the Conduit. The Stonebound wrote. So did Saltmere. Their letters don’t agree."
+    ],
+    "choices": [
+     {
+      "label": "I hold fire now. Let me hold yours.",
+      "flag": {
+       "name": "cindrel.offer",
+       "value": "offer"
+      },
+      "say": [
+       "@Vorn Everyone who’s said that to me is a name on that wall."
+      ]
+     },
+     {
+      "label": "What did Saltmere say?",
+      "flag": {
+       "name": "cindrel.offer",
+       "value": "asked"
+      },
+      "say": [
+       "@Vorn That you came for the wall and stayed for the people. We’ll see."
+      ]
+     },
+     {
+      "label": "I’ve burned a village. I know what it costs.",
+      "flag": {
+       "name": "cindrel.offer",
+       "value": "honest"
+      },
+      "say": [
+       "@Vorn …That’s the first thing anyone’s said to me this week that I believe."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "burst",
+    "do": [
+     {
+      "sound": {
+       "name": "boom",
+       "k": 1,
+       "obj": "Vent_2"
+      }
+     },
+     {
+      "shake": 1
+     },
+     {
+      "reveal": [
+       "Vent_1",
+       "Vent_2",
+       "Vent_3"
+      ]
+     },
+     {
+      "ash": 0.7
+     },
+     {
+      "horizon": {
+       "k": 0.8,
+       "secs": 4
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         10,
+         7,
+         -6
+        ],
+        "to": [
+         10,
+         5.5,
+         -2
+        ],
+        "look": [
+         10,
+         1,
+         12
+        ],
+        "secs": 4.5
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Guard It’s under the lower quarter! It’s come up under the houses!",
+     "@Vorn That’s timber down there. That’s four hundred people."
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "vents",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "do": {
+       "obj": "Vent_1",
+       "action": "erupt"
+      }
+     },
+     {
+      "do": {
+       "obj": "Vent_2",
+       "action": "erupt"
+      }
+     },
+     {
+      "do": {
+       "obj": "Vent_3",
+       "action": "erupt"
+      }
+     },
+     {
+      "learn": [
+       "steam"
+      ]
+     },
+     {
+      "protect": 15
+     },
+     {
+      "npc": {
+       "id": "Bram",
+       "role": "brigade"
+      }
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "cast",
+       "target": {
+        "x": 10,
+        "z": 14
+       }
+      }
+     }
+    ],
+    "say": [
+     "@Cael Water first. It’ll crust. Then put a stone on the crust before it breaks through.",
+     "@Vorn Troughs by the road! Use them!"
+    ],
+    "objective": "Seal the three vents: water to crust them, then stone",
+    "mark": "Vent_2",
+    "waiting": [
+     {
+      "when": {
+       "any": [
+        {
+         "signal": {
+          "obj": "Vent_1",
+          "name": "cooled"
+         }
+        },
+        {
+         "signal": {
+          "obj": "Vent_2",
+          "name": "cooled"
+         }
+        },
+        {
+         "signal": {
+          "obj": "Vent_3",
+          "name": "cooled"
+         }
+        }
+       ]
+      },
+      "say": [
+       "@Cael It’s gone dark! Stone, quickly! Drop one on it, or raise the ground."
+      ]
+     },
+     {
+      "when": {
+       "many": {
+        "prefix": "Vent_",
+        "signal": "sealed",
+        "min": 1
+       }
+      },
+      "say": [
+       "@Bram One! It worked! It actually worked!"
+      ]
+     },
+     {
+      "when": {
+       "many": {
+        "prefix": "Vent_",
+        "signal": "sealed",
+        "min": 2
+       }
+      },
+      "say": [
+       "@Vorn Guard! Get those roofs wet! If they can stand in it, so can you!"
+      ]
+     },
+     {
+      "when": {
+       "many": {
+        "prefix": "Lower_House",
+        "signal": "burning",
+        "min": 1
+       }
+      },
+      "say": [
+       "@Bram A roof’s caught! There’s people in there!"
+      ]
+     },
+     {
+      "when": {
+       "time": 75
+      },
+      "say": [
+       "@Vorn The pressure’s climbing. Shut the worst one first."
+      ]
+     }
+    ],
+    "ends": [
+     {
+      "when": {
+       "many": {
+        "prefix": "Vent_",
+        "signal": "sealed",
+        "min": 3
+       }
+      },
+      "next": "heart"
+     },
+     {
+      "when": {
+       "time": 200
+      },
+      "do": [
+       {
+        "do": {
+         "obj": "Vent_1",
+         "action": "seal"
+        }
+       },
+       {
+        "do": {
+         "obj": "Vent_2",
+         "action": "seal"
+        }
+       },
+       {
+        "do": {
+         "obj": "Vent_3",
+         "action": "seal"
+        }
+       }
+      ],
+      "say": [
+       "@Vorn Guard, with me! Drop the gate-stones on it! DROP THEM!"
+      ],
+      "next": "heart"
+     }
+    ]
+   },
+   {
+    "id": "heart",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "protect": 0
+     },
+     {
+      "reveal": [
+       "Slagheart"
+      ]
+     },
+     {
+      "learn": [
+       "slam"
+      ]
+     },
+     {
+      "sound": {
+       "name": "rise",
+       "k": 1,
+       "obj": "Slagheart"
+      }
+     },
+     {
+      "shake": 0.9
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "follow"
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         10,
+         4,
+         7
+        ],
+        "to": [
+         10,
+         2.6,
+         3.4
+        ],
+        "look": [
+         10,
+         2,
+         -4
+        ],
+        "secs": 3.4
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Vorn The forge pool. Something’s standing up in the forge pool.",
+     "@Cael Oruun plate, and no one inside it. Drown the joints and they set. Then hit it with everything the ground will give you."
+    ],
+    "objective": "Break the Slagheart: water sets its joints, stone shatters them",
+    "mark": "Slagheart",
+    "fight": [
+     "Slagheart"
+    ],
+    "waiting": [
+     {
+      "when": {
+       "time": 22
+      },
+      "say": [
+       "@Cael When its arms go up, get out of the ring. Or get off the ground."
+      ]
+     },
+     {
+      "when": {
+       "time": 70
+      },
+      "say": [
+       "@Vorn Come down on it from above! Jump, and bring the ground with you!"
+      ]
+     }
+    ],
+    "until": {
+     "signal": {
+      "obj": "Slagheart",
+      "name": "gone"
+     }
+    }
+   },
+   {
+    "id": "quiet",
+    "do": [
+     {
+      "douseAll": {
+       "by": "cael"
+      }
+     },
+     {
+      "horizon": {
+       "k": 0,
+       "secs": 10
+      }
+     },
+     {
+      "ash": 0.2
+     },
+     {
+      "sound": {
+       "name": "resonance",
+       "k": 0.6
+      }
+     },
+     {
+      "grant": {
+       "el": "fire",
+       "track": "control",
+       "amount": 0.1
+      }
+     },
+     {
+      "npc": {
+       "id": "Bram",
+       "role": "follow"
+      }
+     }
+    ],
+    "say": [
+     "@Bram Is it… is that it? Is it just a forge now?",
+     "@Vorn It’s just a forge now."
+    ],
+    "objective": "Look at the Kilnstone, by the Queen’s hall",
+    "mark": "Kilnstone",
+    "until": {
+     "signal": {
+      "obj": "Kilnstone",
+      "name": "touched"
+     }
+    }
+   },
+   {
+    "id": "stone",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         19.5,
+         2,
+         -13
+        ],
+        "to": [
+         18,
+         1,
+         -14.6
+        ],
+        "look": "Kilnstone",
+        "lookTo": "Kilnstone",
+        "secs": 4
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Cael There. Same chisel. Same wedge, cut clean out of the base.",
+     "@Cael Veyra, the Watchstone, the Tidestone, and this. He isn’t breaking them. He’s collecting them.",
+     "@Vorn He?",
+     "@Cael Whoever has hands that patient.",
+     "@Vorn A scholar came in spring. Grey coat, quiet voice. He asked leave to study my grandmothers’ stone. I gave it to him. I gave him lunch."
+    ],
+    "choices": [
+     {
+      "label": "What did he say?",
+      "flag": {
+       "name": "cindrel.clue",
+       "value": "said"
+      },
+      "say": [
+       "@Vorn That power like mine ought to have a lid on it. I thought he meant the forge."
+      ]
+     },
+     {
+      "label": "You couldn’t have known.",
+      "flag": {
+       "name": "cindrel.clue",
+       "value": "kind"
+      },
+      "say": [
+       "@Vorn That’s generous. The wall still has room on it."
+      ]
+     },
+     {
+      "label": "Cael. You’ve gone quiet.",
+      "flag": {
+       "name": "cindrel.clue",
+       "value": "cael"
+      },
+      "say": [
+       "@Cael …I had a teacher who cut his own chisels. It’s nothing. It’s a common enough habit."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "verdict",
+    "ends": [
+     {
+      "when": {
+       "all": [
+        {
+         "not": {
+          "many": {
+           "prefix": "Lower_House",
+           "signal": "burned",
+           "min": 2
+          }
+         }
+        },
+        {
+         "standing": {
+          "region": "emberwall",
+          "atLeast": 2
+         }
+        }
+       ]
+      },
+      "do": [
+       {
+        "setFlag": {
+         "name": "ally.emberwall",
+         "value": "pledged"
+        }
+       },
+       {
+        "ledger": {
+         "tally": "care",
+         "add": 2
+        }
+       }
+      ],
+      "say": [
+       "@Vorn The lower quarter’s standing. I have stood on this rock for thirty years and never seen fire told no.",
+       "@Vorn Hear it, all of you. When this one calls, the Ember Guard comes. That’s my word, and my word is iron."
+      ]
+     },
+     {
+      "when": {
+       "time": 0
+      },
+      "do": [
+       {
+        "setFlag": {
+         "name": "ally.emberwall",
+         "value": "sealed"
+        }
+       }
+      ],
+      "say": [
+       "@Vorn The forge is quiet. The lower quarter’s ash. I can’t thank you and bury them in the same breath.",
+       "@Vorn The Switchback’s open to you, going up. Behind you I’m shutting the pass. Don’t knock."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "leave",
+    "do": [
+     {
+      "setFlag": {
+       "name": "act2.cindrel",
+       "value": "done"
+      }
+     },
+     {
+      "setFlag": {
+       "name": "clue.kilnstone",
+       "value": true
+      }
+     },
+     {
+      "setFlag": {
+       "name": "journey",
+       "value": "skyreach"
+      }
+     },
+     {
+      "learn": [
+       "lava"
+      ]
+     },
+     {
+      "checkpoint": true
+     }
+    ],
+    "say": [
+     "@Cael Four stones, four elements. There’s only one kind left.",
+     "@Bram Which kind?",
+     "@Cael Up.",
+     "@Vorn Vaelmont. Take the east gate and the Switchback. The monks don’t like fire, so mind your manners."
+    ],
+    "until": {
+     "talking": false
+    },
+    "then": {
+     "do": [
+      {
+       "hint": "East, by the Switchback, to the Skyreach Heights. The compass shows the way."
+      }
+     ]
+    }
+   },
+   {
+    "id": "after",
+    "until": {
+     "time": 0
+    }
+   }
+  ],
+  "card": null,
+  "talk": {
+   "Vorn": [
+    {
+     "when": {
+      "flag": {
+       "name": "ally.emberwall",
+       "is": "pledged"
+      }
+     },
+     "say": [
+      [
+       "The Guard’s packed. Say where."
+      ],
+      [
+       "Iron remembers what shape you gave it. So do I."
+      ]
+     ]
+    },
+    {
+     "when": {
+      "flag": {
+       "name": "ally.emberwall",
+       "is": "sealed"
+      }
+     },
+     "say": [
+      [
+       "We’re done, you and I."
+      ]
+     ]
+    },
+    {
+     "say": [
+      [
+       "Talk less. The ground’s listening."
+      ]
+     ]
+    }
+   ],
+   "Cael": [
+    {
+     "when": {
+      "flag": {
+       "name": "act2.cindrel"
+      }
+     },
+     "say": [
+      [
+       "He’s collecting them. What does anyone build out of locks?"
+      ]
+     ]
+    },
+    {
+     "say": [
+      [
+       "Water, then stone. The order matters."
+      ]
+     ]
+    }
+   ],
+   "Bram": [
+    {
+     "when": {
+      "flag": {
+       "name": "act2.cindrel"
+      }
+     },
+     "say": [
+      [
+       "Dad would lose his mind in this place. Good way. Mostly."
+      ]
+     ]
+    },
+    {
+     "say": [
+      [
+       "I’ve carried more buckets since I met you than in my whole life before."
+      ]
+     ]
+    }
+   ]
+  }
+ }
 }

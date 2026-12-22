@@ -11,8 +11,10 @@
 // ============================================================
 
 import { THREE } from './lib.js';
+import { wind, sky as air } from './Kit.js';
+import * as Lights from './Lights.js';
 
-let renderer, scene, camera, sun, sunTarget, hemi;
+let renderer, scene, camera, sun, sunTarget, hemi, sky;
 let mood = null;              // { from, to, t, dur } while a change of light is under way
 export const quality = { tier: 'high', pixelRatio: 1, shadowSize: 1024, maxRatio: 1, minRatio: 1, adaptive: true, level: 0, fx: 1, viewK: 1 };
 // The QUALITY LADDER, below the resolution: when the resolution is already at its floor and frames still run
@@ -35,7 +37,7 @@ export function init(canvas) {
     quality.minRatio = Math.min(quality.pixelRatio, mobile ? 0.85 : Math.max(0.6, quality.maxRatio * 0.5));
     quality.shadowSize = mobile ? 1024 : 2048;
     quality.viewK = mobile ? 0.85 : 1;           // phones see a little less far (the fog closes in to match)
-    quality.level = 0; quality.fx = 1;
+    quality.level = 0; quality.fx = 1; quality.floor = 0;
     _frameNo = 0;
     Object.assign(_adapt, { ema: 1 / 60, over: 0, under: 0 });
 
@@ -51,7 +53,8 @@ export function init(canvas) {
 
     scene = new THREE.Scene();
     const m = MOODS.day;
-    scene.background = _skyTexture(m.skyHigh, m.skyLow);
+    sky = _sky();
+    scene.add(sky);
     scene.fog = new THREE.Fog(m.skyLow, m.fogNear, m.fogFar);
 
     camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
@@ -73,24 +76,60 @@ export function init(canvas) {
     scene.add(sun, sunTarget);
     sun.target = sunTarget;
 
+    Lights.init(scene, mobile ? 3 : 5);
+    _applyMood(m, m, 1);
+
     addEventListener('resize', resize);
     return { renderer, scene, camera };
 }
 
-// A vertical gradient: warm haze at the horizon, cool sky above.
-function _skyTexture(top, bottom) {
-    const c = document.createElement('canvas');
-    c.width = 2; c.height = 256;
-    const g = c.getContext('2d');
-    const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, '#' + new THREE.Color(top).getHexString());
-    grad.addColorStop(0.62, '#' + new THREE.Color(bottom).getHexString());
-    grad.addColorStop(1, '#' + new THREE.Color(bottom).getHexString());
-    g.fillStyle = grad; g.fillRect(0, 0, 2, 256);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
+// The sky: a dome that follows the camera. Warm haze at the horizon (the fog's own colour, so land fades into it),
+// cooler above, the sun's glow and disc where the light comes from, slow clouds lit from the sun's side, and stars
+// once it is dark. One draw call; drawn first, behind everything.
+function _sky() {
+    const mat = new THREE.ShaderMaterial({
+        uniforms: { uHigh: air.high, uLow: air.low, uSun: air.sun, uDir: air.dir, uTime: wind.time, uCloud: { value: 0.4 }, uStars: { value: 0 }, uFlare: { value: 0 } },
+        vertexShader: /* glsl */`
+            varying vec3 vD;
+            void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }`,
+        fragmentShader: /* glsl */`
+            uniform vec3 uHigh, uLow, uSun, uDir; uniform float uTime, uCloud, uStars, uFlare;
+            varying vec3 vD;
+            float h(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+            float n(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+            void main() {
+                vec3 d = normalize(vD), s = normalize(uDir);
+                float up = max(d.y, 0.0), toSun = max(dot(d, s), 0.0);
+                vec3 col = mix(uLow, uHigh, smoothstep(0.02, 0.62, up));
+                float low = 1.0 - smoothstep(0.1, 0.7, s.y);
+                col += uSun * (pow(toSun, 6.0) * (0.10 + 0.22 * low) + pow(toSun, 60.0) * 0.3 + smoothstep(0.9988, 0.9994, toSun) * 0.8);
+                if (d.y > 0.02) {
+                    vec2 q = d.xz / (d.y + 0.18) * 1.5 + uTime * 0.006;
+                    float c = n(q) * 0.55 + n(q * 2.1 + 3.7) * 0.28 + n(q * 4.7 + 9.1) * 0.17;
+                    float m = smoothstep(0.62 - uCloud * 0.3, 0.86 - uCloud * 0.2, c) * smoothstep(0.02, 0.16, d.y);
+                    vec3 lit = mix(uLow, vec3(1.0), 0.25) + uSun * (0.1 + 0.3 * pow(toSun, 3.0));
+                    col = mix(col, mix(col * 0.82, lit, smoothstep(0.5, 0.95, c)), m * 0.62);
+                    if (uStars > 0.01) {
+                        vec2 g = d.xz / (d.y + 0.35) * 60.0, id = floor(g);
+                        float r = h(id), b = step(0.972, r) * smoothstep(0.42, 0.0, length(fract(g) - 0.5));
+                        col += vec3(0.85, 0.9, 1.0) * b * uStars * (1.0 - m) * (0.6 + 0.4 * sin(uTime * 2.0 + r * 400.0));
+                    }
+                }
+                // Something burning beyond the eastern ridge (the prologue).
+                float east = smoothstep(0.86, 1.0, dot(normalize(d.xz + 1e-5), vec2(1.0, 0.0))) * smoothstep(0.3, 0.0, abs(d.y - 0.03));
+                col += vec3(1.0, 0.36, 0.1) * east * uFlare * (0.7 + 0.3 * sin(uTime * 7.0) * sin(uTime * 3.1));
+                gl_FragColor = vec4(col, 1.0);
+            }`,
+        side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false,
+    });
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat);
+    m.name = 'Sky';
+    m.frustumCulled = false; m.renderOrder = -100;
+    return m;
 }
+
+/** A glow over the eastern horizon, 0..1 (something burning a long way off). */
+export function setHorizonFire(k) { if (sky) sky.material.uniforms.uFlare.value = k; }
 
 export function resize() {
     camera.aspect = innerWidth / innerHeight;
@@ -104,17 +143,26 @@ export function resize() {
 // (the prologue's morning turning to dusk, then night after the fire).
 
 export const MOODS = {
+    // cloud 0..1, stars 0..1, dir where the sun stands (a low sun, long shadows).
     day:   { skyHigh: 0x6f8fb0, skyLow: 0xd9c7a8, fogNear: 28, fogFar: 95, sun: 0xffe2b8, sunI: 1.9, hemiSky: 0xcfe0ff, hemiGround: 0x5a4a38, hemiI: 0.75, exposure: 1.05 },
-    dusk:  { skyHigh: 0x4a4a78, skyLow: 0xe0905a, fogNear: 24, fogFar: 80, sun: 0xff9a5a, sunI: 1.25, hemiSky: 0x8a86b8, hemiGround: 0x4a3428, hemiI: 0.6, exposure: 1.0 },
+    dusk:  { skyHigh: 0x4a4a78, skyLow: 0xe0905a, fogNear: 24, fogFar: 80, sun: 0xff9a5a, sunI: 1.25, hemiSky: 0x8a86b8, hemiGround: 0x4a3428, hemiI: 0.6, exposure: 1.0, cloud: 0.6, dir: [22, 12, 8] },
+    // The prologue's evening, one light running into the next (golden hour → twilight → ember night → dawn).
+    golden:   { skyHigh: 0x6a86ac, skyLow: 0xf0bc7c, fogNear: 30, fogFar: 100, sun: 0xffc070, sunI: 2.05, hemiSky: 0xd8c8c8, hemiGround: 0x6a4c34, hemiI: 0.72, exposure: 1.08, cloud: 0.55, dir: [22, 13, 9] },
+    twilight: { skyHigh: 0x2c3260, skyLow: 0xb8688a, fogNear: 24, fogFar: 84, sun: 0xff8a6a, sunI: 0.85, hemiSky: 0x7a78b8, hemiGround: 0x3c2c34, hemiI: 0.58, exposure: 1.08, cloud: 0.5, stars: 0.45, dir: [24, 9, 10] },
+    embernight: { skyHigh: 0x140e1c, skyLow: 0x5a2c24, fogNear: 18, fogFar: 72, sun: 0xff9466, sunI: 0.5, hemiSky: 0x5c5478, hemiGround: 0x3a2018, hemiI: 0.5, exposure: 1.14, cloud: 0.75, stars: 0.35, dir: [16, 22, -8] },
+    dawn:     { skyHigh: 0x7c94b4, skyLow: 0xe8cfc0, fogNear: 22, fogFar: 88, sun: 0xffdcc0, sunI: 1.35, hemiSky: 0xcdd4e6, hemiGround: 0x5a4e4a, hemiI: 0.76, exposure: 1.05, cloud: 0.65, dir: [-22, 11, 12] },
+    // The Great Rotunda, lit from its own lamps; the hours after.
+    rotunda:  { skyHigh: 0x1c2038, skyLow: 0x6a6484, fogNear: 30, fogFar: 100, sun: 0xd8dcff, sunI: 1.05, hemiSky: 0x9a9cc8, hemiGround: 0x4a4038, hemiI: 0.66, exposure: 1.1, cloud: 0.8, stars: 0.3, dir: [8, 28, 6] },
     // Each kingdom's own light (the region scenes open in these).
     ember: { skyHigh: 0x7a5a58, skyLow: 0xe0a070, fogNear: 30, fogFar: 100, sun: 0xffc890, sunI: 2.0, hemiSky: 0xe0c0a8, hemiGround: 0x6a4a3a, hemiI: 0.9, exposure: 1.15 },
     sea:   { skyHigh: 0x6f98b8, skyLow: 0xd8e2e4, fogNear: 30, fogFar: 105, sun: 0xfff0d8, sunI: 1.8, hemiSky: 0xd8ecff, hemiGround: 0x6a7a7a, hemiI: 0.85, exposure: 1.05 },
     peaks: { skyHigh: 0x5f88c0, skyLow: 0xe4ecf2, fogNear: 34, fogFar: 115, sun: 0xfff6e8, sunI: 2.1, hemiSky: 0xe0eeff, hemiGround: 0x7a8088, hemiI: 0.85, exposure: 1.0 },
     glare: { skyHigh: 0x7aa8d0, skyLow: 0xf0e0c4, fogNear: 34, fogFar: 115, sun: 0xfff2d8, sunI: 2.3, hemiSky: 0xf4ecdc, hemiGround: 0x9a8a70, hemiI: 0.9, exposure: 0.98 },
-    night: { skyHigh: 0x0e1426, skyLow: 0x2a2c44, fogNear: 18, fogFar: 64, sun: 0x8aa0d0, sunI: 0.35, hemiSky: 0x4a5a88, hemiGround: 0x1c1814, hemiI: 0.42, exposure: 1.1 },
+    night: { skyHigh: 0x0e1426, skyLow: 0x2a2c44, fogNear: 18, fogFar: 64, sun: 0x8aa0d0, sunI: 0.35, hemiSky: 0x4a5a88, hemiGround: 0x1c1814, hemiI: 0.42, exposure: 1.1, cloud: 0.35, stars: 1 },
 };
 
-const _c = new THREE.Color(), _c2 = new THREE.Color();
+const SUN = [14, 26, 10];
+const _c = new THREE.Color(), _c2 = new THREE.Color(), _dir = new THREE.Vector3().fromArray(SUN), _v = new THREE.Vector3();
 function _applyMood(a, b, k) {
     const mix = (x, y) => _c.setHex(x).lerp(_c2.setHex(y), k);
     sun.color.copy(mix(a.sun, b.sun));
@@ -126,15 +174,14 @@ function _applyMood(a, b, k) {
     scene.fog.near = (a.fogNear + (b.fogNear - a.fogNear) * k) * view.k;
     scene.fog.far = (a.fogFar + (b.fogFar - a.fogFar) * k) * view.k;
     renderer.toneMappingExposure = a.exposure + (b.exposure - a.exposure) * k;
-    // The sky texture is rebuilt at the ends and every quarter of the way, not every frame.
-    const q = Math.round(k * 4);
-    if (q !== _applyMood.q || k === 1) {
-        _applyMood.q = q;
-        const hi = _c.setHex(a.skyHigh).lerp(_c2.setHex(b.skyHigh), q / 4).getHex();
-        const lo = _c.setHex(a.skyLow).lerp(_c2.setHex(b.skyLow), q / 4).getHex();
-        scene.background?.dispose?.();
-        scene.background = _skyTexture(hi, lo);
-    }
+    // The sky, in screen colours (like the fog, it skips tone mapping, so the horizon and the haze are one).
+    const U = sky.material.uniforms, set = (u, x, y) => _c.setHex(x).lerp(_c2.setHex(y), k).getRGB(u.value, THREE.SRGBColorSpace);
+    set(U.uHigh, a.skyHigh, b.skyHigh); set(U.uLow, a.skyLow, b.skyLow); set(U.uSun, a.sun, b.sun);
+    U.uSun.value.multiplyScalar(Math.min(1, (a.sunI + (b.sunI - a.sunI) * k) / 1.6));
+    U.uCloud.value = (a.cloud ?? 0.4) + ((b.cloud ?? 0.4) - (a.cloud ?? 0.4)) * k;
+    U.uStars.value = (a.stars || 0) + ((b.stars || 0) - (a.stars || 0)) * k;
+    _dir.fromArray(a.dir || SUN).lerp(_v.fromArray(b.dir || SUN), k);
+    U.uDir.value.copy(_dir).normalize();
 }
 
 // How far the scene can be seen: the moods' fog is for a courtyard; a region on terrain sees further.
@@ -148,7 +195,6 @@ export function setView(far = 95) {
     view.k = Math.max(0.5, far / MOODS.day.fogFar);
     camera.far = Math.max(200, far * 1.6);
     camera.updateProjectionMatrix();
-    _applyMood.q = -1;
     const m = MOODS[setMood.current] || MOODS.day;
     _applyMood(m, m, 1);
 }
@@ -158,7 +204,7 @@ export function setMood(name, dur = 0) {
     const to = MOODS[name] || MOODS.day;
     const from = mood?.to || MOODS[setMood.current] || MOODS.day;
     setMood.current = name;
-    if (!dur) { _applyMood.q = -1; _applyMood(to, to, 1); mood = null; return; }
+    if (!dur) { _applyMood(to, to, 1); mood = null; return; }
     mood = { from, to, t: 0, dur };
 }
 
@@ -171,7 +217,7 @@ export function updateMood(dt) {
 
 /** Keep the sun's shadow box centred on what matters. */
 export function followSun(p) {
-    sun.position.set(p.x + 14, p.y + 26, p.z + 10);
+    sun.position.copy(p).add(_dir);
     sunTarget.position.copy(p);
 }
 
@@ -185,7 +231,9 @@ export function dispose() {
 }
 
 let _frameNo = 0;
-export function render() {
+/** Draw. `dt`: how far the wind (foliage, clouds, cloth) moves on. */
+export function render(dt = 0) {
+    wind.time.value += dt;
     if (_frameNo++ % LEVELS[quality.level].shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
 }
@@ -203,11 +251,23 @@ function _setLevel(n) {
     renderer.shadowMap.needsUpdate = true;
 }
 
+/** The player's choice: 'auto' trades sharpness for frames as it goes; 'high' holds everything; 'battery' draws less, always. */
+export function setQuality(mode) {
+    if (!renderer) return;
+    quality.adaptive = mode !== 'high';
+    quality.maxRatio = mode === 'battery' ? Math.min(1, devicePixelRatio || 1) : Math.min(devicePixelRatio || 1, 2);
+    quality.minRatio = Math.min(quality.maxRatio, mode === 'battery' ? 0.7 : quality.tier === 'mobile' ? 0.85 : Math.max(0.6, quality.maxRatio * 0.5));
+    quality.pixelRatio = mode === 'auto' && quality.tier === 'mobile' ? Math.min(quality.maxRatio, 1.5) : quality.maxRatio;
+    quality.floor = mode === 'battery' ? 2 : 0;                    // the best rung of the ladder it may climb back to
+    _setLevel(quality.floor);
+    renderer.setPixelRatio(quality.pixelRatio); renderer.setSize(innerWidth, innerHeight);
+}
+
 /** Compile every material in the scene (and `extra` ones the effects will use) now, while loading, not mid-fight. */
 export function warm(extra = []) {
     const holder = new THREE.Group();
     const geo = new THREE.BoxGeometry(0.01, 0.01, 0.01);
-    for (const m of extra) holder.add(new THREE.Mesh(geo, m));
+    for (const m of new Set(extra)) holder.add(m.isSpriteMaterial ? new THREE.Sprite(m) : new THREE.Mesh(geo, m));
     holder.position.copy(camera.position).add(new THREE.Vector3(0, 0, -2).applyQuaternion(camera.quaternion));
     scene.add(holder);
     try { renderer.compile(scene, camera); } catch (e) { /* compiling ahead is an optimisation only */ }
@@ -229,7 +289,7 @@ export function adapt(frameSecs) {
         else if (quality.level < LEVELS.length - 1) _setLevel(quality.level + 1);
         a.over = 0;
     } else if (a.under > ADAPT.up) {
-        if (quality.level > 0) _setLevel(quality.level - 1);
+        if (quality.level > (quality.floor || 0)) _setLevel(quality.level - 1);
         else if (r < quality.maxRatio) r = Math.min(quality.maxRatio, r + ADAPT.stepUp);
         a.under = 0;
     }

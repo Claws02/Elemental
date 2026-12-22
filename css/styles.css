@@ -3,216 +3,264 @@
 
 :root {
     --ink: #f4ecdc;
-    --ink-dim: rgba(244, 236, 220, .62);
-    --panel: rgba(20, 16, 12, .42);
+    --ink-dim: rgba(244, 236, 220, .66);
+    --glass: rgba(16, 14, 13, .38);
+    --pane: rgba(13, 12, 14, .8);
+    --edge: rgba(255, 214, 160, .2);
     --rune: #ffb347;
+    --top: calc(env(safe-area-inset-top) + 14px);
+    --left: calc(env(safe-area-inset-left) + 16px);
+    --right: calc(env(safe-area-inset-right) + 16px);
+    --bottom: calc(env(safe-area-inset-bottom) + 18px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1712; color: var(--ink);
+html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; color: var(--ink);
     font-family: 'Nunito', system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+button { font-family: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outline-offset: 2px; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
-#boot-error { position: fixed; left: 16px; right: 16px; top: 40%; text-align: center; color: #ffb4a0; }
+#boot-error { position: fixed; left: 16px; right: 16px; top: 40%; text-align: center; color: #ffb4a0; pointer-events: none; z-index: 60; }
+.ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
-.hud-element { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: 16px;
-    display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px;
-    background: var(--panel); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 12px; }
-.hud-element .rune { width: 18px; height: 18px; transform: rotate(45deg); border: 2px solid var(--rune);
-    box-shadow: 0 0 10px var(--rune), inset 0 0 6px var(--rune); }
+/* ---- top left: the elements, and health while you're hurt ---- */
+.hud-rings { position: absolute; left: var(--left); top: var(--top); display: flex; gap: 7px; }
+.hud-rings .ring { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--glass); color: var(--rune);
+    opacity: .72; transition: opacity .3s, transform .3s, box-shadow .3s; }
+.hud-rings svg:not(.ico) { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.hud-rings circle { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.hud-rings circle.bg { stroke: rgba(244,236,220,.13); }
+.hud-rings .p circle { stroke: var(--rune); }
+.hud-rings .c circle { stroke: rgba(244,236,220,.85); stroke-width: 1.7; }
+.hud-rings .ico { position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; stroke-width: 2.2; }
+.hud-rings span { position: absolute; right: -3px; bottom: -3px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; display: grid; place-items: center;
+    background: rgba(13,12,14,.86); font-size: 10px; font-weight: 800; color: var(--ink); }
+.hud-rings .ring.active { opacity: 1; transform: scale(1.08); box-shadow: 0 0 16px -2px var(--rune), inset 0 0 10px -4px var(--rune); }
+.hud-rings .ring.up { animation: ring-up 1.4s ease-out; }
+.hud-rings .jag { fill: none; stroke: var(--rune); stroke-width: 1.1; stroke-linejoin: bevel; animation: ring-wild 1.1s steps(5) infinite; transform-origin: 18px 18px; }
+@keyframes ring-wild { 0% { opacity: .2; transform: rotate(0); } 40% { opacity: 1; } 60% { opacity: .35; transform: rotate(9deg); } 80% { opacity: .95; } 100% { opacity: .2; transform: rotate(0); } }
+@keyframes ring-up { 0% { transform: scale(1); } 25% { transform: scale(1.45); box-shadow: 0 0 34px 2px var(--rune); } 100% { transform: scale(1.08); } }
+.hud-element { position: absolute; left: var(--left); top: calc(var(--top) + 58px); font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--rune);
+    text-shadow: 0 1px 4px rgba(0,0,0,.8); opacity: 0; }
+.hud-element .rune .glyph { width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; }
+.hud-element.on { animation: named 2.2s ease-out; }
+@keyframes named { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+.hud-health { position: absolute; left: var(--left); top: calc(var(--top) + 50px); width: 132px; height: 4px; border-radius: 2px; background: rgba(13,12,14,.5); transition: opacity .8s; }
+.hud-health i { display: block; height: 100%; width: 100%; border-radius: 2px; background: linear-gradient(90deg, #d8432e, #ff8a5a); box-shadow: 0 0 8px rgba(255,100,60,.55); transition: width .2s; }
+.hud-health.well { opacity: 0; transition-delay: 1.6s; }
+.hud-health.low i { animation: hp-pulse .7s infinite alternate; }
+.hud-health.hit { animation: hp-hit .35s; }
+@keyframes hp-hit { 0% { box-shadow: 0 0 0 2px rgba(255,90,60,.9); } 100% { box-shadow: 0 0 0 0 rgba(255,90,60,0); } }
+@keyframes hp-pulse { from { opacity: 1; } to { opacity: .45; } }
 
-.hud-hint { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 22px); transform: translateX(-50%);
-    padding: 10px 16px; border-radius: 12px; background: var(--panel); font-size: 13px; line-height: 1.55;
-    color: var(--ink-dim); text-align: center; white-space: nowrap; transition: opacity .8s; }
+/* ---- top centre: the compass, bowed; what to do; what the world just wrote down ---- */
+.hud-compass { position: absolute; left: 50%; top: calc(var(--top) - 4px); transform: translateX(-50%); width: min(44vw, 320px); height: 46px; overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+    text-shadow: 0 1px 4px rgba(0,0,0,.75); }
+.hud-compass::before { content: ''; position: absolute; left: -6%; right: -6%; top: 24px; height: 200px; border-top: 1px solid rgba(244,236,220,.34); border-radius: 50% / 13%; }
+.hud-compass .ticks b { position: absolute; top: 0; transform: translateX(-50%); font-weight: 800; line-height: 1; }
+.hud-compass .ticks b.card { top: 6px; font-size: 13px; color: var(--ink); }
+.hud-compass .ticks b.card:first-child { color: #ffb347; }
+.hud-compass .ticks b.inter { top: 9px; font-size: 9px; opacity: .6; }
+.hud-compass .ticks b.tick { top: 18px; width: 1px; height: 5px; background: rgba(244,236,220,.45); }
+.hud-compass .centre { position: absolute; left: 50%; top: 26px; width: 0; height: 0; margin-left: -4px; border: 4px solid transparent; border-bottom-color: rgba(244,236,220,.85); border-top: 0; }
+.hud-compass .pips i { position: absolute; top: 21px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; }
+.hud-compass .pips .friend { background: #b9e6c4; box-shadow: 0 0 6px rgba(160,240,190,.8); }
+.hud-compass .pips .way { background: none; border: 1.5px solid rgba(244,236,220,.85); }
+.hud-compass .mark { position: absolute; top: 19px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+.hud-compass .mark i { width: 9px; height: 9px; background: #ffb347; transform: rotate(45deg); box-shadow: 0 0 9px rgba(255,179,71,.95); }
+.hud-compass .mark span { font-size: 9px; font-weight: 800; color: #ffd9a0; margin-top: 3px; }
+.hud-compass .mark.behind i { transform: rotate(45deg) scale(.75); opacity: .75; }
+.hud-compass .mark.behind:not(.left) { transform: translateX(-160%); }
+.hud-compass .mark.behind.left { transform: translateX(60%); }
+.hud-objective { position: absolute; left: 50%; top: calc(var(--top) + 48px); transform: translateX(-50%); padding: 3px 14px; max-width: min(74vw, 460px);
+    font-size: 14px; font-weight: 700; letter-spacing: .02em; opacity: 0; transition: opacity .4s; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.55); }
+.hud-objective.on { opacity: 1; }
+.hud-objective .bar { display: block; height: 3px; margin: 5px auto 0; width: 150px; border-radius: 2px; background: rgba(244,236,220,.22); overflow: hidden; }
+.hud-objective .bar i { display: block; height: 100%; width: 0; background: var(--rune); transition: width .15s; }
+.hud-tip { position: absolute; left: 50%; top: calc(var(--top) + 84px); transform: translateX(-50%); width: max-content; max-width: min(calc(100vw - 32px), 460px);
+    padding: 7px 14px; border-radius: 10px; background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(6px); color: var(--ink); font-size: 13px; font-weight: 700;
+    opacity: 0; transition: opacity .4s; text-align: center; }
+.hud-tip.on { opacity: 1; }
+.hud-log { position: absolute; left: var(--left); top: calc(var(--top) + 82px); display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.hud-log div { font-size: 12px; font-weight: 700; color: var(--ink-dim); text-shadow: 0 1px 3px rgba(0,0,0,.9); transition: opacity .8s; }
+.hud-log div.fade { opacity: 0; }
+.hud-levelup { position: absolute; left: 50%; top: 27%; transform: translate(-50%, 10px); max-width: min(86vw, 380px); text-align: center; opacity: 0; transition: opacity .35s, transform .6s;
+    text-shadow: 0 1px 4px rgba(0,0,0,.9), 0 0 22px rgba(0,0,0,.6); }
+.hud-levelup.on { opacity: 1; transform: translate(-50%, 0); }
+.hud-levelup b { display: block; font-size: 17px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; color: var(--rune); }
+.hud-levelup b::after { content: ''; display: block; width: 70px; height: 1px; margin: 7px auto 0; background: linear-gradient(90deg, transparent, var(--rune), transparent); }
+.hud-levelup span { display: block; margin-top: 6px; font-size: 13px; }
+
+/* ---- the finger ---- */
+.hold-ring { position: absolute; width: 88px; height: 88px; margin: -44px 0 0 -44px; opacity: 0; transition: opacity .12s; color: var(--rune); }
+.hold-ring .arc { position: absolute; inset: 0; border-radius: 50%; filter: drop-shadow(0 0 5px var(--rune));
+--pattern: linear-gradient(#000, #000);
+    -webkit-mask: radial-gradient(circle, transparent 37px, #000 38px, #000 42px, transparent 43px), var(--pattern); -webkit-mask-composite: source-in; mask: radial-gradient(circle, transparent 37px, #000 38px, #000 42px, transparent 43px), var(--pattern); mask-composite: intersect; }
+.hold-ring .glyph { position: absolute; left: 32px; top: 32px; width: 24px; height: 24px; }      /* which element, by shape (D-020) */
+.glyph path { fill: var(--rune); stroke: rgba(14,12,10,.6); stroke-width: .8; }
+.glyph.stroke path { fill: none; stroke: var(--rune); stroke-width: 2.2; stroke-linecap: round; }
+.hold-ring .verb { position: absolute; left: 50%; top: -30px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: var(--pane); display: grid; place-items: center; }
+.hold-ring .verb .ico { width: 16px; height: 16px; }
+.hold-ring.full { animation: ring-pulse .5s ease-in-out infinite alternate; }
+@keyframes ring-pulse { to { transform: scale(1.1); } }
+
+/* ---- the thumbs: glass, lit by the element in hand ---- */
+.stick-base { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--rune) 45%, rgba(244,236,220,.3));
+    background: radial-gradient(circle, rgba(16,14,13,.1) 40%, rgba(16,14,13,.32)); opacity: 0; transition: opacity .15s, border-color .4s; }
+.stick-knob { position: absolute; left: 35px; top: 35px; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4);
+    background: radial-gradient(circle at 38% 30%, rgba(255,255,255,.55), color-mix(in srgb, var(--rune) 30%, rgba(244,236,220,.25)) 70%); box-shadow: 0 0 14px -4px var(--rune); }
+.hud-jump { position: absolute; right: var(--right); bottom: var(--bottom); width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--rune) 55%, rgba(255,255,255,.3));
+    background: radial-gradient(circle at 38% 28%, rgba(255,255,255,.2), rgba(16,14,13,.42) 65%); pointer-events: auto; display: grid; place-items: center; cursor: pointer; touch-action: none; transition: border-color .4s; }
+.hud-jump svg { width: 28px; height: 28px; fill: none; stroke: rgba(255,255,255,.9); stroke-width: 1.9; stroke-linejoin: round; }
+.hud-jump.down { background: color-mix(in srgb, var(--rune) 40%, transparent); transform: scale(.94); box-shadow: 0 0 18px var(--rune); }
+.hud-charm { position: absolute; right: calc(var(--right) + 9px); bottom: calc(var(--bottom) + 78px); width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(200,210,220,.6); display: none; cursor: pointer; pointer-events: auto;
+    background: radial-gradient(circle at 40% 35%, #e8ecf0, #8a949c 60%, #3a4046); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.hud-charm.on { display: block; }
+.hud-hint { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); padding: 9px 16px; border-radius: 12px; background: var(--glass); backdrop-filter: blur(6px);
+    font-size: 13px; line-height: 1.55; color: var(--ink-dim); text-align: center; white-space: nowrap; transition: opacity .8s; }
 .hud-hint b { color: var(--ink); font-weight: 800; }
 .hud-hint.gone { opacity: 0; }
 
-.hud-log { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 16px); transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.hud-log div { padding: 4px 12px; border-radius: 999px; background: var(--panel); font-size: 12px; font-weight: 700;
-    letter-spacing: .04em; transition: opacity .8s; }
-.hud-log div.fade { opacity: 0; }
-
-.hud-debug { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 50px); white-space: pre;
-    font: 11px/1.4 ui-monospace, Menlo, monospace; color: var(--ink-dim); text-align: right;
-    background: rgba(0,0,0,.25); padding: 6px 8px; border-radius: 6px; }
-
-.stick-base { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
-    border: 2px solid rgba(244,236,220,.35); background: rgba(20,16,12,.18); opacity: 0; transition: opacity .15s; }
-.stick-knob { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 50%;
-    background: rgba(244,236,220,.55); }
-
-/* Portrait: lift the hint clear of the resting move stick. */
-@media (orientation: portrait) {
-    .hud-hint { bottom: calc(env(safe-area-inset-bottom) + 190px); }
-}
-
-/* The hold ring: fills around the finger while a hold-still verb charges. */
-.hold-ring { position: absolute; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%;
-    opacity: 0; transition: opacity .12s;
-    -webkit-mask: radial-gradient(circle, transparent 33px, #000 34px, #000 41px, transparent 42px);
-            mask: radial-gradient(circle, transparent 33px, #000 34px, #000 41px, transparent 42px); }
-.hold-ring.full { animation: ring-pulse .5s ease-in-out infinite alternate; }
-@keyframes ring-pulse { to { transform: scale(1.12); } }
-
-/* ---- compass: a strip across the top, the horizon you face; the objective a gold diamond ---- */
-.hud-compass { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translateX(-50%);
-    width: min(56vw, 340px); height: 30px; border-radius: 8px; background: var(--panel); overflow: hidden; pointer-events: none;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
-.hud-compass .ticks b { position: absolute; top: 0; transform: translateX(-50%); font-weight: 800; line-height: 1; }
-.hud-compass .ticks b.card { top: 7px; font-size: 14px; color: var(--ink, #f4ecdc); }
-.hud-compass .ticks b.card:first-child { color: #ffb347; }
-.hud-compass .ticks b.inter { top: 9px; font-size: 10px; opacity: .7; }
-.hud-compass .ticks b.tick { top: 20px; width: 1px; height: 6px; background: rgba(244,236,220,.45); }
-.hud-compass .centre { position: absolute; left: 50%; bottom: 0; width: 2px; height: 5px; margin-left: -1px; background: rgba(244,236,220,.8); }
-.hud-compass .mark { position: absolute; top: 2px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
-.hud-compass .mark i { width: 8px; height: 8px; background: #ffb347; transform: rotate(45deg); box-shadow: 0 0 6px rgba(255,179,71,.8); }
-.hud-compass .mark span { font-size: 9px; font-weight: 800; color: #ffd9a0; margin-top: 3px; }
-.hud-compass .mark.behind i { transform: rotate(45deg) scale(.8); opacity: .8; }
-.hud-compass .mark.behind:not(.left) { transform: translateX(-100%); }
-.hud-compass .mark.behind.left { transform: translateX(0); }
-
-/* ---- story: objective, subtitles, lesson card, title ---- */
-.hud-objective { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 50px); transform: translateX(-50%);
-    padding: 6px 14px; border-radius: 10px; background: var(--panel); font-size: 13px; font-weight: 800;
-    letter-spacing: .03em; opacity: 0; transition: opacity .4s; text-align: center; min-width: 180px; }
-.hud-objective.on { opacity: 1; }
-.hud-objective .bar { display: block; height: 4px; margin-top: 5px; border-radius: 2px; background: rgba(244,236,220,.2); overflow: hidden; }
-.hud-objective .bar i { display: block; height: 100%; width: 0; background: var(--rune); transition: width .15s; }
-
-.hud-say { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 150px); transform: translateX(-50%);
-    width: min(560px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: rgba(14,12,10,.72);
-    font-size: 15px; line-height: 1.45; opacity: 0; transition: opacity .25s; pointer-events: none; }
-.hud-say.on { opacity: 1; pointer-events: auto; }
-.hud-say .who { display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #9fd0b0; margin-bottom: 2px; }
-@media (orientation: portrait) { .hud-say { bottom: calc(env(safe-area-inset-bottom) + 200px); } }
-
-.hud-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.96);
-    width: min(420px, calc(100vw - 32px)); padding: 22px 22px 18px; border-radius: 16px; background: rgba(14,12,10,.86);
+/* ---- the story: a dark pane, a badge, the words; what you might say ---- */
+.hud-say { position: absolute; left: 50%; bottom: calc(var(--bottom) + 62px); transform: translate(-50%, 8px); width: min(600px, calc(100vw - 32px)); min-height: 64px; padding: 18px 20px 13px; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(26,22,24,.78), rgba(11,10,13,.88)); border: 1px solid var(--edge); box-shadow: 0 10px 34px -10px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,214,160,.16); backdrop-filter: blur(9px);
+    font-size: 16px; line-height: 1.42; opacity: 0; transition: opacity .22s, transform .22s; pointer-events: none; cursor: pointer; }
+.hud-say.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.hud-say .who { position: absolute; left: 16px; top: -11px; padding: 3px 12px; border-radius: 999px; background: #17141a; border: 1px solid var(--voice, #9fd0b0); color: var(--voice, #9fd0b0);
+    font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.hud-say .ahead { opacity: 0; }
+.hud-say .more { position: absolute; right: 14px; bottom: 11px; width: 7px; height: 7px; border: solid var(--edge); border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
+.hud-say.told .more { opacity: 1; border-color: #ffd9a0; animation: more 1s ease-in-out infinite alternate; }
+@keyframes more { to { transform: translateY(3px) rotate(45deg); } }
+.hud-choices { position: absolute; left: 50%; bottom: calc(var(--bottom) + 4px); transform: translateX(-50%); display: none; flex-wrap: wrap; justify-content: center; gap: 10px; width: min(860px, calc(100vw - 200px)); pointer-events: auto; }
+.hud-choices.on { display: flex; }
+.hud-choices button { padding: 12px 20px; min-height: 46px; border: 1px solid rgba(255,190,100,.5); border-radius: 999px; background: linear-gradient(180deg, rgba(34,28,26,.86), rgba(13,12,14,.92)); backdrop-filter: blur(8px);
+    color: var(--ink); font: 700 15px/1.25 'Nunito', system-ui, sans-serif; cursor: pointer; animation: offer .35s backwards; }
+.hud-choices button:nth-child(2) { animation-delay: .07s; } .hud-choices button:nth-child(3) { animation-delay: .14s; }
+.hud-choices button:hover, .hud-choices button:active { background: rgba(255,179,71,.26); border-color: #ffb347; }
+@keyframes offer { from { opacity: 0; transform: translateY(10px); } }
+.hud-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.96); width: min(440px, calc(100vw - 32px)); max-height: 86vh; overflow: auto; padding: 24px 24px 20px; border-radius: 16px; background: var(--pane); border: 1px solid var(--edge); backdrop-filter: blur(10px);
     opacity: 0; pointer-events: none; transition: opacity .5s, transform .5s; text-align: center; }
 .hud-card.on { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
-.hud-card h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: .06em; }
+.hud-card h2 { margin: 0 0 12px; font-size: 19px; letter-spacing: .04em; }
 .hud-card p { margin: 6px 0; font-size: 14px; color: var(--ink-dim); }
-.hud-card .btns { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
-.hud-card a, #title a { display: inline-block; padding: 10px 18px; border-radius: 999px; background: rgba(244,236,220,.12);
-    color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: .06em; }
-
-#title { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    padding: 16px; background: radial-gradient(ellipse at 50% 40%, #2a2218, #120f0c 70%); text-align: center; }
-#title.on { display: flex; }
-#title h1 { margin: 0 0 4px; font-size: 42px; letter-spacing: .32em; font-weight: 900; color: #f4ecdc; }
-#title .tag { margin: 0 0 18px; color: var(--ink-dim); font-size: 14px; }
-#title a { width: min(320px, 100%); padding: 14px 18px; }
-#title a small { display: block; font-weight: 600; color: var(--ink-dim); letter-spacing: 0; margin-top: 3px; }
-#title a.primary { background: rgba(255,179,71,.22); }
-
-/* ---- health and dying: no bar, the edges redden ---- */
-.hud-vignette { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; pointer-events: none;
-    background: radial-gradient(ellipse at center, transparent 45%, rgba(150, 20, 10, .55) 85%, rgba(90, 8, 4, .85) 100%); }
-.hud-died { position: absolute; inset: 0; display: grid; place-items: center; background: #0b0908; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
-.hud-died.on { opacity: 1; pointer-events: auto; }
-.hud-died span { font-size: 18px; letter-spacing: .12em; color: var(--ink-dim); }
-
-#title-menu { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(340px, 100%); }
-#title-menu button { width: 100%; padding: 14px 18px; border: 0; border-radius: 999px; background: rgba(244,236,220,.12); color: var(--ink);
-    font: 800 15px/1.2 'Nunito', system-ui, sans-serif; letter-spacing: .06em; cursor: pointer; }
-#title-menu button.primary { background: rgba(255,179,71,.22); }
-#title-menu button small { display: block; font-weight: 600; color: var(--ink-dim); letter-spacing: 0; margin-top: 3px; }
-#title-menu .confirm { color: #ffb4a0; font-size: 13px; text-align: center; }
-.title-dev { margin-top: 18px; font-size: 12px; color: var(--ink-dim); }
-.title-dev a { color: var(--ink-dim); }
-
-/* ---- choices and tips ---- */
-.hud-choices { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 64px); transform: translateX(-50%);
-    display: none; flex-direction: column; gap: 8px; width: min(420px, calc(100vw - 32px)); pointer-events: auto; }
-.hud-choices.on { display: flex; }
-.hud-choices button { padding: 12px 16px; border: 1px solid rgba(255,179,71,.5); border-radius: 12px; background: rgba(14,12,10,.8);
-    color: var(--ink); font: 700 15px/1.3 'Nunito', system-ui, sans-serif; text-align: left; cursor: pointer; }
-.hud-tip { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 96px); transform: translateX(-50%); max-width: calc(100vw - 32px);
-    padding: 8px 14px; border-radius: 10px; background: rgba(255,179,71,.2); color: var(--ink); font-size: 13px; font-weight: 700;
-    opacity: 0; transition: opacity .4s; text-align: center; }
-.hud-tip.on { opacity: 1; }
-
-/* ---- the character creator ---- */
-.creator-label { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); margin-top: 4px; }
-.creator-name { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(244,236,220,.25); background: rgba(244,236,220,.08);
-    color: var(--ink); font: 700 16px 'Nunito', system-ui, sans-serif; user-select: text; -webkit-user-select: text; }
-.swatches { display: flex; gap: 8px; flex-wrap: wrap; align-self: stretch; }
-.swatches button { width: 38px !important; height: 38px; padding: 0 !important; border-radius: 50% !important; border: 2px solid transparent !important; }
-.swatches button[aria-checked=true] { border-color: var(--rune) !important; box-shadow: 0 0 0 2px rgba(0,0,0,.5) inset; }
-/* Cael's charm, in your pocket (refused, it can still be put on). */
-.hud-charm { position: absolute; right: calc(env(safe-area-inset-right) + 16px); bottom: calc(env(safe-area-inset-bottom) + 96px);
-  width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(200,210,220,.6); display: none; cursor: pointer; pointer-events: auto;
-  background: radial-gradient(circle at 40% 35%, #e8ecf0, #8a949c 60%, #3a4046); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
-.hud-charm.on { display: block; }
-/* Jump: a thumb-sized button in the bottom-right corner, under the charm. */
-.hud-jump { position: absolute; right: calc(env(safe-area-inset-right) + 18px); bottom: calc(env(safe-area-inset-bottom) + 22px);
-  width: 62px; height: 62px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.45); background: rgba(14,12,10,.42); pointer-events: auto;
-  display: grid; place-items: center; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.hud-jump svg { width: 28px; height: 28px; fill: rgba(255,255,255,.85); }
-.hud-jump.down { background: rgba(255,255,255,.28); transform: scale(.94); }
-/* Health: a slim bar under the element badge. */
-.hud-health { position: absolute; left: calc(env(safe-area-inset-left) + 16px); top: calc(env(safe-area-inset-top) + 58px);
-  width: 140px; height: 8px; border-radius: 4px; background: rgba(14,12,10,.55); border: 1px solid rgba(255,255,255,.25); overflow: hidden; pointer-events: none; }
-.hud-health i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #c83a2a, #e8663a); transition: width .15s; }
-.hud-health.low i { background: #e02a1a; animation: hp-pulse .8s infinite alternate; }
-.hud-health.hit { animation: hp-hit .35s; }
-@keyframes hp-hit { 0% { box-shadow: 0 0 0 2px rgba(255,90,60,.9); } 100% { box-shadow: 0 0 0 0 rgba(255,90,60,0); } }
-@keyframes hp-pulse { from { opacity: 1; } to { opacity: .55; } }
-
-/* Juice (src/art/Juice.js): a screen flash: hurt at the edges, a blast all over. Never takes a touch. */
-#fx-flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 4; mix-blend-mode: screen; }
-
-/* The gauge (Hud.gauge): the forge's heat, its band to hold, and how long it's been held there. */
-.hud-gauge { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 112px); transform: translateX(-50%); width: min(300px, 70vw);
-    opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; }
+.hud-card .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.hud-card a { display: inline-block; padding: 10px 18px; border-radius: 999px; background: rgba(244,236,220,.12); color: var(--ink); text-decoration: none; font-weight: 800; }
+.hud-gauge { position: absolute; left: 50%; bottom: calc(var(--bottom) + 94px); transform: translateX(-50%); width: min(300px, 70vw); opacity: 0; transition: opacity .25s; text-align: center; }
 .hud-gauge.on { opacity: 1; }
-.hud-gauge .label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #ffd9a0; }
-.hud-gauge .track { position: relative; height: 12px; margin-top: 4px; border-radius: 6px; background: rgba(14,12,10,.7); overflow: hidden; }
+.hud-gauge .label { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #ffd9a0; text-shadow: 0 1px 3px #000; }
+.hud-gauge .track { position: relative; height: 10px; margin-top: 4px; border-radius: 5px; background: var(--pane); overflow: hidden; }
 .hud-gauge .band { position: absolute; top: 0; bottom: 0; background: rgba(255,200,90,.28); border-left: 1px solid #ffc75a; border-right: 1px solid #ffc75a; }
 .hud-gauge .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #6a1a08, #d8501a, #ffb347); }
 .hud-gauge.over .fill { background: linear-gradient(90deg, #6a1a08, #ff3a1a, #fff0c0); }
 .hud-gauge .needle { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: #fff4dc; box-shadow: 0 0 6px #ffb347; }
-.hud-gauge .hold { height: 4px; margin: 5px auto 0; width: 60%; border-radius: 2px; background: rgba(14,12,10,.6); overflow: hidden; }
+.hud-gauge .hold { height: 3px; margin: 5px auto 0; width: 60%; border-radius: 2px; background: rgba(14,12,10,.6); overflow: hidden; }
 .hud-gauge .hold i { display: block; height: 100%; width: 0; background: #ffe08a; }
 .hud-gauge.in .track { box-shadow: 0 0 10px rgba(255,200,90,.6); }
 
-/* ---- growth: the element rings under the health bar, and the level-up banner (docs/GROWTH_AND_COMBAT.md) ---- */
-.hud-rings { position: absolute; left: calc(env(safe-area-inset-left) + 16px); top: calc(env(safe-area-inset-top) + 72px);
-  display: flex; gap: 6px; pointer-events: none; }
-.hud-rings .ring { position: relative; width: 32px; height: 32px; }
-.hud-rings svg { width: 32px; height: 32px; transform: rotate(-90deg); }
-.hud-rings circle { fill: none; stroke-width: 3; stroke-linecap: round; }
-.hud-rings circle.bg { stroke: rgba(14,12,10,.55); }
-.hud-rings .p circle { stroke: var(--rune); }
-.hud-rings .c circle { stroke: rgba(244,236,220,.85); stroke-width: 2.4; }
-.hud-rings span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--rune);
-  text-shadow: 0 1px 2px rgba(0,0,0,.8); }
-.hud-rings .ring.wild svg { animation: ring-wild 1.6s infinite alternate ease-in-out; }
-@keyframes ring-wild { from { opacity: 1; } to { opacity: .55; } }
-.hud-levelup { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translate(-50%, -8px); max-width: min(86vw, 420px);
-  padding: 10px 18px; border-radius: 14px; background: rgba(14,12,10,.72); border: 1px solid var(--rune, #ffb347);
-  box-shadow: 0 0 24px -4px var(--rune, #ffb347); text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; }
-.hud-levelup.on { opacity: 1; transform: translate(-50%, 0); }
-.hud-levelup b { display: block; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--rune, #ffb347); }
-.hud-levelup span { display: block; margin-top: 4px; font-size: 13px; color: var(--ink-dim, #cfc6b4); }
+/* ---- the edges ---- */
+.hud-bars i { position: absolute; left: 0; right: 0; height: 9vh; background: #060507; transition: transform .8s cubic-bezier(.3,0,.2,1); }
+.hud-bars i:first-child { top: 0; transform: translateY(-101%); } .hud-bars i:last-child { bottom: 0; transform: translateY(101%); }
+.hud-bars.on i { transform: none; }
+#hud.cinema :is(.hud-rings, .hud-compass, .hud-health, .stick-base, .hud-jump, .hud-charm, .hud-objective, .hud-log, .hud-tip, .hud-gear) { opacity: 0 !important; transition: opacity .4s; }
+#hud.cinema .hud-say { bottom: calc(9vh + 12px); }
+.hud-vignette { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at center, transparent 45%, rgba(150, 20, 10, .55) 85%, rgba(90, 8, 4, .85) 100%); }
+.hud-died { position: absolute; inset: 0; display: grid; place-items: center; background: #0b0908; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+.hud-died.on { opacity: 1; pointer-events: auto; }
+.hud-died span { font-size: 18px; letter-spacing: .1em; color: var(--ink-dim); }
+#fx-flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 4; mix-blend-mode: screen; }
+.hud-debug { position: absolute; right: 12px; top: calc(var(--top) + 48px); white-space: pre; font: 11px/1.4 ui-monospace, Menlo, monospace; color: var(--ink-dim); text-align: right; background: rgba(0,0,0,.3); padding: 6px 8px; border-radius: 6px; }
+.hud-debug[hidden] { display: none; }
 
-/* ---- the settings button and the pause menu (docs/CONTROLS_WORKSHOP.md): aim assist lives here ---- */
-.hud-gear { position: absolute; right: calc(env(safe-area-inset-right) + 16px); top: calc(env(safe-area-inset-top) + 12px);
-  width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(14,12,10,.55);
-  display: grid; place-items: center; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.hud-gear svg { width: 22px; height: 22px; fill: rgba(244,236,220,.9); }
-.hud-menu { position: absolute; inset: 0; display: none; place-items: center; background: rgba(8,7,6,.55); backdrop-filter: blur(3px); z-index: 30; }
-.hud-menu.on { display: grid; }
-.hud-menu .panel { width: min(88vw, 360px); max-height: 86vh; overflow: auto; padding: 18px 18px 14px; border-radius: 16px;
-  background: rgba(24,21,18,.94); border: 1px solid rgba(255,255,255,.14); color: #f4ecdc; }
-.hud-menu h2 { margin: 0 0 12px; font-size: 16px; letter-spacing: .18em; text-transform: uppercase; text-align: center; }
+/* ---- the drawer ---- */
+.hud-gear { position: absolute; right: var(--right); top: var(--top); width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: var(--glass); display: grid; place-items: center; cursor: pointer; pointer-events: auto; touch-action: none; }
+.hud-gear svg { width: 20px; height: 20px; fill: rgba(244,236,220,.85); }
+.hud-menu { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,7,9,.25), rgba(8,7,9,.6)); z-index: 30; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; pointer-events: none; }
+.hud-menu.on { opacity: 1; visibility: visible; pointer-events: auto; }
+.hud-menu .panel { position: absolute; right: 0; top: 0; bottom: 0; width: min(92vw, 380px); overflow: auto; padding: calc(var(--top) + 8px) calc(var(--right) + 6px) var(--bottom) 22px;
+    background: linear-gradient(180deg, rgba(27,23,25,.93), rgba(12,11,14,.96)); border-left: 1px solid var(--edge); backdrop-filter: blur(12px); transform: translateX(40px); transition: transform .28s cubic-bezier(.2,.7,.2,1); }
+.hud-menu.on .panel { transform: none; }
+.hud-menu h2 { margin: 0 0 16px; font-size: 15px; font-weight: 900; letter-spacing: .34em; text-transform: uppercase; color: #ffd9a0; }
 .hud-menu .items { display: flex; flex-direction: column; gap: 8px; }
-.hud-menu button { padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: rgba(244,236,220,.08);
-  color: inherit; font: 600 14px/1.2 inherit; text-align: left; cursor: pointer; }
-.hud-menu button small { display: block; margin-top: 2px; font-weight: 400; font-size: 12px; color: var(--ink-dim, #cfc6b4); }
-.hud-menu button.primary { background: rgba(255,179,71,.18); border-color: rgba(255,179,71,.6); text-align: center; }
-.hud-menu .label { margin-top: 6px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim, #cfc6b4); }
+.hud-menu button { padding: 12px 16px; min-height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(244,236,220,.06); color: inherit; font: 700 14px/1.2 'Nunito', system-ui, sans-serif; text-align: left; cursor: pointer; }
+.hud-menu button:hover { background: rgba(244,236,220,.12); }
+.hud-menu button small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; color: var(--ink-dim); }
+.hud-menu button.primary { background: rgba(255,179,71,.2); border-color: rgba(255,179,71,.6); }
+.hud-menu .label { margin-top: 10px; font-size: 13px; font-weight: 800; }
 .hud-menu .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.hud-menu .seg button { text-align: center; }
-.hud-menu .seg button.on { background: rgba(255,179,71,.22); border-color: #ffb347; color: #ffb347; }
-.hud-menu .note { font-size: 12px; color: var(--ink-dim, #cfc6b4); }
+.hud-menu .seg button { text-align: center; padding: 11px 6px; }
+.hud-menu .seg button.on { background: rgba(255,179,71,.22); border-color: #ffb347; color: #ffcf8a; }
+.hud-menu .note { font-size: 12px; color: var(--ink-dim); }
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: none; cursor: pointer; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #ffb347 var(--v, 80%), rgba(244,236,220,.2) 0); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: #ffe2b8; box-shadow: 0 0 10px rgba(255,179,71,.6); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(244,236,220,.2); }
+.slider::-moz-range-progress { height: 4px; background: #ffb347; }
+
+/* ---- the controls, drawn ---- */
+.guide { display: grid; gap: 18px; text-align: left; margin-top: 8px; }
+.guide h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 900; color: var(--rune); }
+.guide .move { display: flex; gap: 12px; padding: 6px 0; }
+.guide .move .ico { flex: none; width: 24px; height: 24px; margin-top: 2px; color: var(--rune); }
+.guide .move p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-dim); }
+.guide .move b { display: block; color: var(--ink); font-size: 14px; }
+.guide .move i { font-style: normal; color: #ffcf8a; }
+.guide .later { opacity: .55; }
+
+/* ---- the title: the stone at dusk, and the words over it ---- */
+#title { position: fixed; inset: 0; display: none; pointer-events: none; z-index: 20;
+    background: linear-gradient(90deg, rgba(12,9,14,.72), rgba(12,9,14,.25) 46%, transparent 68%), linear-gradient(0deg, rgba(10,8,12,.55), transparent 30%); }
+#title.on { display: block; }
+#title .lockup { position: absolute; left: calc(env(safe-area-inset-left) + clamp(22px, 7vw, 96px)); top: 50%; transform: translateY(-50%); width: min(640px, calc(100vw - 44px)); max-height: 92vh; overflow: auto; pointer-events: auto; scrollbar-width: none; }
+#title h1 { margin: 0; font-size: clamp(38px, 7.4vw, 74px); line-height: 1; letter-spacing: .1em; font-weight: 900; color: #fff2dc; text-shadow: 0 0 34px rgba(255,150,70,.45), 0 2px 10px rgba(0,0,0,.5); white-space: nowrap; }
+#title .tag { margin: 12px 0 26px; font-size: 16px; color: #f0dcc0; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+#title.busy .tag { display: none; } #title.busy h1 { font-size: 30px; margin-bottom: 14px; }
+#title-menu { width: min(400px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+#title-menu button { min-height: 48px; padding: 13px 20px; border: 1px solid rgba(255,226,184,.22); border-radius: 14px; background: rgba(24,18,24,.42); backdrop-filter: blur(10px); color: var(--ink);
+    font: 800 16px/1.2 'Nunito', system-ui, sans-serif; letter-spacing: .02em; text-align: left; cursor: pointer; transition: background .2s, transform .2s, border-color .2s; }
+#title-menu button:hover { background: rgba(255,179,71,.18); border-color: rgba(255,179,71,.6); transform: translateX(4px); }
+#title-menu button.primary { background: rgba(255,160,70,.24); border-color: rgba(255,179,71,.6); }
+#title-menu button small { display: block; font-weight: 600; font-size: 12px; color: var(--ink-dim); margin-top: 3px; }
+#title-menu .confirm { color: #ffb4a0; font-size: 14px; margin: 0; }
+.title-dev { position: absolute; right: calc(var(--right)); bottom: 10px; font-size: 12px; color: var(--ink-dim); pointer-events: auto; }
+.title-dev summary { list-style: none; cursor: pointer; text-align: right; opacity: .5; padding: 6px; }
+.title-dev summary::-webkit-details-marker { display: none; }
+.title-dev a { color: var(--ink-dim); padding: 6px; }
+.creator-label { font-size: 13px; font-weight: 800; color: var(--ink); }
+.creator-name { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(244,236,220,.3); background: rgba(12,10,14,.5); color: var(--ink); font: 700 16px 'Nunito', system-ui, sans-serif; user-select: text; -webkit-user-select: text; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+#title-menu .swatches button { width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid transparent; transform: none; }
+#title-menu .swatches button[aria-checked=true] { border-color: #ffe2b8; box-shadow: 0 0 0 2px rgba(0,0,0,.5) inset, 0 0 12px rgba(255,179,71,.6); }
+
+/* ---- the end: words rising over the last view ---- */
+.credits { position: fixed; inset: 0; z-index: 40; background: radial-gradient(ellipse at 50% 30%, rgba(20,16,24,.72), rgba(8,7,10,.93)); overflow: hidden; opacity: 0; transition: opacity 1.6s; text-align: center; }
+.credits.on { opacity: 1; }
+.credits .roll { position: absolute; left: 50%; top: 100%; width: min(620px, calc(100vw - 40px)); transform: translate(-50%, 0); will-change: transform; }
+.credits h1 { font-size: clamp(34px, 7vw, 60px); letter-spacing: .1em; margin: 0 0 40px; color: #fff2dc; text-shadow: 0 0 34px rgba(255,150,70,.45); }
+.credits h2 { margin: 46px 0 10px; font-size: 16px; color: #ffcf8a; }
+.credits p { margin: 8px 0; font-size: 16px; line-height: 1.55; }
+.credits .tally { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 22px; margin: 12px auto; width: min(380px, 100%); text-align: left; font-size: 14px; color: var(--ink-dim); }
+.credits .tally b { color: var(--ink); }
+.credits .ends { position: absolute; left: 50%; bottom: calc(var(--bottom) + 8px); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: calc(100vw - 32px); }
+/* The words rise out of the dark above the buttons, never through them. */
+.credits .ends::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: -60px; width: 100vw; height: calc(100% + 130px); transform: translateX(-50%); background: linear-gradient(to top, #0a090c calc(100% - 64px), transparent); pointer-events: none; }
+.credits button { min-height: 46px; padding: 12px 20px; border-radius: 999px; border: 1px solid rgba(255,190,100,.5); background: rgba(24,18,24,.8); color: var(--ink); font: 800 15px 'Nunito', system-ui, sans-serif; cursor: pointer; }
+.credits button:hover { background: rgba(255,179,71,.26); }
+
+@media (orientation: portrait) {
+    .hud-hint { bottom: calc(var(--bottom) + 176px); }
+    .hud-say { bottom: calc(var(--bottom) + 176px); }
+    .hud-choices { bottom: calc(var(--bottom) + 84px); width: calc(100vw - 32px); }
+    .hud-choices button { width: 100%; }
+    .hud-compass { width: 40vw; }
+    .hud-rings { flex-direction: column; } .hud-element, .hud-log { top: calc(var(--top) + 200px); } .hud-health { top: calc(var(--top) + 194px); width: 40px; }
+    #title { background: linear-gradient(0deg, rgba(12,9,14,.85), rgba(12,9,14,.3) 60%, transparent); }
+    #title .lockup { top: auto; bottom: 9vh; transform: none; }
+}
+@media (max-height: 460px) {
+    .hud-say { bottom: calc(var(--bottom) + 50px); min-height: 0; padding: 15px 18px 10px; font-size: 15px; }
+    #title h1 { font-size: 40px; } #title .tag { margin: 6px 0 12px; }
+    #title-menu { gap: 7px; } #title-menu button { min-height: 42px; padding: 9px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .hud-rings .jag, .hud-say.told .more { animation: none; } }

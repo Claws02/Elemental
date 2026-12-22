@@ -107,7 +107,8 @@ S.add('Ruin_Shellback', 'creature', LOOM.x + 16, LOOM.z + 14, 0, { species: 'she
 grow(S, 'Forest', 'forest', { x0: -115, z0: 20, x1: -60, z1: 115 }, { trees: 70, plants: 70, boulders: 10 });
 grow(S, 'Woods', 'forest', { x0: -115, z0: -115, x1: -60, z1: -40 }, { trees: 35, plants: 40, boulders: 6 });
 grow(S, 'Meadow', 'meadow', { x0: -10, z0: 30, x1: 115, z1: 115 }, { trees: 35, plants: 70, boulders: 10, ok: (x, z, h) => !L.busy(x, z, 3) });
-grow(S, 'Upland', 'meadow', { x0: 0, z0: -115, x1: 115, z1: -20 }, { trees: 20, plants: 40, boulders: 8, ok: (x, z) => !L.busy(x, z, 3) });
+const YARD = { x: 30, z: -38 };                 // the training yard (below): nothing grows in it, or where you throw from
+grow(S, 'Upland', 'meadow', { x0: 0, z0: -115, x1: 115, z1: -20 }, { trees: 20, plants: 40, boulders: 8, ok: (x, z) => !L.busy(x, z, 3) && Math.hypot(x - YARD.x, z - YARD.z) > 19 });
 grow(S, 'Riverbank', 'river', { x0: -75, z0: -115, x1: 5, z1: 115 }, { trees: 18, plants: 50, boulders: 4, ok: (x, z, h) => h > LEVEL + 0.4 && h < FLOOR + 1.5 });
 // Paint: river sand and mud, forest moss, rock on the steep.
 L.paint((x, z, h, s, cur) => {
@@ -137,7 +138,6 @@ S.add('Doran', 'npc', -11, -33, -Math.PI / 2, { name: 'Doran of the Stonebound',
 // Cael comes into the Reach with you (after the Gate), and goes on north when Thornwick's done.
 S.add('Cael', 'npc', -100, 2.5, Math.PI / 2, { name: 'Cael', look: 'cael', role: 'idle', showWhen: 'lesson1, !act1.yard' });
 // The Lord-Warden's training yard east of the hall: straw men, a pile of stones that never runs out, a sergeant.
-const YARD = { x: 30, z: -38 };
 L.flatten(YARD.x, YARD.z, 13, 7.7, 0.75);
 L.paintCircle(YARD.x, YARD.z, 10, 'dirt');
 S.add('Yard_Pile', 'rock_pile', YARD.x - 6, YARD.z, 0, { count: 4, radius: 0.42, seed: 610 }, 2);
@@ -178,7 +178,7 @@ S.add('Zone_Slide', 'trigger', DX + 10, DZ - 1, 0, { width: 10, depth: 16, heigh
 const UP = 'River_1,River_2', DOWN = 'River_3,River_4,River_5,River_6', LOW = 2.6, HIGH = LEVEL + 0.6;
 const started = { flag: { name: 'thornwick.started' } }, mill = v => ({ flag: { name: 'thornwick.mill', is: v } });
 const script = {
-    id: 'Thornwick', speaker: 'Cael', face: 'Cael', when: 'lesson1', flags: {},
+    id: 'Thornwick', speaker: 'Cael', face: 'Cael', when: 'lesson1', flags: {}, voices: ['Varn'],
     reactions: [
         { on: 'targetDown', count: 'yardHits', lines: [['@Cael One.'], ['@Cael Two. Again.'], ['@Cael Three.'], ['@Brask Good arm.']], cycle: false },
         { on: 'earthPulled', count: 'pulled', lines: [['@Brask Well, I\u2019ll be.'], [], []], cycle: false },
@@ -314,7 +314,7 @@ const script = {
           objective: 'Touch the cracked stone', mark: 'Watchstone', until: { signal: { obj: 'Watchstone', name: 'touched' } } },
         { id: 'chisel',
           say: ['@Cael_Ruin It answered you. Even broken.', '@Cael_Ruin Now look closer. Inside the crack.', '@Cael_Ruin Chisel marks. Square, even, patient. Someone cracked this on purpose, with the right tools and all night to do it.',
-                '@Cael_Ruin And that, at the foot of it. Grey cloth.', '@Cael_Ruin …', '@Cael_Ruin I know this hand.'],
+                '@Cael_Ruin And that, caught at the foot of it. A shred of cloth. Grey, with a silver thread.', '@Cael_Ruin …', '@Cael_Ruin I know this hand.'],
           choices: [
               { label: 'Whose hand?', flag: { name: 'act1.chisel', value: 'asked' }, say: ['@Cael_Ruin Not yet. Not until I’m sure. If I say it and I’m wrong, I can’t unsay it.'] },
               { label: 'The man in grey. Doran’s.', flag: { name: 'act1.chisel', value: 'grey' }, say: ['@Cael_Ruin Maybe. I hope not.'] },
@@ -342,7 +342,7 @@ const script = {
               { label: 'The Lord-Warden can judge you.', flag: { name: 'act1.varn', value: 'maren' }, say: ['@Varn The Lord-Warden hasn’t a cell that holds a Stonebound. But we’ll go. We keep our word.'] },
               { label: 'Who told you we’d come?', flag: { name: 'act1.varn', value: 'asked' }, say: ['@Varn Nobody tells the Stonebound anything.', '@Varn …A grey man, at the Loom, a week back. He said the Conduit would come north to crack the next stone. He was very sure.', '@Cael_Ruin Of course he was.'] },
           ] },
-        { id: 'act1', do: [{ setFlag: { name: 'act1.ruin', value: 'done' } }, { hide: ['Roadkeeper_cistern'] }, { checkpoint: true }],     // the road south opens (data/world.js ROADS)
+        { id: 'act1', do: [{ setFlag: { name: 'clue.verdant', value: true } }, { learn: ['surf', 'slam'] }, { setFlag: { name: 'act1.ruin', value: 'done' } }, { hide: ['Roadkeeper_cistern'] }, { checkpoint: true }],     // the road south opens (data/world.js ROADS)
           say: ['@Cael_Ruin There are more stones like this between here and the sea. If someone’s cracking them, someone’s counting on the cracks.',
                 '@Cael_Ruin South, then. Saltmere. There’s an Oruun cistern on the way, and you’ve a great deal to learn about water.'],
           until: { talking: false }, then: { say: ['@Cael Meet me on the south road, past the river. I\u2019ll be waiting at the border.'], do: [{ hint: 'Act I is told: The Road and the Reach. Act II begins on the road south.' }] } },

@@ -25,7 +25,7 @@
 import { THREE, CANNON } from '../engine/lib.js';
 import * as Physics from '../engine/Physics.js';
 import { TIER } from '../engine/Physics.js';
-import { seeded } from '../engine/Kit.js';
+import { seeded, bodyMaterial, kitMaterials } from '../engine/Kit.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { SPECIES, ELITE, YOUNG, tierFor } from '../data/creatures.js';
 import { ICE, MUD, EARTH } from '../data/elements.js';
@@ -38,8 +38,10 @@ import { HeroAnimator } from '../art/HeroModel.js';
 // A Wielder is a person (the hero's rig in their order's colours), animated as one.
 function personModel(look) {
     const rig = npcModel(look);
-    rig.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    return { root: rig.root, parts: {}, rig, anim: new HeroAnimator(rig) };
+    // Their own copy of the body's material, so a blow or a wind-up can light them.
+    const body = bodyMaterial(), shared = kitMaterials().body;
+    rig.root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; if (o.material === shared) o.material = body; });
+    return { root: rig.root, parts: {}, rig, anim: new HeroAnimator(rig), ownMaterials: { body } };
 }
 
 const G = 22;                 // the world's gravity (Physics.init)
@@ -188,6 +190,7 @@ class Creature {
         this.soaked = 0;
         this.tumble = 0;
         this.frozen = 0;            // seconds left locked in ice (Water + Air)
+        this.dazed = 0;             // seconds left staggered or blinded (a slam, steam, a stone in the chest)
         this.mired = 0;             // in mud (Earth + Water): Mud sets it each frame it wades
         this.home = pos.clone();
         this.facing = seeded(pos.x * 3.1) * Math.PI * 2;
@@ -226,7 +229,9 @@ class Creature {
         const thrown = other.data?.thrownBy && performance.now() - (other.data.thrownAt || 0) < 6000;
         // A hit is something moving INTO it (a thrown rock, falling debris), not it running into a stone at rest.
         const v = e.body.velocity, moving = Math.hypot(v.x, v.y, v.z);
-        this.impacts.push({ speed: Math.min(speed, moving), mass: e.body.mass, static: e.body.type === CANNON.Body.STATIC, bump: speed, cause: thrown ? other.data.thrownBy : 'environment' });
+        const counter = other.data?.counter || 1;
+        if (counter > 1 && moving > 4) other.data.counter = 0;            // a returned stone hits hard once
+        this.impacts.push({ counter, speed: Math.min(speed, moving), mass: e.body.mass, static: e.body.type === CANNON.Body.STATIC, bump: speed, cause: thrown ? other.data.thrownBy : 'environment' });
     }
 
     /** An element acts on it. `amount` is in damage before its weaknesses. */
@@ -245,6 +250,7 @@ class Creature {
         if (cause === 'player') { this.lastKind = kind; EventBus.emit(EV.CREATURE_HIT, { id: this.id, kind, dmg: Math.min(dmg, this.hp) }); }
         this.hp -= dmg;
         this.flash = 0.15;
+        if (kind === 'impact' && cause === 'player' && dmg > 12) this.daze(0.4);          // a stone in the chest
         if (this.hp <= 0) this._die();
     }
 
@@ -261,6 +267,12 @@ class Creature {
         }
         this.ice.visible = true;
         EventBus.emit(EV.FROZEN, { id: this.id, secs, cause });
+    }
+
+    /** Staggered for `secs`: it stands where it is, seeing nothing. Elites shake it off sooner; a charge isn't stopped by it. */
+    daze(secs) {
+        if (this.state === 'dead' || this.gone || this.state === 'charging') return;
+        this.dazed = Math.max(this.dazed, secs * (this.elite ? 0.6 : 1) * (this.sp.steady ?? 1));
     }
 
     _die() {
@@ -288,7 +300,7 @@ class Creature {
 
         // What the physics step recorded.
         for (const i of this.impacts.splice(0)) {
-            if (!i.static && i.speed > 4) this.react('impact', i.speed * Math.min(i.mass, 30) * 0.35, i.cause);
+            if (!i.static && i.speed > 4) this.react('impact', i.speed * Math.min(i.mass, 30) * 0.35 * i.counter, i.cause);
             if (this.state === 'charging' && i.bump > 4 && (i.static || i.mass > 20)) { this._to('stunned'); b.velocity.set(0, 0, 0); }   // a wall or a boulder stops a charge
         }
         if (this.state === 'dead') {
@@ -307,6 +319,13 @@ class Creature {
         }
         // Flyers hold themselves up, unless wet or tumbling.
         if (flyer && !this.soaked && !this.tumble && !this.grounded) b.velocity.y += G * dt;
+        if (this.dazed > 0) {
+            this.dazed -= dt;
+            const k = Math.exp(-4 * dt);
+            b.velocity.x *= k; b.velocity.z *= k;
+            this._pose(dt);
+            return;
+        }
         // A state its own kind holds it in (a shellback on its back, a sentinel gone dark).
         if (this.B?.hold?.(this, dt)) { this._pose(dt); return; }
 
@@ -507,6 +526,16 @@ class Creature {
         this.facing += d * Math.min(1, k);
     }
 
+    /** How near its next blow is, 0..1 (its glow says so before it lands). */
+    _tell() {
+        if (this.frozen > 0 || this.state === 'dead' || this.state === 'flee' || this.state === 'stunned') return 0;
+        const own = this.B?.tell?.(this);
+        if (own !== undefined) return own;
+        if (this.state === 'windup') return Math.min(1, this.t / (this.sp.charge?.windup || 0.9));
+        if (this.state === 'lunge' || this.state === 'dive' || this.state === 'charging') return 0.8;
+        return this.engaged && this.nextAttack < 0.5 && this.state !== 'idle' ? 1 - Math.max(0, this.nextAttack) / 0.5 : 0;
+    }
+
     // Place the model on the body, and move its joints.
     _pose(dt) {
         const r = this.model.root, b = this.body, p = this.model.parts;
@@ -518,7 +547,15 @@ class Creature {
         if (p.legs) p.legs.forEach((l, i) => { l.rotation.x = Math.sin(T * (4 + v * 1.6) + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * Math.min(0.7, v * 0.12); });
         if (p.wings) {
             const beat = this.soaked ? 0.1 : this.state === 'dive' ? 0.3 : 1;
-            p.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(T * 14 * beat + i) * 0.7 * beat; });
+            // Shoulder and wrist: the hand lags the arm, so the wing rolls rather than flaps like a board. Diving, it folds.
+            const rate = this.sp.behaviour === 'flyer' ? 14 : 7, a = T * rate * beat, dive = this.state === 'dive';
+            p.wings.forEach((w, i) => {
+                const s = i ? 1 : -1;
+                w.rotation.z = s * (Math.sin(a) * 0.62 * beat + (dive ? 0.25 : 0.08));
+                w.rotation.y = s * (dive ? 0.75 : 0.06 * Math.cos(a));
+                if (w.userData.hand) { w.userData.hand.rotation.z = s * (Math.sin(a - 1.1) * 0.75 * beat - 0.1); w.userData.hand.rotation.y = s * (dive ? 0.6 : 0.12); }
+            });
+            if (p.tail && this.sp.behaviour === 'flyer') { p.tail.rotation.x = Math.sin(a * 0.5) * 0.16 - b.velocity.y * 0.05; p.tail.rotation.y = Math.sin(T * 3.1 + this.home.x) * 0.22; }
             if (this.state === 'dive') r.rotation.x = 0.5;
         }
         // A person: walking, and whatever their behaviour has them doing with their hands.
@@ -529,8 +566,11 @@ class Creature {
         const m = this.model.ownMaterials?.body;
         if (m) {
             this.flash = Math.max(0, (this.flash || 0) - dt);
-            m.emissive.setRGB(this.flash > 0 ? 1 : 0, this.flash > 0 ? 0.4 : 0, 0);
-            m.emissiveIntensity = this.flash > 0 ? 0.8 : 0;
+            // Struck: white-hot, once, dying away. About to strike: it kindles, brighter as the blow nears.
+            const hit = this.flash / 0.15, tell = this._tell();
+            this.tell = tell;
+            if (hit > 0) { m.emissive.setRGB(1, 0.62, 0.35); m.emissiveIntensity = 1.1 * hit; }
+            else { m.emissive.setRGB(1, 0.3, 0.06); m.emissiveIntensity = tell * (0.45 + 0.25 * Math.sin(T * 26)); }
             if (this.soaked) m.color.setScalar(0.6); else m.color.setScalar(1);
         }
     }

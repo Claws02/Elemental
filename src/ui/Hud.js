@@ -2,26 +2,39 @@
 // HUD — as little as possible (§36: "avoid a giant HUD")
 // ============================================================
 //
-//   - the floating move stick, drawn where the thumb lands
-//   - the element acting now, as its rune colour. Context picks it
-//     (docs/CONTEXT_CONTROLS.md); the badge only reports it
-//   - the hold ring: fills at the finger while a hold-still verb charges
-//   - a one-time hint, gone after the first throw
-//   - a quiet line when the world records something (the destruction log is
-//     the seed of consequence, so the prototype shows it)
-//   - a debug readout (fps, draw calls, triangles, physics), on in Phase 1
+//   top left     one small ring per element the hero has: outer arc Power, inner arc Control, both filling toward
+//                the next level. The one in use glows; a wild one crackles. Health is a thread under them, there
+//                only while you're hurt
+//   top centre   the compass, a shallow arc: the objective, companions and the way on, as pips. What to do, under it
+//   the finger   the hold ring: fills while a hold charges, cut in its element's pattern with the element's glyph in
+//                its hole (D-020), and over it a drawing of what it's about to do
+//   bottom       the stick and the jump button, glass, lit by the element in hand; dialogue on a dark pane
+//   the edges    letterbox bars while the camera is the story's; reddening when you're nearly gone
+//   the drawer   the pause menu, from the right
+//
+// Everything is told to it or heard on EventBus; it decides nothing. The frame-rate readout shows only with
+// `?debug` or `?bench` (docs/AUDIT_2026-12.md C1).
 // ============================================================
 
-import { THREE } from '../engine/lib.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { ELEMENT } from '../art/Palette.js';
+import { CUES, ringPattern } from '../data/cues.js';
 import { WHAT } from '../data/growth.js';
+import { Settings } from '../core/Settings.js';
+import { icon } from './Icons.js';
+import { guide } from './Guide.js';
+
+const CPS = 42;                 // letters a second as a line types itself out
+const ARC = 13;                 // how far the compass bows, px, from its middle to its ends
+const hex = c => '#' + c.toString(16).padStart(6, '0');
+// A speaker's own colour, on their badge.
+const VOICE = { Cael: '#b9c8d4', Bram: '#ffb978', Mira: '#f2c1a0', 'Elder Wynn': '#c9b6e6', Hollis: '#d49a6a', Tam: '#a8d08a', Thessaly: '#d4dbe2', 'Master Thessaly': '#d4dbe2', Oriel: '#8fd4e8', Nerys: '#6fb8d8', 'Talia Vorn': '#ff8a5a', Kestrel: '#bfeedd', 'Abbess-Prince Senn': '#dfe8f4', 'Isolde Marr': '#ffd68a', Corvane: '#e0b0b0', 'Yessa Keth': '#f0d49a' };
 
 export class Hud {
     constructor(root) {
         this.root = root;
         root.innerHTML = `
-            <div class="hud-element" id="hud-element"><span class="rune"></span><span class="label"></span></div>
+            <div class="hud-element" id="hud-element"><span class="rune"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></span><span class="label"></span></div>
             <div class="hud-health" id="hud-health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <div class="hud-rings" id="hud-rings" aria-label="Your elements"></div>
             <div class="hud-levelup" id="hud-levelup" role="status"><b></b><span></span></div>
@@ -32,20 +45,21 @@ export class Hud {
             </div>
             <div class="hud-log" id="hud-log"></div>
             <div class="hud-debug" id="hud-debug"></div>
-            <div class="hud-compass" id="hud-compass" aria-hidden="true"><div class="ticks"></div><div class="mark"><i></i><span></span></div><div class="centre"></div></div>
+            <div class="hud-compass" id="hud-compass" aria-hidden="true"><div class="ticks"></div><div class="pips"></div><div class="mark"><i></i><span></span></div><div class="centre"></div></div>
             <div class="hud-gauge" id="hud-gauge" aria-hidden="true"><span class="label"></span><div class="track"><div class="band"></div><div class="fill"></div><div class="needle"></div></div><div class="hold"><i></i></div></div>
             <div class="hud-objective" id="hud-objective"><span class="text"></span><span class="bar"><i></i></span></div>
-            <div class="hud-say" id="hud-say"><b class="who"></b><span class="line"></span></div>
+            <div class="hud-say" id="hud-say" role="status"><b class="who"></b><span class="line"></span><i class="more"></i></div>
             <div class="hud-card" id="hud-card"></div>
-            <div class="hold-ring" id="hold-ring"></div>
+            <div class="hold-ring" id="hold-ring"><div class="arc"></div><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path/></svg><div class="verb"></div></div>
             <div class="stick-base" id="stick-base"><div class="stick-knob" id="stick-knob"></div></div>
             <div class="hud-choices" id="hud-choices"></div>
             <div class="hud-tip" id="hud-tip"></div>
             <button class="hud-charm" id="hud-charm" type="button" aria-label="Cael's charm"></button>
             <button class="hud-gear" id="hud-gear" type="button" aria-label="Settings and pause"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
-            <div class="hud-menu" id="hud-menu" role="dialog" aria-label="Paused"><div class="panel"><h2>Paused</h2><div class="items"></div></div></div>
+            <div class="hud-menu" id="hud-menu" role="dialog" aria-label="Paused"><div class="panel"><h2>Elemental</h2><div class="items"></div></div></div>
             <button class="hud-jump" id="hud-jump" type="button" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 5l-6 7h4v6h4v-6h4z"/></svg></button>
             <div class="hud-vignette" id="hud-vignette"></div>
+            <div class="hud-bars" id="hud-bars" aria-hidden="true"><i></i><i></i></div>
             <div class="hud-died" id="hud-died"><span></span></div>`;
         this.el = id => root.querySelector('#' + id);
         this.setElement('earth');
@@ -54,13 +68,17 @@ export class Hud {
         addEventListener('resize', this._onResize);
         this.onLink = null;          // set to catch the card's buttons instead of following them (the editor's Play mode)
         this.fps = 60; this._acc = 0; this._frames = 0;
+        this.debug = /[?&](debug|bench)(=|&|$)/.test(location.search);
+        this.el('hud-debug').hidden = !this.debug;
         this.skipLine = false;
         EventBus.on(EV.SURGE, e => {
             if (e.cause !== 'surge') return;
             const what = { fire: 'Fire', earth: 'Earth', water: 'Water', air: 'Air' }[e.el];
             this.log(`${what} · it got away from you${e.hurt.length ? ' · someone was hurt' : ''}`);
         });
-        this.el('hud-say').addEventListener('pointerdown', e => { e.stopPropagation(); this.skipLine = true; });
+// A touch on the pane: first the whole line, then the next.
+        this.el('hud-say').addEventListener('pointerdown', e => { e.stopPropagation(); if (this._typing()) this._typed = this._line.length; else this.skipLine = true; });
+        EventBus.on(EV.CINEMATIC, e => { this.el('hud-bars').classList.toggle('on', !!e.on); this.root.classList.toggle('cinema', !!e.on); });
         // A level gained: a banner says what it is and what it does (data/growth.js WHAT). Game slows time a beat.
         EventBus.on(EV.GROWTH, e => {
             const name = { earth: 'Earth', fire: 'Fire', water: 'Water', air: 'Air' }[e.el];
@@ -69,6 +87,7 @@ export class Hud {
             el.querySelector('b').textContent = `${name} · ${e.track === 'power' ? 'Power' : 'Control'} ${e.level}`;
             el.querySelector('span').textContent = WHAT[e.el]?.[e.track] || '';
             el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+            this._pulse(e.el);
             clearTimeout(this._levelT); this._levelT = setTimeout(() => el.classList.remove('on'), 4200);
         });
 
@@ -95,9 +114,21 @@ export class Hud {
         if (this._element === key) return;
         this._element = key;
         const e = ELEMENT[key];
+        this.root.style.setProperty('--rune', hex(e.rune));          // the stick, the jump button and the badge take its colour
         const box = this.el('hud-element');
-        box.style.setProperty('--rune', '#' + new THREE.Color(e.rune).getHexString());
         box.querySelector('.label').textContent = e.name;
+        box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');       // its name, for a moment
+        this.root.querySelectorAll('.hud-rings .ring').forEach(r => r.classList.toggle('active', r.dataset.el === key));
+        Hud.glyph(box.querySelector('.glyph'), key);
+    }
+
+    /** Draw an element's glyph into an <svg class="glyph"> (D-020: shape, not only colour). */
+    static glyph(svg, key) {
+        const c = CUES[key];
+        if (!svg || !c) return;
+        svg.dataset.el = key;
+        svg.classList.toggle('stroke', !!c.stroke);
+        svg.querySelector('path').setAttribute('d', c.glyph);
     }
 
     stick(s) {
@@ -117,28 +148,54 @@ export class Hud {
         knob.style.transform = `translate(${s.x * 60}px, ${-s.y * 60}px)`;
     }
 
-    /** The hold ring at the finger: { x, y, progress, element } or null. */
+    /** The hold ring at the finger: { x, y, progress, element, verb } or null. */
     ring(r) {
         const el = this.el('hold-ring');
-        if (!r) { el.style.opacity = 0; return; }
-        const col = '#' + new THREE.Color(ELEMENT[r.element].rune).getHexString();
+        if (!r) { if (this._ringOn) { el.style.opacity = 0; this._ringOn = false; } return; }
+        this._ringOn = true;
+        el.style.setProperty('--rune', hex(ELEMENT[r.element].rune));
         el.style.opacity = 1;
         el.style.left = r.x + 'px';
         el.style.top = r.y + 'px';
-        el.style.background = `conic-gradient(${col} ${r.progress * 360}deg, rgba(20,16,12,.25) 0)`;
+        const arc = el.querySelector('.arc');
+        arc.style.background = `conic-gradient(var(--rune) ${r.progress * 360}deg, rgba(20,16,12,.28) 0)`;
+        if (el.dataset.el !== r.element) {
+            // The ring's cut pattern and the glyph in its hole say which element, for eyes that can't split amber from orange.
+            el.dataset.el = r.element;
+            arc.style.setProperty('--pattern', ringPattern(r.element));
+            Hud.glyph(el.querySelector('.glyph'), r.element);
+        }
+        if (this._verb !== r.verb) { this._verb = r.verb; el.querySelector('.verb').innerHTML = icon(r.verb || 'touch'); }
         el.classList.toggle('full', r.progress >= 1);
     }
 
     /** Hide the free-play hint (a lesson has its own objectives). */
     story() { this.el('hud-hint').classList.add('gone'); }
 
-    /** A subtitle: who is speaking, and the line. `null` clears it. */
+    /** A line of dialogue: who is speaking, and the words, typing themselves out. `null` clears it. */
     say(who, line) {
         const el = this.el('hud-say');
-        if (!who) { el.classList.remove('on'); return; }
-        el.querySelector('.who').textContent = who;
-        el.querySelector('.line').textContent = line;
+        EventBus.emit(EV.SAY, { who: who || null, line, cps: CPS });
+        if (!who) { el.classList.remove('on'); this._line = null; return; }
+        const badge = el.querySelector('.who');
+        badge.textContent = who;
+        badge.style.setProperty('--voice', VOICE[who] || '#9fd0b0');
+        this._line = line; this._typed = 0; this._shownTo = -1;
+        // The whole line is there from the start (screen readers, tests); what isn't said yet is only unseen.
+        const span = el.querySelector('.line');
+        span.replaceChildren(document.createTextNode(''), Object.assign(document.createElement('span'), { className: 'ahead', textContent: line }));
         el.classList.add('on');
+    }
+    _typing() { return !!this._line && this._typed < this._line.length; }
+    _type(dt) {
+        if (!this._line) return;
+        this._typed = Math.min(this._line.length, this._typed + dt * CPS);
+        const n = this._typed | 0;
+        if (n === this._shownTo) return;
+        this._shownTo = n;
+        const span = this.el('hud-say').querySelector('.line');
+        span.firstChild.data = this._line.slice(0, n); span.lastChild.textContent = this._line.slice(n);
+        this.el('hud-say').classList.toggle('told', !this._typing());
     }
 
     /**
@@ -161,7 +218,8 @@ export class Hud {
         el.querySelector('.hold i').style.width = (Math.min(1, g.progress || 0) * 100).toFixed(0) + '%';
     }
 
-    compass(heading, mark = null) {
+    /** `pips`: more to show on it: [{ bearing, kind: 'friend'|'way' }]. */
+    compass(heading, mark = null, pips = []) {
         const el = this.el('hud-compass');
         if (!this._ticks) {
             const box = el.querySelector('.ticks');
@@ -175,18 +233,28 @@ export class Hud {
             }
         }
         const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), HALF = Math.PI / 2;
-        const h = Math.round(heading * 180 / Math.PI), m = mark ? `${Math.round(mark.bearing * 90)}:${Math.round(mark.dist)}` : '-';
+        const h = Math.round(heading * 180 / Math.PI), m = (mark ? `${Math.round(mark.bearing * 90)}:${Math.round(mark.dist)}` : '-') + pips.map(p => p.kind + Math.round(p.bearing * 60)).join();
         if (h === this._h && m === this._m) return;
         this._h = h; this._m = m;
         for (const { t, a } of this._ticks) {
             const r = wrap(a - heading);
             t.style.display = Math.abs(r) > HALF ? 'none' : '';
             t.style.left = (50 + r / HALF * 50).toFixed(2) + '%';
+            t.style.marginTop = ((r / HALF) ** 2 * ARC).toFixed(1) + 'px';
         }
+        const row = el.querySelector('.pips');
+        while (row.children.length < pips.length) row.append(document.createElement('i'));
+        [...row.children].forEach((d, i) => {
+            const p = pips[i], r = p && wrap(p.bearing - heading);
+            d.style.display = p && Math.abs(r) < HALF ? '' : 'none';
+            if (!p) return;
+            d.className = p.kind; d.style.left = (50 + r / HALF * 50).toFixed(2) + '%'; d.style.marginTop = ((r / HALF) ** 2 * ARC).toFixed(1) + 'px';
+        });
         const mk = el.querySelector('.mark');
         mk.style.display = mark ? '' : 'none';
         if (!mark) return;
         const r = wrap(mark.bearing - heading), edge = Math.abs(r) > HALF;
+        mk.style.marginTop = (Math.min(1, Math.abs(r / HALF)) ** 2 * ARC).toFixed(1) + 'px';
         mk.style.left = (50 + Math.max(-1, Math.min(1, r / HALF)) * 50).toFixed(2) + '%';
         mk.classList.toggle('behind', edge);
         mk.classList.toggle('left', edge && r < 0);
@@ -258,25 +326,28 @@ export class Hud {
     }
 
     /**
-     * The element rings under the health bar: one per element the hero has (not locked), the outer arc Power and the
-     * inner arc Control, each filling toward its next level; the number is the Power level. `els` is Progression's.
+     * The element rings: one per element the hero has (not locked), the outer arc Power and the inner arc Control, each
+     * filling toward its next level, round the element's mark; the number is the Power level. `els` is Progression's.
      */
     rings(els) {
         const key = Object.entries(els).map(([k, e]) => `${k}${e.state}${Math.round(e.power * 200)}:${Math.round(e.control * 200)}`).join('|');
         if (key === this._ringsKey) return;
         this._ringsKey = key;
-        const arc = (r, v) => { const L = 2 * Math.PI * r, f = v >= 1 ? 1 : (v * 10) % 1; return `<circle r="${r}" cx="16" cy="16" stroke-dasharray="${(f * L).toFixed(1)} ${L.toFixed(1)}"/>`; };
+        const arc = (r, v) => { const L = 2 * Math.PI * r, f = v >= 1 ? 1 : (v * 10) % 1; return `<circle r="${r}" cx="18" cy="18" stroke-dasharray="${(f * L).toFixed(1)} ${L.toFixed(1)}"/>`; };
+        // Wild: a jagged crack round the outside.
+        const jag = 'M' + Array.from({ length: 25 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = i % 2 ? 17.6 : 14.8; return `${(18 + Math.cos(a) * r).toFixed(1)} ${(18 + Math.sin(a) * r).toFixed(1)}`; }).join('L');
         this.el('hud-rings').innerHTML = ['earth', 'water', 'fire', 'air'].filter(k => els[k] && els[k].state !== 'locked').map(k => {
-            const e = els[k], col = '#' + ELEMENT[k].rune.toString(16).padStart(6, '0'), lv = Math.floor(Math.min(e.power, 0.999) * 10) + 1;
-            return `<div class="ring ${e.state}" style="--rune:${col}" title="${ELEMENT[k].name}: Power ${lv}, Control ${Math.floor(Math.min(e.control, 0.999) * 10) + 1}">`
-                + `<svg viewBox="0 0 32 32"><circle class="bg" r="14" cx="16" cy="16"/><circle class="bg" r="10" cx="16" cy="16"/><g class="p">${arc(14, e.power)}</g><g class="c">${arc(10, e.control)}</g></svg><span>${lv}</span></div>`;
+            const e = els[k], lv = Math.floor(Math.min(e.power, 0.999) * 10) + 1;
+            return `<div class="ring ${e.state}${k === this._element ? ' active' : ''}" data-el="${k}" style="--rune:${hex(ELEMENT[k].rune)}" title="${ELEMENT[k].name}: Power ${lv}, Control ${Math.floor(Math.min(e.control, 0.999) * 10) + 1}">`
+                + `<svg viewBox="0 0 36 36"><circle class="bg" r="15" cx="18" cy="18"/><circle class="bg" r="11.4" cx="18" cy="18"/><g class="p">${arc(15, e.power)}</g><g class="c">${arc(11.4, e.control)}</g>${e.state === 'wild' ? `<path class="jag" d="${jag}"/>` : ''}</svg>${icon(k)}<span>${lv}</span></div>`;
         }).join('');
     }
+    _pulse(el) { const r = this.root.querySelector(`.hud-rings .ring[data-el="${el}"]`); if (r) { r.classList.remove('up'); void r.offsetWidth; r.classList.add('up'); } }
 
     /**
-     * The settings button (top right): opens the pause menu and pauses the game. Resume; Save (here and now);
-     * Aim assist (input/AimAssist.js: Off / Assist / Lock, saved on the device); Save and quit to the title.
-     * `o`: { assist, pause(bool), save() → true when written, quit() or null (no title to go back to) }.
+     * The settings button (top right) opens the drawer and pauses the game: Resume; Save Checkpoint (here and now); aim
+     * assist (input/AimAssist.js); volume and graphics (core/Settings.js); the controls, drawn (Guide.js); back to the title.
+     * `o`: { assist, pause(bool), save() → true when written, quit() or null (no title to go back to), knows(ability) }.
      */
     menu(o) {
         const gear = this.el('hud-gear'), box = this.el('hud-menu'), items = box.querySelector('.items');
@@ -286,22 +357,32 @@ export class Hud {
             b.onclick = e => { e.stopPropagation(); fn(b); };
             return b;
         };
-        const AIM = { off: ['Off', 'exactly where you flick'], assist: ['Assist', 'a throw that\u2019s close bends onto its target'], lock: ['Lock', 'a ring on the target in front; flick roughly toward it'] };
+        const el = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+        const seg = (all, now, pick) => { const row = el('div', 'seg'); for (const [k, name] of all) row.append(btn(name, '', () => { pick(k); render(); }, now === k ? 'on' : '')); return row; };
+        const AIM = { off: 'exactly where you flick', assist: 'a throw that\u2019s close bends onto its target', lock: 'a ring on the target in front; flick roughly toward it' };
+        const GFX = { auto: 'trades sharpness for a steady frame rate', high: 'everything, always', battery: 'draws less, runs cooler' };
         const render = () => {
+            const vol = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 100, value: Math.round(Settings.get('volume') * 100), className: 'slider' });
+            vol.setAttribute('aria-label', 'Audio volume');
+            vol.oninput = () => { Settings.set('volume', vol.value / 100); vol.style.setProperty('--v', vol.value + '%'); };
+            vol.style.setProperty('--v', vol.value + '%');
             items.replaceChildren(
                 btn('Resume', '', close, 'primary'),
-                btn('Save', 'here, now', b => { const ok = o.save(); b.querySelector('small').textContent = ok ? 'saved' : 'not saved (a test scene)'; }),
-                Object.assign(document.createElement('div'), { className: 'label', textContent: 'Aim assist' }),
-                (() => { const row = document.createElement('div'); row.className = 'seg';
-                    for (const m of ['off', 'assist', 'lock']) row.append(btn(AIM[m][0], '', () => { o.assist.setMode(m); render(); }, o.assist.mode === m ? 'on' : ''));
-                    return row; })(),
-                Object.assign(document.createElement('div'), { className: 'note', textContent: AIM[o.assist.mode][1] }),
-                ...(o.quit ? [btn('Save and quit', 'to the title', () => { o.save(); close(); o.quit(); })] : []));
+                btn('Save Checkpoint', 'here, now', b => { const ok = o.save(); b.querySelector('small').textContent = ok ? 'saved' : 'not saved (a test scene)'; }),
+                el('div', 'label', 'Aim assist'),
+                seg([['off', 'Off'], ['assist', 'Assist'], ['lock', 'Lock']], o.assist.mode, m => o.assist.setMode(m)),
+                el('div', 'note', AIM[o.assist.mode]),
+                el('div', 'label', 'Audio volume'), vol,
+                el('div', 'label', 'Graphics quality'),
+                seg([['auto', 'Auto'], ['high', 'High'], ['battery', 'Battery']], Settings.get('quality'), q => Settings.set('quality', q)),
+                el('div', 'note', GFX[Settings.get('quality')]),
+                btn('Controls Visual Guide', '', () => items.replaceChildren(btn('Back', '', render, 'primary'), guide(o.knows))),
+                ...(o.quit ? [btn('Return to Title', 'saves first', () => { o.save(); close(); o.quit(); })] : []));
         };
         const open = () => { render(); box.classList.add('on'); o.pause(true); };
         const close = () => { box.classList.remove('on'); o.pause(false); };
         gear.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); box.classList.contains('on') ? close() : open(); };
-        box.onpointerdown = e => e.stopPropagation();          // the menu is not the world: no orbit, no grab
+        box.onpointerdown = e => { e.stopPropagation(); if (e.target === box) close(); };          // the menu is not the world: no orbit, no grab
         this.menuOpen = open; this.menuClose = close;
         // At a desk, Escape opens and closes it.
         removeEventListener('keydown', this._esc || (() => {}));
@@ -318,6 +399,7 @@ export class Hud {
         this._hp = f;
         el.querySelector('i').style.width = (f * 100).toFixed(1) + '%';
         el.classList.toggle('low', f < 0.3);
+        el.classList.toggle('well', f > 0.995);
         el.setAttribute('aria-valuenow', String(Math.round(f * 100)));
     }
 
@@ -337,7 +419,7 @@ export class Hud {
         el.classList.add('on');
     }
 
-    dispose() { removeEventListener('resize', this._onResize); this.root.innerHTML = ''; }
+    dispose() { removeEventListener('resize', this._onResize); removeEventListener('keydown', this._esc || (() => {})); this.root.innerHTML = ''; }
 
     log(text) {
         const line = document.createElement('div');
@@ -350,9 +432,11 @@ export class Hud {
     }
 
     update(dt, info) {
+        this._type(dt);
         this._acc += dt; this._frames++;
         if (this._acc >= 0.5) { this.fps = this._frames / this._acc; this._acc = 0; this._frames = 0; }
         else return;
+        if (!this.debug) return;
         const p = info.physics;
         this.el('hud-debug').textContent =
             `${this.fps.toFixed(0)} fps · ${info.calls} calls · ${(info.tris / 1000).toFixed(1)}k tris\n` +

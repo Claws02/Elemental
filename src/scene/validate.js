@@ -8,6 +8,7 @@
 // game; warnings are probably mistakes.
 // ============================================================
 
+import { ABILITIES } from '../data/growth.js';
 import { FORMAT, TYPES, CONDITIONS, ACTIONS, REACTION_EVENTS, GROUND_STYLES, MOOD_NAMES, REGION_NAMES, signalsOf, actionsOf } from './schema.js';
 import { PREFABS, expandPrefab } from '../data/prefabs.js';
 import { parseWhen } from './when.js';
@@ -110,6 +111,8 @@ export function validateScene(data) {
             else if (k === 'heldFor' && !isObj(v?.obj)) err(where, `held steady: no object "${v?.obj}"`);
             else if (k === 'signal') sig(where, v?.obj, v?.name);
             else if (k === 'wire' && !wireIds.has(v)) err(where, `no wire "${v}"`);
+            else if (k === 'talked' && !isObj(v)) err(where, `talked: no character "${v}"`);
+            else if (k === 'near' && !isObj(v?.obj)) err(where, `near: no object "${v?.obj}"`);
             else if (['broken', 'burned'].includes(k) && !isObj(v?.obj)) err(where, `no object "${v?.obj}"`);
         };
         const acts = (where, list) => {
@@ -118,9 +121,14 @@ export function validateScene(data) {
                 if (!ACTIONS[k]) { err(where, `unknown action "${k}"`); continue; }
                 if (k === 'do') act(where, v?.obj, v?.action);
                 if (k === 'reveal' || k === 'hide') [].concat(v).forEach(id => { if (!isObj(id)) err(where, `${k}: no object "${id}"`); });
+                if (k === 'npc' && !isObj(v?.id)) err(where, `npc: no character "${v?.id}"`);
+                if (k === 'learn') [].concat(v).forEach(id => { if (!ABILITIES[id]) err(where, `learn: no technique "${id}"`); });
+                if (k === 'cam') [].concat(v).forEach(sh => [sh.from, sh.to, sh.look, sh.lookTo].forEach(q => { if (typeof q === 'string' && q !== 'hero' && !isObj(q)) err(where, `cam: no object "${q}"`); }));
                 if (k === 'card' && v && !s.card) warn(where, 'shows the end card, but the script has none');
             }
         };
+        // Whoever speaks a line ("@Bram …") must be in the scene.
+        const lines = (where, l) => { for (const x of l || []) { const m = /^@(\S+)\s/.exec(x); if (m && m[1] !== 'you' && !isObj(m[1]) && !data.script.voices?.includes(m[1])) err(where, `"${m[1]}" speaks, but isn't in the scene`); } };
         const next = (where, n) => { if (n && n !== 'done' && !stepIds.has(n)) err(where, `goes to "${n}", which isn't a step`); };
         const seen = new Set();
         for (const st of s.steps || []) {
@@ -129,7 +137,9 @@ export function validateScene(data) {
             if (seen.has(st.id)) err(where, 'two steps share this id');
             seen.add(st.id);
             if (st.mark && !isObj(st.mark)) err(where, `marks "${st.mark}", which isn't in the scene`);
-            acts(where, st.do);
+            if (st.next) next(where, st.next);
+            acts(where, st.do); lines(where, st.say); lines(where, st.then?.say);
+            for (const q of [...(st.waiting || []), ...(st.ends || []), ...(st.choices || [])]) lines(where, q.say);
             for (const w of st.waiting || []) { cond(where, w.when); acts(where, w.do); }
             if (st.until) { cond(where, st.until); acts(where, st.then?.do); next(where, st.then?.next); }
             for (const e of st.ends || []) { cond(where, e.when); acts(where, e.do); next(where, e.next); }

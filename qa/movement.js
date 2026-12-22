@@ -37,7 +37,7 @@ const SHOTS = path.join(__dirname, 'shots');
     await ev(() => {
         const el = document.getElementById('game');
         window.__touch = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, isPrimary: id === 1 }));
-        window.__W = ms => new Promise(r => setTimeout(r, ms));
+        window.__W = async ms => { const g = () => window.__EL?.particles?.t ?? 1e9, g0 = g(), t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((g() - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); };
         // Put the hero at (x, z) facing along (fx, fz), the camera behind.
         window.__place = (x, z, fx = 0, fz = -1) => { const b = __EL.player.body; b.position.set(x, 0.6, z); b.velocity.set(0, 0, 0); __EL.cam.yaw = Math.atan2(-fx, -fz); };
         // Rise of a jump: the highest the feet get above where they started, over `ms`.

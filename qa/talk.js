@@ -32,7 +32,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await page.waitForFunction(() => window.__EL?.ready, null, { timeout: 90000 });
         await page.waitForTimeout(1200);
         await ev(() => {
-            window.__W = ms => new Promise(r => setTimeout(r, ms));
+            window.__W = async ms => { const g = () => window.__EL?.particles?.t ?? 1e9, g0 = g(), t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((g() - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); };
             const el = document.getElementById('game');
             window.__touch = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }));
             // Stand 3 m in front of `id`, the camera looking at them, and tap them. What's said, and by whom.
@@ -44,9 +44,16 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
                     __EL.cam.yaw = 0;
                     await __W(900);
                 }
-                __EL.hud.say(null);
-                const q = n.position.clone().setY(n.position.y + 1.3).project(__EL.cam.cam), x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight;
-                __touch('pointerdown', x, y); await __W(60); __touch('pointerup', x, y);
+                __EL.hud.say(null); document.querySelector('#hud-say .line').textContent = '';          // (no line left over from whoever spoke last)
+                // Tap them; if they had walked on, or someone crossed in front, let that be said and aim again.
+                let spoke = null; const off = __EL.EventBus.on('Talk', e => { spoke = e.id; });
+                for (let k = 0; k < 4 && spoke !== id; k++) {
+                    if (k) { await __hush(); const p = n.position; if (place) { b.position.set(p.x, (T ? T.height(p.x, p.z + 2) : 0) + 0.5, p.z + 2); b.velocity.set(0, 0, 0); await __W(500); } }
+                    const q = n.position.clone().setY(n.position.y + 1.3).project(__EL.cam.cam), x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight;
+                    __touch('pointerdown', x, y); await __W(60); __touch('pointerup', x, y);
+                    if (!spoke && __EL.talk.busy) break;          // the next tap on someone already speaking: their next line
+                }
+                off?.();
                 await __W(wait);
                 const s = document.getElementById('hud-say');
                 return { who: s.classList.contains('on') ? s.querySelector('.who').textContent : null, line: s.querySelector('.line').textContent, held: +(n.held || 0).toFixed(1) };
@@ -85,7 +92,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const saved = await __talk('Thornwick_Folk_3');
         await __hush();
         __EL.EventBus.emit('StructureStateChanged', { id: h, from: 'Damaged', to: 'Burned', cause: 'player' });
-        const both = await __talk('Thornwick_Folk_3', { place: false });
+        const both = await __talk('Thornwick_Folk_3');              // (facing them again: they may have walked on)
         return { home: h, saved: saved.line, both: both.line, kept: __EL.session.state(h + '@by') };
     });
     check(home.home && /haven|standing|supper|roof/i.test(home.saved) && /put out the fire/i.test(home.both) && home.kept === 'you',
@@ -101,6 +108,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const bram = await ev(async () => {
         await __W(1500);
         // Wynn, at the stone (the forge's zone would start Bram's own scene in the story).
+        for (let i = 0; i < 80 && (__EL.stage.on || __EL.story.talking); i++) { __EL.stage.skip(); __EL.hud.skipLine = true; await __W(100); }      // the evening's opening lines first
         const r = await __talk('Wynn');
         await __hush();
         // While the story speaks, a tap on someone does nothing.

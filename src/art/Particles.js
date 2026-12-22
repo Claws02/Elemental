@@ -37,7 +37,7 @@ export const PRESETS = {
     ember:  { kind: 'spark', add: true,  g: 1.6,   drag: 0.9, turb: 0.5,  c0: 0xffd070, a0: 1,    c1: 0xff4010, a1: 0 },
     spark:  { kind: 'spark', add: true,  g: -9,    drag: 1.2, turb: 0,    c0: 0xfff0c0, a0: 1,    c1: 0xff6020, a1: 0 },
     streak: { kind: 'streak', add: false, g: 0,    drag: 0.4, turb: 0.1,  c0: 0xf4fffa, a0: 0.75, c1: 0xe0f4ec, a1: 0 },   // alpha, not additive: light-on-light vanishes in daylight
-    mote:   { kind: 'glow', add: true,   g: 0.2,   drag: 1.5, turb: 0.6,  c0: 0xe8fff4, a0: 0.5,  c1: 0xe8fff4, a1: 0 },
+    mote:   { kind: 'glow', add: true,   g: 0.2,   drag: 1.5, turb: 0.6,  c0: 0xc4f5dc, a0: 0.6,  c1: 0xd8f5e8, a1: 0 },
     smoke:  { kind: 'smoke', add: false, g: 0.1,   drag: 0.5, turb: 0.4,  c0: 0x2a2724, a0: 0.38, c1: 0x5a5652, a1: 0 },
     steam:  { kind: 'smoke', add: false, g: 0.6,   drag: 0.8, turb: 0.4,  c0: 0xd8e2ea, a0: 0.5,  c1: 0xeef4f8, a1: 0 },
     drop:   { kind: 'drop', add: false,  g: -12,   drag: 0.1, turb: 0,    c0: 0x8cccf0, a0: 0.9,  c1: 0xb8e4ff, a1: 0.2 },
@@ -92,9 +92,10 @@ const VERT = /* glsl */`
 const SHAPES = {
     flame: /* glsl */`{                                  // flame: white-hot core, through orange to ember red
             vec3 orange = vec3(1.0, 0.62, 0.22);
-            col = vK < 0.35 ? mix(vec3(1.0, 0.95, 0.72), orange, vK / 0.35) : mix(orange, vCol, (vK - 0.35) / 0.65);
+            col = vK < 0.12 ? mix(vec3(0.82, 0.9, 1.0), vec3(1.0, 0.95, 0.72), vK / 0.12) : vK < 0.35 ? mix(vec3(1.0, 0.95, 0.72), orange, (vK - 0.12) / 0.23) : mix(orange, vCol, (vK - 0.35) / 0.65);
             col += vec3(1.0, 0.9, 0.6) * exp(-r * r * 9.0) * (1.0 - vK);
-            a = smoothstep(1.0, 0.0, r) * (1.0 - vK) * 0.95; }`,
+            float tongue = 0.75 + 0.25 * sin(uv.x * 7.0 + vSeed * 40.0 + vK * 9.0) * sin(uv.y * 5.0 - vK * 12.0 + vSeed * 17.0);
+            a = smoothstep(1.0, 0.0, r / tongue) * (1.0 - vK) * 0.95; }`,
     spark: /* glsl */`{ a = smoothstep(1.0, 0.2, length(uv * vec2(2.2, 1.0))) * vA; col *= 1.6; }`,
     glow: /* glsl */`{ a = exp(-r * r * 4.0) * vA; }`,
     smoke: /* glsl */`{                                  // three soft lobes, darker underneath
@@ -240,7 +241,7 @@ export class Pool {
 
 /** The two buffers and the clock. One per game. */
 export class Particles {
-    constructor(scene, { additive = 1400, alpha = 1600 } = {}) {
+    constructor(scene, { additive = 1500, alpha = 2100 } = {}) {
         this.t = 0;
         this.add = new Buffer(additive, true);
         this.alpha = new Buffer(alpha, false);

@@ -14,11 +14,13 @@ bash qa/parsecheck.sh src     # parse + dead _refs (CI step 1)
 node scripts/validate-scenes.mjs   # every scenes/*.json against the schema
 node qa/unit.mjs              # saves, ledger, scene conditions
 node qa/smoke.js              # boot, move, grab, flick, break, budget (needs server on :8140)
+node qa/playthrough.js        # New Game to the credits on one save (~10 min headless)
 node qa/<area>.js             # lesson, core, creatures, prologue, abilities, terrain, world, movement, buildings …
 ?bench                        # fixed Thornwick run, frame-time card (docs/PERFORMANCE.md)
+?debug  ?mute  ?nohaptics     # fps readout · no sound · no buzz
 ```
 
-CI runs all of the above. A gameplay change gets a probe in `qa/`.
+CI runs all of the above except the playthrough and ?bench, the probes in five parallel groups (`qa/run.sh`). A gameplay change gets a probe in `qa/`.
 
 ## Map
 
@@ -30,7 +32,8 @@ CI runs all of the above. A gameplay change gets a probe in `qa/`.
 | `src/elements/` | Earth/Fire/Water/Air systems (FireSystem 650 lines) |
 | `src/input/` | Gestures (zones, flick), Intent (what a touch means), AimAssist |
 | `src/core/` | EventBus, SaveGame (slots, checkpoints, .bak), Ledger, Progression |
-| `src/scene/` | schema, Catalog (994 lines, every type's model), validate. **Shared with the editor** |
+| `src/scene/` | schema, Catalog (every type's model), validate. **Shared with the editor** |
+| `src/audio/`, `src/ui/` | synthesised sound; HUD, guide, title, epilogue and credits |
 | `src/world/`, `src/creatures/`, `src/story/`, `src/art/` | structures/skins, creatures+behaviours, story runner, models |
 | `scenes/` | every place, as JSON (`docs/SCENES.md`) |
 
@@ -39,21 +42,33 @@ CI runs all of the above. A gameplay change gets a probe in `qa/`.
 - Systems talk through `EventBus` (`EV` names). No system imports another to tell it something happened.
 - Consequences commit only at a checkpoint (`Session.checkpoint()`). Dying restores. That's the brief's rule.
 - `scene/schema.js` changes are editor changes too: run Elemental-Editor's tests after bumping it.
+- Tuning lives only in `src/data/*.js` (feel, elements, sound, cues …).
 - File-private helpers `_`-prefixed. Hold 60 fps on iPhone 15 (`docs/PERFORMANCE.md` budgets).
 
 ## Docs — read only what the task needs
 
 | Task | Read |
 |---|---|
+| How a verb should feel, its tuning keys | `docs/FEEL.md` (a card per verb); numbers in `src/data/feel.js`, `elements.js`, `sound.js`, `cues.js` |
 | Controls / touch meaning | `docs/CONTEXT_CONTROLS.md` (+ `CONTROLS_WORKSHOP.md` for the 11-02 decisions) |
 | Scenes, editor format | `docs/SCENES.md` |
 | Story, progression, abilities | `docs/STORY.md`, `docs/PROGRESSION.md`, `docs/ABILITIES.md` |
 | Architecture / where things go | `docs/TECH_ARCHITECTURE.md` |
 | What's next | `docs/ROADMAP.md`, `docs/CHECKLIST.md` |
+| Any design change (controls, feel, story, UX) | `docs/DESIGN_DECISIONS.md`: write the D-### entry first; *Decided* items change only through a new entry |
 | Vision (rarely) | `docs/DESIGN_BRIEF.md` (36 KB, written for Unity) |
 
-`AUDIT_2026-10.md` is history. `GROWTH_AND_COMBAT.md` is a proposal, not a decision.
+`archive/AUDIT_2026-10.md` is history; `AUDIT_2026-12.md` is the current audit and `playtests/` holds device playtest cards. `GROWTH_AND_COMBAT.md` is a proposal, not a decision.
 
 ## Shared kit
 
 `Claws02/claw-kit` is this repo's stack generalized (Gestures, SaveSlots, EventBus came from here) plus shared tools. New games start from it. Elemental can adopt its tools (parsecheck.mjs is the Windows-safe port of `qa/parsecheck.sh`) without touching gameplay.
+
+## Session protocol (CLAW repo standard v1)
+
+- **Start:** read `docs/STATUS.md` before anything else. It's the hand-off: state, what's in flight, next up.
+- **Finish:** in the same branch/PR as the work, add a dated entry at the top of `docs/LOG.md`
+  (did / verified / left) and refresh `docs/STATUS.md` (In flight, Next up, Waiting on Caleb).
+  `.claude/hooks/docs-check.sh` stops the session once if code changed and these didn't.
+- Long-range plans stay in their own docs (`docs/ROADMAP.md` etc.); STATUS links to them, it doesn't copy them.
+- Dated one-off reports (audits, reviews) go in `docs/archive/` once they're acted on.

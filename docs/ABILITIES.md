@@ -27,6 +27,24 @@ Lava is the exception. It is Fire held on Earth's stone for longer.
 
 Tuning lives in `src/data/elements.js` (`EARTH.raise`, `EARTH.pull`, `EARTH.catch`, `ICE`, `LAVA`, `FIRESTORM`, `MUD`, `GLIDE`). The code is in `src/elements/` (`Earthworks.js`, `Ice.js`, `Lava.js`, `Firestorm.js`, `Mud.js`, `Glide.js`), and the gestures are Intent's states.
 
+## Moves and combos (`elements/Mobility.js`, `elements/Combos.js`; test: `qa/moves.js`)
+
+Same grammar, no buttons. The drawer's guide (`ui/Guide.js`) says each of these to the player, and `howTo(id)` is the line shown when the story teaches one (action `learn`).
+
+| Ability | Elements | Gesture | Learned |
+|---|---|---|---|
+| Earth Surf | Earth, Control 3 | Running, hold the ground at your feet | the Watchstone |
+| Tectonic Slam | Earth, Control 4 | In the air, hold the ground | the Watchstone |
+| Tide-Slide | Water | Move over water with a stream in hand | the Cistern |
+| Tidal Wave | Water, Control 4 | Two fingers on the water, swept together | Saltmere |
+| Flame Dash | Fire | Fire in hand, swipe quickly from your feet | the Cold Forge |
+| Steam Veil | Water on heat | Water on fire or lava: blinds what stands in it | Cindrel |
+| Air Vault | Air | Jump again in the air | Skyreach |
+| Cyclone Pull | Air | Draw a circle round yourself; let go to throw them back | Skyreach |
+| Frost Spear | Water + Air | Holding an orb, touch yourself with a second finger; flick | Skyreach |
+
+Ice shatters what it holds when a stone hits it. A column raised under you launches you if you jump as it rises. A thrown stone caught comes back harder.
+
 ## Raise stone
 
 - **Cover and barriers:** a charge or a bite stops against a column, and several make a wall across a lane.
@@ -72,5 +90,5 @@ Tuning lives in `src/data/elements.js` (`EARTH.raise`, `EARTH.pull`, `EARTH.catc
 
 - **Ice bridges over gaps and water:** they need terrain, so phase 5.
 - **Mud repairing buildings, and clay:** they need building repair, so the towns phase.
-- **Redirecting projectiles with Air:** it needs enemies that throw things (Wielders), so the acts.
+- **Redirecting projectiles with Air:** thrown stones are caught with Earth instead.
 - **Oil and explosions:** oil barrels already burst (Phase 1).

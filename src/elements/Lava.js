@@ -24,6 +24,8 @@ import { THREE } from '../engine/lib.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { LAVA } from '../data/elements.js';
 import { Ground } from '../world/Ground.js';
+import { lavaMaterial } from '../world/WaterBodies.js';
+import * as Lights from '../engine/Lights.js';
 
 export class Lava {
     constructor({ scene, fire, fx, water, creatures, vitals, player }) {
@@ -31,7 +33,7 @@ export class Lava {
         this.pools = [];
         this.scorches = [];
         this.n = 0;
-        this.hot = new THREE.MeshPhongMaterial({ color: 0x3a1206, emissive: 0xff5a14, emissiveIntensity: 1.6, flatShading: true, shininess: 10 });
+        this.hot = lavaMaterial();
         this.crust = new THREE.MeshPhongMaterial({ color: 0x1a1512, flatShading: true, shininess: 4 });
         fire.onMolten = (thing, cause) => this.pool(thing.mesh.position.clone(), cause, thing);
     }
@@ -44,7 +46,7 @@ export class Lava {
         for (let i = 1; i < pos.count; i++) { const k = 0.8 + Math.random() * 0.3; pos.setXY(i, pos.getX(i) * k, pos.getY(i) * k); }
         geo.rotateX(-Math.PI / 2);
         drape(geo, p.x, p.z, 0.04);
-        const mesh = new THREE.Mesh(geo, this.hot.clone());
+        const mesh = new THREE.Mesh(geo, lavaMaterial());
         mesh.position.set(p.x, 0, p.z);
         mesh.receiveShadow = true;
         this.scene.add(mesh);
@@ -73,7 +75,8 @@ export class Lava {
             }
             if (pool.age >= LAVA.last) { this._crust(pool); continue; }
             const k = 1 - pool.age / LAVA.last;
-            pool.mesh.material.emissiveIntensity = 0.5 + 1.2 * k + Math.sin(pool.age * 7) * 0.1;
+            pool.mesh.material.uniforms.uHeat.value = 0.25 + 0.85 * k;
+            Lights.hold(pool.id, { x: pool.p.x, y: pool.p.y + 0.9, z: pool.p.z }, 0xff6a24, 16 * k + 4, 9);
             this._burn(pool, dt);
             if (Math.random() < dt * 14) {
                 const a = Math.random() * Math.PI * 2, d = Math.random() * pool.r * 0.8;

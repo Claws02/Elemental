@@ -1,11 +1,12 @@
 // ============================================================
 // PROLOGUE — the Veyra fire, played twice: carefully and recklessly.
 //
-//   title → the character creator → Veyra, morning (no powers yet) → the forge,
-//   a choice → the square → the stone (touched; it answers; Wynn) → dusk, home → the flock goes for you →
-//   the stone cracks, every element answers wild, and your own roof catches →
-//   the fire → Cael → the aftermath (what burned, who is blamed, Bram's barn) →
-//   Cael's charm, worn or refused → a choice → the prophecy → Lesson I, with
+//   title → the character creator → Veyra, golden hour (no powers yet) → the forge,
+//   a choice, the lantern hoop carried to Mira's table → smoke over the ridge → twilight at the stone
+//   (touched; it answers; Wynn; it cracks) → the flock dives, the barn catches → fire and water answer,
+//   wild, and your own roof catches → Cael raises the road against the last of them → dawn: the
+//   aftermath (what burned, who is blamed, Bram's barn) → Cael's charm, worn or refused →
+//   a choice → the wedge cut out of the stone → Lesson I, with
 //   what happened remembered. Refused, the power surges on its own; the charm
 //   can still be put on later.
 //
@@ -27,12 +28,13 @@ const SHOTS = path.join(__dirname, 'shots');
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     const pass = [], fail = [];
-    const check = (ok, msg) => { (ok ? pass : fail).push(msg); if (process.env.QA_LOUD) console.log((ok ? "  ok   " : "  FAIL ") + msg); };
+    const check = (ok, msg) => { (ok ? pass : fail).push(msg); console.log((ok ? '  ok   ' : '  FAIL ') + msg); };      // as it goes: if the page stops, you can see where
     const wait = ms => page.waitForTimeout(ms);
     const ev = (fn, a) => page.evaluate(fn, a);
-    const until = (fn, ms, a) => page.waitForFunction(fn, a, { timeout: ms }).then(() => true).catch(() => false);
+    const SLOW = process.env.CI ? 3 : 1;                            // CI's machines run the game at a third of the speed
+    const until = (fn, ms, a) => page.waitForFunction(fn, a, { timeout: ms * SLOW }).then(() => true).catch(() => false);
     const shot = n => page.screenshot({ path: path.join(SHOTS, n + '.png') });
-    const skip = () => ev(() => { clearInterval(window.__skip); window.__skip = setInterval(() => { if (window.__EL?.story?.talking) __EL.hud.skipLine = true; }, 120); });
+    const skip = () => ev(() => { clearInterval(window.__skip); window.__skip = setInterval(() => { window.__EL?.stage?.skip(); if (window.__EL?.story?.talking) __EL.hud.skipLine = true; }, 120); });
     const at = (x, z) => ev(([x, z]) => __EL.player.body.position.set(x, 0.45, z), [x, z]);
 
     let door = null;
@@ -65,7 +67,7 @@ const SHOTS = path.join(__dirname, 'shots');
             const done = __EL.story.step;
             b.position.set(x, T.height(x, z) + 0.6, z);
             dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
-            for (let i = 0; i < 100 && __EL.mode === 'veyra'; i++) { __EL.cam.yaw = -Math.PI / 2; await new Promise(r => setTimeout(r, 60)); }
+            for (let i = 0; i < 300 && __EL.mode === 'veyra'; i++) { __EL.cam.yaw = -Math.PI / 2; await new Promise(r => setTimeout(r, 60)); }
             dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
             return { cael, exit: !!ex, done };
         }).catch(() => ({}));       // the page goes on to the Gate mid-call
@@ -81,7 +83,7 @@ const SHOTS = path.join(__dirname, 'shots');
         await page.fill('#creator-name', name);
         await page.click('.swatches[aria-label="Hair"] button >> nth=4');
         await page.click('#title-menu button.primary');               // Begin
-        await page.waitForFunction(() => window.__EL?.story?.step === 'morning', null, { timeout: 30000 });
+        await page.waitForFunction(() => window.__EL?.story?.step === 'festival', null, { timeout: 30000 });
         await skip();
         await ev(() => {
             const el = document.getElementById('game');
@@ -93,34 +95,42 @@ const SHOTS = path.join(__dirname, 'shots');
         await at(-11, 11);
         const met = await until(() => __EL.story.step === 'bram' && !!__EL.story.choosing, 15000);
         await ev(() => __EL.story.choose(0));
-        await at(0, 3);
-        await until(() => __EL.story.step === 'stone', 10000);
+        // The hoop on your shoulder, to Mira's table: the lanterns light, and the evening turns.
+        await until(() => __EL.story.step === 'carry', 15000);
+        const carry = await ev(() => ({ hoop: !!__EL.stage.prop?.parent, lit: __EL.world.signal('Festoon_1', 'lit') }));
+        await at(-3.4, -2.4);
+        await until(() => __EL.story.step === 'gather', 30000);
+        Object.assign(carry, await ev(() => ({ down: !__EL.stage.prop, lit2: __EL.world.signal('Festoon_1', 'lit'), glow: +__EL.stage.glow.to.toFixed(2) })));
         await at(0, 0.6);
         const powerless = await ev(() => ['earth', 'fire', 'water', 'air'].every(el => !__EL.prog.has(el)));
         // The stone: you must touch it (a tap on it, no powers needed). It answers, and Wynn talks it over with you.
         await until(() => __EL.story.step === 'touch', 15000);
         const stone = await ev(async () => {
+            const was = __EL.world.signal('StandingStone', 'touched');
             __EL.cam.yaw = 0;                                              // looking along -z: the stone ahead
             await new Promise(r => setTimeout(r, 600));
-            const p = __EL.world.objects.get('StandingStone').mesh.position, s = __screen(new __EL.THREE.Vector3(p.x, 2.4, p.z));
-            const was = __EL.world.signal('StandingStone', 'touched');
-            __touch('pointerdown', 9, s.x, s.y); await new Promise(r => setTimeout(r, 60)); __touch('pointerup', 9, s.x, s.y);
+            // Old Per wanders into the way: the stone the story asks for still takes the touch, not him.
+            const per = __EL.world.objects.get('Old_Per').npc.position; per.x = 0; per.z = -0.9;
+            const p = __EL.world.objects.get('StandingStone').mesh.position, s = __screen(new __EL.THREE.Vector3(p.x, 1.4, p.z));
+            const inWay = !!__EL.talk.pick(s.x, s.y);
+            __touch('pointerdown', 9, s.x, s.y); const took = __EL.intent.thing?.id || [...__EL.story.spokeTo].join() || 'nothing';
+            await new Promise(r => setTimeout(r, 60)); __touch('pointerup', 9, s.x, s.y);
             await new Promise(r => setTimeout(r, 900));
             const motes = __EL.world.objects.get('StandingStone').mesh.children.filter(m => m.isMesh && m.visible && m.material.opacity > 0.05).length;
-            return { was, touched: __EL.world.signal('StandingStone', 'touched'), motes, on: s.on };
+            return { was, touched: __EL.world.signal('StandingStone', 'touched'), motes, on: s.on, inWay, took };
         });
         stone.talk = await until(() => __EL.story.step === 'wynn' && !!__EL.story.choosing, 20000);
         await ev(() => __EL.story.choose(0));
         stone.flag = await ev(() => __EL.prog.flags['veyra.stone']);
-        const home = await until(() => ['home', 'attack', 'awaken'].includes(__EL.story.step), 15000);
         await ev(() => { window.__fires = []; __EL.EventBus.on('FireStarted', e => __fires.push(e.cause)); });
-        await at(6.5, 8);
-        await until(() => __EL.story.step === 'attack', 10000);
+        const cracked = await until(() => ['fracture', 'dive', 'awaken'].includes(__EL.story.step) && __EL.world.signal('StandingStone', 'cracked'), 15000);
+        await until(() => __EL.story.step === 'dive', 15000);
+        await ev(() => { window.__dive = setInterval(() => { if (__EL.story.step === 'dive') __EL.story.t = 0; }, 50); });      // hold the clock while we look
         await until(() => __EL.vitals.health < 100, 40000);             // they come for you (a slow headless frame rate makes this real-time wait long)
         await wait(4000);                                               // let them keep at it: they hurt, but can't kill before you have powers
-        const beforeCrack = await ev(() => ({ fires: __fires.length, hp: Math.round(__EL.vitals.health), floor: __EL.vitals.floor, dead: __EL.vitals.dead, any: ['earth', 'fire', 'water', 'air'].some(el => __EL.prog.has(el)) }));
+        const beforeCrack = await ev(() => ({ fires: __fires.filter(c => c === 'player' || c === 'awakening').length, barn: [...__EL.fire.flammables.values()].some(f => f.burning && f.thing.id.startsWith('Veyra_Barn_Holloway')), hp: Math.round(__EL.vitals.health), floor: __EL.vitals.floor, dead: __EL.vitals.dead, any: ['earth', 'fire', 'water', 'air'].some(el => __EL.prog.has(el)) }));
         // The headless browser runs the game at about half speed: move the story's clock on through the waits.
-        await ev(() => { if (__EL.story.step === 'attack') __EL.story.t = 8; });
+        await ev(() => { clearInterval(window.__dive); if (__EL.story.step === 'dive') __EL.story.t = 6; });
         const woke = await until(() => __EL.story.step === 'awaken', 10000);
         await ev(() => { __EL.surges.enabled = false; });
         // Turn Fire on a bird: touch it and hold. One hit and it falls; and the wild jet spills onto your roof.
@@ -144,30 +154,43 @@ const SHOTS = path.join(__dirname, 'shots');
             return { state, dead: bird.state === 'dead', secs, used: +__EL.jet.used.toFixed(2), home: __EL.world.signal('Veyra_House_Home', 'burning'), spilled: !__EL.jet.spill };
         });
         await ev(() => { __EL.vitals.invulnerable = true; });
-        return { met, stone, dusk: home, woke, powerless, beforeCrack, fought };
+        return { met, carry, stone, cracked, woke, powerless, beforeCrack, fought };
     }
 
     // ---- 1. Carefully ---------------------------------------------------------------------------------
     const a = await toTheFire('Rowan');
     const opening = await ev(() => ({ name: __EL.session.work.custom.name, hair: __EL.session.work.custom.look.hair, tone: __EL.prog.flags['veyra.tone'] }));
     check(opening.name === 'Rowan' && opening.hair && opening.tone === 'earnest', `New game: a name and a look, then Veyra; the forge choice is remembered (${JSON.stringify(opening)})`);
-    check(!a.stone.was && a.stone.touched && a.stone.motes >= 3 && a.stone.talk && a.stone.flag === 'asked',
-        `the stone must be touched: a tap and it answers (its four lights rise), and Wynn talks it over, your answer remembered (${JSON.stringify(a.stone)})`);
-    check(a.met && a.dusk && a.woke && a.powerless, `the morning (no powers yet) leads to dusk, home, the flock, and the awakening (${JSON.stringify(a)})`);
-    check(a.beforeCrack.fires === 0 && a.beforeCrack.hp < 100 && a.beforeCrack.hp >= 35 && !a.beforeCrack.dead && !a.beforeCrack.any,
-        `the flock goes for you, not the thatch; you can't answer yet, and they can hurt you but not kill you (${JSON.stringify(a.beforeCrack)})`);
+    check(!a.stone.was && a.stone.inWay && a.stone.touched && a.stone.motes >= 3 && a.stone.talk && a.stone.flag === 'asked',
+        `the stone must be touched: a tap and it answers, even with Old Per in the way (its four lights rise), and Wynn talks it over, your answer remembered (${JSON.stringify(a.stone)})`);
+    check(a.met && a.carry.hoop && !a.carry.lit && a.carry.down && a.carry.lit2 && a.carry.glow >= 0.7 && a.cracked && a.woke && a.powerless, `the evening (no powers yet): the hoop carried, the lanterns lit, fire beyond the ridge, the stone cracked by your touch, the flock, and the awakening (${JSON.stringify(a)})`);
+    check(a.beforeCrack.fires === 0 && a.beforeCrack.barn && a.beforeCrack.hp < 100 && a.beforeCrack.hp >= 35 && !a.beforeCrack.dead && !a.beforeCrack.any,
+        `the flock goes for you, and Bram's barn has caught at its edge; you can't answer yet, and they can hurt you but not kill you (${JSON.stringify(a.beforeCrack)})`);
     check(door && door.shutX < 7.9 && door.open && door.angle > 1.5 && door.signal && door.inX > 8.6,
         `home's door: shut, it stops you; a tap swings it in and you walk inside (${JSON.stringify(door)})`);
     check(a.fought.state === 'jet' && a.fought.dead && a.fought.used > 0 && a.fought.home && a.fought.spilled,
         `touch a bird and hold: flame from your hands, one bird down at once, and the wild jet spills onto your own roof (${JSON.stringify(a.fought)})`);
     const woke = await ev(() => ({ states: ['earth', 'fire', 'water', 'air'].map(el => __EL.prog.state(el)).join(), cracked: __EL.world.signal('StandingStone', 'cracked'), roof: __fires.filter(c => c === 'awakening').length, harm: __EL.ledger.get('harm'), charm: __EL.prog.flags.charm }));
-    check(woke.states === 'wild,wild,wild,wild' && woke.cracked && woke.roof === 2 && woke.harm === 0 && woke.charm === 'none',
-        `the stone cracks, all four answer wild; the roof's fire is the power's doing, not something the ledger holds against you (${JSON.stringify(woke)})`);
+    check(woke.states === 'locked,wild,wild,locked' && woke.cracked && woke.roof === 2 && woke.harm === 0 && woke.charm === 'none',
+        `fire and water answer wild (earth and air only flash in the stone); the roof's fire is the power's doing, not something the ledger holds against you (${JSON.stringify(woke)})`);
     await shot('P1-awaken');
     // Fight the fire: drive the birds off with water, put out every fire with the stream.
     await ev(async () => {
         for (const c of __EL.creatures.all) c.react('water', 1, 'player');
         for (let i = 0; i < 20; i++) {
+            for (const f of __EL.fire.flammables.values()) if (f.burning) __EL.fire.douse(f.thing, 'player');
+            await new Promise(r => setTimeout(r, 400));
+        }
+    });
+    // Cael comes mid-fight: the road stands up between you and the last two.
+    const wall = await until(() => __EL.story.step === 'rampart', 30000);
+    await until(() => __EL.creatures.all.some(c => c.group.item.id === 'Flock_Last'), 8000);
+    const rampart = await ev(() => ({ cael: !__EL.world.objects.get('Cael').hidden, role: __EL.world.objects.get('Cael').npc.role, wall: [1, 2, 3, 4, 5].every(i => !__EL.world.objects.get('Rampart_' + i).hidden), last: __EL.creatures.all.filter(c => c.group.item.id === 'Flock_Last' && c.state !== 'dead').length }));
+    check(wall && rampart.cael && rampart.wall && rampart.role === 'cast' && rampart.last === 2, `Cael arrives mid-fight and raises a wall of stone against the last dive (${JSON.stringify(rampart)})`);
+    await shot('P2-rampart');
+    await ev(async () => {
+        for (let i = 0; i < 60 && __EL.story.step === 'rampart'; i++) {
+            for (const c of __EL.creatures.all) c.react('water', 1, 'player');
             for (const f of __EL.fire.flammables.values()) if (f.burning) __EL.fire.douse(f.thing, 'player');
             await new Promise(r => setTimeout(r, 400));
         }
@@ -179,14 +202,14 @@ const SHOTS = path.join(__dirname, 'shots');
     const chose = offered && await until(() => __EL.story.step === 'choice' && !!__EL.story.choosing, 30000);
     const after = await ev(() => ({ fire: __EL.prog.flags['veyra.fire'], barn: __EL.prog.flags['bram.barn'], blame: __EL.prog.flags['veyra.blame'], care: __EL.ledger.get('care'), harm: __EL.ledger.get('harm'), mood: __EL.EventBus.recent().length >= 0 }));
     if (!(caelCame && chose) && process.env.QA_LOUD) console.log('  debug', JSON.stringify({ caelCame, offered, chose }), JSON.stringify(await ev(() => ({ fps: __EL.renderInfo?.().fps, step: __EL.story.step, t: __EL.story.t, choosing: !!__EL.story.choosing, burning: [...__EL.fire.flammables.values()].filter(f => f.burning).map(f => f.thing.id).slice(0, 6), birds: __EL.creatures.all.filter(c => !c.dead).length, talking: __EL.story.talking }))));
-    check(caelCame && chose, 'Cael arrives when the fire is out and the birds are gone');
+    check(caelCame && chose, 'the fires out and the birds gone, the night is over: Cael, the charm, a choice');
     check(after.fire !== 'ruin' && after.barn === 'saved' && after.blame !== 'you' && after.care > after.harm,
         `the careful night: little burned, Bram's barn saved, nobody blames you (${JSON.stringify(after)})`);
     await ev(() => __EL.story.choose(0));                              // help clear the ashes
     const road = await walkOut();
     const lesson = await until(() => __EL.mode === 'gate' && __EL.story?.step, 60000);
-    const carried = await ev(() => ({ mode: __EL.mode, fire: __EL.prog.state('fire'), earth: __EL.prog.state('earth'), water: __EL.prog.state('water'), air: __EL.prog.state('air'), charm: __EL.prog.flags.charm, canFire: __EL.prog.has('fire'), canEarth: __EL.prog.has('earth'), surges: __EL.surges.active, after: __EL.prog.flags['veyra.after'], prologue: __EL.prog.flags.prologue, saved: JSON.parse(localStorage.getItem('elemental.save.1')).meta.scene, name: __EL.session.work.custom.name }));
-    check(lesson && carried.fire === 'wild' && carried.earth === 'trained' && carried.water === 'locked' && carried.air === 'locked' && carried.charm === 'worn' && !carried.canFire && carried.canEarth && !carried.surges && carried.after === 'help' && carried.prologue === 'done' && carried.saved === 'gate' && carried.name === 'Rowan' && road.step === 'road' && road.cael === 'lead' && road.exit,
+    const carried = await ev(() => ({ mode: __EL.mode, fire: __EL.prog.state('fire'), earth: __EL.prog.state('earth'), water: __EL.prog.state('water'), air: __EL.prog.state('air'), charm: __EL.prog.flags.charm, canFire: __EL.prog.has('fire'), canEarth: __EL.prog.has('earth'), surges: __EL.surges.active, after: __EL.prog.flags['veyra.after'], prologue: __EL.prog.flags.prologue, clue: __EL.prog.flags['clue.veyra'], saved: JSON.parse(localStorage.getItem('elemental.save.1')).meta.scene, name: __EL.session.work.custom.name }));
+    check(lesson && carried.fire === 'wild' && carried.earth === 'trained' && carried.water === 'locked' && carried.air === 'locked' && carried.charm === 'worn' && !carried.canFire && carried.canEarth && !carried.surges && carried.after === 'help' && carried.prologue === 'done' && !!carried.clue && carried.saved === 'gate' && carried.name === 'Rowan' && road.step === 'road' && road.cael === 'lead' && road.exit,
         `dawn, and out on the east road with Cael leading the way, on foot to the Oruun Gate (Lesson I) wearing the charm: what's wild is still, Earth (Cael's to teach) answers, nothing surges; the night is remembered and saved (${JSON.stringify(carried)})`);
 
     // ---- 2. Recklessly ----------------------------------------------------------------------------------
@@ -197,7 +220,7 @@ const SHOTS = path.join(__dirname, 'shots');
     });
     await shot('P3-reckless');
     await until(() => [...__EL.world.objects.keys()].filter(id => /^Veyra_(House|Barn)/.test(id) && __EL.world.signal(id, 'burned')).length >= 3, 150000);
-    await ev(() => { if (__EL.story.step === 'awaken') __EL.story.t = 150; });   // the fire's time is up: Cael comes
+    await ev(() => { if (['awaken', 'rampart'].includes(__EL.story.step)) __EL.story.t = 150; }); await until(() => __EL.story.step !== 'awaken', 8000); await ev(() => { if (__EL.story.step === 'rampart') __EL.story.t = 150; });   // the fire's time is up: Cael comes
     const refusedAt = await until(() => __EL.story.step === 'charm' && !!__EL.story.choosing, 60000);
     await ev(() => __EL.story.choose(1));                              // not yet
     const ruin = refusedAt && await until(() => __EL.story.step === 'choice', 60000);
@@ -217,6 +240,7 @@ const SHOTS = path.join(__dirname, 'shots');
         const s = __EL.surges.surge('air', { at: new __EL.THREE.Vector3(c.x + 1.2, c.y, c.z) });
         return { active: __EL.surges.active, hurt: s.hurt, harm: __EL.ledger.get('harm') - h0, charmButton: document.getElementById('hud-charm').classList.contains('on'), canFire: __EL.prog.has('fire') };
     });
+    console.log('  at', JSON.stringify(await ev(() => ({ mode: __EL.mode, step: __EL.story?.step, charm: __EL.prog.flags.charm }))));
     check(surged.active && surged.hurt.includes('Cael') && surged.harm >= 1 && surged.charmButton && surged.canFire,
         `refused, the power surges on its own and hurts whoever is close; the charm waits in your pocket (${JSON.stringify(surged)})`);
     await page.click('#hud-charm');
@@ -237,7 +261,6 @@ const SHOTS = path.join(__dirname, 'shots');
 
     check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await browser.close();
-    console.log(pass.map(p => '  ok   ' + p).join('\n'));
-    if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('PROLOGUE FAIL'); process.exit(1); }
+    if (fail.length) { console.log('PROLOGUE FAIL'); process.exit(1); }
     console.log('PROLOGUE PASS');
 })();

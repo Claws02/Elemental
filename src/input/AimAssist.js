@@ -7,8 +7,12 @@
 //   off      a throw goes exactly where the flick sent it
 //   assist   a throw within ASSIST.bend (10°) of something worth hitting bends onto it
 //            (magnetism: it never pulls a throw that wasn't already close)
+//            The one it would bend to wears a faint ring while something is held.
 //   lock     the best target in front of the camera wears a ring; a flick within
 //            ASSIST.lockCone of it goes to it
+//
+// Holding something throwable, a string of beads shows the arc a flick up the
+// screen would take: gentle, in the element's colour, gone when it's thrown.
 //
 // Worth hitting: a creature still in the fight, and a standing straw man. A throw
 // aimed at one leads it by the flight time, and its arc is solved to reach it
@@ -19,17 +23,12 @@
 
 import { THREE } from '../engine/lib.js';
 import { ELEMENT } from '../art/Palette.js';
+import { Ground } from '../world/Ground.js';
 
-export const ASSIST = {
-    modes: ['off', 'assist', 'lock'],
-    bend: 10 * Math.PI / 180,       // assist: how close a throw must already be (decided 2026-11-02: subtle)
-    lockCone: 40 * Math.PI / 180,   // lock: how roughly a flick must point at the lock
-    range: 28,                      // metres: nothing further is considered
-    lockView: 0.62,                 // lock: how far off the camera's centre (radians) a target can be picked
-    gravity: 22,
-};
+import { ASSIST } from '../data/feel.js';      // tuning: D-008, Assist at 10°
+export { ASSIST };
 const KEY = 'elemental.aim';
-const _d = new THREE.Vector3();
+const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 export class AimAssist {
     constructor({ scene, camera, hero, world }) {
@@ -38,8 +37,11 @@ export class AimAssist {
         try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode: the default */ }
         this.mode = ASSIST.modes.includes(saved) ? saved : 'assist';
         this.locked = null;          // { pos, vel } while in lock mode with something to lock
-        this.ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 28), new THREE.MeshBasicMaterial({ color: ELEMENT.earth.rune, transparent: true, opacity: 0.85, depthWrite: false }));
-        this.ring.rotation.x = -Math.PI / 2;
+        this.ring = new THREE.Mesh(_reticle(), new THREE.MeshBasicMaterial({ color: ELEMENT.earth.rune, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+        this.arc = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: ELEMENT.earth.rune, transparent: true, opacity: 0.55, depthWrite: false }), ASSIST.beads);
+        this.arc.frustumCulled = false; this.arc.visible = false; this.arc.renderOrder = 4;
+        scene.add(this.arc);
+        this.heldT = 0;
         this.ring.visible = false;
         this.ring.renderOrder = 5;
         scene.add(this.ring);
@@ -72,8 +74,10 @@ export class AimAssist {
     }
 
     /** Per frame: in lock mode, the best target in front of the camera wears the ring while something is held. */
-    update(dt, holding) {
-        if (this.mode !== 'lock') return;
+    update(dt, held = null) {
+        const holding = !!held;
+        this.heldT = holding ? this.heldT + dt : 0;
+        if (this.mode === 'off' || (!holding && this.mode !== 'lock')) { this.arc.visible = this.ring.visible = false; return; }
         const cam = this.camera.getWorldDirection(_d).setY(0).normalize(), h = this.hero.position;
         let best = null, bestScore = Infinity;
         for (const t of this.targets()) {
@@ -84,8 +88,36 @@ export class AimAssist {
             if (score < bestScore) { bestScore = score; best = t; }
         }
         this.locked = best;
+        const col = ELEMENT[held?.element]?.rune ?? ELEMENT.earth.rune;
         this.ring.visible = !!best && holding;
-        if (best) { this.ring.position.set(best.pos.x, best.pos.y - best.size * 0.9 + 0.05, best.pos.z); this.ring.rotation.z += dt * 1.5; }
+        if (best) {
+            const s = (0.8 + best.size * 0.5) * (1 + 0.04 * Math.sin((this.t = (this.t || 0) + dt) * 5)) * (1 + Math.max(0, 0.2 - this.heldT) * 3);
+            this.ring.position.set(best.pos.x, Math.max(Ground.height(best.pos.x, best.pos.z) + 0.06, best.pos.y - best.size - 0.9), best.pos.z);
+            this.ring.rotation.y += dt * 1.2;
+            this.ring.scale.setScalar(s);
+            this.ring.material.color.setHex(col);
+            this.ring.material.opacity = this.mode === 'lock' ? 0.9 : 0.4;
+        }
+        this._arc(held, best, cam, col);
+    }
+
+    // Where a middling flick up the screen would send what is held (bent onto the target, if there is one).
+    _arc(held, best, cam, col) {
+        const show = held && this.heldT > ASSIST.after && !held.entry.data.spear;
+        this.arc.visible = !!show;
+        if (!show) return;
+        const from = held.entry.body.position, speed = 25, near = best && (this.mode === 'lock' || Math.acos(Math.max(-1, Math.min(1, ((best.pos.x - from.x) * cam.x + (best.pos.z - from.z) * cam.z) / Math.max(0.01, Math.hypot(best.pos.x - from.x, best.pos.z - from.z))))) < ASSIST.bend);
+        const d = (near && this.ballistic(from, best, speed)) || _e.set(cam.x, 0.16, cam.z).normalize();
+        let n = 0;
+        for (let i = 0; i < ASSIST.beads; i++) {
+            const t = (i + 1.5) * ASSIST.step, x = from.x + d.x * speed * t, z = from.z + d.z * speed * t, y = from.y + d.y * speed * t - ASSIST.gravity * t * t / 2;
+            if (y < Ground.height(x, z)) break;
+            const r = 0.055 * (1 - i / ASSIST.beads * 0.6);
+            this.arc.setMatrixAt(n++, _m.makeScale(r, r, r).setPosition(x, y, z));
+        }
+        this.arc.count = n;
+        this.arc.instanceMatrix.needsUpdate = true;
+        this.arc.material.color.setHex(col);
     }
 
     /**
@@ -122,5 +154,21 @@ export class AimAssist {
         return out;
     }
 
-    dispose() { this.scene.remove(this.ring); this.ring.geometry.dispose(); this.ring.material.dispose(); }
+    dispose() { for (const m of [this.ring, this.arc]) { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }
+}
+
+// The ring under a target: a thin circle broken in four, a notch pointing in at each break. Flat on the ground.
+function _reticle() {
+    const pos = [];
+    const quad = (a, b, r0, r1) => { const p = (r, t) => [Math.cos(t) * r, 0, Math.sin(t) * r]; pos.push(...p(r0, a), ...p(r1, b), ...p(r1, a), ...p(r0, a), ...p(r0, b), ...p(r1, b)); };
+    for (let q = 0; q < 4; q++) {
+        const s = q * Math.PI / 2 + 0.22;
+        for (let i = 0; i < 10; i++) quad(s + i * 0.1127, s + (i + 1) * 0.1127, 0.74, 0.8);
+        const c = q * Math.PI / 2;
+        const p = (r, t) => [Math.cos(t) * r, 0, Math.sin(t) * r];
+        pos.push(...p(0.56, c), ...p(0.86, c + 0.09), ...p(0.86, c - 0.09));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return g;
 }
