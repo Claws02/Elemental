@@ -175,7 +175,7 @@ Today every combination needs a second finger. With your left thumb on the stick
 | **Thornhound** (pack) | Whip the ring of them back | Wall, then throw | They fear it | Cyclone |
 | **Bristleback** (charger) | Mud or ice in its path | Column: it stuns itself | Fire line turns it | Too heavy; sidestep |
 
-Emberwings stay immune to Fire: the first lesson that one element isn't enough.
+Emberwings stay immune to Fire, except the prologue's flock, which dies to any hit (`fragile`). The Cistern is where a player learns that one element isn't enough, so Cael should say it there.
 
 ## 7. What this disturbs
 
