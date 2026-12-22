@@ -548,7 +548,11 @@ export const CATALOG = {
                         s.born += dt;
                         if (s.born < 0.5) { s.mesh.scale.setScalar(Math.max(0.01, s.born / 0.5)); continue; }     // rising into the pile
                         const b = s.entry.body;
-                        if (s.thrown === null && s.entry.data.thrownBy === 'player' && sys.channel?.held?.entry !== s.entry) s.thrown = 0;
+                        if (sys.channel?.held?.entry === s.entry) {          // picked up again: it stays whole until it's next thrown
+                            if (s.thrown !== null || s.gone !== null) { s.thrown = s.gone = null; s.entry.data.thrownBy = null; s.mesh.scale.setScalar(1); }
+                            continue;
+                        }
+                        if (s.thrown === null && s.entry.data.thrownBy === 'player') s.thrown = 0;
                         if (s.thrown !== null) s.thrown += dt;
                         const far = Math.hypot(b.position.x - it.x, b.position.z - it.z) > PRACTICE.stray && b.velocity.length() < 0.3;
                         if (s.gone === null && ((s.thrown !== null && s.thrown > PRACTICE.crumble) || far || !b.world)) s.gone = 0;

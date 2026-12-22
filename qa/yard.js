@@ -44,6 +44,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         window.__at = (x, z) => { const B = __EL.player.body, T = __EL.world.terrain; B.position.set(x, T.height(x, z) + 0.6, z); B.velocity.set(0, 0, 0); };
         window.__skip = async until => { for (let i = 0; i < 160 && !until(); i++) { __EL.hud.skipLine = true; await __W(120); } };
         window.__pile = () => __EL.world.rocks.filter(e => e.data.pile === 'Yard_Pile' && e.body.world);
+        // A stone nobody has thrown yet (a thrown one crumbles a few seconds later); the pile makes more.
+        window.__fresh = async () => { for (let i = 0; i < 60; i++) { const s = __pile().find(e => !e.data.thrownBy && e.mesh.scale.x > 0.99); if (s) return s; await __W(150); } return __pile()[0]; };
         __EL.story.go('yard');
     });
 
@@ -69,7 +71,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const throws = await ev(async () => {
         const out = [];
         for (let i = 1; i <= 3; i++) {
-            const s = __pile()[0], d = __EL.world.objects.get('Yard_Dummy_' + i).prop.entry.body.position;
+            const s = await __fresh(), d = __EL.world.objects.get('Yard_Dummy_' + i).prop.entry.body.position;
             s.body.position.set(d.x - 4, d.y + 0.3, d.z); s.body.velocity.set(0, 0, 0);
             __EL.channel.throwEntry(s, new __EL.THREE.Vector3(1, 0.05, 0).normalize(), 18, 'earth');
             await __W(2500);
@@ -88,13 +90,16 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         for (let i = 0; i < 40 && __EL.world.rising.some(r => movers.includes(r.inst)); i++) await __W(150);      // they rise out of the ground first
         await __W(300);
         const p0 = movers.map(m => m.prop.entry.body.position.clone());
-        await __W(1200);
-        const slid = movers.map((m, i) => +m.prop.entry.body.position.distanceTo(p0[i]).toFixed(2));
+        // The furthest each gets from where it was (they slide out and back: two moments can find one in the same place).
+        const slid = [0, 0];
+        for (let k = 0; k < 25; k++) { await __W(100); movers.forEach((m, i) => { slid[i] = Math.max(slid[i], +m.prop.entry.body.position.distanceTo(p0[i]).toFixed(2)); }); }
         __at(30, -38); await __W(300);
         const out = [];
         for (const m of movers) {
-            for (let k = 0; k < 4 && !__EL.world.signal(m.id, 'hit'); k++) {
-                const b = m.prop.entry.body, s = __pile()[0], from = new __EL.THREE.Vector3(b.position.x - 7, b.position.y + 0.4, b.position.z);
+            const clear = () => [1, 2, 3, 4].every(i => Math.abs(__EL.world.objects.get('Yard_Dummy_' + i).prop.entry.body.position.z - m.prop.entry.body.position.z) > 1.1);
+            for (let k = 0; k < 6 && !__EL.world.signal(m.id, 'hit'); k++) {
+                for (let j = 0; j < 40 && !clear(); j++) await __W(100);          // not while a standing straw man is in the way
+                const s = await __fresh(), b = m.prop.entry.body, from = new __EL.THREE.Vector3(b.position.x - 7, b.position.y + 0.4, b.position.z);
                 s.body.position.copy(from); s.body.velocity.set(0, 0, 0);
                 const dir = __EL.assist.ballistic(from, { pos: new __EL.THREE.Vector3(b.position.x, b.position.y + 0.3, b.position.z), vel: new __EL.THREE.Vector3(b.velocity.x, 0, b.velocity.z) }, 20);
                 if (!dir) { out.push({ none: true, from: from.toArray().map(v => +v.toFixed(1)), at: [b.position.x, b.position.y, b.position.z].map(v => +v.toFixed(1)) }); break; }
@@ -113,7 +118,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await __skip(() => !__EL.story.talking);
         const plate = __EL.world.objects.get('Yard_Plate_1').plate, p = plate.pos, ch = __EL.channel;
         const set = async gentle => {
-            const s = __pile()[0];
+            const s = await __fresh();
             s.body.position.set(p.x + 1.2, p.y + 0.8, p.z); s.body.velocity.set(0, 0, 0);
             ch.grab(s, 'earth');
             ch.holdAt(new __EL.THREE.Vector3(p.x, plate.top + s.data.radius + (gentle ? 0.1 : 2.2), p.z));
@@ -217,6 +222,22 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         return { boar: true, flag: __EL.prog.flags['hunt.boar'], care: +(__EL.ledger.get('care', 'verdant') - care0).toFixed(2), power: +(__EL.prog.power('earth') - p0).toFixed(3) };
     });
     check(hunt.boar && hunt.flag === 'done' && hunt.care >= 1 && hunt.power >= 0.015, `the hunt: the boar in the north fields killed is remembered, the Reach cares, and the kill grows Earth (${JSON.stringify(hunt)})`);
+
+    // Thrown, then picked up again: it doesn't crumble in your hand. (Thrown once more, or let go of, it's as before.)
+    const again = await ev(async () => {
+        __at(18, -38); await __W(300);
+        const s = await __fresh(), h = __EL.player.body.position, ch = __EL.channel, b = s.body;
+        b.position.set(h.x + 2, h.y + 1, h.z); b.velocity.set(0, 0, 0);
+        ch.throwEntry(s, new __EL.THREE.Vector3(0, 1, 0), 3, 'earth');
+        await __W(4000);
+        b.position.set(h.x + 2, h.y + 1, h.z); b.velocity.set(0, 0, 0);
+        ch.grab(s, 'earth'); ch.holdAt(new __EL.THREE.Vector3(h.x + 2, h.y + 1.2, h.z));
+        await __W(3000);
+        const kept = !!b.world && __EL.world.rocks.includes(s) && ch.held?.entry === s, size = +s.mesh.scale.x.toFixed(2);
+        ch.release({});
+        return { kept, size };
+    });
+    check(again.kept && again.size === 1, `a thrown stone picked up again stays whole in your hand (${JSON.stringify(again)})`);
 
     const reset = await ev(async () => {
         await __W(9000);

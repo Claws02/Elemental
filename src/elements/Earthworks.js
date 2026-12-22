@@ -115,7 +115,11 @@ export class Earthworks {
         for (const s of this.stones.slice()) {
             s.age += dt;
             const inHand = held === s.entry;
-            if (inHand) { s.age = 0; continue; }
+            if (inHand) {
+                s.age = 0;
+                if (s.thrown !== null) { s.thrown = s.gone = null; s.entry.data.thrownBy = null; s.mesh.scale.setScalar(1); }       // picked up again: whole until it's next thrown
+                continue;
+            }
             if (s.thrown === null && s.entry.data.thrownBy === 'player') s.thrown = 0;
             if (s.thrown !== null) s.thrown += dt;
             if (s.gone === null && ((s.thrown !== null && s.thrown > P.crumble) || s.age > P.idle || !s.entry.body.world)) s.gone = 0;
