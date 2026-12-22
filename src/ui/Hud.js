@@ -14,7 +14,6 @@
 // Everything is told to it or heard on EventBus; it decides nothing. `?debug` shows the frame-rate readout.
 // ============================================================
 
-import { THREE } from '../engine/lib.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { ELEMENT } from '../art/Palette.js';
 import { WHAT } from '../data/growth.js';

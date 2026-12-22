@@ -47,6 +47,8 @@ export class Glide {
             const q = f.thing.pos();
             if (q.y < p.y && Math.hypot(q.x - p.x, q.z - p.z) < GLIDE.thermalRadius && p.y - q.y < GLIDE.thermalHeight) { this.thermal = true; break; }
         }
+        // …and so does the heat over a brazier, or an open vent.
+        if (!this.thermal) for (const q of this.heats?.() || []) if (q.y < p.y && Math.hypot(q.x - p.x, q.z - p.z) < GLIDE.thermalRadius && p.y - q.y < GLIDE.thermalHeight) { this.thermal = true; break; }
         if (this.thermal) b.velocity.y = Math.min(GLIDE.rise, Math.max(b.velocity.y, 0) + GLIDE.lift * dt);
         this.preVy = b.velocity.y;
     }

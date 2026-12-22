@@ -18,11 +18,12 @@
 // ============================================================
 
 import { startGame } from './Game.js';
-import { Session, readSlot, listSlots, deleteSlot, blankSave } from './core/SaveGame.js';
+import { Session, readSlot, listSlots, deleteSlot, blankSave, newGamePlus } from './core/SaveGame.js';
 import { CREATOR, lookFrom } from './data/looks.js';
 import { NAMES } from './data/world.js';
 import { startTitle } from './ui/TitleScene.js';
 import { guide } from './ui/Guide.js';
+import { showEnding } from './ui/Ending.js';
 
 const ALIAS = { lesson: 'lesson1', sandbox: 'courtyard' };
 const NEW_GAME_SCENE = 'veyra';          // the prologue: the night of the fire
@@ -61,6 +62,14 @@ async function play(id, opts = {}) {
         onDeath: () => backToCheckpoint(),
         onTravel: (to, at) => play(to, { fresh: true, at }).catch(fail),
         // Return to Title (the pause menu). A test scene (?scene=) has no title to go back to.
+        onEnding: save => {
+            window.__EL_END = showEnding({
+                save,
+                onTitle: titled ? () => { if (game) { game.stop(); game = null; } title(); } : null,
+                onNewGamePlus: () => { session = new Session(session.slot, newGamePlus(session.work), { persist: session.persist }); play(NEW_GAME_SCENE, { fresh: true }).catch(fail); },
+                onFreeRoam: () => play('halcyra', { fresh: false }).catch(fail),
+            });
+        },
         onQuit: titled ? () => { if (game) { game.stop(); game = null; } title(); } : null,
     });
     // QA handle: the tests drive the game through this, never through private state.

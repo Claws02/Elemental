@@ -34,14 +34,18 @@ const MOVES = {
     ],
     air: [
         ['flick', 'Gust', 'Flick outward from yourself.'], ['touch', 'Wind', 'Touch yourself and drag: wind toward your finger.'],
-        ['jump', 'Air Vault', 'Jump again in the air. Keep holding on to glide.', 'vault'], ['circle', 'Cyclone Pull', 'Draw a circle round yourself. Let go to throw them back.', 'cyclone'],
+        ['jump', 'Glide', 'Step off somewhere high. Heat below lifts you.', 'glide'], ['jump', 'Air Vault', 'Jump again in the air, then glide.', 'vault'], ['circle', 'Cyclone Pull', 'Draw a circle round yourself. Let go to throw them back.', 'cyclone'],
         ['two', 'Firestorm', 'Holding a fireball, touch yourself with a second finger.', 'firestorm'],
     ],
     Together: [
-        ['two', 'Mud', 'Streaming, touch the ground with a second finger. It slows; fire bakes it to a wall.'],
-        ['wave', 'Steam Veil', 'Water on fire or lava. It blinds, and turns lava to stone you can walk on.'],
+        ['two', 'Mud', 'Streaming, touch the ground with a second finger. It slows; fire bakes it to a wall.', 'mud'],
+        ['wave', 'Steam Veil', 'Water on fire or lava. It blinds, and turns lava to stone you can walk on.', 'steam'],
+        ['heat', 'Lava', 'Keep heating a held stone past white: it runs. Thrown, it is a pool of fire.', 'lava'],
     ],
 };
+
+/** What the hand does for an ability, in a sentence (the story teaching it). */
+export const howTo = id => Object.values(MOVES).flat().find(m => m[3] === id)?.[2] || '';
 
 /** The guide as an element. `knows(ability)` dims what isn't learned yet. */
 export function guide(knows = null) {

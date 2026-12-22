@@ -105,5 +105,9 @@ export const EV = {
     MOOD:               'Mood',            // { name, secs }: the light is changing
     SOUND:              'Sound',           // { name, k, x, z }: a sound the story asks for (audio/AudioSystem.js)
     CINEMATIC:          'Cinematic',       // { on }: the camera is the story's (letterbox bars)
+    LEARNED:            'Learned',         // { ability, el, name }: the story taught a technique (data/growth.js ABILITIES)
+    VENT:               'Vent',            // { id, to: 'erupting'|'cooled'|'sealed', x, y, z }: a magma vent
+    RING:               'Ring',            // { id, x, y, z }: the hero flew through a wind ring
+    SEAL:               'Seal',            // { id, left, of, kind, broken }: a blow on the Architect's resonance seal
     ROAD_CLOSED:        'RoadClosed',
 };

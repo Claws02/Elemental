@@ -178,7 +178,7 @@ S.add('Zone_Slide', 'trigger', DX + 10, DZ - 1, 0, { width: 10, depth: 16, heigh
 const UP = 'River_1,River_2', DOWN = 'River_3,River_4,River_5,River_6', LOW = 2.6, HIGH = LEVEL + 0.6;
 const started = { flag: { name: 'thornwick.started' } }, mill = v => ({ flag: { name: 'thornwick.mill', is: v } });
 const script = {
-    id: 'Thornwick', speaker: 'Cael', face: 'Cael', when: 'lesson1', flags: {},
+    id: 'Thornwick', speaker: 'Cael', face: 'Cael', when: 'lesson1', flags: {}, voices: ['Varn'],
     reactions: [
         { on: 'targetDown', count: 'yardHits', lines: [['@Cael One.'], ['@Cael Two. Again.'], ['@Cael Three.'], ['@Brask Good arm.']], cycle: false },
         { on: 'earthPulled', count: 'pulled', lines: [['@Brask Well, I\u2019ll be.'], [], []], cycle: false },

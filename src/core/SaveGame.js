@@ -45,6 +45,18 @@ export function blankSave(slot = 1) {
     };
 }
 
+/** New Game+: the story from its first morning, with everything you learned to do. The world has forgotten; you haven't. */
+export function newGamePlus(save) {
+    const n = blankSave(save.meta.slot), f = save.progress.flags || {};
+    n.meta.name = save.meta.name;
+    n.custom = JSON.parse(JSON.stringify(save.custom || {}));
+    n.progress.profile = save.progress.profile;
+    n.progress.els = JSON.parse(JSON.stringify(save.progress.els));
+    for (const k in f) if (k.startsWith('learned.')) n.progress.flags[k] = f[k];
+    n.progress.flags.ngplus = (+f.ngplus || 0) + 1;
+    return n;
+}
+
 // The shape a save must have to be trusted.
 function valid(s) {
     return s && typeof s === 'object' && s.version === SAVE_VERSION && s.meta && typeof s.meta === 'object'

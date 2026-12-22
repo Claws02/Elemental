@@ -93,6 +93,32 @@ export { parseRoute };
 /** How the forge's heat behaves (Lesson III): per second fed / cooling; the band; seconds to hold; how fast a slip costs. */
 export const FORGE = { rise: 0.24, cool: 0.11, lo: 0.55, hi: 0.82, hold: 6, slip: 1.5 };
 
+/** A magma vent's crust lasts this many seconds before it breaks through again. */
+export const VENT = { crust: 25 };
+function _ventModel(it) {
+    const g = new THREE.Group(), k = new Kit(), R = it.radius || 1.1;
+    for (let i = 0; i < 11; i++) {
+        const a = i / 11 * Math.PI * 2 + seeded(i + it.seed) * 0.3, r = R * (1.02 + seeded(i * 3 + it.seed) * 0.25), h = 0.28 + seeded(i * 7 + it.seed) * 0.42;
+        k.box('body', 0.55 * R, h, 0.42 * R, at(Math.cos(a) * r, h / 2 - 0.06, Math.sin(a) * r, seeded(i) * 0.4 - 0.2, -a + 0.3, 0.3), i % 3 ? 0x2a2428 : 0x3a3034, { ch: 0.08 });
+    }
+    g.add(k.build());
+    const heart = new THREE.Mesh(new THREE.CircleGeometry(R, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff6a1a }));
+    heart.position.y = 0.14; g.add(heart);
+    const lid = new Kit();
+    lid.geo('body', new THREE.IcosahedronGeometry(R * 0.95, 1), at(0, 0.12, 0, 0, 0.4, 0, 1, 0.42, 1), 0x4a4044, { flat: true });
+    const cap = lid.build(); cap.visible = false; g.add(cap);
+    return { group: g, heart, cap };
+}
+const _hot = new THREE.Color();
+const _ventLook = (V, k, t) => { V.heart.material.color.copy(_hot.setRGB(0.09 + k * (0.95 + 0.12 * Math.sin(t * 5)), 0.05 + k * k * 0.42, 0.05 + k * k * 0.06)); };
+function _ringModel(it) {
+    const g = new THREE.Group(), R = it.radius || 1.8, mat = new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0.7, depthWrite: false });        // (gold: it has to show against snow and sky)
+    g.rotation.order = 'YXZ';
+    g.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.08, 6, 40), mat));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, m = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), mat); m.position.set(Math.cos(a) * R, Math.sin(a) * R, 0); g.add(m); }
+    return g;
+}
+
 /** The Oruun forge: a basalt hearth with a heart-stone in its mouth, a hood above, runes cut round the opening. */
 function _forgeModel(it) {
     const g = new THREE.Group();
@@ -825,6 +851,91 @@ export const CATALOG = {
         },
     },
 
+    // Magma in a crack (Cindrel's lower quarter). Water crusts it over for VENT.crust seconds; stone on the crust shuts
+    // it for good. On a live vent stone is thrown off. Its pressure climbs until it bursts, and spits fire round it.
+    magma_vent: {
+        model: it => _ventModel(it).group,
+        spawn(ctx, it) {
+            const V = _ventModel(it), inst = { mesh: _place(V.group, it), entries: [] };
+            ctx.scene.add(V.group);
+            const c = { x: it.x, y: it.y || 0, z: it.z }, reach = it.radius + 1.1;
+            let state = it.erupting ? 'erupting' : 'dormant', heat = 1, pressure = 0.15, crust = 0, bursts = 0, sys = null, wet = 0, clock = it.seed, look = 0;
+            const to = s => { state = s; EventBus.emit(EV.VENT, { id: it.id, to: s, x: c.x, y: c.y, z: c.z }); };
+            const inReach = p => Math.hypot(p.x - c.x, p.z - c.z) < reach && Math.abs(p.y - c.y) < 3.5;
+            const seal = (quiet = false) => { if (state === 'sealed') return; if (quiet) state = 'sealed'; else { to('sealed'); ctx.world.onGate?.(it.id, 'sealed'); } V.cap.visible = true; };
+            ctx.world.vents = (ctx.world.vents || []).concat({ id: it.id, get live() { return state === 'erupting'; }, x: c.x, y: c.y + 0.5, z: c.z });
+            const splash = EventBus.on(EV.SPLASH, e => { if (inst.hidden) return; if (Math.hypot(e.x - c.x, e.z - c.z) < reach + 1) wet += 0.5 * (e.strength || 1); });
+            return Object.assign(inst, {
+                off: splash,
+                wire(s) { sys = s; },
+                top: () => c.y + 1,
+                update(dt, f) {
+                    clock += dt;
+                    if (state === 'dormant' || state === 'sealed') { heat = Math.max(0, heat - dt * 0.4); _ventLook(V, heat, clock); return; }
+                    const st = sys?.water?.stream;
+                    if (st && inReach(st.cur)) wet += dt * 0.55;
+                    if (state === 'erupting') {
+                        if (wet > 0) { const w = Math.min(wet, dt * 1.4); wet -= w; heat -= w; if ((look -= dt) <= 0) { look = 0.15; sys?.fire?.fx?.steam?.({ x: c.x, y: c.y + 0.6, z: c.z }, 6); } }
+                        else heat = Math.min(1, heat + dt * 0.05);
+                        pressure += it.rate * dt;
+                        if (pressure >= 1) {                                          // it bursts: fire on what burns near by
+                            pressure = 0.4; bursts++;
+                            EventBus.emit(EV.VENT, { id: it.id, to: 'burst', x: c.x, y: c.y, z: c.z });
+                            sys?.fire?.fx?.burst?.({ x: c.x, y: c.y + 1, z: c.z }, 60, 0.7, 9);
+                            const near = [...(sys?.fire?.flammables?.values() || [])].filter(o => !o.burning && !o.burned).map(o => { const q = o.thing.pos(); return { o, d: Math.hypot(q.x - c.x, q.z - c.z) }; }).filter(q => q.d < 15).sort((a, b) => a.d - b.d);
+                            for (const q of near.slice(0, 2)) sys.fire.ignite(q.o.thing, 'environment', { direct: true });
+                        }
+                        for (let n = (30 + pressure * 50) * dt + Math.random(); n >= 1; n--) sys?.fire?.fx?.flame?.spawn({ x: c.x + (Math.random() - 0.5) * it.radius, y: c.y + 0.2, z: c.z + (Math.random() - 0.5) * it.radius,
+                            vx: (Math.random() - 0.5) * 2.4, vy: 3 + Math.random() * (3 + pressure * 6), vz: (Math.random() - 0.5) * 2.4, g: -7, max: 0.8 + Math.random() * 0.5, s0: 0.5, s1: 0.15 });
+                        Lights.hold(it.id, { x: c.x, y: c.y + 1.4, z: c.z }, 0xff6a20, 14 + 10 * pressure, 10);
+                        if (Math.hypot(f.hero.x - c.x, f.hero.z - c.z) < it.radius && f.hero.y - c.y < 1.6) ctx.world.creatures?.vitals?.hurt(30 * dt, 'magma');
+                        if (heat <= 0) { crust = VENT.crust; wet = 0; to('cooled'); }
+                    } else if (state === 'cooled') { heat = 0; crust -= dt; if (crust <= 0) { heat = 0.6; pressure = Math.max(pressure, 0.3); to('erupting'); } }
+                    // Stone on it: thrown off while it's live, a lid once it's crusted.
+                    for (const e of Physics.all()) {
+                        const p = e.body.position;
+                        if (e.data?.creature || e.data?.npc || e.data?.ground || e.tier === TIER.PLAYER || e.data?.waterOrb || !(e.data?.column || e.body.mass > 1)) continue;
+                        if (Math.hypot(p.x - c.x, p.z - c.z) > it.radius + 0.5 || Math.abs(p.y - c.y) > 2.6) continue;
+                        if (state === 'cooled') { if (sys?.channel?.held?.entry !== e) { seal(); break; } }
+                        else if (e.body.type === CANNON.Body.DYNAMIC && sys?.channel?.held?.entry !== e) { e.body.wakeUp(); e.body.velocity.set((Math.random() - 0.5) * 6, 9, (Math.random() - 0.5) * 6); }
+                    }
+                    _ventLook(V, state === 'cooled' ? 0.12 : 0.4 + 0.6 * heat, clock);
+                },
+                signal: n => n === 'erupting' ? state === 'erupting' : n === 'cooled' ? state === 'cooled' : n === 'sealed' ? state === 'sealed' : n === 'quiet' ? state !== 'erupting' : n === 'burst' ? bursts > 0 : false,
+                act(n) { if (n === 'erupt' && state !== 'sealed') { heat = 1; pressure = 0.15; to('erupting'); } if (n === 'seal') seal(); },
+                restoreState(s) { if (s === 'sealed') { heat = 0; seal(true); } },
+                get pressure() { return pressure; }, get heat() { return heat; },
+            });
+        },
+    },
+
+    // A hoop of light on the wind (the Skyreach lesson).
+    wind_ring: {
+        model: it => _ringModel(it),
+        spawn(ctx, it) {
+            const m = _ringModel(it);
+            _place(m, it);
+            ctx.scene.add(m);
+            const n = new THREE.Vector3(Math.sin(it.rotY || 0), 0, Math.cos(it.rotY || 0));
+            let passed = false, was = null, t = 0;
+            return {
+                mesh: m, entries: [], top: () => (it.y || 0) + it.radius,
+                update(dt, f) {
+                    t += dt;
+                    const d = f.hero.clone().setY(f.hero.y + 0.9).sub(m.position), s = d.dot(n);
+                    if (!passed && was !== null && Math.sign(s) !== Math.sign(was) && Math.hypot(d.x - n.x * s, d.y, d.z - n.z * s) < it.radius + 0.5) {
+                        passed = true;
+                        EventBus.emit(EV.RING, { id: it.id, x: m.position.x, y: m.position.y, z: m.position.z });
+                    }
+                    was = s;
+                    m.rotation.z = t * 0.5;
+                    m.children[0].material.opacity += ((passed ? 0.12 : 0.65 + 0.2 * Math.sin(t * 3)) - m.children[0].material.opacity) * Math.min(1, dt * 5);
+                },
+                signal: q => q === 'passed' && passed, act: q => { if (q === 'reset') { passed = false; was = null; } },
+            };
+        },
+    },
+
     standing_stone: {
         model: it => _standingStone(it, it.cracked),
         spawn(ctx, it) {
@@ -871,7 +982,7 @@ export const CATALOG = {
                         const on = woke ? Math.min(1, Math.max(0, (time - woke) * 1.4 - i)) : hum > 0 ? Math.min(1, Math.max(0, t * 2.2 - i * 0.8)) * Math.min(1, hum) : 0;
                         r.lit += (on - r.lit) * Math.min(1, dt * 8);
                         r.m.color.setScalar(0.35 + (cracked ? 0.25 + 0.12 * Math.sin(time * 1.7 + i) : 0) + r.lit * (1.7 + 0.35 * Math.sin(time * 9 + i)));
-                        if (r.lit > 0.05) Lights.hold(r, { x: root.position.x + Math.sin(root.rotation.y) * 0.9, y: root.position.y + r.g.position.y, z: root.position.z + Math.cos(root.rotation.y) * 0.9 }, r.color, 9 * r.lit, 7);
+                        if (r.lit > 0.05) Lights.hold(r, { x: root.position.x + Math.sin(root.rotation.y) * 1.7, y: root.position.y + r.g.position.y, z: root.position.z + Math.cos(root.rotation.y) * 1.7 }, r.color, 3.2 * r.lit, 7);
                     });
                     if (wasHum <= 0) return;
                     motes.forEach((m, i) => {
@@ -882,7 +993,7 @@ export const CATALOG = {
                     });
                 },
                 signal: n => (n === 'cracked' && cracked) || (n === 'touched' && touched),
-                act: n => { if (n === 'crack') crack(); else if (n === 'wake') woke = time || 0.001; else if (n === 'sleep') woke = 0; },
+                act: n => { if (n === 'crack') crack(); else if (n === 'wake') woke = time || 0.001; else if (n === 'sleep') woke = 0; else if (n === 'forget') touched = false; },
                 restoreState: s => { if (s === 'cracked') crack(true); },
                 top: () => (it.y || 0) + it.height,
             };
@@ -947,6 +1058,8 @@ export const CATALOG = {
                 mesh, entries: [], group: g,
                 signal: name => name === 'engaged' ? g.engaged : name === 'gone' ? g.spawned && g.members.every(c => c.gone || c.state === 'dead' || c.state === 'flee' || c.state === 'off')
                     : name === 'yielded' ? g.spawned && g.members.length > 0 && g.members.every(c => c.yielded || c.state === 'held' || c.gone)
+                    : name === 'phase2' || name === 'phase3' ? g.members.some(c => (c.phase || 1) >= +name[5])
+                    : name === 'open' ? g.members.some(c => c.opened)
                     : name === 'alarm' ? !!g.alarm : name === 'buried' ? !!g.buried : false,
                 act(name) {
                     if (name === 'release') ctx.world.reveal(it.id);

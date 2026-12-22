@@ -141,6 +141,26 @@ export const SPECIES = {
         yieldAt: 0.3, fears: [], fleeAt: 0,
         look: {},
     },
+    // An Oruun construct: plates of stone hung round a core by Earth alone (Behaviours.js golem).
+    golem: {
+        tier: 3, young: false,
+        name: 'Golem', behaviour: 'golem',
+        hp: 170, radius: 0.85, mass: 400, speed: 2.4, sense: 22, reach: 2.6,
+        attack: { damage: 20, every: 2.6 }, slam: { tell: 1.15, radius: 3.4 },
+        weak: { impact: 0.7, fire: 0, water: 0.25, wind: 0.05, set: 2.6 }, setTime: 5, steady: 0.4,
+        fears: [], fleeAt: 0,
+        look: { body: 0x3a3236, dark: 0x241e22, glow: 0xff7a2a },
+    },
+    // Master Thessaly (creatures/Architect.js): never killed; beaten, he kneels.
+    architect: {
+        tier: 1, young: false, person: 'thessaly',
+        name: 'Master Thessaly', behaviour: 'architect',
+        hp: 300, radius: 0.45, mass: 90, speed: 3.4, sense: 40, reach: 1.4,
+        attack: { damage: 9, every: 3, windup: 0.8, speed: 17, range: 9 },
+        weak: { impact: 1, fire: 0.8, water: 0.8, wind: 0.8 },
+        yieldAt: 0, fears: [], fleeAt: 0,
+        look: {},
+    },
     wellspawn: {
         tier: 4, young: false,
         name: 'Wellspawn', behaviour: 'shifter',

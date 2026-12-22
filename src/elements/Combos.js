@@ -47,7 +47,7 @@ export class Combos {
         this.n = 0; this.steamT = 0; this.wetLava = 0;
         this.waveMat = waveMaterial(); this.funnelMat = funnelMaterial();
         this.glass = new THREE.MeshPhongMaterial({ color: 0x15131a, specular: 0x8a7aa8, shininess: 120, flatShading: true });
-        this.waveGeo = _waveGeo(); this.funnelGeo = _funnelGeo(); this.spearGeo = _spearGeo();
+        this.waveGeo = waveGeometry(); this.funnelGeo = funnelGeometry(); this.spearGeo = _spearGeo();
         const P = Particles.current;
         this.mist = P?.pool(90, 'mist'); this.steamP = P?.pool(70, 'steam'); this.streak = P?.pool(90, 'streak'); this.leaf = P?.pool(40, 'chip'); this.mote = P?.pool(50, 'mote');
         this.off = [
@@ -444,7 +444,7 @@ export class Combos {
 const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1);
 
 // The wave: a curl across x (-1..1), up y, its lip thrown forward along +z.
-function _waveGeo() {
+export function waveGeometry() {
     const U = 22, V = 12, pos = [], uv = [], idx = [];
     for (let i = 0; i <= U; i++) for (let j = 0; j <= V; j++) {
         const u = i / U * 2 - 1, v = j / V, edge = 1 - u * u * 0.55, a = v * 2.5;
@@ -460,7 +460,7 @@ function _waveGeo() {
     return g;
 }
 // The funnel: narrow at the foot, wide and ragged at the top; unit tall, unit wide.
-function _funnelGeo() {
+export function funnelGeometry() {
     const g = new THREE.CylinderGeometry(1, 0.16, 1, 26, 10, true), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const h = p.getY(i) + 0.5, k = 0.16 + 0.84 * h ** 1.7, l = Math.hypot(p.getX(i), p.getZ(i)) || 1; p.setXYZ(i, p.getX(i) / l * k, h, p.getZ(i) / l * k); }
     g.computeVertexNormals();

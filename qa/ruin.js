@@ -74,9 +74,12 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const t0 = __EL.story.time;
         while (!f && __EL.story.time - t0 < 20) {
             await __W(30);
+            // Look at who's throwing, as you would: a stone behind the camera can't be touched.
+            const foe = __EL.creatures.all.find(c => c.id.startsWith('Stonebound') && c.state !== 'held' && c.state !== 'yield');
+            if (foe) __EL.cam.yaw = Math.atan2(foe.pos.x - __EL.player.body.position.x, foe.pos.z - __EL.player.body.position.z) + Math.PI;
             for (const c of __EL.creatures.all) for (const s of c.stones || []) {
-                const p = s.entry.body.position, h = __EL.player.body.position;
-                if (!s.hit && s.t < 2 && Math.hypot(p.x - h.x, p.z - h.z) < 6) f = s;
+                const p = s.entry.body.position, h = __EL.player.body.position, q = new __EL.THREE.Vector3(p.x, p.y, p.z).project(__EL.cam.cam);
+                if (!s.hit && s.t < 2 && Math.hypot(p.x - h.x, p.z - h.z) < 6 && q.z < 1 && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95) f = s;
             }
         }
         if (!f) return { found: false };

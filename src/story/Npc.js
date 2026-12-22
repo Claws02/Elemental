@@ -17,6 +17,8 @@
 //   cower     keeps away from creatures
 //   patrol    walks its route (scene prop `route`: "x,z; x,z; …"), pausing at each point
 //   follow    walks with the player: keeps a step or two to their side
+//   cast      holds a working of stone toward `target` (Cael's rampart, a seal)
+//   down      lies where they fell
 //   lead      walks a route ahead of the player (Cael showing the way): waits when they fall behind
 //
 // Anyone caught in one of the player's surges flinches away (startle()).
@@ -354,8 +356,13 @@ export class Npc {
             if (!this.pause && this._walk(this.route[this.leg % this.route.length], dt, 1.6)) { this.leg++; this.pause = 1.5; }
         }
         const p = this.position, t = this.point || hero;
-        if (!this.speed) this._turn(Math.atan2(t.x - p.x, t.z - p.z), dt, 3);
-        let channel = null;
+        if (this.role === 'cast' && this.target) this._turn(Math.atan2(this.target.x - p.x, this.target.z - p.z), dt, 6);
+        else if (!this.speed && this.role !== 'down') this._turn(Math.atan2(t.x - p.x, t.z - p.z), dt, 3);
+        let channel = this.role === 'cast' && !this.speed ? { mode: 'raising', element: 'earth', pitch: 0.1, yaw: 0 } : null;
+        // Down: laid on their back, and still.
+        const lie = this.role === 'down' ? 1 : 0;
+        this.lie = (this.lie || 0) + (lie - (this.lie || 0)) * Math.min(1, dt * 5);
+        if (this.lie > 0.001 || lie) { this.rig.root.rotation.x = -this.lie * 1.5; p.y = Ground.height(p.x, p.z) + this.lie * 0.22; }
         if (this.point) {
             const dx = this.point.x - p.x, dz = this.point.z - p.z;
             channel = { pitch: Math.atan2(this.point.y - 1.4, Math.max(0.3, Math.hypot(dx, dz))) * 0.6, yaw: 0 };

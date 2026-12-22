@@ -653,6 +653,247 @@
    "aggressive": false
   },
   {
+   "id": "Heartstone",
+   "type": "standing_stone",
+   "x": 40,
+   "y": 0,
+   "z": 39,
+   "rotY": 0,
+   "height": 4.2,
+   "cracked": true,
+   "chiselled": true,
+   "seed": 31
+  },
+  {
+   "id": "Varn",
+   "type": "npc",
+   "x": 34,
+   "y": 0,
+   "z": 44,
+   "rotY": 0,
+   "name": "Varn of the Stonebound",
+   "look": "stonebound",
+   "role": "idle",
+   "showWhen": "act3.halcyra, !act4"
+  },
+  {
+   "id": "Nerys_Scar",
+   "type": "npc",
+   "x": 37.5,
+   "y": 0,
+   "z": 46.5,
+   "rotY": 0,
+   "name": "Nerys of the Tidekeepers",
+   "look": "tidekeeper",
+   "role": "idle",
+   "showWhen": "act3.halcyra, !act4"
+  },
+  {
+   "id": "Dace",
+   "type": "npc",
+   "x": 42.5,
+   "y": 0,
+   "z": 46.5,
+   "rotY": 0,
+   "name": "Dace of the Emberwards",
+   "look": "emberward",
+   "role": "idle",
+   "showWhen": "act3.halcyra, !act4"
+  },
+  {
+   "id": "Ren",
+   "type": "npc",
+   "x": 46,
+   "y": 0,
+   "z": 44,
+   "rotY": 0,
+   "name": "Ren of the Galesworn",
+   "look": "galesworn",
+   "role": "idle",
+   "showWhen": "act3.halcyra, !act4"
+  },
+  {
+   "id": "Cael",
+   "type": "npc",
+   "x": 40.5,
+   "y": 0,
+   "z": 41.6,
+   "rotY": 0,
+   "name": "Cael",
+   "look": "cael",
+   "role": "idle",
+   "showWhen": "act3.halcyra, !act4"
+  },
+  {
+   "id": "Cael_Stone",
+   "type": "standing_stone",
+   "x": 42,
+   "y": 0,
+   "z": 43,
+   "rotY": 0,
+   "height": 1.6,
+   "seed": 5,
+   "showWhen": "act4"
+  },
+  {
+   "id": "Order_Hotheads",
+   "type": "creature",
+   "x": 40,
+   "y": 0,
+   "z": 50,
+   "rotY": 0,
+   "species": "stonebound",
+   "count": 3,
+   "spread": 6,
+   "aggressive": true,
+   "elite": false,
+   "tier": "always",
+   "hidden": true
+  },
+  {
+   "id": "Heart_Wellspawn",
+   "type": "creature",
+   "x": 40,
+   "y": 0,
+   "z": 35,
+   "rotY": 0,
+   "species": "wellspawn",
+   "count": 1,
+   "spread": 1,
+   "aggressive": true,
+   "elite": true,
+   "tier": "always",
+   "hidden": true
+  },
+  {
+   "id": "Scar_Stone_1",
+   "type": "rock",
+   "x": 31,
+   "y": 0,
+   "z": 48,
+   "rotY": 0,
+   "radius": 0.42,
+   "seed": 90
+  },
+  {
+   "id": "Scar_Stone_2",
+   "type": "rock",
+   "x": 49,
+   "y": 0,
+   "z": 49,
+   "rotY": 1,
+   "radius": 0.42,
+   "seed": 91
+  },
+  {
+   "id": "Scar_Stone_3",
+   "type": "rock",
+   "x": 36,
+   "y": 0,
+   "z": 51,
+   "rotY": 2,
+   "radius": 0.42,
+   "seed": 92
+  },
+  {
+   "id": "Scar_Stone_4",
+   "type": "rock",
+   "x": 45,
+   "y": 0,
+   "z": 53,
+   "rotY": 3,
+   "radius": 0.42,
+   "seed": 93
+  },
+  {
+   "id": "Scar_Stone_5",
+   "type": "rock",
+   "x": 40,
+   "y": 0,
+   "z": 48.6,
+   "rotY": 4,
+   "radius": 0.42,
+   "seed": 94
+  },
+  {
+   "id": "Scar_Stone_6",
+   "type": "rock",
+   "x": 29,
+   "y": 0,
+   "z": 42,
+   "rotY": 5,
+   "radius": 0.42,
+   "seed": 95
+  },
+  {
+   "id": "Scar_Stone_7",
+   "type": "rock",
+   "x": 51,
+   "y": 0,
+   "z": 41,
+   "rotY": 6,
+   "radius": 0.42,
+   "seed": 96
+  },
+  {
+   "id": "Scar_Pool_1",
+   "type": "basin",
+   "x": 32,
+   "y": 0,
+   "z": 39.5,
+   "rotY": 0,
+   "seed": 40
+  },
+  {
+   "id": "Scar_Fire_1",
+   "type": "brazier",
+   "x": 33.6,
+   "y": 0,
+   "z": 52.5,
+   "rotY": 0,
+   "seed": 40
+  },
+  {
+   "id": "Scar_Pool_2",
+   "type": "basin",
+   "x": 48,
+   "y": 0,
+   "z": 39.5,
+   "rotY": 0,
+   "seed": 41
+  },
+  {
+   "id": "Scar_Fire_2",
+   "type": "brazier",
+   "x": 46.4,
+   "y": 0,
+   "z": 52.5,
+   "rotY": 0,
+   "seed": 41
+  },
+  {
+   "id": "Zone_Yessa",
+   "type": "trigger",
+   "x": -50,
+   "y": 0,
+   "z": -8,
+   "rotY": 0,
+   "width": 12,
+   "depth": 12,
+   "height": 8
+  },
+  {
+   "id": "Zone_Heart",
+   "type": "trigger",
+   "x": 40,
+   "y": 0,
+   "z": 44,
+   "rotY": 0,
+   "width": 24,
+   "depth": 20,
+   "height": 12
+  },
+  {
    "id": "Scar_Tree_001",
    "type": "tree",
    "x": 12.17,
@@ -1337,100 +1578,100 @@
   {
    "id": "Scar_Stone_005",
    "type": "boulder",
-   "x": 35.85,
+   "x": 83.72,
    "y": 0,
-   "z": 47.75,
-   "rotY": 6.022,
-   "kind": "glassspire",
-   "size": 3.1426318106707187,
+   "z": 18.34,
+   "rotY": 3.718,
+   "kind": "saltpillar",
+   "size": 3.266963938996196,
    "seed": 5
   },
   {
    "id": "Scar_Stone_006",
    "type": "boulder",
-   "x": 84.95,
+   "x": 75.8,
    "y": 0,
-   "z": 20.69,
-   "rotY": 1.284,
-   "kind": "saltpillar",
-   "size": 2.5018336213193835,
+   "z": 50.44,
+   "rotY": 2.402,
+   "kind": "glassspire",
+   "size": 2.8795904383994637,
    "seed": 6
   },
   {
    "id": "Scar_Stone_007",
    "type": "boulder",
-   "x": 14.81,
+   "x": 4.02,
    "y": 0,
-   "z": 15.64,
-   "rotY": 4.578,
+   "z": 34.04,
+   "rotY": 0.047,
    "kind": "glassspire",
-   "size": 2.590126676438376,
+   "size": 2.963717025984079,
    "seed": 7
   },
   {
    "id": "Scar_Stone_008",
    "type": "boulder",
-   "x": 15.73,
+   "x": 56.45,
    "y": 0,
-   "z": 59.98,
-   "rotY": 1.799,
-   "kind": "shards",
-   "size": 1.493581631919369,
+   "z": 6.01,
+   "rotY": 4.825,
+   "kind": "glassspire",
+   "size": 2.071789045026526,
    "seed": 8
   },
   {
    "id": "Scar_Stone_009",
    "type": "boulder",
-   "x": 48.96,
+   "x": 69.89,
    "y": 0,
-   "z": 70.2,
-   "rotY": 2.513,
-   "kind": "glassspire",
-   "size": 3.0604141742922364,
+   "z": 20.7,
+   "rotY": 4.552,
+   "kind": "saltpillar",
+   "size": 2.374787147669122,
    "seed": 9
   },
   {
    "id": "Scar_Stone_010",
    "type": "boulder",
-   "x": 32.69,
+   "x": 14.05,
    "y": 0,
-   "z": 58.02,
-   "rotY": 2.909,
-   "kind": "saltpillar",
-   "size": 3.2943523465655744,
+   "z": 33.31,
+   "rotY": 3.248,
+   "kind": "shards",
+   "size": 3.0050605854485184,
    "seed": 10
   },
   {
    "id": "Scar_Stone_011",
    "type": "boulder",
-   "x": 71.66,
+   "x": 55.7,
    "y": 0,
-   "z": 18.7,
-   "rotY": 2.032,
-   "kind": "saltpillar",
-   "size": 2.2556033848319204,
+   "z": 72.91,
+   "rotY": 1.703,
+   "kind": "shards",
+   "size": 2.9646543857641516,
    "seed": 11
   },
   {
    "id": "Scar_Stone_012",
    "type": "boulder",
-   "x": -1.5,
+   "x": 66.4,
    "y": 0,
-   "z": 26.33,
-   "rotY": 5.446,
-   "kind": "shards",
-   "size": 3.283736377535388,
+   "z": 10.83,
+   "rotY": 2.114,
+   "kind": "glassspire",
+   "size": 2.480162431346253,
    "seed": 12
   },
   {
    "id": "Scar_Stone_013",
    "type": "boulder",
-   "x": 63.52,
+   "x": -3.88,
    "y": 0,
-   "z": 17.32,
-   "rotY": 3.094,
-   "kind": "glassspire",
-   "size": 3.3703459224663677,
+   "z": 35.51,
+   "rotY": 0.679,
+   "kind": "saltpillar",
+   "size": 2.013213408458978,
    "seed": 13
   },
   {
@@ -1469,111 +1710,111 @@
   {
    "id": "Scar_Stone_017",
    "type": "boulder",
-   "x": -1.93,
+   "x": 76.27,
    "y": 0,
-   "z": 34.61,
-   "rotY": 3.778,
-   "kind": "shards",
-   "size": 1.68221707562916,
+   "z": 16.3,
+   "rotY": 4.593,
+   "kind": "saltpillar",
+   "size": 1.2588752429932355,
    "seed": 17
   },
   {
    "id": "Scar_Stone_018",
    "type": "boulder",
-   "x": 28.86,
+   "x": 10.2,
    "y": 0,
-   "z": -13.92,
-   "rotY": 1.871,
-   "kind": "glassspire",
-   "size": 2.8081699294969438,
+   "z": 57.83,
+   "rotY": 5.07,
+   "kind": "saltpillar",
+   "size": 2.718777760863304,
    "seed": 18
   },
   {
    "id": "Scar_Stone_019",
    "type": "boulder",
-   "x": 59.72,
+   "x": 7.75,
    "y": 0,
-   "z": 30.3,
-   "rotY": 0.985,
-   "kind": "shards",
-   "size": 1.8861968632321804,
+   "z": 1.64,
+   "rotY": 0.19,
+   "kind": "saltpillar",
+   "size": 3.339379161270336,
    "seed": 19
   },
   {
    "id": "Scar_Stone_020",
    "type": "boulder",
-   "x": 37.92,
+   "x": 20.86,
    "y": 0,
-   "z": 0.92,
-   "rotY": 4.843,
+   "z": 20.04,
+   "rotY": 2.7,
    "kind": "shards",
-   "size": 2.928347270097584,
+   "size": 2.2309567723423243,
    "seed": 20
   },
   {
    "id": "Scar_Stone_021",
    "type": "boulder",
-   "x": 24.87,
+   "x": 33.74,
    "y": 0,
-   "z": -8.45,
-   "rotY": 4.403,
+   "z": -12.53,
+   "rotY": 2.875,
    "kind": "shards",
-   "size": 3.11746776192449,
+   "size": 2.6460135959554467,
    "seed": 21
   },
   {
    "id": "Scar_Stone_022",
    "type": "boulder",
-   "x": 11.92,
+   "x": 69.59,
    "y": 0,
-   "z": 44.24,
-   "rotY": 5.562,
+   "z": 30.43,
+   "rotY": 5.068,
    "kind": "shards",
-   "size": 2.9940413500182332,
+   "size": 1.504450075281784,
    "seed": 22
   },
   {
    "id": "Scar_Stone_023",
    "type": "boulder",
-   "x": 7.64,
+   "x": -0.46,
    "y": 0,
-   "z": 48.54,
-   "rotY": 3.401,
+   "z": 29.75,
+   "rotY": 4.654,
    "kind": "shards",
-   "size": 3.303906013304368,
+   "size": 1.2609345570206643,
    "seed": 23
   },
   {
    "id": "Scar_Stone_024",
    "type": "boulder",
-   "x": 80.03,
+   "x": 25.83,
    "y": 0,
-   "z": 10.38,
-   "rotY": 4.051,
+   "z": 64.17,
+   "rotY": 0.047,
    "kind": "glassspire",
-   "size": 2.1107583289965985,
+   "size": 1.6570405843667686,
    "seed": 24
   },
   {
    "id": "Scar_Stone_025",
    "type": "boulder",
-   "x": 55.69,
+   "x": 41.52,
    "y": 0,
-   "z": 5.55,
-   "rotY": 4.014,
-   "kind": "saltpillar",
-   "size": 2.598084224620834,
+   "z": -1.25,
+   "rotY": 4.195,
+   "kind": "shards",
+   "size": 2.267117709573358,
    "seed": 25
   },
   {
    "id": "Scar_Stone_026",
    "type": "boulder",
-   "x": 78.28,
+   "x": 26.11,
    "y": 0,
-   "z": 47.12,
-   "rotY": 1.261,
+   "z": 9.77,
+   "rotY": 5.969,
    "kind": "glassspire",
-   "size": 2.6226132834795863,
+   "size": 2.4324532010126863,
    "seed": 26
   },
   {
@@ -1612,12 +1853,12 @@
   {
    "id": "Scar_Stone_030",
    "type": "boulder",
-   "x": 29.24,
+   "x": 47.84,
    "y": 0,
-   "z": -3.59,
-   "rotY": 0.575,
-   "kind": "glassspire",
-   "size": 1.5769488264806568,
+   "z": 71.28,
+   "rotY": 0.522,
+   "kind": "shards",
+   "size": 1.5919732546433807,
    "seed": 30
   },
   {
@@ -1645,214 +1886,126 @@
   {
    "id": "Scar_Stone_033",
    "type": "boulder",
-   "x": 26.09,
+   "x": 41.36,
    "y": 0,
-   "z": 61.82,
-   "rotY": 4.742,
+   "z": -15.53,
+   "rotY": 5.548,
    "kind": "saltpillar",
-   "size": 3.0370498171076177,
+   "size": 1.61121644875966,
    "seed": 33
   },
   {
    "id": "Scar_Stone_034",
    "type": "boulder",
-   "x": 41.91,
+   "x": 15.19,
    "y": 0,
-   "z": -5,
-   "rotY": 4.056,
-   "kind": "glassspire",
-   "size": 2.934150384133682,
+   "z": 16.26,
+   "rotY": 3.907,
+   "kind": "saltpillar",
+   "size": 2.8575389805249873,
    "seed": 34
   },
   {
    "id": "Scar_Stone_035",
    "type": "boulder",
-   "x": 9.89,
+   "x": 7.43,
    "y": 0,
-   "z": -0.59,
-   "rotY": 5.213,
-   "kind": "saltpillar",
-   "size": 2.7860148551873865,
+   "z": 42.43,
+   "rotY": 1.148,
+   "kind": "glassspire",
+   "size": 3.2580825891811402,
    "seed": 35
   },
   {
    "id": "Dunes_Tree_001",
    "type": "tree",
-   "x": -16.57,
+   "x": 17.42,
    "y": 0,
-   "z": 35.59,
-   "rotY": 5.306,
-   "kind": "dead",
-   "height": 5.830658975173719,
+   "z": 82.84,
+   "rotY": 0.893,
+   "kind": "glassbloom",
+   "height": 5.264847467653453,
    "seed": 1
   },
   {
    "id": "Dunes_Tree_002",
    "type": "tree",
-   "x": -30.71,
+   "x": -78.52,
    "y": 0,
-   "z": 91.58,
-   "rotY": 5.948,
+   "z": -71.36,
+   "rotY": 5.622,
    "kind": "dead",
-   "height": 7.082532845088281,
+   "height": 7.187166892341338,
    "seed": 2
   },
   {
    "id": "Dunes_Tree_003",
    "type": "tree",
-   "x": 93.48,
+   "x": -82.3,
    "y": 0,
-   "z": 45.12,
-   "rotY": 5.445,
+   "z": 27.66,
+   "rotY": 2.296,
    "kind": "glassbloom",
-   "height": 7.518968002521433,
+   "height": 5.767369271023199,
    "seed": 3
   },
   {
    "id": "Dunes_Tree_004",
    "type": "tree",
-   "x": -9.76,
+   "x": -113.37,
    "y": 0,
-   "z": 105.25,
-   "rotY": 2.381,
+   "z": -110.42,
+   "rotY": 4.648,
    "kind": "glassbloom",
-   "height": 6.848595047835261,
+   "height": 7.629512427840382,
    "seed": 4
   },
   {
    "id": "Dunes_Tree_005",
    "type": "tree",
-   "x": 70.65,
+   "x": 70.78,
    "y": 0,
-   "z": -94.47,
-   "rotY": 5.352,
+   "z": -92.46,
+   "rotY": 5.371,
    "kind": "dead",
-   "height": 7.189300979604013,
+   "height": 6.788351634051651,
    "seed": 5
   },
   {
    "id": "Dunes_Tree_006",
    "type": "tree",
-   "x": -101.19,
+   "x": -15.8,
    "y": 0,
-   "z": 2.39,
-   "rotY": 1.491,
-   "kind": "glassbloom",
-   "height": 4.897400968824513,
+   "z": -91.94,
+   "rotY": 1.584,
+   "kind": "dead",
+   "height": 6.102401281474158,
    "seed": 6
   },
   {
    "id": "Dunes_Tree_007",
    "type": "tree",
-   "x": 99.97,
+   "x": 66,
    "y": 0,
-   "z": -13.35,
-   "rotY": 5.878,
+   "z": -59.83,
+   "rotY": 6.151,
    "kind": "dead",
-   "height": 5.454191233031452,
+   "height": 6.5662374483654276,
    "seed": 7
   },
   {
    "id": "Dunes_Tree_008",
    "type": "tree",
-   "x": -72.99,
-   "y": 0,
-   "z": 40.64,
-   "rotY": 1.563,
-   "kind": "dead",
-   "height": 6.202137882006355,
-   "seed": 8
-  },
-  {
-   "id": "Dunes_Plant_001",
-   "type": "plant",
-   "x": 17.42,
-   "y": 0,
-   "z": 82.84,
-   "rotY": 0.893,
-   "kind": "crystal",
-   "size": 0.9748222783207894,
-   "seed": 1
-  },
-  {
-   "id": "Dunes_Plant_002",
-   "type": "plant",
-   "x": -78.52,
-   "y": 0,
-   "z": -71.36,
-   "rotY": 5.622,
-   "kind": "thornscrub",
-   "size": 1.4142095753923059,
-   "seed": 2
-  },
-  {
-   "id": "Dunes_Plant_003",
-   "type": "plant",
-   "x": -82.3,
-   "y": 0,
-   "z": 27.66,
-   "rotY": 2.296,
-   "kind": "crystal",
-   "size": 1.0896844048053027,
-   "seed": 3
-  },
-  {
-   "id": "Dunes_Plant_004",
-   "type": "plant",
-   "x": -113.37,
-   "y": 0,
-   "z": -110.42,
-   "rotY": 4.648,
-   "kind": "saltcrust",
-   "size": 1.515317126363516,
-   "seed": 4
-  },
-  {
-   "id": "Dunes_Plant_005",
-   "type": "plant",
-   "x": 81.6,
-   "y": 0,
-   "z": -15.8,
-   "rotY": 2.877,
-   "kind": "crystal",
-   "size": 1.2747384771704675,
-   "seed": 5
-  },
-  {
-   "id": "Dunes_Plant_006",
-   "type": "plant",
-   "x": -57.01,
-   "y": 0,
-   "z": 66,
-   "rotY": 3.709,
-   "kind": "crystal",
-   "size": 1.2851755961775782,
-   "seed": 6
-  },
-  {
-   "id": "Dunes_Plant_007",
-   "type": "plant",
-   "x": 110.17,
-   "y": 0,
-   "z": 90.46,
-   "rotY": 0.291,
-   "kind": "saltcrust",
-   "size": 1.3047521993517877,
-   "seed": 7
-  },
-  {
-   "id": "Dunes_Plant_008",
-   "type": "plant",
    "x": 75.15,
    "y": 0,
    "z": -99.97,
    "rotY": 3.925,
-   "kind": "crystal",
-   "size": 1.2678259549662472,
+   "kind": "glassbloom",
+   "height": 6.546738552977331,
    "seed": 8
   },
   {
-   "id": "Dunes_Plant_009",
+   "id": "Dunes_Plant_001",
    "type": "plant",
    "x": -69.14,
    "y": 0,
@@ -1860,10 +2013,10 @@
    "rotY": 2.124,
    "kind": "thornscrub",
    "size": 1.1404434245079758,
-   "seed": 9
+   "seed": 1
   },
   {
-   "id": "Dunes_Plant_010",
+   "id": "Dunes_Plant_002",
    "type": "plant",
    "x": -101.74,
    "y": 0,
@@ -1871,10 +2024,10 @@
    "rotY": 4.056,
    "kind": "crystal",
    "size": 0.8373308679088951,
-   "seed": 10
+   "seed": 2
   },
   {
-   "id": "Dunes_Plant_011",
+   "id": "Dunes_Plant_003",
    "type": "plant",
    "x": -57.92,
    "y": 0,
@@ -1882,10 +2035,10 @@
    "rotY": 3.994,
    "kind": "saltcrust",
    "size": 0.9865291595458985,
-   "seed": 11
+   "seed": 3
   },
   {
-   "id": "Dunes_Plant_012",
+   "id": "Dunes_Plant_004",
    "type": "plant",
    "x": 76.76,
    "y": 0,
@@ -1893,10 +2046,10 @@
    "rotY": 0.453,
    "kind": "crystal",
    "size": 1.5939166190102698,
-   "seed": 12
+   "seed": 4
   },
   {
-   "id": "Dunes_Plant_013",
+   "id": "Dunes_Plant_005",
    "type": "plant",
    "x": -5.67,
    "y": 0,
@@ -1904,10 +2057,10 @@
    "rotY": 2.194,
    "kind": "saltcrust",
    "size": 0.905846018716693,
-   "seed": 13
+   "seed": 5
   },
   {
-   "id": "Dunes_Plant_014",
+   "id": "Dunes_Plant_006",
    "type": "plant",
    "x": 61.1,
    "y": 0,
@@ -1915,10 +2068,10 @@
    "rotY": 6.149,
    "kind": "crystal",
    "size": 1.0046325117349626,
-   "seed": 14
+   "seed": 6
   },
   {
-   "id": "Dunes_Plant_015",
+   "id": "Dunes_Plant_007",
    "type": "plant",
    "x": -51.94,
    "y": 0,
@@ -1926,10 +2079,10 @@
    "rotY": 5.106,
    "kind": "crystal",
    "size": 1.007297944650054,
-   "seed": 15
+   "seed": 7
   },
   {
-   "id": "Dunes_Plant_016",
+   "id": "Dunes_Plant_008",
    "type": "plant",
    "x": -57.33,
    "y": 0,
@@ -1937,10 +2090,10 @@
    "rotY": 3.456,
    "kind": "saltcrust",
    "size": 0.9533850520849229,
-   "seed": 16
+   "seed": 8
   },
   {
-   "id": "Dunes_Plant_017",
+   "id": "Dunes_Plant_009",
    "type": "plant",
    "x": 29.32,
    "y": 0,
@@ -1948,10 +2101,10 @@
    "rotY": 5.836,
    "kind": "saltcrust",
    "size": 1.291577452979982,
-   "seed": 17
+   "seed": 9
   },
   {
-   "id": "Dunes_Plant_018",
+   "id": "Dunes_Plant_010",
    "type": "plant",
    "x": -46.09,
    "y": 0,
@@ -1959,10 +2112,10 @@
    "rotY": 5.069,
    "kind": "crystal",
    "size": 0.9668274825438857,
-   "seed": 18
+   "seed": 10
   },
   {
-   "id": "Dunes_Plant_019",
+   "id": "Dunes_Plant_011",
    "type": "plant",
    "x": -26.5,
    "y": 0,
@@ -1970,10 +2123,10 @@
    "rotY": 0.735,
    "kind": "thornscrub",
    "size": 1.559707389585674,
-   "seed": 19
+   "seed": 11
   },
   {
-   "id": "Dunes_Plant_020",
+   "id": "Dunes_Plant_012",
    "type": "plant",
    "x": -0.46,
    "y": 0,
@@ -1981,10 +2134,10 @@
    "rotY": 3.413,
    "kind": "crystal",
    "size": 1.446202096529305,
-   "seed": 20
+   "seed": 12
   },
   {
-   "id": "Dunes_Plant_021",
+   "id": "Dunes_Plant_013",
    "type": "plant",
    "x": -42,
    "y": 0,
@@ -1992,10 +2145,10 @@
    "rotY": 5.524,
    "kind": "thornscrub",
    "size": 0.825757402740419,
-   "seed": 21
+   "seed": 13
   },
   {
-   "id": "Dunes_Plant_022",
+   "id": "Dunes_Plant_014",
    "type": "plant",
    "x": 53.93,
    "y": 0,
@@ -2003,10 +2156,10 @@
    "rotY": 1.44,
    "kind": "saltcrust",
    "size": 1.4280152898281813,
-   "seed": 22
+   "seed": 14
   },
   {
-   "id": "Dunes_Plant_023",
+   "id": "Dunes_Plant_015",
    "type": "plant",
    "x": 95.37,
    "y": 0,
@@ -2014,10 +2167,10 @@
    "rotY": 2.971,
    "kind": "saltcrust",
    "size": 1.4544906431809068,
-   "seed": 23
+   "seed": 15
   },
   {
-   "id": "Dunes_Plant_024",
+   "id": "Dunes_Plant_016",
    "type": "plant",
    "x": 57.42,
    "y": 0,
@@ -2025,10 +2178,10 @@
    "rotY": 1.126,
    "kind": "crystal",
    "size": 1.5072343952953817,
-   "seed": 24
+   "seed": 16
   },
   {
-   "id": "Dunes_Plant_025",
+   "id": "Dunes_Plant_017",
    "type": "plant",
    "x": 109.37,
    "y": 0,
@@ -2036,10 +2189,10 @@
    "rotY": 5.893,
    "kind": "crystal",
    "size": 0.9533230323344469,
-   "seed": 25
+   "seed": 17
   },
   {
-   "id": "Dunes_Plant_026",
+   "id": "Dunes_Plant_018",
    "type": "plant",
    "x": 78.16,
    "y": 0,
@@ -2047,10 +2200,10 @@
    "rotY": 1.429,
    "kind": "saltcrust",
    "size": 1.304084416292608,
-   "seed": 26
+   "seed": 18
   },
   {
-   "id": "Dunes_Plant_027",
+   "id": "Dunes_Plant_019",
    "type": "plant",
    "x": 29.13,
    "y": 0,
@@ -2058,10 +2211,10 @@
    "rotY": 0.915,
    "kind": "thornscrub",
    "size": 0.8575239380821587,
-   "seed": 27
+   "seed": 19
   },
   {
-   "id": "Dunes_Plant_028",
+   "id": "Dunes_Plant_020",
    "type": "plant",
    "x": -9.01,
    "y": 0,
@@ -2069,10 +2222,10 @@
    "rotY": 3.373,
    "kind": "thornscrub",
    "size": 1.0556699486449361,
-   "seed": 28
+   "seed": 20
   },
   {
-   "id": "Dunes_Plant_029",
+   "id": "Dunes_Plant_021",
    "type": "plant",
    "x": -0.96,
    "y": 0,
@@ -2080,10 +2233,10 @@
    "rotY": 0.457,
    "kind": "crystal",
    "size": 1.5938189616426826,
-   "seed": 29
+   "seed": 21
   },
   {
-   "id": "Dunes_Plant_030",
+   "id": "Dunes_Plant_022",
    "type": "plant",
    "x": 43.26,
    "y": 0,
@@ -2091,10 +2244,10 @@
    "rotY": 5.549,
    "kind": "thornscrub",
    "size": 1.112366839312017,
-   "seed": 30
+   "seed": 22
   },
   {
-   "id": "Dunes_Plant_031",
+   "id": "Dunes_Plant_023",
    "type": "plant",
    "x": 45.13,
    "y": 0,
@@ -2102,10 +2255,10 @@
    "rotY": 2.676,
    "kind": "crystal",
    "size": 1.5487259421497583,
-   "seed": 31
+   "seed": 23
   },
   {
-   "id": "Dunes_Plant_032",
+   "id": "Dunes_Plant_024",
    "type": "plant",
    "x": -95.59,
    "y": 0,
@@ -2113,10 +2266,10 @@
    "rotY": 3.981,
    "kind": "saltcrust",
    "size": 0.9962993156164885,
-   "seed": 32
+   "seed": 24
   },
   {
-   "id": "Dunes_Plant_033",
+   "id": "Dunes_Plant_025",
    "type": "plant",
    "x": -17.76,
    "y": 0,
@@ -2124,10 +2277,10 @@
    "rotY": 1.595,
    "kind": "crystal",
    "size": 1.5362752610817552,
-   "seed": 33
+   "seed": 25
   },
   {
-   "id": "Dunes_Plant_034",
+   "id": "Dunes_Plant_026",
    "type": "plant",
    "x": 46.83,
    "y": 0,
@@ -2135,10 +2288,10 @@
    "rotY": 2.531,
    "kind": "crystal",
    "size": 1.3706054279580713,
-   "seed": 34
+   "seed": 26
   },
   {
-   "id": "Dunes_Plant_035",
+   "id": "Dunes_Plant_027",
    "type": "plant",
    "x": -80.92,
    "y": 0,
@@ -2146,10 +2299,10 @@
    "rotY": 5.619,
    "kind": "crystal",
    "size": 1.524680395051837,
-   "seed": 35
+   "seed": 27
   },
   {
-   "id": "Dunes_Plant_036",
+   "id": "Dunes_Plant_028",
    "type": "plant",
    "x": 28.54,
    "y": 0,
@@ -2157,10 +2310,10 @@
    "rotY": 6.223,
    "kind": "crystal",
    "size": 1.4860420837998392,
-   "seed": 36
+   "seed": 28
   },
   {
-   "id": "Dunes_Plant_037",
+   "id": "Dunes_Plant_029",
    "type": "plant",
    "x": 55.8,
    "y": 0,
@@ -2168,10 +2321,10 @@
    "rotY": 5.036,
    "kind": "saltcrust",
    "size": 1.5890291966497898,
-   "seed": 37
+   "seed": 29
   },
   {
-   "id": "Dunes_Plant_038",
+   "id": "Dunes_Plant_030",
    "type": "plant",
    "x": -104.88,
    "y": 0,
@@ -2179,10 +2332,10 @@
    "rotY": 6.189,
    "kind": "crystal",
    "size": 1.093589087203145,
-   "seed": 38
+   "seed": 30
   },
   {
-   "id": "Dunes_Plant_039",
+   "id": "Dunes_Plant_031",
    "type": "plant",
    "x": -97.38,
    "y": 0,
@@ -2190,10 +2343,10 @@
    "rotY": 2.562,
    "kind": "thornscrub",
    "size": 1.3626727264374496,
-   "seed": 39
+   "seed": 31
   },
   {
-   "id": "Dunes_Plant_040",
+   "id": "Dunes_Plant_032",
    "type": "plant",
    "x": 88.49,
    "y": 0,
@@ -2201,109 +2354,109 @@
    "rotY": 3.225,
    "kind": "crystal",
    "size": 1.027655022405088,
+   "seed": 32
+  },
+  {
+   "id": "Dunes_Plant_033",
+   "type": "plant",
+   "x": -87.98,
+   "y": 0,
+   "z": 5.9,
+   "rotY": 2.471,
+   "kind": "thornscrub",
+   "size": 1.4600670658051969,
+   "seed": 33
+  },
+  {
+   "id": "Dunes_Plant_034",
+   "type": "plant",
+   "x": -58.52,
+   "y": 0,
+   "z": 101.27,
+   "rotY": 1.391,
+   "kind": "crystal",
+   "size": 1.5698431538417936,
+   "seed": 34
+  },
+  {
+   "id": "Dunes_Plant_035",
+   "type": "plant",
+   "x": 106.83,
+   "y": 0,
+   "z": -35.15,
+   "rotY": 3.892,
+   "kind": "thornscrub",
+   "size": 1.4212213445454838,
+   "seed": 35
+  },
+  {
+   "id": "Dunes_Plant_036",
+   "type": "plant",
+   "x": -40.07,
+   "y": 0,
+   "z": 48.23,
+   "rotY": 2.009,
+   "kind": "saltcrust",
+   "size": 1.3108321188017726,
+   "seed": 36
+  },
+  {
+   "id": "Dunes_Plant_037",
+   "type": "plant",
+   "x": 46.83,
+   "y": 0,
+   "z": 101.04,
+   "rotY": 1.048,
+   "kind": "thornscrub",
+   "size": 0.9209277018904687,
+   "seed": 37
+  },
+  {
+   "id": "Dunes_Plant_038",
+   "type": "plant",
+   "x": 7.48,
+   "y": 0,
+   "z": -93.49,
+   "rotY": 4.081,
+   "kind": "saltcrust",
+   "size": 1.0403129065409304,
+   "seed": 38
+  },
+  {
+   "id": "Dunes_Plant_039",
+   "type": "plant",
+   "x": 78.34,
+   "y": 0,
+   "z": 88.14,
+   "rotY": 2.009,
+   "kind": "thornscrub",
+   "size": 1.531421611085534,
+   "seed": 39
+  },
+  {
+   "id": "Dunes_Plant_040",
+   "type": "plant",
+   "x": 97.8,
+   "y": 0,
+   "z": 88.26,
+   "rotY": 3.19,
+   "kind": "crystal",
+   "size": 1.5203738138079643,
    "seed": 40
   },
   {
    "id": "Dunes_Stone_001",
    "type": "boulder",
-   "x": -87.98,
+   "x": -91.64,
    "y": 0,
-   "z": 5.9,
-   "rotY": 2.471,
-   "kind": "saltpillar",
-   "size": 3.0151844309642915,
+   "z": 3.72,
+   "rotY": 1.079,
+   "kind": "glassspire",
+   "size": 3.30596109428443,
    "seed": 1
   },
   {
    "id": "Dunes_Stone_002",
-   "type": "boulder",
-   "x": -58.52,
-   "y": 0,
-   "z": 101.27,
-   "rotY": 1.391,
-   "kind": "glassspire",
-   "size": 3.3170686730649326,
-   "seed": 2
-  },
-  {
-   "id": "Dunes_Stone_003",
-   "type": "boulder",
-   "x": 106.83,
-   "y": 0,
-   "z": -35.15,
-   "rotY": 3.892,
-   "kind": "saltpillar",
-   "size": 2.9083586975000797,
-   "seed": 3
-  },
-  {
-   "id": "Dunes_Stone_004",
-   "type": "boulder",
-   "x": -40.07,
-   "y": 0,
-   "z": 48.23,
-   "rotY": 2.009,
-   "kind": "shards",
-   "size": 2.604788326704875,
-   "seed": 4
-  },
-  {
-   "id": "Dunes_Stone_005",
-   "type": "boulder",
-   "x": 46.83,
-   "y": 0,
-   "z": 101.04,
-   "rotY": 1.048,
-   "kind": "saltpillar",
-   "size": 1.5325511801987886,
-   "seed": 5
-  },
-  {
-   "id": "Dunes_Stone_006",
-   "type": "boulder",
-   "x": 7.48,
-   "y": 0,
-   "z": -93.49,
-   "rotY": 4.081,
-   "kind": "shards",
-   "size": 1.8608604929875583,
-   "seed": 6
-  },
-  {
-   "id": "Dunes_Stone_007",
-   "type": "boulder",
-   "x": 78.34,
-   "y": 0,
-   "z": 88.14,
-   "rotY": 2.009,
-   "kind": "saltpillar",
-   "size": 3.2114094304852188,
-   "seed": 7
-  },
-  {
-   "id": "Dunes_Stone_008",
-   "type": "boulder",
-   "x": 97.8,
-   "y": 0,
-   "z": 88.26,
-   "rotY": 3.19,
-   "kind": "glassspire",
-   "size": 3.181027987971902,
-   "seed": 8
-  },
-  {
-   "id": "Dunes_Stone_009",
-   "type": "boulder",
-   "x": -75.5,
-   "y": 0,
-   "z": 34.93,
-   "rotY": 0.821,
-   "kind": "saltpillar",
-   "size": 1.2380191502626985,
-   "seed": 9
-  },
-  {
-   "id": "Dunes_Stone_010",
    "type": "boulder",
    "x": -26.63,
    "y": 0,
@@ -2311,109 +2464,153 @@
    "rotY": 3.536,
    "kind": "glassspire",
    "size": 2.049461431521922,
+   "seed": 2
+  },
+  {
+   "id": "Dunes_Stone_003",
+   "type": "boulder",
+   "x": 102.39,
+   "y": 0,
+   "z": -32.64,
+   "rotY": 5.845,
+   "kind": "shards",
+   "size": 2.480614080699161,
+   "seed": 3
+  },
+  {
+   "id": "Dunes_Stone_004",
+   "type": "boulder",
+   "x": -47.99,
+   "y": 0,
+   "z": 73.9,
+   "rotY": 1.95,
+   "kind": "shards",
+   "size": 2.400454113585875,
+   "seed": 4
+  },
+  {
+   "id": "Dunes_Stone_005",
+   "type": "boulder",
+   "x": -96.48,
+   "y": 0,
+   "z": -88.14,
+   "rotY": 1.879,
+   "kind": "glassspire",
+   "size": 3.1813599943183366,
+   "seed": 5
+  },
+  {
+   "id": "Dunes_Stone_006",
+   "type": "boulder",
+   "x": 79.85,
+   "y": 0,
+   "z": 105.11,
+   "rotY": 5.892,
+   "kind": "saltpillar",
+   "size": 2.419500305550173,
+   "seed": 6
+  },
+  {
+   "id": "Dunes_Stone_007",
+   "type": "boulder",
+   "x": 73.18,
+   "y": 0,
+   "z": 71.14,
+   "rotY": 4.722,
+   "kind": "glassspire",
+   "size": 3.395571536850184,
+   "seed": 7
+  },
+  {
+   "id": "Dunes_Stone_008",
+   "type": "boulder",
+   "x": -4.46,
+   "y": 0,
+   "z": -38.6,
+   "rotY": 1.377,
+   "kind": "glassspire",
+   "size": 3.3288348902482543,
+   "seed": 8
+  },
+  {
+   "id": "Dunes_Stone_009",
+   "type": "boulder",
+   "x": -93.03,
+   "y": 0,
+   "z": 109.2,
+   "rotY": 4.467,
+   "kind": "saltpillar",
+   "size": 2.0178360088728367,
+   "seed": 9
+  },
+  {
+   "id": "Dunes_Stone_010",
+   "type": "boulder",
+   "x": 98.56,
+   "y": 0,
+   "z": -108.17,
+   "rotY": 6.087,
+   "kind": "shards",
+   "size": 1.3595845754258336,
    "seed": 10
   },
   {
    "id": "Dunes_Stone_011",
    "type": "boulder",
-   "x": 98.98,
+   "x": 110.73,
    "y": 0,
-   "z": -47.99,
-   "rotY": 3.428,
-   "kind": "saltpillar",
-   "size": 2.22839096323587,
+   "z": -5.38,
+   "rotY": 2.456,
+   "kind": "shards",
+   "size": 1.6083029458299278,
    "seed": 11
   },
   {
    "id": "Dunes_Stone_012",
    "type": "boulder",
-   "x": -43.6,
+   "x": 110.11,
    "y": 0,
-   "z": -96.48,
-   "rotY": 5.659,
-   "kind": "glassspire",
-   "size": 1.373482493078336,
+   "z": -11.42,
+   "rotY": 2.993,
+   "kind": "saltpillar",
+   "size": 1.8993771610315888,
    "seed": 12
   },
   {
    "id": "Dunes_Stone_013",
    "type": "boulder",
-   "x": -46.22,
+   "x": 48.98,
    "y": 0,
-   "z": 79.85,
-   "rotY": 3.483,
-   "kind": "saltpillar",
-   "size": 2.7492167664691807,
+   "z": -30.87,
+   "rotY": 2.838,
+   "kind": "glassspire",
+   "size": 1.7271394200157375,
    "seed": 13
   },
   {
    "id": "Dunes_Stone_014",
    "type": "boulder",
-   "x": 100.69,
+   "x": 105.37,
    "y": 0,
-   "z": 73.18,
-   "rotY": 6.271,
-   "kind": "saltpillar",
-   "size": 1.2448863511905073,
+   "z": -103.97,
+   "rotY": 0.815,
+   "kind": "shards",
+   "size": 2.755373780988157,
    "seed": 14
   },
   {
    "id": "Dunes_Stone_015",
    "type": "boulder",
-   "x": 107.56,
+   "x": -71.51,
    "y": 0,
-   "z": -64.58,
-   "rotY": 5.425,
+   "z": 40.97,
+   "rotY": 3.265,
    "kind": "glassspire",
-   "size": 3.344556889683008,
+   "size": 1.7544282900169492,
    "seed": 15
   },
   {
    "id": "Dunes_Stone_016",
-   "type": "boulder",
-   "x": -29.5,
-   "y": 0,
-   "z": 48.5,
-   "rotY": 2.704,
-   "kind": "saltpillar",
-   "size": 1.2652883789036422,
-   "seed": 16
-  },
-  {
-   "id": "Dunes_Stone_017",
-   "type": "boulder",
-   "x": -98.32,
-   "y": 0,
-   "z": 107.82,
-   "rotY": 2.787,
-   "kind": "shards",
-   "size": 1.5375345987267792,
-   "seed": 17
-  },
-  {
-   "id": "Dunes_Stone_018",
-   "type": "boulder",
-   "x": 86.6,
-   "y": 0,
-   "z": 110.73,
-   "rotY": 1.166,
-   "kind": "shards",
-   "size": 2.5623421388212595,
-   "seed": 18
-  },
-  {
-   "id": "Dunes_Stone_019",
-   "type": "boulder",
-   "x": -68.79,
-   "y": 0,
-   "z": -59.89,
-   "rotY": 0.301,
-   "kind": "shards",
-   "size": 3.307858082419261,
-   "seed": 19
-  },
-  {
-   "id": "Dunes_Stone_020",
    "type": "boulder",
    "x": 100.17,
    "y": 0,
@@ -2421,8 +2618,871 @@
    "rotY": 5.971,
    "kind": "saltpillar",
    "size": 2.9016354258172212,
+   "seed": 16
+  },
+  {
+   "id": "Dunes_Stone_017",
+   "type": "boulder",
+   "x": -84.67,
+   "y": 0,
+   "z": -42.43,
+   "rotY": 5.089,
+   "kind": "saltpillar",
+   "size": 1.4661982498131692,
+   "seed": 17
+  },
+  {
+   "id": "Dunes_Stone_018",
+   "type": "boulder",
+   "x": -72.46,
+   "y": 0,
+   "z": -107.1,
+   "rotY": 0.43,
+   "kind": "glassspire",
+   "size": 3.1678093612194065,
+   "seed": 18
+  },
+  {
+   "id": "Dunes_Stone_019",
+   "type": "boulder",
+   "x": 67.69,
+   "y": 0,
+   "z": -102.41,
+   "rotY": 6.096,
+   "kind": "saltpillar",
+   "size": 2.3405114895664156,
+   "seed": 19
+  },
+  {
+   "id": "Dunes_Stone_020",
+   "type": "boulder",
+   "x": -7.07,
+   "y": 0,
+   "z": -76.76,
+   "rotY": 4.174,
+   "kind": "shards",
+   "size": 2.634756072843447,
    "seed": 20
   }
  ],
- "wires": []
+ "wires": [],
+ "script": {
+  "id": "Heart",
+  "speaker": "Cael",
+  "face": "Yessa",
+  "when": "act3.halcyra",
+  "flags": {},
+  "steps": [
+   {
+    "id": "arrive",
+    "do": [
+     {
+      "setFlag": {
+       "name": "journey",
+       "value": ""
+      }
+     }
+    ],
+    "ends": [
+     {
+      "when": {
+       "flag": {
+        "name": "act4"
+       }
+      },
+      "next": "after"
+     },
+     {
+      "when": {
+       "time": 0
+      },
+      "next": "desert"
+     }
+    ]
+   },
+   {
+    "id": "desert",
+    "do": [
+     {
+      "cam": [
+       {
+        "from": [
+         -84,
+         16,
+         -30
+        ],
+        "to": [
+         -74,
+         11,
+         -26
+        ],
+        "look": [
+         -50,
+         3,
+         -20
+        ],
+        "lookTo": [
+         20,
+         6,
+         16
+        ],
+        "secs": 7
+       }
+      ]
+     }
+    ],
+    "objective": "Ask after Cael in Sarn",
+    "mark": "Yessa",
+    "until": {
+     "signal": {
+      "obj": "Zone_Yessa",
+      "name": "inside"
+     }
+    }
+   },
+   {
+    "id": "yessa",
+    "do": [
+     {
+      "checkpoint": true
+     }
+    ],
+    "say": [
+     "@Yessa Water first. Then talk.",
+     "@Yessa Your friend came through yesterday, following a grey man. This morning the four Orders came through following you. I have never sold so much water.",
+     "@Yessa They are at the Heart. The first stone anyone ever stood up. It has a voice now, and I don’t like what it’s saying."
+    ],
+    "choices": [
+     {
+      "label": "What is it saying?",
+      "flag": {
+       "name": "glass.yessa",
+       "value": "asked"
+      },
+      "say": [
+       "@Yessa “Enough.” Over and over. Like a parent."
+      ]
+     },
+     {
+      "label": "I’ll bring them back out.",
+      "flag": {
+       "name": "glass.yessa",
+       "value": "promise"
+      },
+      "say": [
+       "@Yessa Promises are heavy out here. Carry only the one."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "cross",
+    "objective": "Cross to the Heart, in the glass crater",
+    "mark": "Heartstone",
+    "until": {
+     "signal": {
+      "obj": "Zone_Heart",
+      "name": "inside"
+     }
+    }
+   },
+   {
+    "id": "orders",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         29,
+         4,
+         56
+        ],
+        "to": [
+         33,
+         3,
+         54
+        ],
+        "look": [
+         40,
+         2,
+         43
+        ],
+        "secs": 5
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Cael I told you not to follow.",
+     "@you You told me where, Cael.",
+     "@Dace That’s the one. Every seal on the map, and that one’s prints at each of them.",
+     "@Ren The Windstone fell silent the week it woke in Veyra.",
+     "@Varn I said it at the Watchstone. I’ll say it here. It stops, or we stop it.",
+     "@Cael Listen to me, all of you. It’s not them. I know who it is. I’ve known since—"
+    ],
+    "choices": [
+     {
+      "label": "Look at the base of the stone. He cut it.",
+      "flag": {
+       "name": "glass.orders",
+       "value": "show"
+      },
+      "do": [
+       {
+        "setFlag": {
+         "name": "ally.tidekeepers",
+         "value": "given"
+        }
+       },
+       {
+        "setFlag": {
+         "name": "ally.stonebound",
+         "value": "given"
+        }
+       }
+      ],
+      "say": [
+       "@Nerys_Scar Chisels. It’s true. I saw the Tidestone. Varn, look at it.",
+       "@Varn …The Watchstone had the same. I thought it was age.",
+       "@Dace A story and a scratch! Take them!"
+      ]
+     },
+     {
+      "label": "You want to stop me? Then stop me.",
+      "flag": {
+       "name": "glass.orders",
+       "value": "power"
+      },
+      "do": [
+       {
+        "ledger": {
+         "tally": "excess",
+         "add": 1
+        }
+       }
+      ],
+      "say": [
+       "@Cael No. No, that’s what he WANTS—",
+       "@Varn So be it."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "stand",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "reveal": [
+       "Order_Hotheads"
+      ]
+     },
+     {
+      "npc": {
+       "id": "Varn",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Nerys_Scar",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Dace",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Ren",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "cast",
+       "target": {
+        "x": 40,
+        "z": 50
+       }
+      }
+     },
+     {
+      "protect": 15
+     },
+     {
+      "mood": {
+       "name": "dusk",
+       "secs": 40
+      }
+     }
+    ],
+    "say": [
+     "@Cael Don’t kill them. Whatever they do. He’s counting on it."
+    ],
+    "objective": "Make them yield",
+    "mark": "Order_Hotheads",
+    "fight": [
+     "Order_Hotheads"
+    ],
+    "ends": [
+     {
+      "when": {
+       "signal": {
+        "obj": "Order_Hotheads",
+        "name": "yielded"
+       }
+      },
+      "next": "enough"
+     },
+     {
+      "when": {
+       "signal": {
+        "obj": "Order_Hotheads",
+        "name": "gone"
+       }
+      },
+      "next": "enough"
+     },
+     {
+      "when": {
+       "time": 110
+      },
+      "do": [
+       {
+        "do": {
+         "obj": "Order_Hotheads",
+         "action": "yieldAll"
+        }
+       }
+      ],
+      "next": "enough"
+     }
+    ]
+   },
+   {
+    "id": "enough",
+    "do": [
+     {
+      "do": {
+       "obj": "Heartstone",
+       "action": "wake"
+      }
+     },
+     {
+      "sound": {
+       "name": "resonance",
+       "k": 1
+      }
+     },
+     {
+      "shake": 1
+     },
+     {
+      "mood": {
+       "name": "night",
+       "secs": 8
+      }
+     },
+     {
+      "hide": [
+       "Order_Hotheads"
+      ]
+     },
+     {
+      "reveal": [
+       "Heart_Wellspawn"
+      ]
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         47,
+         3,
+         49
+        ],
+        "to": [
+         45,
+         2.4,
+         47
+        ],
+        "look": "Heartstone",
+        "secs": 3.4
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Varn Hold! HOLD! The ground—",
+     "@Cael It’s the seal. All that power over an open seal. Get back! Everyone get BACK!"
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "well",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "protect": 15
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "follow"
+      }
+     }
+    ],
+    "objective": "With Cael: beat back what came out of the Heart",
+    "mark": "Heart_Wellspawn",
+    "fight": [
+     "Heart_Wellspawn"
+    ],
+    "waiting": [
+     {
+      "when": {
+       "time": 14
+      },
+      "say": [
+       "@Cael It’s all four at once. Give it the opposite of whatever it’s wearing!"
+      ]
+     },
+     {
+      "when": {
+       "time": 45
+      },
+      "say": [
+       "@Cael You’re better at this than I ever was. Did I ever say that?"
+      ]
+     }
+    ],
+    "ends": [
+     {
+      "when": {
+       "all": [
+        {
+         "signal": {
+          "obj": "Heart_Wellspawn",
+          "name": "gone"
+         }
+        },
+        {
+         "time": 5
+        }
+       ]
+      },
+      "next": "surge"
+     },
+     {
+      "when": {
+       "time": 90
+      },
+      "do": [
+       {
+        "hide": [
+         "Heart_Wellspawn"
+        ]
+       }
+      ],
+      "next": "surge"
+     }
+    ]
+   },
+   {
+    "id": "surge",
+    "do": [
+     {
+      "sound": {
+       "name": "resonance",
+       "k": 1
+      }
+     },
+     {
+      "shake": 0.8
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "at": {
+        "x": 41.2,
+        "z": 42
+       },
+       "role": "idle"
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         36,
+         2,
+         48
+        ],
+        "to": [
+         38,
+         1.7,
+         46
+        ],
+        "look": "Cael",
+        "secs": 4
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@you Cael. It’s not stopping. It’s in ME. It’s all of it, it’s coming through me—",
+     "@Cael I know. I’m here. Look at me."
+    ],
+    "choices": [
+     {
+      "label": "Hold it. Hold it in. (Control)",
+      "flag": {
+       "name": "act4.accident",
+       "value": "control"
+      },
+      "next": "held"
+     },
+     {
+      "label": "Let it go! Get away from me! (Power)",
+      "flag": {
+       "name": "act4.accident",
+       "value": "power"
+      },
+      "next": "loosed"
+     }
+    ]
+   },
+   {
+    "id": "held",
+    "ends": [
+     {
+      "when": {
+       "flag": {
+        "name": "charm",
+        "is": "worn"
+       }
+      },
+      "say": [
+       "@Cael The charm’s burning. Take it off. It’s holding a door shut with you behind it!",
+       "@you I can hold it. I can—"
+      ],
+      "next": "fall"
+     },
+     {
+      "when": {
+       "time": 0
+      },
+      "say": [
+       "@Cael That’s it. Quiet. Like the stone. You’ve got it, you’ve—",
+       "@you It’s too much. Cael, it’s too—"
+      ],
+      "next": "fall"
+     }
+    ]
+   },
+   {
+    "id": "loosed",
+    "say": [
+     "@Cael Not towards them! Here! Send it HERE!",
+     "@you No—"
+    ],
+    "until": {
+     "talking": false
+    },
+    "next": "fall"
+   },
+   {
+    "id": "fall",
+    "do": [
+     {
+      "sound": {
+       "name": "boom",
+       "k": 1
+      }
+     },
+     {
+      "sound": {
+       "name": "shatter",
+       "k": 1
+      }
+     },
+     {
+      "shake": 1
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "down"
+      }
+     },
+     {
+      "do": {
+       "obj": "Heartstone",
+       "action": "sleep"
+      }
+     },
+     {
+      "ash": 0.5
+     },
+     {
+      "mood": {
+       "name": "dawn",
+       "secs": 30
+      }
+     },
+     {
+      "npc": {
+       "id": "Varn",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Nerys_Scar",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Dace",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Ren",
+       "role": "idle"
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         38.5,
+         5,
+         45
+        ],
+        "to": [
+         40,
+         3,
+         44.5
+        ],
+        "look": "Cael",
+        "secs": 6,
+        "hold": 1
+       }
+      ]
+     }
+    ],
+    "until": {
+     "time": 5
+    }
+   },
+   {
+    "id": "goodbye",
+    "do": [
+     {
+      "checkpoint": true
+     }
+    ],
+    "objective": "Go to Cael",
+    "mark": "Cael",
+    "until": {
+     "near": {
+      "obj": "Cael",
+      "r": 3.4
+     }
+    }
+   },
+   {
+    "id": "last",
+    "do": [
+     {
+      "cam": [
+       {
+        "from": [
+         43.6,
+         1.6,
+         44.6
+        ],
+        "to": [
+         42.8,
+         1.1,
+         43.8
+        ],
+        "look": "Cael",
+        "secs": 14
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Cael There. Quiet.",
+     "@you Don’t talk. Nerys! Somebody! There’s water, I can—",
+     "@Cael You didn’t hurt anyone.",
+     "@you I hurt YOU.",
+     "@Cael …You didn’t hurt anyone else.",
+     "@Cael You finally did it.",
+     "@you Cael. Cael?"
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "orders2",
+    "do": [
+     {
+      "setFlag": {
+       "name": "act4.cael",
+       "value": "dead"
+      }
+     }
+    ],
+    "say": [
+     "@Varn He stepped into it. I saw. He walked straight into it, so it wouldn’t reach us.",
+     "@Dace …We came here to kill you.",
+     "@Nerys_Scar We came here because somebody told us to."
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "satchel",
+    "say": [
+     "@you His satchel. Maps. Every stone, every road, in his hand. He’d worked it out. He’d worked it out weeks ago.",
+     "@you And letters. “My dear Cael. You were always the best of them. Stop asking. —Thessaly.”",
+     "@Ren Master Thessaly? The scholar? He taught at Vaelmont when I was a boy.",
+     "@you He taught Cael.",
+     "@you There’s a drawing. A round room, under a lake. Four wedges in the floor and a place in the middle for—",
+     "@you For me."
+    ],
+    "choices": [
+     {
+      "label": "I’m going to stop him.",
+      "flag": {
+       "name": "act4.vow",
+       "value": "stop"
+      },
+      "say": [
+       "@Varn Then you’ll not go alone. The Orders will come. All that will."
+      ]
+     },
+     {
+      "label": "I’m going to ask him why.",
+      "flag": {
+       "name": "act4.vow",
+       "value": "why"
+      },
+      "say": [
+       "@Nerys_Scar Ask him loudly. We’ll be standing behind you."
+      ]
+     },
+     {
+      "label": "(Close his eyes.)",
+      "flag": {
+       "name": "act4.vow",
+       "value": "silent"
+      },
+      "say": [
+       "@Varn We’ll raise him a stone. A whole one."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "leave",
+    "do": [
+     {
+      "setFlag": {
+       "name": "act4",
+       "value": "done"
+      }
+     },
+     {
+      "setFlag": {
+       "name": "clue.heart",
+       "value": true
+      }
+     },
+     {
+      "setFlag": {
+       "name": "journey",
+       "value": "halcyra"
+      }
+     },
+     {
+      "ash": 0.1
+     },
+     {
+      "checkpoint": true
+     },
+     {
+      "hint": "Back to Halcyra. Isolde will be at the east gate."
+     }
+    ],
+    "until": {
+     "time": 1
+    }
+   },
+   {
+    "id": "after",
+    "until": {
+     "time": 0
+    }
+   }
+  ],
+  "card": null,
+  "talk": {
+   "Yessa": [
+    {
+     "when": {
+      "flag": {
+       "name": "act4"
+      }
+     },
+     "say": [
+      [
+       "We put the stone where he fell. The children bring it water. I haven’t told them to stop."
+      ]
+     ]
+    },
+    {
+     "say": [
+      [
+       "Drink. You can be brave when you’ve drunk."
+      ]
+     ]
+    }
+   ],
+   "Varn": [
+    {
+     "when": {
+      "flag": {
+       "name": "act4.cael"
+      }
+     },
+     "say": [
+      [
+       "I’d have liked to argue with him some more."
+      ]
+     ]
+    }
+   ]
+  }
+ }
 }

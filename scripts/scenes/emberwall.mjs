@@ -44,6 +44,23 @@ const hall = C.spots[0];
 S.add('Vorn', 'npc', hall.x + Math.sin(hall.face) * 8, hall.z + Math.cos(hall.face) * 8, hall.face + Math.PI, { name: 'Forge-Queen Talia Vorn', look: 'vorn', role: 'idle' });
 people(S, { id: 'Cindrel', x: CAL.x, z: CAL.z, folk: 'ember_folk', guard: 'ember_guard', n: 6, r: 8, guards: [[CAL.x - 3, CAL.z + CAL.r - 5, 0], [CAL.x + 3, CAL.z + CAL.r - 5, 0], [CAL.x + CAL.r - 5, CAL.z - 3, Math.PI / 2]] });
 S.add('Start', 'spawn', CAL.x, CAL.z + CAL.r - 9, Math.PI, { name: 'start' }, 2);
+// ---- the lower quarter, inside the south gate: timber, because timber is what the poor can afford ----
+const LOW = [[3.4, 15.5, Math.PI / 2], [17, 13.8, -Math.PI / 2], [17.2, 21, -Math.PI / 2]];
+LOW.forEach(([x, z, r], i) => S.add(`Lower_House_${i + 1}`, 'timber_house', x, z, r, { kind: 'house', cols: 4, depth: 4, rows: 3, seed: 50 + i, owner: 'civilian' }, 4));
+[[13.2, 6.4], [6.6, 18.6], [13.4, 17.4]].forEach(([x, z], i) => S.add(`Lower_Cart_${i + 1}`, 'crate', x, z, i, { size: 1, seed: i + 60, owner: 'civilian' }, 1));
+// Under it, three old vents. Water troughs for the forges, and slag stones, stand by them.
+const VENTS = [[8.4, 9.6], [12, 13.4], [8.2, 17.6]];
+VENTS.forEach(([x, z], i) => S.add(`Vent_${i + 1}`, 'magma_vent', x, z, 0, { radius: 1.1, rate: 0.011, seed: i + 1, hidden: true }, 2));
+[[12.6, 9.4], [7.6, 13.5], [12.6, 21]].forEach(([x, z], i) => S.add(`Quench_${i + 1}`, 'basin', x, z, 0, { seed: 70 + i, owner: 'civilian' }, 1));
+[[11, 7], [6.8, 7.4], [9.8, 11.6], [10, 15.6], [10.6, 19.6], [6.6, 20.6], [12.8, 11.4]].forEach(([x, z], i) => S.add(`Slag_${i + 1}`, 'rock', x, z, i, { radius: 0.42 + (i % 3) * 0.04, seed: 80 + i }, 1));
+// What the forge made of itself: Oruun plate, and no one inside.
+S.add('Slagheart', 'creature', CAL.x, CAL.z + 6.5, 0, { species: 'golem', count: 1, spread: 0.5, aggressive: true, elite: true, tier: 'always', hidden: true });
+// The Kilnstone, in the court of the Queen's hall: the seal the furnace was built round.
+S.add('Kilnstone', 'standing_stone', hall.x + 6.5, hall.z + 9, 0, { height: 3.4, cracked: true, chiselled: true, seed: 12 }, 2);
+S.add('Cael', 'npc', CAL.x + 2, CAL.z + CAL.r - 7, Math.PI, { name: 'Cael', look: 'cael', role: 'idle', showWhen: 'lesson3, !act2.cindrel' });
+S.add('Bram', 'npc', CAL.x - 2, CAL.z + CAL.r - 6, Math.PI, { name: 'Bram', look: 'bram', role: 'idle', showWhen: 'lesson3, !act2.cindrel' });
+S.add('Zone_Low', 'trigger', CAL.x, 24, 0, { width: 12, depth: 9, height: 6 });
+S.add('Zone_Hall', 'trigger', hall.x, hall.z + 9, 0, { width: 12, depth: 7, height: 6 });
 // Roads: exits to the gates.
 const ends = exits('emberwall', L, S, { banner: 'red', surface: 'dirt', style: 'basalt' });
 for (const e of ends) L.road([[e.x, e.z], e.to === 'skyreach' ? [CAL.x + CAL.r + 8, CAL.z] : [CAL.x, CAL.z + CAL.r + 8]], 5, 'dirt');
@@ -78,5 +95,92 @@ L.paint((x, z, h, s, cur) => {
     if (s > 0.5) return 'basalt';
     return fbm(x, z, 25, 9) > 0.1 ? 'rock' : 'ash';
 });
-fs.writeFileSync('scenes/emberwall.json', JSON.stringify(scene('emberwall', 'Emberwall Marches · Cindrel', L, S, { region: 'emberwall', mood: 'ember', far: 160 }), null, 1) + '\n');
+// ---- Act III: the furnace under the lower quarter ------------------------------------------------------------------
+const vent = (i, name) => ({ signal: { obj: `Vent_${i}`, name } });
+const sealed = n => ({ many: { prefix: 'Vent_', signal: 'sealed', min: n } });
+const lost = n => ({ many: { prefix: 'Lower_House', signal: 'burned', min: n } });
+const script = {
+    id: 'Cindrel', speaker: 'Cael', face: 'Cael', when: 'lesson3', flags: {}, voices: ['Guard'],
+    reactions: [
+        { on: 'combo', match: { kind: 'steam' }, count: 'veils', throttle: 25, lines: [['@Cael That’s it. Water on heat. They lose you in it.']] },
+        { on: 'creature', match: { species: 'golem', to: 'set' }, count: 'set', throttle: 10, lines: [['@Cael It’s set! Now, stone!'], ['@Vorn The joints! Break the joints!']] },
+    ],
+    steps: [
+        { id: 'arrive', do: [{ setFlag: { name: 'journey', value: '' } }],
+          ends: [{ when: { flag: { name: 'act2.cindrel' } }, next: 'after' }, { when: { time: 0 }, next: 'road' }] },
+        { id: 'road', objective: 'Enter Cindrel by the south gate', mark: 'Lower_House_2', until: { signal: { obj: 'Zone_Low', name: 'inside' } } },
+        { id: 'city', do: [{ checkpoint: true }, { ash: 0.3 }, { sound: { name: 'alarm', k: 0.8, obj: 'Vent_1' } }, { npc: { id: 'Cael', role: 'follow' } }, { npc: { id: 'Bram', role: 'follow' } },
+              { cam: [{ from: [10, 15, 40], to: [10, 11, 30], look: [10, 4, 8], lookTo: [10, 6, -10], secs: 6 }, { from: [15, 3, -14], to: [13, 2.2, -14.5], look: 'Vorn', secs: 3.5 }] }],
+          say: ['@Bram It’s a city in a cauldron.', '@Cael Cindrel. Every blade in the Empire starts here.', '@Vorn You at the gate! If you’ve come to buy, come back when the ground’s stopped moving.'],
+          until: { talking: false } },
+        { id: 'queen', objective: 'Speak with the Forge-Queen at her hall', mark: 'Vorn', until: { signal: { obj: 'Zone_Hall', name: 'inside' } } },
+        { id: 'vorn', do: [{ checkpoint: true }],
+          say: ['@Vorn Talia Vorn. I run this fire.', '@Vorn My grandmothers built the great forge over a stone they couldn’t move. Eleven days ago the stone split, and the forge has been climbing ever since. I can’t bank it. Nobody can.',
+                '@Cael May we see the stone?', '@Vorn You’re the Conduit. The Stonebound wrote. So did Saltmere. Their letters don’t agree.'],
+          choices: [
+              { label: 'I hold fire now. Let me hold yours.', flag: { name: 'cindrel.offer', value: 'offer' }, say: ['@Vorn Everyone who’s said that to me is a name on that wall.'] },
+              { label: 'What did Saltmere say?', flag: { name: 'cindrel.offer', value: 'asked' }, say: ['@Vorn That you came for the wall and stayed for the people. We’ll see.'] },
+              { label: 'I’ve burned a village. I know what it costs.', flag: { name: 'cindrel.offer', value: 'honest' }, say: ['@Vorn …That’s the first thing anyone’s said to me this week that I believe.'] },
+          ] },
+        // The setpiece: three vents under the timber quarter. Water makes a crust; stone on the crust shuts it.
+        { id: 'burst', do: [{ sound: { name: 'boom', k: 1, obj: 'Vent_2' } }, { shake: 1 }, { reveal: ['Vent_1', 'Vent_2', 'Vent_3'] }, { ash: 0.7 }, { horizon: { k: 0.8, secs: 4 } },
+              { cam: [{ from: [10, 7, -6], to: [10, 5.5, -2], look: [10, 1, 12], secs: 4.5 }] }],
+          say: ['@Guard It’s under the lower quarter! It’s come up under the houses!', '@Vorn That’s timber down there. That’s four hundred people.'],
+          until: { talking: false } },
+        { id: 'vents', do: [{ checkpoint: true }, ...[1, 2, 3].map(i => ({ do: { obj: `Vent_${i}`, action: 'erupt' } })), { learn: ['steam'] }, { protect: 15 },
+              { npc: { id: 'Bram', role: 'brigade' } }, { npc: { id: 'Cael', role: 'cast', target: { x: 10, z: 14 } } }],
+          say: ['@Cael Water first. It’ll crust. Then put a stone on the crust before it breaks through.', '@Vorn Troughs by the road! Use them!'],
+          objective: 'Seal the three vents: water to crust them, then stone', mark: 'Vent_2',
+          waiting: [
+              { when: { any: [vent(1, 'cooled'), vent(2, 'cooled'), vent(3, 'cooled')] }, say: ['@Cael It’s gone dark! Stone, quickly! Drop one on it, or raise the ground.'] },
+              { when: sealed(1), say: ['@Bram One! It worked! It actually worked!'] },
+              { when: sealed(2), say: ['@Vorn Guard! Get those roofs wet! If they can stand in it, so can you!'] },
+              { when: { many: { prefix: 'Lower_House', signal: 'burning', min: 1 } }, say: ['@Bram A roof’s caught! There’s people in there!'] },
+              { when: { time: 75 }, say: ['@Vorn The pressure’s climbing. Shut the worst one first.'] },
+          ],
+          ends: [{ when: sealed(3), next: 'heart' },
+                 { when: { time: 200 }, do: [1, 2, 3].map(i => ({ do: { obj: `Vent_${i}`, action: 'seal' } })), say: ['@Vorn Guard, with me! Drop the gate-stones on it! DROP THEM!'], next: 'heart' }] },
+        // The heat, stopped below, goes up the only other way out: the forge itself.
+        { id: 'heart', do: [{ checkpoint: true }, { protect: 0 }, { reveal: ['Slagheart'] }, { learn: ['slam'] }, { sound: { name: 'rise', k: 1, obj: 'Slagheart' } }, { shake: 0.9 }, { npc: { id: 'Cael', role: 'follow' } },
+              { cam: [{ from: [10, 4, 7], to: [10, 2.6, 3.4], look: [10, 2, -4], secs: 3.4 }] }],
+          say: ['@Vorn The forge pool. Something’s standing up in the forge pool.', '@Cael Oruun plate, and no one inside it. Drown the joints and they set. Then hit it with everything the ground will give you.'],
+          objective: 'Break the Slagheart: water sets its joints, stone shatters them', mark: 'Slagheart', fight: ['Slagheart'],
+          waiting: [{ when: { time: 22 }, say: ['@Cael When its arms go up, get out of the ring. Or get off the ground.'] },
+                    { when: { time: 70 }, say: ['@Vorn Come down on it from above! Jump, and bring the ground with you!'] }],
+          until: { signal: { obj: 'Slagheart', name: 'gone' } } },
+        { id: 'quiet', do: [{ douseAll: { by: 'cael' } }, { horizon: { k: 0, secs: 10 } }, { ash: 0.2 }, { sound: { name: 'resonance', k: 0.6 } }, { grant: { el: 'fire', track: 'control', amount: 0.1 } }, { npc: { id: 'Bram', role: 'follow' } }],
+          say: ['@Bram Is it… is that it? Is it just a forge now?', '@Vorn It’s just a forge now.'],
+          objective: 'Look at the Kilnstone, by the Queen’s hall', mark: 'Kilnstone', until: { signal: { obj: 'Kilnstone', name: 'touched' } } },
+        { id: 'stone', do: [{ checkpoint: true }, { cam: [{ from: [19.5, 2, -13], to: [18, 1, -14.6], look: 'Kilnstone', lookTo: 'Kilnstone', secs: 4 }] }],
+          say: ['@Cael There. Same chisel. Same wedge, cut clean out of the base.', '@Cael Veyra, the Watchstone, the Tidestone, and this. He isn’t breaking them. He’s collecting them.',
+                '@Vorn He?', '@Cael Whoever has hands that patient.', '@Vorn A scholar came in spring. Grey coat, quiet voice. He asked leave to study my grandmothers’ stone. I gave it to him. I gave him lunch.'],
+          choices: [
+              { label: 'What did he say?', flag: { name: 'cindrel.clue', value: 'said' }, say: ['@Vorn That power like mine ought to have a lid on it. I thought he meant the forge.'] },
+              { label: 'You couldn’t have known.', flag: { name: 'cindrel.clue', value: 'kind' }, say: ['@Vorn That’s generous. The wall still has room on it.'] },
+              { label: 'Cael. You’ve gone quiet.', flag: { name: 'cindrel.clue', value: 'cael' }, say: ['@Cael …I had a teacher who cut his own chisels. It’s nothing. It’s a common enough habit.'] },
+          ] },
+        // What Cindrel makes of you: its houses, and everything you did getting here.
+        { id: 'verdict', ends: [
+            { when: { all: [{ not: lost(2) }, { standing: { region: 'emberwall', atLeast: 2 } }] },
+              do: [{ setFlag: { name: 'ally.emberwall', value: 'pledged' } }, { ledger: { tally: 'care', add: 2 } }],
+              say: ['@Vorn The lower quarter’s standing. I have stood on this rock for thirty years and never seen fire told no.', '@Vorn Hear it, all of you. When this one calls, the Ember Guard comes. That’s my word, and my word is iron.'] },
+            { when: { time: 0 }, do: [{ setFlag: { name: 'ally.emberwall', value: 'sealed' } }],
+              say: ['@Vorn The forge is quiet. The lower quarter’s ash. I can’t thank you and bury them in the same breath.', '@Vorn The Switchback’s open to you, going up. Behind you I’m shutting the pass. Don’t knock.'] } ] },
+        { id: 'leave', do: [{ setFlag: { name: 'act2.cindrel', value: 'done' } }, { setFlag: { name: 'clue.kilnstone', value: true } }, { setFlag: { name: 'journey', value: 'skyreach' } }, { learn: ['lava'] }, { checkpoint: true }],
+          say: ['@Cael Four stones, four elements. There’s only one kind left.', '@Bram Which kind?', '@Cael Up.', '@Vorn Vaelmont. Take the east gate and the Switchback. The monks don’t like fire, so mind your manners.'],
+          until: { talking: false }, then: { do: [{ hint: 'East, by the Switchback, to the Skyreach Heights. The compass shows the way.' }] } },
+        { id: 'after', until: { time: 0 } },
+    ],
+    card: null,
+};
+const cindrelDone = { flag: { name: 'act2.cindrel' } };
+script.talk = {
+    Vorn: [{ when: { flag: { name: 'ally.emberwall', is: 'pledged' } }, say: [['The Guard’s packed. Say where.'], ['Iron remembers what shape you gave it. So do I.']] },
+           { when: { flag: { name: 'ally.emberwall', is: 'sealed' } }, say: [['We’re done, you and I.']] },
+           { say: [['Talk less. The ground’s listening.']] }],
+    Cael: [{ when: cindrelDone, say: [['He’s collecting them. What does anyone build out of locks?']] }, { say: [['Water, then stone. The order matters.']] }],
+    Bram: [{ when: cindrelDone, say: [['Dad would lose his mind in this place. Good way. Mostly.']] }, { say: [['I’ve carried more buckets since I met you than in my whole life before.']] }],
+};
+const out = { ...scene('emberwall', 'Emberwall Marches · Cindrel', L, S, { region: 'emberwall', mood: 'ember', far: 160 }), script };
+fs.writeFileSync('scenes/emberwall.json', JSON.stringify(out, null, 1) + '\n');
 console.log('emberwall:', S.objects.length, 'objects');

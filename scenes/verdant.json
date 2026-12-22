@@ -7092,6 +7092,9 @@
   "face": "Cael",
   "when": "lesson1",
   "flags": {},
+  "voices": [
+   "Varn"
+  ],
   "reactions": [
    {
     "on": "targetDown",

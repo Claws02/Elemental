@@ -142,6 +142,8 @@ export class PlayerController {
                 this.anim.jump?.();
             }
         }
+        // Never under the ground: a hard shove (two bodies in one place) can press the hero through the height field.
+        if (Ground.terrain && Ground.above(b.position) < -0.4) { b.position.y = Ground.height(b.position.x, b.position.z) + this.radius + 0.05; b.velocity.set(0, 0, 0); }
         // Climb: walking into a ledge within reach.
         if (mag > 0.4 && (!channel || this.stance === 'surf') && !this.gliding && !this.held) {
             // In water and making no headway for a moment: a bank too steep to walk up is scrambled up like a ledge.

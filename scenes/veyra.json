@@ -8,7 +8,7 @@
   "resetAfter": 0,
   "region": "verdant",
   "persistent": true,
-  "mood": "day",
+  "mood": "golden",
   "terrain": {
    "size": 240,
    "cell": 2,
@@ -38,6 +38,7 @@
    "rotY": 0,
    "height": 3.2,
    "cracked": false,
+   "chiselled": true,
    "seed": 4
   },
   {
@@ -411,6 +412,114 @@
    "seed": 2
   },
   {
+   "id": "Festoon_1",
+   "type": "festoon",
+   "x": 0,
+   "y": 0,
+   "z": -7.6,
+   "rotY": 0,
+   "length": 11,
+   "height": 3.5,
+   "lit": false,
+   "seed": 40
+  },
+  {
+   "id": "Festoon_2",
+   "type": "festoon",
+   "x": -7.4,
+   "y": 0,
+   "z": -0.5,
+   "rotY": 1.571,
+   "length": 8,
+   "height": 3.5,
+   "lit": false,
+   "seed": 41
+  },
+  {
+   "id": "Festoon_3",
+   "type": "festoon",
+   "x": 7.2,
+   "y": 0,
+   "z": -1.2,
+   "rotY": 1.571,
+   "length": 8,
+   "height": 3.5,
+   "lit": false,
+   "seed": 42
+  },
+  {
+   "id": "Festoon_4",
+   "type": "festoon",
+   "x": 0,
+   "y": 0,
+   "z": 6.4,
+   "rotY": 0,
+   "length": 11,
+   "height": 3.5,
+   "lit": false,
+   "seed": 43
+  },
+  {
+   "id": "Rampart_1",
+   "type": "boulder",
+   "x": -5.2,
+   "y": 0,
+   "z": 9.4,
+   "rotY": 0,
+   "kind": "crag",
+   "size": 1.8,
+   "seed": 60,
+   "hidden": true
+  },
+  {
+   "id": "Rampart_2",
+   "type": "boulder",
+   "x": -3.1,
+   "y": 0,
+   "z": 10.3,
+   "rotY": 1.3,
+   "kind": "crag",
+   "size": 2.2,
+   "seed": 61,
+   "hidden": true
+  },
+  {
+   "id": "Rampart_3",
+   "type": "boulder",
+   "x": -0.9,
+   "y": 0,
+   "z": 10.8,
+   "rotY": 2.6,
+   "kind": "crag",
+   "size": 2.6,
+   "seed": 62,
+   "hidden": true
+  },
+  {
+   "id": "Rampart_4",
+   "type": "boulder",
+   "x": 1.4,
+   "y": 0,
+   "z": 10.7,
+   "rotY": 3.9,
+   "kind": "crag",
+   "size": 2.4,
+   "seed": 63,
+   "hidden": true
+  },
+  {
+   "id": "Rampart_5",
+   "type": "boulder",
+   "x": 3.6,
+   "y": 0,
+   "z": 10,
+   "rotY": 5.2,
+   "kind": "crag",
+   "size": 2,
+   "seed": 64,
+   "hidden": true
+  },
+  {
    "id": "Veyra_Stone_1",
    "type": "rock",
    "x": 2.5,
@@ -659,6 +768,54 @@
    "hidden": true
   },
   {
+   "id": "Edda",
+   "type": "npc",
+   "x": -2,
+   "y": 0,
+   "z": 3,
+   "rotY": 0,
+   "name": "Edda",
+   "look": "baker",
+   "role": "patrol",
+   "route": "-2,3; 3,6; -4,5.5"
+  },
+  {
+   "id": "Old_Per",
+   "type": "npc",
+   "x": 2.5,
+   "y": 0,
+   "z": -6,
+   "rotY": 0,
+   "name": "Old Per",
+   "look": "elder",
+   "role": "patrol",
+   "route": "2.5,-6; -2,-7; 6,-7.5"
+  },
+  {
+   "id": "Nan",
+   "type": "npc",
+   "x": 6,
+   "y": 0,
+   "z": 4.6,
+   "rotY": 0,
+   "name": "Nan",
+   "look": "villager",
+   "role": "patrol",
+   "route": "6,4.6; -4,4.4; 2,8"
+  },
+  {
+   "id": "Corin",
+   "type": "npc",
+   "x": -4,
+   "y": 0,
+   "z": -9,
+   "rotY": 0,
+   "name": "Corin",
+   "look": "youth",
+   "role": "patrol",
+   "route": "-4,-9; 3,-9.5; -1,-6"
+  },
+  {
    "id": "Flock",
    "type": "creature",
    "x": 15,
@@ -677,6 +834,35 @@
    "hidden": true
   },
   {
+   "id": "Flock_Last",
+   "type": "creature",
+   "x": 2,
+   "y": 0,
+   "z": 25,
+   "rotY": 0,
+   "species": "emberwing",
+   "count": 2,
+   "spread": 3,
+   "aggressive": true,
+   "elite": false,
+   "embers": false,
+   "fragile": true,
+   "damage": 0.3,
+   "tier": "always",
+   "hidden": true
+  },
+  {
+   "id": "Zone_Table",
+   "type": "trigger",
+   "x": -3.6,
+   "y": 0,
+   "z": -3.6,
+   "rotY": 0,
+   "width": 5,
+   "depth": 5,
+   "height": 3
+  },
+  {
    "id": "Zone_Forge",
    "type": "trigger",
    "x": -11,
@@ -688,17 +874,6 @@
    "height": 3
   },
   {
-   "id": "Zone_Square",
-   "type": "trigger",
-   "x": 0,
-   "y": 0,
-   "z": 1,
-   "rotY": 0,
-   "width": 9,
-   "depth": 8,
-   "height": 3
-  },
-  {
    "id": "Zone_Stone",
    "type": "trigger",
    "x": 0,
@@ -707,17 +882,6 @@
    "rotY": 0,
    "width": 4.5,
    "depth": 4.5,
-   "height": 3
-  },
-  {
-   "id": "Zone_Home",
-   "type": "trigger",
-   "x": 6.5,
-   "y": 0,
-   "z": 8,
-   "rotY": 0,
-   "width": 4,
-   "depth": 6,
    "height": 3
   },
   {
@@ -2834,17 +2998,41 @@
       "@Bram Put it down! Whatever you're doing, put it down!"
      ]
     ]
+   },
+   {
+    "on": "creature",
+    "match": {
+     "species": "emberwing",
+     "to": "dead"
+    },
+    "count": "birds"
+   },
+   {
+    "on": "creature",
+    "match": {
+     "species": "emberwing",
+     "to": "fled"
+    },
+    "count": "birds"
+   },
+   {
+    "on": "creature",
+    "match": {
+     "species": "emberwing",
+     "to": "disabled"
+    },
+    "count": "birds"
    }
   ],
   "steps": [
    {
-    "id": "morning",
-    "objective": "Find Bram at the forge",
+    "id": "festival",
     "mark": "Bram",
+    "objective": "Find Bram at the forge",
     "do": [
      {
       "mood": {
-       "name": "day",
+       "name": "golden",
        "secs": 0
       }
      },
@@ -2873,7 +3061,92 @@
       }
      },
      {
-      "hint": "Bottom-left thumb: walk. Drag anywhere else: look around."
+      "ash": 0.16
+     },
+     {
+      "horizon": {
+       "k": 0.12,
+       "secs": 0
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         -30,
+         13,
+         24
+        ],
+        "to": [
+         -15,
+         9,
+         17
+        ],
+        "look": [
+         4,
+         2,
+         0
+        ],
+        "lookTo": [
+         22,
+         9,
+         -2
+        ],
+        "secs": 7
+       },
+       {
+        "from": [
+         -9,
+         3.4,
+         3
+        ],
+        "to": [
+         -3,
+         2.6,
+         4.5
+        ],
+        "look": [
+         0,
+         2.4,
+         -4
+        ],
+        "lookTo": "Mira",
+        "secs": 5
+       },
+       {
+        "from": [
+         -7,
+         3,
+         16
+        ],
+        "to": [
+         -8.6,
+         2.2,
+         13
+        ],
+        "look": "Hollis",
+        "lookTo": "Bram",
+        "secs": 4
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Mira Is that snow?",
+     "@Hollis In harvest month? It's ash. Somebody's chimney.",
+     "@Wynn Or stubble fires, over the ridge. It'll blow through.",
+     "@Hollis Lantern Night, Mira! Nobody looks at the ground!"
+    ],
+    "waiting": [
+     {
+      "when": {
+       "time": 17
+      },
+      "do": [
+       {
+        "hint": "Bottom-left thumb: walk. Drag anywhere else: look around."
+       }
+      ]
      }
     ],
     "until": {
@@ -2886,9 +3159,10 @@
    {
     "id": "bram",
     "say": [
-     "@Bram There you are. Dad's had me on the bellows since dawn.",
-     "@Bram Festival tonight. Lanterns at the stone when the sun goes down.",
-     "@Bram And then dancing. Don't pretend you won't."
+     "@Bram There you are. Careful, it's still warm.",
+     "@Bram The hoop for the big lantern. Dad finished it about a minute ago, so naturally we're late.",
+     "@Bram Mira has the candles laid out on her table in the square. Carry it down to her? I've got no skin left on my hands.",
+     "@Bram Then lanterns. Then dancing. Don't pretend you won't."
     ],
     "choices": [
      {
@@ -2914,41 +3188,390 @@
     ]
    },
    {
-    "id": "village",
-    "objective": "Walk to the square",
+    "id": "carry",
+    "objective": "Carry the lantern hoop to Mira's table in the square",
+    "mark": "Stall_Bread",
+    "do": [
+     {
+      "carry": "hoop"
+     },
+     {
+      "sound": {
+       "name": "grab",
+       "k": 1,
+       "obj": "Bram"
+      }
+     },
+     {
+      "ash": 0.24
+     }
+    ],
+    "waiting": [
+     {
+      "when": {
+       "near": {
+        "obj": "Nan",
+        "r": 4
+       }
+      },
+      "say": [
+       "@Nan Mind the hoop! Oh, it's lovely. Is it lovely, Per?"
+      ]
+     },
+     {
+      "when": {
+       "near": {
+        "obj": "Old_Per",
+        "r": 4
+       }
+      },
+      "say": [
+       "@Old_Per I've seen sixty of those go up. That's the straightest."
+      ]
+     },
+     {
+      "when": {
+       "near": {
+        "obj": "Edda",
+        "r": 4
+       }
+      },
+      "say": [
+       "@Edda Ash in my hair, ash in the dough. Whose chimney IS that?"
+      ]
+     }
+    ],
     "until": {
      "signal": {
-      "obj": "Zone_Square",
+      "obj": "Zone_Table",
       "name": "entered"
      }
-    },
-    "then": {
-     "say": [
-      "@Mira Oven's full. If anything burns tonight, let it be my bread and not my roof."
-     ]
     }
    },
    {
-    "id": "stone",
-    "objective": "Go to the standing stone",
+    "id": "hung",
+    "do": [
+     {
+      "carry": null
+     },
+     {
+      "sound": {
+       "name": "bell",
+       "k": 0.7,
+       "obj": "Mira"
+      }
+     },
+     {
+      "do": {
+       "obj": "Festoon_1",
+       "action": "light"
+      }
+     },
+     {
+      "do": {
+       "obj": "Festoon_2",
+       "action": "light"
+      }
+     },
+     {
+      "do": {
+       "obj": "Festoon_3",
+       "action": "light"
+      }
+     },
+     {
+      "do": {
+       "obj": "Festoon_4",
+       "action": "light"
+      }
+     },
+     {
+      "mood": {
+       "name": "twilight",
+       "secs": 26
+      }
+     },
+     {
+      "horizon": {
+       "k": 0.35,
+       "secs": 14
+      }
+     },
+     {
+      "npc": {
+       "id": "Tam",
+       "role": "walk",
+       "target": {
+        "x": 3.5,
+        "z": -3.4
+       }
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         -1,
+         1.7,
+         1.5
+        ],
+        "to": [
+         1.5,
+         2,
+         3
+        ],
+        "look": "Mira",
+        "lookTo": [
+         -2,
+         3.2,
+         -7.6
+        ],
+        "secs": 5
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Mira Look at that. Now it's a festival.",
+     "@Mira If anything burns tonight, let it be my bread and not my roof."
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "tam",
+    "do": [
+     {
+      "npc": {
+       "id": "Tam",
+       "role": "idle"
+      }
+     },
+     {
+      "horizon": {
+       "k": 0.75,
+       "secs": 5
+      }
+     },
+     {
+      "ash": 0.4
+     },
+     {
+      "sound": {
+       "name": "boom",
+       "k": 0.18
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         -6,
+         5,
+         3
+        ],
+        "to": [
+         -4,
+         5.4,
+         2.6
+        ],
+        "look": [
+         40,
+         14,
+         -4
+        ],
+        "lookTo": [
+         80,
+         24,
+         -2
+        ],
+        "secs": 6
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Tam Smoke. Over the East Ridge.",
+     "@Tam It's not woodsmoke. It smells like sulfur.",
+     "@Hollis Dry lightning.",
+     "@Tam There's no cloud, Hollis.",
+     "@Wynn Then we'll light ours before the wind turns. To the stone, all of you. Quick, now."
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "gather",
+    "objective": "Join the others at the standing stone",
     "mark": "StandingStone",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "do": {
+       "obj": "StandingStone",
+       "action": "forget"
+      }
+     },
+     {
+      "npc": {
+       "id": "Bram",
+       "role": "walk",
+       "target": {
+        "x": -1.9,
+        "z": 0.2
+       }
+      }
+     },
+     {
+      "npc": {
+       "id": "Hollis",
+       "role": "walk",
+       "target": {
+        "x": -3.6,
+        "z": 0.6
+       }
+      }
+     },
+     {
+      "npc": {
+       "id": "Mira",
+       "role": "walk",
+       "target": {
+        "x": -3.2,
+        "z": -2.4
+       }
+      }
+     },
+     {
+      "npc": {
+       "id": "Tam",
+       "role": "walk",
+       "target": {
+        "x": 2.6,
+        "z": -0.6
+       }
+      }
+     },
+     {
+      "npc": {
+       "id": "Edda",
+       "role": "walk",
+       "target": {
+        "x": -1.6,
+        "z": 2.4
+       }
+      }
+     },
+     {
+      "npc": {
+       "id": "Old_Per",
+       "role": "walk",
+       "target": {
+        "x": 3.2,
+        "z": 0.8
+       }
+      }
+     },
+     {
+      "npc": {
+       "id": "Nan",
+       "role": "walk",
+       "target": {
+        "x": 1.8,
+        "z": 2.6
+       }
+      }
+     },
+     {
+      "npc": {
+       "id": "Corin",
+       "role": "walk",
+       "target": {
+        "x": -3,
+        "z": 2.4
+       }
+      }
+     }
+    ],
     "until": {
      "signal": {
       "obj": "Zone_Stone",
       "name": "entered"
      }
-    },
-    "then": {
-     "say": [
-      "@Wynn Older than the valley, that stone.",
-      "@Wynn Festival morning. Everyone puts a hand on it, for luck. Go on."
-     ]
+    }
+   },
+   {
+    "id": "luck",
+    "do": [
+     {
+      "npc": {
+       "id": "Bram",
+       "role": "walk",
+       "target": {
+        "x": -0.9,
+        "z": -0.9
+       }
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         4.5,
+         2.6,
+         4
+        ],
+        "to": [
+         3,
+         2.2,
+         3.4
+        ],
+        "look": [
+         0,
+         1.8,
+         -2
+        ],
+        "secs": 6
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Wynn Older than the valley, this stone. Every hand on it once, before the flame. For luck.",
+     "@Wynn Bram. You're loudest. You first.",
+     "@Bram …Nothing. Every year, nothing.",
+     "@Wynn That's what luck feels like. Now you."
+    ],
+    "until": {
+     "talking": false
     }
    },
    {
     "id": "touch",
-    "objective": "Touch the standing stone",
+    "objective": "Put your hand on the stone",
     "mark": "StandingStone",
+    "do": [
+     {
+      "npc": {
+       "id": "Bram",
+       "role": "walk",
+       "target": {
+        "x": -2.3,
+        "z": 0.4
+       }
+      }
+     },
+     {
+      "do": {
+       "obj": "StandingStone",
+       "action": "forget"
+      }
+     }
+    ],
     "until": {
      "signal": {
       "obj": "StandingStone",
@@ -2958,12 +3581,56 @@
    },
    {
     "id": "wynn",
+    "do": [
+     {
+      "do": {
+       "obj": "StandingStone",
+       "action": "wake"
+      }
+     },
+     {
+      "sound": {
+       "name": "resonance",
+       "k": 1
+      }
+     },
+     {
+      "shake": 0.35
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         2.6,
+         1.9,
+         3.4
+        ],
+        "to": [
+         1,
+         1.5,
+         0.9
+        ],
+        "look": [
+         0,
+         1.5,
+         -2
+        ],
+        "lookTo": [
+         0,
+         1.7,
+         -2
+        ],
+        "secs": 5.5,
+        "hold": 0.6
+       }
+      ]
+     }
+    ],
     "say": [
-     "@Wynn …",
+     "@Bram …Is it meant to do that?",
      "@Wynn Sixty years I've kept this stone. It hums on harvest nights, a little.",
      "@Wynn It has never once answered a hand.",
-     "@Wynn My grandmother had a verse about it. The stone wakes for the one who carries all four.",
-     "@Wynn I was six. I thought it was a song about the weather."
+     "@Wynn My grandmother had a verse. The stone wakes for the one who carries all four. I thought it was about the weather."
     ],
     "choices": [
      {
@@ -2973,68 +3640,132 @@
        "value": "asked"
       },
       "say": [
-       "@Wynn I don't know. I'd rather not find out on a festival night."
+       "@Wynn I don't know. Take your hand away. Slowly."
       ]
      },
      {
-      "label": "It was nothing. The sun on it.",
+      "label": "It was nothing. The light on it.",
       "flag": {
        "name": "veyra.stone",
        "value": "dismissed"
       },
       "say": [
-       "@Wynn Maybe. The sun's never done it before either."
+       "@Wynn The light's never done it before."
       ]
      },
      {
-      "label": "Can I touch it again?",
+      "label": "I don't want to let go.",
       "flag": {
        "name": "veyra.stone",
        "value": "drawn"
       },
       "say": [
-       "@Wynn No. I don't think you should."
+       "@Wynn Let go. Let go of it now."
       ]
      }
     ]
    },
    {
-    "id": "dusk",
-    "say": [
-     "@Wynn Go home and wash the forge off you. Lanterns at dark.",
-     "@Wynn And say nothing to the others about this. They'll only fret."
-    ],
+    "id": "fracture",
     "do": [
      {
-      "mood": {
-       "name": "dusk",
-       "secs": 8
+      "do": {
+       "obj": "StandingStone",
+       "action": "crack"
       }
+     },
+     {
+      "sound": {
+       "name": "crack",
+       "k": 1,
+       "obj": "StandingStone"
+      }
+     },
+     {
+      "shake": 0.7
+     },
+     {
+      "horizon": {
+       "k": 1,
+       "secs": 2
+      }
+     },
+     {
+      "mood": {
+       "name": "embernight",
+       "secs": 9
+      }
+     },
+     {
+      "ash": 0.8
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         1.4,
+         1.2,
+         0.6
+        ],
+        "to": [
+         1.2,
+         1.6,
+         0.9
+        ],
+        "look": [
+         0,
+         1.2,
+         -2
+        ],
+        "secs": 1.6
+       },
+       {
+        "from": [
+         -3,
+         2,
+         1
+        ],
+        "to": [
+         -4,
+         1.6,
+         0.4
+        ],
+        "look": [
+         14,
+         9,
+         8
+        ],
+        "lookTo": "Flock",
+        "secs": 3.2
+       }
+      ]
+     },
+     {
+      "sound": {
+       "name": "shriek",
+       "k": 1
+      }
+     },
+     {
+      "reveal": [
+       "Flock"
+      ]
      }
+    ],
+    "say": [
+     "@Wynn It's cracked. It's cracked, what did you—",
+     "@Tam Above us! EMBERWINGS!"
     ],
     "until": {
      "talking": false
     }
    },
    {
-    "id": "home",
-    "objective": "Go home before the lanterns",
-    "mark": "Veyra_House_Home",
+    "id": "dive",
     "do": [
      {
       "checkpoint": true
-     }
-    ],
-    "until": {
-     "signal": {
-      "obj": "Zone_Home",
-      "name": "entered"
-     }
-    }
-   },
-   {
-    "id": "attack",
-    "do": [
+     },
      {
       "reveal": [
        "Flock"
@@ -3044,15 +3775,33 @@
       "protect": 35
      },
      {
+      "ignite": {
+       "prefix": "Veyra_Barn_Holloway_R0,Veyra_Cart_1"
+      }
+     },
+     {
+      "sound": {
+       "name": "alarm",
+       "k": 0.8,
+       "obj": "Hollis"
+      }
+     },
+     {
       "npc": {
        "id": "Hollis",
-       "role": "cower"
+       "role": "brigade"
       }
      },
      {
       "npc": {
        "id": "Tam",
-       "role": "cower"
+       "role": "brigade"
+      }
+     },
+     {
+      "npc": {
+       "id": "Corin",
+       "role": "brigade"
       }
      },
      {
@@ -3072,26 +3821,49 @@
        "id": "Bram",
        "role": "cower"
       }
+     },
+     {
+      "npc": {
+       "id": "Edda",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Old_Per",
+       "role": "cower"
+      }
+     },
+     {
+      "npc": {
+       "id": "Nan",
+       "role": "cower"
+      }
      }
     ],
     "say": [
-     "@Tam Emberwings! Get inside!"
+     "@Bram The barn! They've lit the barn!"
     ],
     "objective": "Get away from them",
     "fight": [
      "Flock"
     ],
     "until": {
-     "time": 8
+     "time": 6
     }
    },
    {
     "id": "awaken",
     "do": [
      {
+      "reveal": [
+       "Flock"
+      ]
+     },
+     {
       "do": {
        "obj": "StandingStone",
-       "action": "crack"
+       "action": "wake"
       }
      },
      {
@@ -3102,19 +3874,7 @@
      },
      {
       "setElement": {
-       "el": "earth",
-       "state": "wild"
-      }
-     },
-     {
-      "setElement": {
        "el": "water",
-       "state": "wild"
-      }
-     },
-     {
-      "setElement": {
-       "el": "air",
        "state": "wild"
       }
      },
@@ -3125,22 +3885,22 @@
       }
      },
      {
+      "sound": {
+       "name": "ignite",
+       "k": 1
+      }
+     },
+     {
+      "shake": 0.4
+     },
+     {
+      "protect": 35
+     },
+     {
       "flameSpill": {
        "target": "Veyra_House_Home",
-       "radius": 9,
+       "radius": 18,
        "after": 25
-      }
-     },
-     {
-      "npc": {
-       "id": "Hollis",
-       "role": "brigade"
-      }
-     },
-     {
-      "npc": {
-       "id": "Tam",
-       "role": "brigade"
       }
      },
      {
@@ -3157,7 +3917,7 @@
      }
     ],
     "say": [
-     "@Tam The stone— did you hear the stone?"
+     "@Bram Your hands. Look at your HANDS!"
     ],
     "objective": "Drive them off. Save what you can.",
     "fight": [
@@ -3172,7 +3932,7 @@
        }
       },
       "say": [
-       "@Tam Your roof! The fire— it came off you—",
+       "@Tam Your roof! The fire, it came off you!",
        "@Hollis Buckets! To the well!"
       ]
      },
@@ -3182,7 +3942,7 @@
         "prefix": "Veyra_",
         "type": "timber_house",
         "signal": "burning",
-        "min": 2
+        "min": 3
        }
       },
       "say": [
@@ -3210,20 +3970,25 @@
       "say": [
        "@Hollis Keep it coming! Whatever you are, keep it coming!"
       ]
-     },
-     {
-      "when": {
-       "signal": {
-        "obj": "Flock",
-        "name": "gone"
-       }
-      },
-      "say": [
-       "@Tam The birds are gone!"
-      ]
      }
     ],
     "ends": [
+     {
+      "when": {
+       "all": [
+        {
+         "count": {
+          "name": "birds",
+          "min": 3
+         }
+        },
+        {
+         "time": 6
+        }
+       ]
+      },
+      "next": "rampart"
+     },
      {
       "when": {
        "all": [
@@ -3232,6 +3997,206 @@
           "obj": "Flock",
           "name": "gone"
          }
+        },
+        {
+         "time": 6
+        }
+       ]
+      },
+      "next": "rampart"
+     },
+     {
+      "when": {
+       "time": 70
+      },
+      "next": "rampart"
+     }
+    ]
+   },
+   {
+    "id": "rampart",
+    "do": [
+     {
+      "reveal": [
+       "Cael",
+       "Flock_Last"
+      ]
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "at": {
+        "x": 0.4,
+        "z": 7.6
+       },
+       "role": "cast",
+       "target": {
+        "x": 0,
+        "z": 20
+       }
+      }
+     },
+     {
+      "reveal": [
+       "Rampart_1",
+       "Rampart_2",
+       "Rampart_3",
+       "Rampart_4",
+       "Rampart_5"
+      ]
+     },
+     {
+      "sound": {
+       "name": "slam",
+       "k": 1,
+       "obj": "Rampart_3"
+      }
+     },
+     {
+      "shake": 0.9
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         -7.5,
+         2,
+         3.4
+        ],
+        "to": [
+         -6,
+         1.8,
+         2.6
+        ],
+        "look": [
+         0,
+         2,
+         10
+        ],
+        "lookTo": "Cael",
+        "secs": 3.6
+       }
+      ]
+     },
+     {
+      "checkpoint": true
+     }
+    ],
+    "say": [
+     "@Cael Down! Behind the stone!",
+     "@Cael Water on their wings. They can't carry it. I'll hold the road."
+    ],
+    "objective": "Drive off the last of them, and put out the fires",
+    "fight": [
+     "Flock",
+     "Flock_Last"
+    ],
+    "waiting": [
+     {
+      "when": {
+       "time": 9
+      },
+      "do": [
+       {
+        "sound": {
+         "name": "slam",
+         "k": 0.6,
+         "obj": "Rampart_3"
+        }
+       },
+       {
+        "shake": 0.4
+       }
+      ],
+      "say": [
+       "@Cael Good. Again."
+      ]
+     },
+     {
+      "when": {
+       "time": 15
+      },
+      "do": [
+       {
+        "npc": {
+         "id": "Cael",
+         "role": "idle"
+        }
+       },
+       {
+        "do": {
+         "obj": "Flock_Last",
+         "action": "release"
+        }
+       }
+      ]
+     },
+     {
+      "when": {
+       "all": [
+        {
+         "all": [
+          {
+           "signal": {
+            "obj": "Flock",
+            "name": "gone"
+           }
+          },
+          {
+           "signal": {
+            "obj": "Flock_Last",
+            "name": "gone"
+           }
+          }
+         ]
+        },
+        {
+         "not": {
+          "all": [
+           {
+            "many": {
+             "prefix": "Veyra_House",
+             "signal": "burning",
+             "max": 0
+            }
+           },
+           {
+            "many": {
+             "prefix": "Veyra_Barn",
+             "signal": "burning",
+             "max": 0
+            }
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "say": [
+       "@Tam That's the last of them!",
+       "@Hollis The roofs! Get water on the roofs!"
+      ]
+     }
+    ],
+    "ends": [
+     {
+      "when": {
+       "all": [
+        {
+         "all": [
+          {
+           "signal": {
+            "obj": "Flock",
+            "name": "gone"
+           }
+          },
+          {
+           "signal": {
+            "obj": "Flock_Last",
+            "name": "gone"
+           }
+          }
+         ]
         },
         {
          "many": {
@@ -3248,7 +4213,7 @@
          }
         },
         {
-         "time": 8
+         "time": 6
         }
        ]
       },
@@ -3256,7 +4221,7 @@
      },
      {
       "when": {
-       "time": 150
+       "time": 90
       },
       "next": "cael"
      }
@@ -3266,8 +4231,9 @@
     "id": "cael",
     "do": [
      {
-      "reveal": [
-       "Cael"
+      "hide": [
+       "Flock",
+       "Flock_Last"
       ]
      },
      {
@@ -3280,8 +4246,26 @@
      },
      {
       "mood": {
-       "name": "night",
-       "secs": 6
+       "name": "dawn",
+       "secs": 40
+      }
+     },
+     {
+      "ash": 0.35
+     },
+     {
+      "horizon": {
+       "k": 0.15,
+       "secs": 30
+      }
+     },
+     {
+      "checkpoint": true
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "idle"
       }
      },
      {
@@ -3313,6 +4297,30 @@
        "id": "Wynn",
        "role": "idle"
       }
+     },
+     {
+      "npc": {
+       "id": "Edda",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Old_Per",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Nan",
+       "role": "idle"
+      }
+     },
+     {
+      "npc": {
+       "id": "Corin",
+       "role": "idle"
+      }
      }
     ],
     "say": [
@@ -3327,7 +4335,7 @@
    {
     "id": "witness",
     "say": [
-     "@Wynn This morning, before any of this, the stone answered their hand. I saw it.",
+     "@Wynn The stone answered their hand. Before any of this. I saw it.",
      "@Cael Did it."
     ],
     "ends": [
@@ -3350,7 +4358,7 @@
        }
       },
       "say": [
-       "@Cael You wanted to touch it again. So would I."
+       "@Cael You didn't want to let go. Nor would I."
       ]
      },
      {
@@ -3528,10 +4536,96 @@
     ]
    },
    {
-    "id": "charm",
+    "id": "seal",
+    "do": [
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "walk",
+       "target": {
+        "x": 1.3,
+        "z": -0.6
+       }
+      }
+     },
+     {
+      "sound": {
+       "name": "resonance",
+       "k": 0.7
+      }
+     },
+     {
+      "shake": 0.2
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         3.4,
+         1.8,
+         3
+        ],
+        "to": [
+         2,
+         1.4,
+         1.2
+        ],
+        "look": [
+         0,
+         1.6,
+         -2
+        ],
+        "secs": 6
+       }
+      ]
+     }
+    ],
     "say": [
-     "@Cael Here.",
-     "@Cael Old silver. Older than me. It quiets whatever in you hasn't learned to listen yet.",
+     "@Cael Look at the stone. Not at me.",
+     "@Cael It's calling back what it spilled. The water in you has gone quiet already. The wind never got out.",
+     "@Cael They'll wake again, each in its own place.",
+     "@Cael The fire it can't reach. The fire's yours now."
+    ],
+    "until": {
+     "talking": false
+    },
+    "then": {
+     "do": [
+      {
+       "do": {
+        "obj": "StandingStone",
+        "action": "sleep"
+       }
+      },
+      {
+       "setElement": {
+        "el": "water",
+        "state": "locked"
+       }
+      },
+      {
+       "setElement": {
+        "el": "air",
+        "state": "locked"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "charm",
+    "do": [
+     {
+      "sound": {
+       "name": "charm",
+       "k": 1,
+       "obj": "StandingStone"
+      }
+     }
+    ],
+    "say": [
+     "@Cael Here. Old silver, older than me. I'll set it against the stone. Hear that hum? Now listen.",
+     "@Cael …Nothing. It damps the noise.",
      "@Cael Wear it, and what's wild in you goes still. What I teach you will still answer.",
      "@Cael Or don't. But what's in you won't wait until you're ready."
     ],
@@ -3561,7 +4655,7 @@
    {
     "id": "choice",
     "say": [
-     "@Cael You can't stay in the village tonight. Not like this."
+     "@Cael You can't stay in the village. Not like this."
     ],
     "choices": [
      {
@@ -3589,7 +4683,7 @@
        "value": "hunt"
       },
       "say": [
-       "@Cael They're long gone. Out there you'd only find more fire."
+       "@Cael They're long gone. And something sent them up in the first place."
       ]
      },
      {
@@ -3605,14 +4699,10 @@
     ]
    },
    {
-    "id": "prophecy",
+    "id": "offer",
     "say": [
      "@Cael My name is Cael. I read old stones for a living.",
-     "@Cael That one cracked tonight. So did something in you.",
-     "@Cael There's a verse on the oldest of them. Two. One who saves the world. One who changes it.",
-     "@Cael I came here following the stones. I didn't expect to find a person.",
-     "@Cael Fire is the loudest thing in you. I'll teach you something quieter first.",
-     "@Cael The water and the wind have gone back to sleep. They'll wake again, each in its own place."
+     "@Cael Fire is the loudest thing in you. So I'll teach you something quieter first. Earth. It waits for you to finish thinking."
     ],
     "do": [
      {
@@ -3620,45 +4710,76 @@
        "el": "earth",
        "state": "trained"
       }
-     },
-     {
-      "setElement": {
-       "el": "water",
-       "state": "locked"
-      }
-     },
-     {
-      "setElement": {
-       "el": "air",
-       "state": "locked"
-      }
-     },
-     {
-      "setFlag": {
-       "name": "prologue",
-       "value": "done"
-      }
      }
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "wedge",
+    "do": [
+     {
+      "cam": [
+       {
+        "from": [
+         2.2,
+         1.1,
+         0.8
+        ],
+        "to": [
+         1.1,
+         0.5,
+         -0.5
+        ],
+        "look": [
+         0,
+         0.9,
+         -2
+        ],
+        "lookTo": [
+         0.1,
+         0.35,
+         -2
+        ],
+        "secs": 6,
+        "hold": 1
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Cael One more thing, before the light's up. Down here, at the base.",
+     "@Cael It wasn't cracked by age, or by the birds. Those are chisel marks.",
+     "@Cael Someone cut a clean wedge out of it. Weeks ago.",
+     "@you Who cuts a piece out of a stone?",
+     "@Cael Someone who knew exactly what it was for. There's another like it at the Oruun Gate. Let's go and ask that one."
     ],
     "until": {
      "talking": false
     },
     "then": {
-     "say": [
-      "@Cael It's nearly light. Walk with me."
-     ],
      "do": [
       {
-       "mood": {
-        "name": "day",
-        "secs": 20
+       "setFlag": {
+        "name": "clue.veyra",
+        "value": true
        }
+      },
+      {
+       "setFlag": {
+        "name": "prologue",
+        "value": "done"
+       }
+      },
+      {
+       "ash": 0.08
       },
       {
        "npc": {
         "id": "Cael",
         "role": "lead",
-        "route": "8,14; 18,5; 34,5; 60,2; 86,1; 104,0"
+        "route": "3,4; 8,5; 18,5; 34,5; 60,2; 86,1; 104,0"
        }
       },
       {

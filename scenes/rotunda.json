@@ -1,0 +1,1453 @@
+{
+ "format": 1,
+ "id": "rotunda",
+ "name": "Halcyra · the Great Rotunda",
+ "settings": {
+  "profile": "story",
+  "resetProgress": false,
+  "resetAfter": 0,
+  "region": "capital",
+  "persistent": true,
+  "mood": "rotunda",
+  "terrain": {
+   "size": 120,
+   "cell": 2,
+   "heights": "3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdIFvwWwBaoFsAW/BdIF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwFxAWBBTEF5gSrBIYEegSGBKsE5gQxBYEFxAXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBb8FVwXPBEcE0QN3AzkDFgMKAxYDOQN3A9EDRwTPBFcFvwXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXaBYEF2wQgBHcD9AKfAnACXQJYAlgCWAJdAnACnwL0AncDIATbBIEF2gXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXSBU4FegSdA+oCewJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCewLqAp0DegROBdIF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXSBTsFRwRRA58CWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCnwJRA0cEOwXSBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXaBU4FRwQ5A4ECWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAoECOQNHBE4F2gXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBYEFegRRA4ECWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAKBAlEDegSBBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBb8F2wSdA58CWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCnwKdA9sEvwXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwFVwUgBOoCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAuoCIARXBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwFxAXPBHcDewJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCewJ3A88ExAXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AWBBUcE9AJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAvQCRwSBBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBTEF0QOfAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCnwLRAzEF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdIF5gR3A3ACWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJwAncD5gTSBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwFvwWrBDkDXQJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAl0COQOrBL8F3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AWwBYYEFgNYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAIWA4YEsAXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBaoFegQKA1gCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAgoDegSqBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwFsAWGBBYDWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCFgOGBLAF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AW/BasEOQNdAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCXQI5A6sEvwXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdIF5gR3A3ACWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJwAncD5gTSBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AUxBdEDnwJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAp8C0QMxBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBYEFRwT0AlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgC9AJHBIEF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwFxAXPBHcDewJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCewJ3A88ExAXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBVcFIATqAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWALqAiAEVwXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwFvwXbBJ0DnwJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAKfAp0D2wS/BdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBYEFegRRA4ECWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAKBAlEDegSBBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF2gVOBUcEOQOBAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAKBAjkDRwROBdoF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdIFOwVHBFEDnwJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCWAKfAlEDRwQ7BdIF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXSBU4FegSdA+oCewJYAlgCWAJYAlgCWAJYAlgCWAJYAlgCewLqAp0DegROBdIF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF2gWBBdsEIAR3A/QCnwJwAl0CWAJYAlgCXQJwAp8C9AJ3AyAE2wSBBdoF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwFvwVXBc8ERwTRA3cDOQMWAwoDFgM5A3cD0QNHBM8EVwW/BdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwFxAWBBTEF5gSrBIYEegSGBKsE5gQxBYEFxAXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXSBb8FsAWqBbAFvwXSBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AU=",
+   "paint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKBwcHBwcHBwcHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwcHBwcHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwcHBwcHBwcHBwoKCgoKCgoKCgoKCgoKCgoKCgoKAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwcHBwcHBwcHBwcHCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAoKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwcHBwcHBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoKAAAKCgoKCgoKCgoKCgoKCgoKCgoKBwcHBwcHBwcHBwcHBwcHBwcHBwcHCgoKCgoKCgoKCgoKCgoKCgoKCgAACgoKCgoKCgoKCgoKCgoKCgoKBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoAAAoKCgoKCgoKCgoKCgoKCgoKCgcHBwcHBwcHBwYGBgYGBwcHBwcHBwcHCgoKCgoKCgoKCgoKCgoKCgoKAAAKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwYGBgYGBgYHBwcHBwcHBwoKCgoKCgoKCgoKCgoKCgoKCgAACgoKCgoKCgoKCgoKCgoKCgoKBwcHBwcHBwcGBgYGBgYGBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoAAAoKCgoKCgoKCgoKCgoKCgoKCgcHBwcHBwcHBgYGBgYGBgcHBwcHBwcHCgoKCgoKCgoKCgoKCgoKCgoKAAAKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwYGBgYGBgYHBwcHBwcHBwoKCgoKCgoKCgoKCgoKCgoKCgAACgoKCgoKCgoKCgoKCgoKCgoKBwcHBwcHBwcGBgYGBgYGBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoAAAoKCgoKCgoKCgoKCgoKCgoKCgcHBwcHBwcHBwYGBgYGBwcHBwcHBwcHCgoKCgoKCgoKCgoKCgoKCgoKAAAKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwoKCgoKCgoKCgoKCgoKCgoKCgAACgoKCgoKCgoKCgoKCgoKCgoKCgcHBwcHBwcHBwcHBwcHBwcHBwcHBwoKCgoKCgoKCgoKCgoKCgoKCgoAAAoKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwcHBwcHBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoKAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgcHBwcHBwcHBwcHBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKBwcHBwcHBwcHBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoHBwcHBwcHBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgcHBwcHBwcHBwcHBwcKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgcHBwcHBwcHBwoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgoKCgoKCgoKCgoKCgoKCgoKCgoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKCgoKCgoKCgoKCgoKCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  "view": {
+   "far": 90
+  }
+ },
+ "objects": [
+  {
+   "id": "Start",
+   "type": "spawn",
+   "x": 0,
+   "y": 0,
+   "z": 18,
+   "rotY": 3.142,
+   "name": "start"
+  },
+  {
+   "id": "Wall_1",
+   "type": "town_wall",
+   "x": 24.25,
+   "y": 0,
+   "z": 2.73,
+   "rotY": -1.683,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 0
+  },
+  {
+   "id": "Wall_2",
+   "type": "town_wall",
+   "x": 23.03,
+   "y": 0,
+   "z": 8.06,
+   "rotY": -1.907,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 1
+  },
+  {
+   "id": "Wall_3",
+   "type": "town_wall",
+   "x": 20.66,
+   "y": 0,
+   "z": 12.98,
+   "rotY": -2.132,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 2
+  },
+  {
+   "id": "Wall_4",
+   "type": "town_wall",
+   "x": 17.25,
+   "y": 0,
+   "z": 17.25,
+   "rotY": -2.356,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 3
+  },
+  {
+   "id": "Wall_5",
+   "type": "town_wall",
+   "x": 12.98,
+   "y": 0,
+   "z": 20.66,
+   "rotY": -2.581,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 4
+  },
+  {
+   "id": "Wall_6",
+   "type": "town_wall",
+   "x": 8.06,
+   "y": 0,
+   "z": 23.03,
+   "rotY": -2.805,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 5
+  },
+  {
+   "id": "Wall_7",
+   "type": "town_wall",
+   "x": 2.73,
+   "y": 0,
+   "z": 24.25,
+   "rotY": -3.029,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 6
+  },
+  {
+   "id": "Wall_8",
+   "type": "town_wall",
+   "x": -2.73,
+   "y": 0,
+   "z": 24.25,
+   "rotY": -3.254,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 7
+  },
+  {
+   "id": "Wall_9",
+   "type": "town_wall",
+   "x": -8.06,
+   "y": 0,
+   "z": 23.03,
+   "rotY": -3.478,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 8
+  },
+  {
+   "id": "Wall_10",
+   "type": "town_wall",
+   "x": -12.98,
+   "y": 0,
+   "z": 20.66,
+   "rotY": -3.703,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 9
+  },
+  {
+   "id": "Wall_11",
+   "type": "town_wall",
+   "x": -17.25,
+   "y": 0,
+   "z": 17.25,
+   "rotY": -3.927,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 10
+  },
+  {
+   "id": "Wall_12",
+   "type": "town_wall",
+   "x": -20.66,
+   "y": 0,
+   "z": 12.98,
+   "rotY": -4.151,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 11
+  },
+  {
+   "id": "Wall_13",
+   "type": "town_wall",
+   "x": -23.03,
+   "y": 0,
+   "z": 8.06,
+   "rotY": -4.376,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 12
+  },
+  {
+   "id": "Wall_14",
+   "type": "town_wall",
+   "x": -24.25,
+   "y": 0,
+   "z": 2.73,
+   "rotY": -4.6,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 13
+  },
+  {
+   "id": "Wall_15",
+   "type": "town_wall",
+   "x": -24.25,
+   "y": 0,
+   "z": -2.73,
+   "rotY": -4.825,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 14
+  },
+  {
+   "id": "Wall_16",
+   "type": "town_wall",
+   "x": -23.03,
+   "y": 0,
+   "z": -8.06,
+   "rotY": -5.049,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 15
+  },
+  {
+   "id": "Wall_17",
+   "type": "town_wall",
+   "x": -20.66,
+   "y": 0,
+   "z": -12.98,
+   "rotY": -5.273,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 16
+  },
+  {
+   "id": "Wall_18",
+   "type": "town_wall",
+   "x": -17.25,
+   "y": 0,
+   "z": -17.25,
+   "rotY": -5.498,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 17
+  },
+  {
+   "id": "Wall_19",
+   "type": "town_wall",
+   "x": -12.98,
+   "y": 0,
+   "z": -20.66,
+   "rotY": -5.722,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 18
+  },
+  {
+   "id": "Wall_20",
+   "type": "town_wall",
+   "x": -8.06,
+   "y": 0,
+   "z": -23.03,
+   "rotY": -5.947,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 19
+  },
+  {
+   "id": "Wall_21",
+   "type": "town_wall",
+   "x": -2.73,
+   "y": 0,
+   "z": -24.25,
+   "rotY": -6.171,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 20
+  },
+  {
+   "id": "Wall_22",
+   "type": "town_wall",
+   "x": 2.73,
+   "y": 0,
+   "z": -24.25,
+   "rotY": -6.395,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 21
+  },
+  {
+   "id": "Wall_23",
+   "type": "town_wall",
+   "x": 8.06,
+   "y": 0,
+   "z": -23.03,
+   "rotY": -6.62,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 22
+  },
+  {
+   "id": "Wall_24",
+   "type": "town_wall",
+   "x": 12.98,
+   "y": 0,
+   "z": -20.66,
+   "rotY": -6.844,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 23
+  },
+  {
+   "id": "Wall_25",
+   "type": "town_wall",
+   "x": 17.25,
+   "y": 0,
+   "z": -17.25,
+   "rotY": -7.069,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 24
+  },
+  {
+   "id": "Wall_26",
+   "type": "town_wall",
+   "x": 20.66,
+   "y": 0,
+   "z": -12.98,
+   "rotY": -7.293,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 25
+  },
+  {
+   "id": "Wall_27",
+   "type": "town_wall",
+   "x": 23.03,
+   "y": 0,
+   "z": -8.06,
+   "rotY": -7.517,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 26
+  },
+  {
+   "id": "Wall_28",
+   "type": "town_wall",
+   "x": 24.25,
+   "y": 0,
+   "z": -2.73,
+   "rotY": -7.742,
+   "length": 5.975347196256496,
+   "height": 9,
+   "style": "whitestone",
+   "seed": 27
+  },
+  {
+   "id": "Pillar_1",
+   "type": "pillar",
+   "x": 19.01,
+   "y": 0,
+   "z": 4.34,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": false,
+   "seed": 0
+  },
+  {
+   "id": "Pillar_2",
+   "type": "pillar",
+   "x": 15.25,
+   "y": 0,
+   "z": 12.16,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": false,
+   "seed": 1
+  },
+  {
+   "id": "Pillar_6",
+   "type": "pillar",
+   "x": -15.25,
+   "y": 0,
+   "z": 12.16,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": false,
+   "seed": 5
+  },
+  {
+   "id": "Pillar_7",
+   "type": "pillar",
+   "x": -19.01,
+   "y": 0,
+   "z": 4.34,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": false,
+   "seed": 6
+  },
+  {
+   "id": "Pillar_8",
+   "type": "pillar",
+   "x": -19.01,
+   "y": 0,
+   "z": -4.34,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": true,
+   "seed": 7
+  },
+  {
+   "id": "Pillar_9",
+   "type": "pillar",
+   "x": -15.25,
+   "y": 0,
+   "z": -12.16,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": false,
+   "seed": 8
+  },
+  {
+   "id": "Pillar_10",
+   "type": "pillar",
+   "x": -8.46,
+   "y": 0,
+   "z": -17.57,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": false,
+   "seed": 9
+  },
+  {
+   "id": "Pillar_11",
+   "type": "pillar",
+   "x": 0,
+   "y": 0,
+   "z": -19.5,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": false,
+   "seed": 10
+  },
+  {
+   "id": "Pillar_12",
+   "type": "pillar",
+   "x": 8.46,
+   "y": 0,
+   "z": -17.57,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": false,
+   "seed": 11
+  },
+  {
+   "id": "Pillar_13",
+   "type": "pillar",
+   "x": 15.25,
+   "y": 0,
+   "z": -12.16,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": true,
+   "seed": 12
+  },
+  {
+   "id": "Pillar_14",
+   "type": "pillar",
+   "x": 19.01,
+   "y": 0,
+   "z": -4.34,
+   "rotY": 0,
+   "height": 8.5,
+   "broken": false,
+   "seed": 13
+  },
+  {
+   "id": "Veyrastone_Wedge",
+   "type": "standing_stone",
+   "x": -10.96,
+   "y": 0,
+   "z": 10.96,
+   "rotY": 2.356,
+   "height": 2.4,
+   "chiselled": true,
+   "cracked": true,
+   "seed": 51
+  },
+  {
+   "id": "Tidestone_Wedge",
+   "type": "standing_stone",
+   "x": -10.96,
+   "y": 0,
+   "z": -10.96,
+   "rotY": 0.785,
+   "height": 2.4,
+   "chiselled": true,
+   "cracked": true,
+   "seed": 52
+  },
+  {
+   "id": "Kilnstone_Wedge",
+   "type": "standing_stone",
+   "x": 10.96,
+   "y": 0,
+   "z": -10.96,
+   "rotY": -0.785,
+   "height": 2.4,
+   "chiselled": true,
+   "cracked": true,
+   "seed": 53
+  },
+  {
+   "id": "Windstone_Wedge",
+   "type": "standing_stone",
+   "x": 10.96,
+   "y": 0,
+   "z": 10.96,
+   "rotY": -2.356,
+   "height": 2.4,
+   "chiselled": true,
+   "cracked": true,
+   "seed": 54
+  },
+  {
+   "id": "First_Seal",
+   "type": "standing_stone",
+   "x": 0,
+   "y": 0,
+   "z": -14.5,
+   "rotY": 0,
+   "height": 4.6,
+   "seed": 77
+  },
+  {
+   "id": "Rotunda_Pool_1",
+   "type": "basin",
+   "x": -11,
+   "y": 0,
+   "z": 4,
+   "rotY": 0,
+   "seed": 60
+  },
+  {
+   "id": "Rotunda_Pool_2",
+   "type": "basin",
+   "x": 11,
+   "y": 0,
+   "z": 4,
+   "rotY": 0,
+   "seed": 61
+  },
+  {
+   "id": "Rotunda_Pool_3",
+   "type": "basin",
+   "x": -9,
+   "y": 0,
+   "z": -10,
+   "rotY": 0,
+   "seed": 62
+  },
+  {
+   "id": "Rotunda_Pool_4",
+   "type": "basin",
+   "x": 9,
+   "y": 0,
+   "z": -10,
+   "rotY": 0,
+   "seed": 63
+  },
+  {
+   "id": "Rotunda_Fire_1",
+   "type": "brazier",
+   "x": -13,
+   "y": 0,
+   "z": -2,
+   "rotY": 0,
+   "seed": 60
+  },
+  {
+   "id": "Rotunda_Fire_2",
+   "type": "brazier",
+   "x": 13,
+   "y": 0,
+   "z": -2,
+   "rotY": 0,
+   "seed": 61
+  },
+  {
+   "id": "Rotunda_Fire_3",
+   "type": "brazier",
+   "x": -6,
+   "y": 0,
+   "z": 14,
+   "rotY": 0,
+   "seed": 62
+  },
+  {
+   "id": "Rotunda_Fire_4",
+   "type": "brazier",
+   "x": 6,
+   "y": 0,
+   "z": 14,
+   "rotY": 0,
+   "seed": 63
+  },
+  {
+   "id": "Rotunda_Stone_1",
+   "type": "rock",
+   "x": -6,
+   "y": 0,
+   "z": 6,
+   "rotY": 0,
+   "radius": 0.42,
+   "seed": 70
+  },
+  {
+   "id": "Rotunda_Stone_2",
+   "type": "rock",
+   "x": 6,
+   "y": 0,
+   "z": 6.5,
+   "rotY": 1,
+   "radius": 0.42,
+   "seed": 71
+  },
+  {
+   "id": "Rotunda_Stone_3",
+   "type": "rock",
+   "x": -8,
+   "y": 0,
+   "z": 0,
+   "rotY": 2,
+   "radius": 0.42,
+   "seed": 72
+  },
+  {
+   "id": "Rotunda_Stone_4",
+   "type": "rock",
+   "x": 8,
+   "y": 0,
+   "z": -1,
+   "rotY": 3,
+   "radius": 0.42,
+   "seed": 73
+  },
+  {
+   "id": "Rotunda_Stone_5",
+   "type": "rock",
+   "x": -3,
+   "y": 0,
+   "z": 10,
+   "rotY": 4,
+   "radius": 0.42,
+   "seed": 74
+  },
+  {
+   "id": "Rotunda_Stone_6",
+   "type": "rock",
+   "x": 3.4,
+   "y": 0,
+   "z": 10,
+   "rotY": 5,
+   "radius": 0.42,
+   "seed": 75
+  },
+  {
+   "id": "Rotunda_Stone_7",
+   "type": "rock",
+   "x": -5,
+   "y": 0,
+   "z": -8,
+   "rotY": 6,
+   "radius": 0.42,
+   "seed": 76
+  },
+  {
+   "id": "Rotunda_Stone_8",
+   "type": "rock",
+   "x": 5,
+   "y": 0,
+   "z": -8,
+   "rotY": 7,
+   "radius": 0.42,
+   "seed": 77
+  },
+  {
+   "id": "Thessaly",
+   "type": "npc",
+   "x": 0,
+   "y": 0,
+   "z": -7,
+   "rotY": 0,
+   "name": "Master Thessaly",
+   "look": "thessaly",
+   "role": "idle"
+  },
+  {
+   "id": "Architect",
+   "type": "creature",
+   "x": 0,
+   "y": 0,
+   "z": -7,
+   "rotY": 0,
+   "species": "architect",
+   "count": 1,
+   "spread": 0,
+   "aggressive": true,
+   "elite": false,
+   "tier": "always",
+   "hidden": true
+  },
+  {
+   "id": "Isolde",
+   "type": "npc",
+   "x": -2.6,
+   "y": 0,
+   "z": 18.6,
+   "rotY": 3.142,
+   "name": "Isolde Marr",
+   "look": "isolde",
+   "role": "idle"
+  },
+  {
+   "id": "Bram",
+   "type": "npc",
+   "x": 2.6,
+   "y": 0,
+   "z": 18.6,
+   "rotY": 3.142,
+   "name": "Bram",
+   "look": "bram",
+   "role": "idle"
+  },
+  {
+   "id": "Corvane",
+   "type": "npc",
+   "x": -5.4,
+   "y": 0,
+   "z": 18,
+   "rotY": 3.142,
+   "name": "High Lantern Corvane",
+   "look": "corvane",
+   "role": "idle"
+  },
+  {
+   "id": "Nerys",
+   "type": "npc",
+   "x": 5.4,
+   "y": 0,
+   "z": 18,
+   "rotY": 3.142,
+   "name": "Nerys",
+   "look": "tidekeeper",
+   "role": "idle",
+   "showWhen": "act2.saltmere"
+  },
+  {
+   "id": "Vorn",
+   "type": "npc",
+   "x": 8,
+   "y": 0,
+   "z": 17,
+   "rotY": 3.142,
+   "name": "Forge-Queen Talia Vorn",
+   "look": "vorn",
+   "role": "idle",
+   "showWhen": "ally.emberwall=pledged"
+  },
+  {
+   "id": "Kestrel",
+   "type": "npc",
+   "x": -8,
+   "y": 0,
+   "z": 17,
+   "rotY": 3.142,
+   "name": "Kestrel",
+   "look": "kestrel",
+   "role": "idle",
+   "showWhen": "ally.skyreach=given"
+  },
+  {
+   "id": "Varn",
+   "type": "npc",
+   "x": 10.4,
+   "y": 0,
+   "z": 15.6,
+   "rotY": 3.142,
+   "name": "Varn",
+   "look": "stonebound",
+   "role": "idle",
+   "showWhen": "ally.stonebound"
+  }
+ ],
+ "wires": [],
+ "script": {
+  "id": "Rotunda",
+  "speaker": "Thessaly",
+  "face": "Thessaly",
+  "flags": {},
+  "reactions": [
+   {
+    "on": "creature",
+    "match": {
+     "species": "architect",
+     "to": "open"
+    },
+    "count": "opened",
+    "throttle": 6,
+    "cycle": true,
+    "lines": [
+     [
+      "@Isolde It’s broken! The light’s gone! NOW!"
+     ],
+     [
+      "@Bram Hit him! Hit him while he’s down!"
+     ],
+     [
+      "@Isolde Again! It’s open again!"
+     ]
+    ]
+   },
+   {
+    "on": "combo",
+    "count": "combos"
+   },
+   {
+    "on": "stoneCaught",
+    "count": "caught"
+   }
+  ],
+  "steps": [
+   {
+    "id": "enter",
+    "do": [
+     {
+      "mood": {
+       "name": "rotunda",
+       "secs": 0
+      }
+     },
+     {
+      "setFlag": {
+       "name": "act5",
+       "value": "begun"
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         9,
+         7,
+         17
+        ],
+        "to": [
+         4,
+         4,
+         9
+        ],
+        "look": [
+         0,
+         3,
+         -8
+        ],
+        "secs": 7
+       },
+       {
+        "from": [
+         -3.4,
+         1.9,
+         -1.6
+        ],
+        "to": [
+         -2.2,
+         1.8,
+         -3.2
+        ],
+        "look": "Thessaly",
+        "secs": 7
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Thessaly You’ve his satchel. Then he’s dead. …I had hoped to be wrong about that.",
+     "@Thessaly He was the best of them, you know. He asked why, and he could never leave it alone.",
+     "@you You cut the stones. You burned the East District. You put my face on it.",
+     "@Thessaly Yes."
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "why",
+    "say": [
+     "@Thessaly I was nine when a Conduit came through my town. Kind, everybody said so. Lovely hands. She sneezed, and I had no town.",
+     "@Thessaly I don’t hate you. I have read about forty of you, and every one was good, and every one ended in a field like that.",
+     "@Thessaly So. Four wedges, one seal, one person who carries all four to turn the key. And then no one ever carries anything again. The world goes quiet. Children grow up."
+    ],
+    "choices": [
+     {
+      "label": "You could have asked.",
+      "flag": {
+       "name": "rotunda.said",
+       "value": "asked"
+      },
+      "say": [
+       "@Thessaly I did ask. I asked the last one. She said she’d be careful."
+      ]
+     },
+     {
+      "label": "Cael learned to be careful. You taught him.",
+      "flag": {
+       "name": "rotunda.said",
+       "value": "cael"
+      },
+      "say": [
+       "@Thessaly And who killed him?",
+       "@Thessaly …That was cruel. It was also the whole of my argument."
+      ]
+     },
+     {
+      "label": "You’ve got all four in you too.",
+      "flag": {
+       "name": "rotunda.said",
+       "value": "saw"
+      },
+      "say": [
+       "@Thessaly From the wedges. Borrowed. It burns like swallowing a lamp. I shall be very glad to put it down."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "stand",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "hide": [
+       "Thessaly"
+      ]
+     },
+     {
+      "reveal": [
+       "Architect"
+      ]
+     },
+     {
+      "sound": {
+       "name": "resonance",
+       "k": 1
+      }
+     },
+     {
+      "shake": 0.8
+     },
+     {
+      "learn": [
+       "pull",
+       "raise",
+       "catch",
+       "steam",
+       "wave",
+       "cyclone",
+       "spear",
+       "slam",
+       "freeze",
+       "firestorm"
+      ]
+     }
+    ],
+    "say": [
+     "@Thessaly Stand in the circle, child. It won’t hurt for long.",
+     "@Bram They said NO!"
+    ],
+    "objective": "Break his seal: two elements together, or one in full",
+    "mark": "Architect",
+    "fight": [
+     "Architect"
+    ],
+    "waiting": [
+     {
+      "when": {
+       "time": 8
+      },
+      "do": [
+       {
+        "hint": "His seal shrugs off plain force. Steam, ice, a wave, a cyclone, a slam, or his own stone caught and thrown back: each breaks a rune."
+       }
+      ]
+     },
+     {
+      "when": {
+       "time": 34
+      },
+      "say": [
+       "@Isolde It flickers when you use two at once! And never the same trick twice!"
+      ]
+     },
+     {
+      "when": {
+       "all": [
+        {
+         "time": 60
+        },
+        {
+         "not": {
+          "count": {
+           "name": "caught"
+          }
+         }
+        }
+       ]
+      },
+      "say": [
+       "@Bram He’s throwing rocks! You LOVE rocks! Catch one!"
+      ]
+     },
+     {
+      "when": {
+       "all": [
+        {
+         "signal": {
+          "obj": "Architect",
+          "name": "phase2"
+         }
+        },
+        {
+         "flag": {
+          "name": "ally.emberwall",
+          "is": "pledged"
+         }
+        }
+       ]
+      },
+      "say": [
+       "@Vorn Ember Guard! Shields up! He’s bringing fire. Show him whose it is!"
+      ]
+     },
+     {
+      "when": {
+       "all": [
+        {
+         "signal": {
+          "obj": "Architect",
+          "name": "phase2"
+         }
+        },
+        {
+         "not": {
+          "flag": {
+           "name": "ally.emberwall",
+           "is": "pledged"
+          }
+         }
+        }
+       ]
+      },
+      "say": [
+       "@Thessaly Good. Water, then. And fire. You see how quickly it stops being simple?"
+      ]
+     },
+     {
+      "when": {
+       "signal": {
+        "obj": "Architect",
+        "name": "phase2"
+       }
+      },
+      "do": [
+       {
+        "checkpoint": true
+       },
+       {
+        "mood": {
+         "name": "embernight",
+         "secs": 12
+        }
+       }
+      ]
+     },
+     {
+      "when": {
+       "signal": {
+        "obj": "Architect",
+        "name": "phase3"
+       }
+      },
+      "do": [
+       {
+        "mood": {
+         "name": "rotunda",
+         "secs": 8
+        }
+       },
+       {
+        "shake": 0.7
+       }
+      ],
+      "say": [
+       "@Thessaly All of it, then! ALL of it! Do you see what you ARE?"
+      ]
+     },
+     {
+      "when": {
+       "all": [
+        {
+         "signal": {
+          "obj": "Architect",
+          "name": "phase3"
+         }
+        },
+        {
+         "flag": {
+          "name": "ally.skyreach",
+          "is": "given"
+         }
+        }
+       ]
+      },
+      "say": [
+       "@Kestrel The big wind follows you, so lead it! Make it chase you round him!"
+      ]
+     },
+     {
+      "when": {
+       "all": [
+        {
+         "signal": {
+          "obj": "Architect",
+          "name": "phase3"
+         }
+        },
+        {
+         "flag": {
+          "name": "ally.stonebound"
+         }
+        }
+       ]
+      },
+      "say": [
+       "@Varn Stone stops the wave and the flame both! Raise it, and stand behind!"
+      ]
+     }
+    ],
+    "until": {
+     "signal": {
+      "obj": "Architect",
+      "name": "yielded"
+     }
+    }
+   },
+   {
+    "id": "kneel",
+    "do": [
+     {
+      "mood": {
+       "name": "dawn",
+       "secs": 14
+      }
+     },
+     {
+      "sound": {
+       "name": "shatter",
+       "k": 1
+      }
+     },
+     {
+      "hide": [
+       "Architect"
+      ]
+     },
+     {
+      "reveal": [
+       "Thessaly"
+      ]
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         3.4,
+         1.7,
+         -1.5
+        ],
+        "to": [
+         2,
+         1.4,
+         -3.4
+        ],
+        "look": "Thessaly",
+        "secs": 6
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Thessaly …Well.",
+     "@Thessaly Go on, then. Finish the argument. Be what I said you were."
+    ],
+    "choices": [
+     {
+      "label": "No. You’re going to answer for it.",
+      "flag": {
+       "name": "ending.thessaly",
+       "value": "spared"
+      },
+      "say": [
+       "@Thessaly To whom?",
+       "@you To everyone. One at a time.",
+       "@Thessaly …Cael would have said that. In exactly that voice."
+      ],
+      "do": [
+       {
+        "ledger": {
+         "tally": "spared",
+         "add": 1
+        }
+       }
+      ]
+     },
+     {
+      "label": "(Walk past him.)",
+      "flag": {
+       "name": "ending.thessaly",
+       "value": "left"
+      },
+      "say": [
+       "@Thessaly You’ve nothing to say to me?",
+       "@Bram I think that was it."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "seal",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "do": {
+       "obj": "First_Seal",
+       "action": "wake"
+      }
+     }
+    ],
+    "objective": "Put your hand on the first seal",
+    "mark": "First_Seal",
+    "until": {
+     "signal": {
+      "obj": "First_Seal",
+      "name": "touched"
+     }
+    }
+   },
+   {
+    "id": "choice",
+    "do": [
+     {
+      "sound": {
+       "name": "resonance",
+       "k": 1
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         2.4,
+         2.2,
+         -8
+        ],
+        "to": [
+         1.2,
+         1.8,
+         -10.6
+        ],
+        "look": "First_Seal",
+        "secs": 8
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Isolde It’s waiting for you. It’s waiting to be told.",
+     "@you It’s not a lock. Cael was right. It’s a lid. They put it on because they were frightened, and it’s been cracking ever since."
+    ],
+    "choices": [
+     {
+      "label": "Mend it. Give back what was taken, stone by stone.",
+      "flag": {
+       "name": "ending.choice",
+       "value": "mend"
+      },
+      "say": [
+       "@you It kept them safe for a thousand years. It just needs somebody to look after it. Somebody who’s been careless, and remembers."
+      ]
+     },
+     {
+      "label": "Break it. No more lids. Teach them instead.",
+      "flag": {
+       "name": "ending.choice",
+       "value": "break"
+      },
+      "say": [
+       "@you Everyone will have a bit of it. And somebody will have to teach them. Earth first. It waits for you to finish thinking."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "end",
+    "do": [
+     {
+      "sound": {
+       "name": "bell",
+       "k": 1
+      }
+     },
+     {
+      "shake": 0.6
+     },
+     {
+      "mood": {
+       "name": "golden",
+       "secs": 7
+      }
+     },
+     {
+      "grant": {
+       "el": "earth",
+       "track": "control",
+       "amount": 0.1
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         0,
+         2.4,
+         -6
+        ],
+        "to": [
+         0,
+         11,
+         13
+        ],
+        "look": "First_Seal",
+        "lookTo": [
+         0,
+         2,
+         0
+        ],
+        "secs": 11
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Bram Is it over?",
+     "@you It’s morning. Come on. You owe me a dance."
+    ],
+    "until": {
+     "all": [
+      {
+       "talking": false
+      },
+      {
+       "time": 8
+      }
+     ]
+    },
+    "then": {
+     "do": [
+      {
+       "setFlag": {
+        "name": "act5",
+        "value": "done"
+       }
+      },
+      {
+       "ending": true
+      }
+     ]
+    },
+    "next": "credits"
+   },
+   {
+    "id": "credits",
+    "until": {
+     "time": 1000000000
+    }
+   }
+  ],
+  "card": null,
+  "talk": {
+   "Bram": [
+    {
+     "say": [
+      [
+       "I came down off that mountain in one day. My knees are never going to forgive you."
+      ]
+     ]
+    }
+   ],
+   "Isolde": [
+    {
+     "say": [
+      [
+       "I brought a pen. I don’t know why I brought a pen."
+      ]
+     ]
+    }
+   ],
+   "Corvane": [
+    {
+     "say": [
+      [
+       "I ought to be the one who does this. I find I’m glad I’m not."
+      ]
+     ]
+    }
+   ],
+   "Nerys": [
+    {
+     "say": [
+      [
+       "Cael paid for my supper once. I never paid him back."
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

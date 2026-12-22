@@ -66,6 +66,24 @@ S.add('Wind_Kites', 'creature', -20, 30, 0, { species: 'galekite', count: 3, spr
 S.add('Snow_Frostmaw', 'creature', 70, -80, 0, { species: 'frostmaw', count: 1, spread: 2, aggressive: true });
 S.add('Pass_Frostmaw', 'creature', -60, -30, 0, { species: 'frostmaw', count: 1, spread: 2, aggressive: false });
 // Growth: alpine everywhere outside the city.
+// ---- Act IV: the Windstone by the launch, the rings Kestrel hung out over the drop, and who comes up the stair ----
+S.add('Windstone', 'standing_stone', PEAK.x + 29, PEAK.z - 10, 0, { height: 3.6, cracked: true, chiselled: true, seed: 21 }, 2);
+// Launch at 47 m, falling away east: three rings on the way down, a brazier's heat under the second.
+[[76, -46, 7], [87, -42, 7], [97, -34, 7.5]].forEach(([x, z, y], i) => S.add(`Ring_${i + 1}`, 'wind_ring', x, z, [Math.PI / 2, Math.PI / 2 - 0.35, Math.PI / 2 - 0.7][i], { radius: 2.6, y, hidden: true }, 0));
+[[73, -46], [82, -44.4], [92.5, -38.5]].forEach(([x, z], i) => S.add(`Updraft_${i + 1}`, 'brazier', x, z, 0, { seed: i + 4 }, 1));
+[[53, -41], [55.5, -49], [58, -39.5]].forEach(([x, z], i) => S.add(`Wind_Dummy_${i + 1}`, 'dummy', x, z, i, { seed: i + 3 }, 1));
+S.add('Practice_Pool', 'basin', PEAK.x + 26, PEAK.z - 3, 0, { seed: 8 }, 1);
+S.add('Grey', 'npc', PEAK.x - 6, PEAK.z + 4, 0, { name: 'The grey cloak', look: 'thessaly', role: 'idle', hidden: true });
+S.add('Silver_Sentinels', 'creature', PEAK.x, PEAK.z + 7, 0, { species: 'sentinel', count: 2, spread: 5, aggressive: true, tier: 'always', hidden: true });
+S.add('Silver_Kites', 'creature', PEAK.x + 4, PEAK.z + 2, 0, { species: 'galekite', count: 3, spread: 6, aggressive: true, tier: 'always', hidden: true });
+[[27, -44], [33.5, -45], [25.5, -36]].forEach(([x, z], i) => S.add(`Monk_${i + 1}`, 'npc', x, z, 0, { name: ['Brother Ansel', 'Sister Wren', 'Old Tobit'][i], look: 'sky_folk', role: 'idle' }));
+S.add('Cael', 'npc', -100, 2.5, Math.PI / 2, { name: 'Cael', look: 'cael', role: 'idle', showWhen: 'act2.cindrel, !act3' });
+S.add('Bram', 'npc', -101, -2.5, Math.PI / 2, { name: 'Bram', look: 'bram', role: 'idle', showWhen: 'act2.cindrel, !act3' });
+S.add('Bram_Stays', 'npc', 25, -46, 0, { name: 'Bram', look: 'bram', role: 'idle', showWhen: 'act3, !ended' });
+S.add('Zone_Vael', 'trigger', PEAK.x, PEAK.z + 21, 0, { width: 14, depth: 12, height: 8 });
+S.add('Zone_Temple', 'trigger', PEAK.x, temple.z + 9, 0, { width: 9, depth: 6, height: 6 });
+S.add('Zone_Launch', 'trigger', PEAK.x + 30, PEAK.z - 5, 0, { width: 10, depth: 9, height: 6 });
+S.add('Zone_Stair', 'trigger', STAIR.x, STAIR.z + 3, 0, { width: 12, depth: 9, height: 8 });
 grow(S, 'Alpine', 'alpine', { x0: -115, z0: -115, x1: 115, z1: 115 }, { trees: 60, plants: 70, boulders: 30, ok: (x, z, h, s) => s < 0.7 && Math.hypot(x - PEAK.x, z - PEAK.z) > 34 && !L.busy(x, z, 2) });
 L.paint((x, z, h, s, cur) => {
     if (cur !== 0) return null;
@@ -74,5 +92,96 @@ L.paint((x, z, h, s, cur) => {
     if (pathDist(CHASM, x, z) < 12) return 'rock';
     return h > 30 && fbm(x, z, 15, 2) > 0 ? 'snow' : null;
 });
-fs.writeFileSync('scenes/skyreach.json', JSON.stringify(scene('skyreach', 'Skyreach Heights · Vaelmont', L, S, { region: 'skyreach', mood: 'peaks', far: 190 }), null, 1) + '\n');
+const ring = i => ({ signal: { obj: `Ring_${i}`, name: 'passed' } });
+const gone = { all: [{ signal: { obj: 'Silver_Sentinels', name: 'gone' } }, { signal: { obj: 'Silver_Kites', name: 'gone' } }] };
+const MONKS = ['Monk_1', 'Monk_2', 'Monk_3', 'Senn'];
+const script = {
+    id: 'Vaelmont', speaker: 'Cael', face: 'Cael', when: 'act2.cindrel', flags: {},
+    reactions: [
+        { on: 'playerFire', count: 'fires', throttle: 30, lines: [['@Kestrel Careful with that. Everything up here is rope.']] },
+        { on: 'combo', match: { kind: 'cyclone' }, count: 'whirls' },
+        { on: 'moved', match: { kind: 'vault' }, count: 'vaults' },
+    ],
+    steps: [
+        { id: 'arrive', do: [{ setFlag: { name: 'journey', value: '' } }],
+          ends: [{ when: { flag: { name: 'act3' } }, next: 'after' }, { when: { time: 0 }, next: 'climb' }] },
+        { id: 'climb', do: [{ npc: { id: 'Cael', role: 'lead', route: '-80,-4; -50,-20; -20,-26; 10,-30; 24,-18; 30,-14' } }, { npc: { id: 'Bram', role: 'follow' } }, { cam: [{ from: [-60, 40, 40], to: [-30, 34, 24], look: [30, 20, -40], secs: 7 }] }],
+          say: ['@Bram I don’t like that I can see the tops of birds.', '@Cael Vaelmont. They’ve prayed to the wind here for a thousand years.', '@Bram Does it answer?', '@Cael It did. Listen.', '@Bram …I don’t hear anything.', '@Cael No.'],
+          objective: 'Follow Cael up to Vaelmont', mark: 'Cael', until: { signal: { obj: 'Zone_Vael', name: 'inside' } } },
+        { id: 'temple', do: [{ checkpoint: true }], objective: 'Speak with the Abbess-Prince at the temple', mark: 'Senn', until: { signal: { obj: 'Zone_Temple', name: 'inside' } } },
+        { id: 'senn',
+          say: ['@Senn The wind stopped nine days ago. We rang the bells to call it, and the bells didn’t carry.', '@Senn You are the one who carries all four. Three of them are loud in you. The last is holding its breath.', '@Cael There’s a Windstone.', '@Senn There is a Windstone with a piece cut out of it.'],
+          choices: [
+              { label: 'I can wake it. I think.', flag: { name: 'skyreach.senn', value: 'willing' }, say: ['@Senn “I think” is the most honest prayer there is.'] },
+              { label: 'Every stone I touch gets worse first.', flag: { name: 'skyreach.senn', value: 'wary' }, say: ['@Senn So does every wound, when you clean it.'] },
+          ] },
+        { id: 'launch', do: [{ npc: { id: 'Cael', role: 'follow' } }], objective: 'Go to the glider launch, east of the plaza', mark: 'Kestrel', until: { signal: { obj: 'Zone_Launch', name: 'inside' } } },
+        { id: 'kestrel', do: [{ checkpoint: true }],
+          say: ['@Kestrel You’re the Conduit? You’re shorter than the posters.', '@Cael Posters?', '@Kestrel From the capital. It’s a good likeness. Bad nose.', '@Kestrel I fly these peaks. Flew. Nine days of dead air, and I’ve been sitting on a dock like a duck.', '@Kestrel So go on. Touch the stone. If it kills us, at least there’ll be a breeze.'],
+          objective: 'Touch the Windstone', mark: 'Windstone', until: { signal: { obj: 'Windstone', name: 'touched' } } },
+        // Lesson IV: air.
+        { id: 'air', do: [{ do: { obj: 'Windstone', action: 'wake' } }, { sound: { name: 'resonance', k: 1 } }, { sound: { name: 'gust', k: 1 } }, { shake: 0.4 }, { setElement: { el: 'air', state: 'trained' } }, { learn: ['glide', 'vault'] },
+              { reveal: ['Ring_1', 'Ring_2', 'Ring_3'] }, { cam: [{ from: [62, 3, -52], to: [66, 6, -53], look: 'Windstone', lookTo: [90, 14, -40], secs: 6 }] }],
+          say: ['@Kestrel There it is. Oh, there it IS.', '@Cael Air is the last lesson, and the hardest for people like us. Earth you hold. Water you lead. Fire you keep. Air you let go of.', '@Kestrel What he means is: jump off the dock. Jump again in the air, and hold on.'],
+          until: { talking: false } },
+        { id: 'rings', do: [{ checkpoint: true }], objective: 'Glide from the dock through the three rings', mark: 'Ring_1',
+          waiting: [
+              { when: ring(1), say: ['@Kestrel Yes! Now over the brazier. The hot air’ll carry you.'] },
+              { when: ring(2), say: ['@Bram They’re FLYING. Cael! They’re—', '@Cael I can see, Bram.'] },
+              { when: { time: 45 }, say: ['@Kestrel Missed one? Walk back up. Everyone walks back up.'] },
+          ],
+          ends: [{ when: { all: [ring(1), ring(2), ring(3)] }, say: ['@Kestrel Three for three. It took me a month and an ankle.'], do: [{ setFlag: { name: 'skyreach.rings', value: 'flown' } }, { grant: { el: 'air', track: 'control', amount: 0.15 } }] },
+                 { when: { time: 110 }, say: ['@Kestrel Close enough! Nobody’s ever flown it clean the first day.'], do: [{ grant: { el: 'air', track: 'control', amount: 0.1 } }] }] },
+        { id: 'whirl', do: [{ learn: ['cyclone', 'freeze', 'spear'] }, { checkpoint: true }],
+          say: ['@Kestrel Come back up to the dock. One more. The monks don’t teach it, so naturally I will.', '@Kestrel Wind doesn’t only push. Turn it, and it takes hold.'],
+          objective: 'Turn a cyclone on the straw men by the dock', mark: 'Wind_Dummy_1', until: { any: [{ count: { name: 'whirls', min: 1 } }, { time: 75 }] },
+          then: { say: ['@Kestrel Ha! There’s straw in my teeth.'] } },
+        // The bell. And the choice.
+        { id: 'bell', do: [{ checkpoint: true }, { sound: { name: 'bell', k: 1 } }, { mood: { name: 'twilight', secs: 14 } }, { reveal: ['Silver_Sentinels', 'Silver_Kites', 'Grey'] }, ...MONKS.map(id => ({ npc: { id, role: 'cower' } })), { npc: { id: 'Bram', role: 'cower' } },
+              { cam: [{ from: [42, 6, -30], to: [38, 4, -32], look: [30, 1, -34], secs: 3 }, { from: [18, 2.4, -28], to: [19, 2, -30], look: 'Grey', secs: 3 }] }],
+          say: ['@Senn The temple bell. That’s the temple bell!', '@Kestrel Those are Lantern Sentinels. What are Lantern Sentinels doing up HERE?', '@Cael There. In the grey. He’s going for the old stair.', '@Cael That’s him. That’s the hand. If he reaches the door we’ve lost him.'],
+          choices: [
+              { label: 'The monks first.', flag: { name: 'skyreach.choice', value: 'protect' },
+                say: ['@Cael You want to save everyone.', '@you What’s wrong with that?', '@Cael Nothing. That’s what makes you dangerous.', '@Cael I’m going after him.', '@you Cael—', '@Cael Look after them.'] },
+              { label: 'Go. We end this now.', flag: { name: 'skyreach.choice', value: 'chase' },
+                say: ['@Cael …No. One of us has to stay with them.', '@you You said we’d lose him!', '@Cael I did. And you didn’t even look at them. Go, then. I’ll hold the plaza.'], next: 'chase' },
+          ], next: 'protect' },
+        { id: 'protect', do: [{ npc: { id: 'Cael', role: 'walk', target: { x: 8, z: -30 } } }, { npc: { id: 'Grey', role: 'walk', target: { x: -20, z: -30 } } }],
+          objective: 'Protect the monks', mark: 'Silver_Sentinels', fight: ['Silver_Sentinels', 'Silver_Kites'],
+          waiting: [{ when: { time: 6 }, do: [{ hide: ['Grey', 'Cael'] }] }, { when: { time: 30 }, say: ['@Kestrel Water dulls their lanterns! Get their lights out!'] }],
+          ends: [{ when: { all: [gone, { time: 6 }] }, next: 'kept' }, { when: { time: 120 }, do: [{ hide: ['Silver_Sentinels', 'Silver_Kites'] }], next: 'kept' }] },
+        { id: 'kept', do: [{ hide: ['Cael', 'Grey'] }, { ledger: { tally: 'care', add: 3 } }, { setFlag: { name: 'ally.skyreach', value: 'given' } }, ...MONKS.map(id => ({ npc: { id, role: 'idle' } })), { npc: { id: 'Bram', role: 'idle' } }],
+          say: ['@Senn Every one of them. You kept every one of them.', '@Kestrel I went over the stair twice. There’s no grey cloak and there’s no Cael. The door’s shut. This was on the step.',
+                '@you “He’s going to the capital. I know the road he’ll take, because he taught it to me. Don’t follow. C.”', '@Bram Taught it to him? What does that mean, taught it to him?'],
+          until: { talking: false }, next: 'part' },
+        { id: 'chase', do: [{ npc: { id: 'Grey', role: 'walk', target: { x: -40, z: -34 } } }, { npc: { id: 'Cael', role: 'cast', target: { x: 30, z: -34 } } }], fight: ['Silver_Kites'],
+          objective: 'Chase the grey cloak down to the old stair', mark: 'Zone_Stair',
+          waiting: [{ when: { time: 14 }, do: [{ hide: ['Grey'] }] }],
+          until: { any: [{ signal: { obj: 'Zone_Stair', name: 'inside' } }, { time: 150 }] } },
+        { id: 'lost', do: [{ hide: ['Grey', 'Silver_Sentinels', 'Silver_Kites', 'Cael', 'Monk_1', 'Monk_2', 'Monk_3'] }, { ledger: { tally: 'harm', add: 3 } }, { setFlag: { name: 'ally.skyreach', value: 'refused' } }, { sound: { name: 'bell', k: 0.5 } }],
+          say: ['@you The door’s shut. There’s nobody. There’s a coin on the step. Silver. No face on it.', '@Bram You were gone a long time.', '@Bram Three of them didn’t get to the temple. Cael had two sentinels on him and he couldn’t…',
+                '@Bram He’s gone. He left this. “I know the road he’ll take, because he taught it to me. Don’t follow. C.”', '@Bram He wouldn’t look at me.'],
+          until: { talking: false }, next: 'part' },
+        { id: 'part', do: [{ mood: { name: 'dusk', secs: 20 } }],
+          say: ['@Bram I’m staying. They need hands, and I’ve got hands. And you walk faster when you’re not waiting for me.'],
+          choices: [
+              { label: 'I’ll come back for you.', flag: { name: 'bram.stay', value: 'promise' }, say: ['@Bram You’d better. I haven’t danced since Lantern Night.'] },
+              { label: 'You should have been a monk.', flag: { name: 'bram.stay', value: 'joke' }, say: ['@Bram In these boots?'] },
+              { label: 'I don’t know how to do this without him.', flag: { name: 'bram.stay', value: 'honest' }, say: ['@Bram You’ve been doing it without him for weeks. You just hadn’t looked.'] },
+          ] },
+        { id: 'leave', do: [{ setFlag: { name: 'act3', value: 'done' } }, { setFlag: { name: 'clue.windstone', value: true } }, { setFlag: { name: 'journey', value: 'halcyra' } }, { learn: ['firestorm'] }, { checkpoint: true }],
+          say: ['@Senn The capital road is open. I have written to a clerk in the Lantern Office. Isolde Marr. She answers her letters, which in Halcyra is a kind of heroism.'],
+          until: { talking: false }, then: { do: [{ hint: 'South over the Wind Bridge, and down to Halcyra. The compass shows the way.' }] } },
+        { id: 'after', until: { time: 0 } },
+    ],
+    card: null,
+};
+script.talk = {
+    Senn: [{ when: { flag: { name: 'skyreach.choice', is: 'protect' } }, say: [['They ask me what you said when you came running. I tell them you didn’t say anything. They like that better.']] },
+           { when: { flag: { name: 'skyreach.choice', is: 'chase' } }, say: [['We buried them facing the wind.', 'I am not angry. I would like you to go.']] }, { say: [['Breathe out. No. Further.']] }],
+    Kestrel: [{ when: { flag: { name: 'act3' } }, say: [['Race you to Halcyra. I’ll give you a day’s start.'], ['If you ever need something dropped on somebody from a great height, you know where I live.']] }, { say: [['Off the dock. It’s only frightening until it’s wonderful.']] }],
+    Bram_Stays: [{ say: [['They’ve given me a bell. A small one. I’m told I’ve got to earn the rope.'], ['Any word? …No. All right.']] }],
+};
+const out = { ...scene('skyreach', 'Skyreach Heights · Vaelmont', L, S, { region: 'skyreach', mood: 'peaks', far: 190 }), script };
+fs.writeFileSync('scenes/skyreach.json', JSON.stringify(out, null, 1) + '\n');
 console.log('skyreach:', S.objects.length, 'objects');
