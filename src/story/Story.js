@@ -395,6 +395,9 @@ export class Story {
         return m;
     }
 
+    /** The thing this step is waiting for you to touch or work (its id), or null: a bystander mustn't take that touch. */
+    get asking() { const s = this.current, o = s?.until?.signal?.obj; return o && o === s.mark ? o : null; }
+
     _mark(id) {
         const inst = id && this.world.objects.get(id);
         if (!inst || inst.hidden) {

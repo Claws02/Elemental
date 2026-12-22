@@ -23,7 +23,7 @@ const { campaign } = require('./lib/campaign');
                 const r = P(n), y = r.y + 2.2, dx = n === 1 ? 7 : 6, a = [Math.PI / 2, Math.PI / 2 - 0.35, Math.PI / 2 - 0.7][n - 1];
                 b.position.set(r.x - Math.sin(a) * dx, y, r.z - Math.cos(a) * dx); b.velocity.set(0, -2, 0);
                 dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
-                for (let t = 0; t < 70 && !__EL.world.signal('Ring_' + n, 'passed'); t++) { __EL.cam.yaw = Math.atan2(r.x - b.position.x, r.z - b.position.z) + Math.PI; out.glided ||= __EL.glide.gliding; out.lifted ||= __EL.glide.thermal; await __W(50); if (__EL.player.grounded) break; }
+                for (let t = 0; t < 70 && !__EL.world.signal('Ring_' + n, 'passed'); t++) { __EL.cam.yaw = Math.atan2(r.x - b.position.x, r.z - b.position.z) + Math.PI; out.glided ||= __EL.glide.gliding; out.lifted ||= __EL.glide.thermal; await __W(50); if (t > 8 && __EL.player.grounded) break; }          // (`grounded` is a frame old just after the lift)
                 dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
             }
             out.ring.push(__EL.world.signal('Ring_' + n, 'passed'));

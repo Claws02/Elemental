@@ -147,7 +147,7 @@ export class Intent {
         }
         const g = this.works && (this.prog.can('raise') || this.prog.can('pull')) && !this.hero.swimming ? this.works.groundAt(x, y) : null;
         if (!g) return false;
-        Object.assign(this, { x, y, ax: x, ay: y, thing: null, t: 0, state: 'ground', ground: g, column: null, element: 'earth', pulled: null });
+        Object.assign(this, { x, y, ax: x, ay: y, thing: null, t: 0, state: 'ground', ground: g, column: null, before: this.element, element: 'earth', pulled: null });
         this.channel.aimAt(g, 'earth');
         return true;
     }
@@ -184,13 +184,15 @@ export class Intent {
             this.jet.atCreature(c);
             return true;
         }
+        const usable = t => this._usable(t);
+        // What the story is asking you to touch comes before whoever is standing beside it.
+        const asking = this.talk?.story?.asking, asked = asking ? this.interactables.pick(x, y, this.camera, t => t.id === asking && usable(t), { assist: false }) : null;
         // A person under the finger: talk to them (story/Talk.js).
-        if (this.talk?.press(x, y)) {
+        if (!asked && this.talk?.press(x, y)) {
             Object.assign(this, { x, y, ax: x, ay: y, thing: null, state: 'done', doneT: 0 });
             return true;
         }
-        const usable = t => this._usable(t);
-        let thing = this.interactables.pick(x, y, this.camera, usable, { assist: false });
+        let thing = asked || this.interactables.pick(x, y, this.camera, usable, { assist: false });
         if (!thing && this.prog.has('earth')) {
             // Squarely on a stone Earth can't lift yet: say so (Cael answers it
             // in the lesson), and don't let the assist hand over a smaller one.
@@ -329,7 +331,8 @@ export class Intent {
             this._cancel();
             return 'orbit';
         case 'ground':
-            if (moved) { this._cancel(); return 'orbit'; }
+            // Not a hold after all: whatever was in hand still is (a swipe off your own feet with Fire is a dash).
+            if (moved) { this._cancel(); this.element = this.before; return 'orbit'; }
             return null;
         case 'raising': {
             // Drawn aside while it rises, the stone leans that way.

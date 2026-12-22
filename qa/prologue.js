@@ -28,10 +28,11 @@ const SHOTS = path.join(__dirname, 'shots');
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     const pass = [], fail = [];
-    const check = (ok, msg) => { (ok ? pass : fail).push(msg); if (process.env.QA_LOUD) console.log((ok ? "  ok   " : "  FAIL ") + msg); };
+    const check = (ok, msg) => { (ok ? pass : fail).push(msg); console.log((ok ? '  ok   ' : '  FAIL ') + msg); };      // as it goes: if the page stops, you can see where
     const wait = ms => page.waitForTimeout(ms);
     const ev = (fn, a) => page.evaluate(fn, a);
-    const until = (fn, ms, a) => page.waitForFunction(fn, a, { timeout: ms }).then(() => true).catch(() => false);
+    const SLOW = process.env.CI ? 3 : 1;                            // CI's machines run the game at a third of the speed
+    const until = (fn, ms, a) => page.waitForFunction(fn, a, { timeout: ms * SLOW }).then(() => true).catch(() => false);
     const shot = n => page.screenshot({ path: path.join(SHOTS, n + '.png') });
     const skip = () => ev(() => { clearInterval(window.__skip); window.__skip = setInterval(() => { window.__EL?.stage?.skip(); if (window.__EL?.story?.talking) __EL.hud.skipLine = true; }, 120); });
     const at = (x, z) => ev(([x, z]) => __EL.player.body.position.set(x, 0.45, z), [x, z]);
@@ -66,7 +67,7 @@ const SHOTS = path.join(__dirname, 'shots');
             const done = __EL.story.step;
             b.position.set(x, T.height(x, z) + 0.6, z);
             dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
-            for (let i = 0; i < 100 && __EL.mode === 'veyra'; i++) { __EL.cam.yaw = -Math.PI / 2; await new Promise(r => setTimeout(r, 60)); }
+            for (let i = 0; i < 300 && __EL.mode === 'veyra'; i++) { __EL.cam.yaw = -Math.PI / 2; await new Promise(r => setTimeout(r, 60)); }
             dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
             return { cael, exit: !!ex, done };
         }).catch(() => ({}));       // the page goes on to the Gate mid-call
@@ -105,19 +106,18 @@ const SHOTS = path.join(__dirname, 'shots');
         // The stone: you must touch it (a tap on it, no powers needed). It answers, and Wynn talks it over with you.
         await until(() => __EL.story.step === 'touch', 15000);
         const stone = await ev(async () => {
-            const was = __EL.world.signal('StandingStone', 'touched'), took = [];
-            let s = null;
-            // Up to three taps, as you would: someone walking by can be the one a tap lands on (said in `took`).
-            while (took.length < 3 && !__EL.world.signal('StandingStone', 'touched')) {
-                __EL.cam.yaw = 0;                                          // looking along -z: the stone ahead
-                await new Promise(r => setTimeout(r, 600));
-                const p = __EL.world.objects.get('StandingStone').mesh.position; s = __screen(new __EL.THREE.Vector3(p.x, 2.4, p.z));
-                __touch('pointerdown', 9, s.x, s.y); took.push(__EL.intent.thing?.id || [...__EL.story.spokeTo].join() || 'nothing');
-                await new Promise(r => setTimeout(r, 60)); __touch('pointerup', 9, s.x, s.y);
-                await new Promise(r => setTimeout(r, 900));
-            }
+            const was = __EL.world.signal('StandingStone', 'touched');
+            __EL.cam.yaw = 0;                                              // looking along -z: the stone ahead
+            await new Promise(r => setTimeout(r, 600));
+            // Old Per wanders into the way: the stone the story asks for still takes the touch, not him.
+            const per = __EL.world.objects.get('Old_Per').npc.position; per.x = 0; per.z = -0.9;
+            const p = __EL.world.objects.get('StandingStone').mesh.position, s = __screen(new __EL.THREE.Vector3(p.x, 1.4, p.z));
+            const inWay = !!__EL.talk.pick(s.x, s.y);
+            __touch('pointerdown', 9, s.x, s.y); const took = __EL.intent.thing?.id || [...__EL.story.spokeTo].join() || 'nothing';
+            await new Promise(r => setTimeout(r, 60)); __touch('pointerup', 9, s.x, s.y);
+            await new Promise(r => setTimeout(r, 900));
             const motes = __EL.world.objects.get('StandingStone').mesh.children.filter(m => m.isMesh && m.visible && m.material.opacity > 0.05).length;
-            return { was, touched: __EL.world.signal('StandingStone', 'touched'), motes, on: s.on, took };
+            return { was, touched: __EL.world.signal('StandingStone', 'touched'), motes, on: s.on, inWay, took };
         });
         stone.talk = await until(() => __EL.story.step === 'wynn' && !!__EL.story.choosing, 20000);
         await ev(() => __EL.story.choose(0));
@@ -161,8 +161,8 @@ const SHOTS = path.join(__dirname, 'shots');
     const a = await toTheFire('Rowan');
     const opening = await ev(() => ({ name: __EL.session.work.custom.name, hair: __EL.session.work.custom.look.hair, tone: __EL.prog.flags['veyra.tone'] }));
     check(opening.name === 'Rowan' && opening.hair && opening.tone === 'earnest', `New game: a name and a look, then Veyra; the forge choice is remembered (${JSON.stringify(opening)})`);
-    check(!a.stone.was && a.stone.touched && a.stone.motes >= 3 && a.stone.talk && a.stone.flag === 'asked',
-        `the stone must be touched: a tap and it answers (its four lights rise), and Wynn talks it over, your answer remembered (${JSON.stringify(a.stone)})`);
+    check(!a.stone.was && a.stone.inWay && a.stone.touched && a.stone.motes >= 3 && a.stone.talk && a.stone.flag === 'asked',
+        `the stone must be touched: a tap and it answers, even with Old Per in the way (its four lights rise), and Wynn talks it over, your answer remembered (${JSON.stringify(a.stone)})`);
     check(a.met && a.carry.hoop && !a.carry.lit && a.carry.down && a.carry.lit2 && a.carry.glow >= 0.7 && a.cracked && a.woke && a.powerless, `the evening (no powers yet): the hoop carried, the lanterns lit, fire beyond the ridge, the stone cracked by your touch, the flock, and the awakening (${JSON.stringify(a)})`);
     check(a.beforeCrack.fires === 0 && a.beforeCrack.barn && a.beforeCrack.hp < 100 && a.beforeCrack.hp >= 35 && !a.beforeCrack.dead && !a.beforeCrack.any,
         `the flock goes for you, and Bram's barn has caught at its edge; you can't answer yet, and they can hurt you but not kill you (${JSON.stringify(a.beforeCrack)})`);
@@ -240,6 +240,7 @@ const SHOTS = path.join(__dirname, 'shots');
         const s = __EL.surges.surge('air', { at: new __EL.THREE.Vector3(c.x + 1.2, c.y, c.z) });
         return { active: __EL.surges.active, hurt: s.hurt, harm: __EL.ledger.get('harm') - h0, charmButton: document.getElementById('hud-charm').classList.contains('on'), canFire: __EL.prog.has('fire') };
     });
+    console.log('  at', JSON.stringify(await ev(() => ({ mode: __EL.mode, step: __EL.story?.step, charm: __EL.prog.flags.charm }))));
     check(surged.active && surged.hurt.includes('Cael') && surged.harm >= 1 && surged.charmButton && surged.canFire,
         `refused, the power surges on its own and hurts whoever is close; the charm waits in your pocket (${JSON.stringify(surged)})`);
     await page.click('#hud-charm');
@@ -260,7 +261,6 @@ const SHOTS = path.join(__dirname, 'shots');
 
     check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await browser.close();
-    console.log(pass.map(p => '  ok   ' + p).join('\n'));
-    if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('PROLOGUE FAIL'); process.exit(1); }
+    if (fail.length) { console.log('PROLOGUE FAIL'); process.exit(1); }
     console.log('PROLOGUE PASS');
 })();

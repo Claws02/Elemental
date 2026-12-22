@@ -41,7 +41,8 @@ async function campaign(name) {
             }, [{ ...PAST, ...flags }, { earth: { ...TRAINED }, water: { ...TRAINED }, fire: { ...TRAINED }, ...els }, ledger, scene, at]);
             await page.waitForFunction(s => window.__EL?.mode === s && window.__EL?.ready, scene, { timeout: 90000 });
             await ev(() => {
-                window.__W = ms => new Promise(r => setTimeout(r, ms));
+                // Game time, never less than real time (CI runs the game slower than the clock).
+                window.__W = async ms => { const g0 = __EL.particles.t, t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((__EL.particles.t - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); };
                 clearInterval(window.__sk);
                 window.__log = [];
                 window.__sk = setInterval(() => {
