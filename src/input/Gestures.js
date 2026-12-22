@@ -117,7 +117,7 @@ export class Gestures {
         while (s.samples.length > 2 && now - s.samples[0].t > VEL_WINDOW) s.samples.shift();
         const dx = e.clientX - s.lx, dy = e.clientY - s.ly;
         s.lx = e.clientX; s.ly = e.clientY;
-        if (s.mode === 'world') { if (this.h.drag?.(e.clientX, e.clientY, e.timeStamp) === 'orbit') s.mode = 'orbit'; }
+        if (s.mode === 'world') { if (this.h.drag?.(e.clientX, e.clientY, e.timeStamp, evs) === 'orbit') s.mode = 'orbit'; }
         else if (s.mode === 'second') this.h.secondDrag?.(e.clientX, e.clientY, e.timeStamp);
         else if (s.mode === 'orbit') this.h.orbit?.(dx, dy);
         else if (s.mode === 'pinch' && this.world.size >= 2) {

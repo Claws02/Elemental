@@ -51,7 +51,7 @@ export function skinMaterial() {
 varying vec3 vTint;
 varying vec3 vEmit;`)
             .replace('#include <color_fragment>', `#include <color_fragment>
-diffuseColor.rgb *= vTint;`)
+diffuseColor.rgb *= vTint * (1.0 + (texture2D(uTile, vec2(vKitP.x + vKitP.z, vKitP.y * 0.6) * 0.085).b - 0.5) * 0.55);      // weather, in stains and streaks`)
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += vEmit;`);
     } });

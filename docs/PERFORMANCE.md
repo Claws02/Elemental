@@ -14,6 +14,8 @@ The target is a steady 60 fps on an iPhone 15/16 Pro, through the heaviest momen
 
 | Trick | Where | What it buys |
 |---|---|---|
+| The finishing passes (glow, sun shafts, grade: `engine/Post.js`) work at a quarter size and under, on a copy of the frame; off at the ladder's last rung, on 'battery', and with no graphics chip | `Renderer.render` | One full-size pass, about nine more draw calls |
+| Ground, bark and leaves get their detail from one 64-pixel tile read at several sizes | `engine/Kit.js` | No textures to download; more reads per ground pixel (measure with `?bench`) |
 | Cheap lighting: Lambert for the world, Phong where something shines (metal, glass, water, ice) | `engine/Kit.js`, effects | The art is flat colour; physically based shading cost several times as much per pixel for the same look |
 | Phones start at 1.5× resolution (not 2×), and adapt | `engine/Renderer.js` `adapt()` | A third fewer pixels; sharpness climbs back to 2× when there's room |
 | A quality ladder under the resolution: shadows every 2nd, 3rd, 4th frame, a smaller shadow map, fewer flames | `Renderer.LEVELS` | Holds 60 in the heaviest moments; climbs back first when calm |

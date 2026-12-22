@@ -169,7 +169,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     EventBus.on(EV.OBJECT_THROWN, e => { if (e.cause === 'player') combos.meteor(channel.lastThrown); });
     const surges = new Surges({ prog, player, fire, fx, water, world, creatures, vitals });
     // Compile every shader now, while loading: the first fire, ice or lava then doesn't stall a frame to build one.
-    Renderer.warm([kitMaterials().body, kitMaterials().sheen, kitMaterials().glow, kitMaterials().leaf, skinMaterial(), lavaMaterial(), ice.mat, mud.mat, lava.hot, lava.crust, water.mat, jet?.beamMat, (fire._shellMat ||= fireShellMaterial()), ...combos.materials, ...architectMaterials(), ...elementFx.materials].filter(Boolean));
+    Renderer.warm([kitMaterials().body, kitMaterials().sheen, kitMaterials().glow, kitMaterials().leaf, kitMaterials().ground, kitMaterials().crown, skinMaterial(), lavaMaterial(), ice.mat, mud.mat, lava.hot, lava.crust, water.mat, jet?.beamMat, (fire._shellMat ||= fireShellMaterial()), ...combos.materials, ...architectMaterials(), ...elementFx.materials].filter(Boolean));
     let leaving = false;
     // A checkpoint: here, now, this step. Dying comes back to it; the save slot gets it.
     // `story` is declared here and set below: a story resuming at a checkpointed step checkpoints
@@ -278,7 +278,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         press: (x, y) => { pressYaw = cam.yaw; if (lab?.press(x, y)) return true; return intent.press(x, y); },
         second: (x, y) => lab?.on ? lab.second(x, y) : intent.second(x, y),
         claims: (x, y) => !lab?.on && prog.has('air') && air.onHero(x, y),
-        drag: (x, y, t) => lab?.drag(x, y, t) ? undefined : intent.drag(x, y, t),
+        drag: (x, y, t, way) => lab?.drag(x, y, way) ? undefined : intent.drag(x, y, t),
         release: r => lab?.release(r) || intent.release(r),
         orbit: (dx, dy) => cam.orbit(dx, dy),
         zoom: f => cam.zoom(f),

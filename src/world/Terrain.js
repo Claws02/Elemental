@@ -41,6 +41,9 @@ export const SURFACES = [
 ];
 export const SURFACE_INDEX = Object.fromEntries(SURFACES.map((s, i) => [s.key, i]));
 
+// How each is drawn close to (Kit.js, the ground material): paving, ripples, green.
+const DRAWN = { cobble: [1, 0, 0], sand: [0, 1, 0], snow: [0, 0.6, 0], salt: [0, 0.3, 0], grass: [0, 0, 1], moss: [0, 0, 0.7] };
+const PLAIN = [0, 0, 0];
 const CHUNK = 30;               // cells per chunk side
 
 // ---- the file format -------------------------------------------------------------------------------
@@ -175,7 +178,9 @@ export class Terrain {
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
         g.computeVertexNormals();
-        const m = new THREE.Mesh(g, kitMaterials().body);
+        const D = DRAWN[far.key] || PLAIN;
+        g.setAttribute('aKind', new THREE.Float32BufferAttribute(Array.from({ length: pos.length }, (_, i) => D[i % 3]), 3));
+        const m = new THREE.Mesh(g, kitMaterials().ground);
         m.name = 'TerrainApron';
         m.receiveShadow = true;
         this.group.add(m);
@@ -206,7 +211,7 @@ export class Terrain {
         const m = this.n - 1, cs = this.cell, H = this.half;
         const i1 = Math.min(m, ci + CHUNK), j1 = Math.min(m, cj + CHUNK);
         const tris = (i1 - ci) * (j1 - cj) * 2;
-        const pos = new Float32Array(tris * 9), nor = new Float32Array(tris * 9), col = new Float32Array(tris * 9);
+        const pos = new Float32Array(tris * 9), nor = new Float32Array(tris * 9), kind = new Float32Array(tris * 9), col = new Float32Array(tris * 9);
         const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), N = new THREE.Vector3();
         const c = new THREE.Color(), tmp = new THREE.Color();
         let o = 0;
@@ -227,6 +232,8 @@ export class Terrain {
                 c.setHex(sf.col[0]).lerp(tmp.setHex(sf.col[1 + Math.floor(r * (sf.col.length - 1)) % (sf.col.length - 1)]), 0.35 * r);
                 c.offsetHSL(0, -0.05, (r - 0.5) * 0.03 - (1 - N.y) * 0.06);
                 c.multiplyScalar(0.62);
+                const D = DRAWN[sf.key] || PLAIN;
+                kind[o] = D[0]; kind[o + 1] = D[1]; kind[o + 2] = D[2];
                 pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z;
                 // Rolling, not folded paper: mostly the land's own smooth slope, a little of the facet. A cliff stays cut.
                 const S = this._slope(ci2, cj2, e1), k = steep ? 0.25 : 0.8;
@@ -246,8 +253,9 @@ export class Terrain {
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
         g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        g.setAttribute('aKind', new THREE.BufferAttribute(kind, 3));
         g.computeBoundingSphere();
-        const mesh = new THREE.Mesh(g, kitMaterials().body);
+        const mesh = new THREE.Mesh(g, kitMaterials().ground);
         mesh.receiveShadow = true;
         mesh.name = 'TerrainChunk';
         mesh.userData.chunk = key;

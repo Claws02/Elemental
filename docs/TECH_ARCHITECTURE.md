@@ -85,6 +85,7 @@ src/
   audio/AudioSystem.js  every sound, synthesised; listens to the EventBus
   elements/Mobility.js  surf, slide, dash, slam, vault, column launch
   elements/Combos.js    wave, cyclone, spear, steam, shatter, meteor
+  engine/Post.js        the finishing passes: glow, sun shafts, colour grade
   engine/Lights.js      a fixed pool of point lights, lent out
   ui/Guide.js           every move, in the drawer
   ui/Ending.js          the epilogue (from the save) and the credits

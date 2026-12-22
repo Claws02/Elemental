@@ -3,6 +3,13 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-22 · The picture
+
+- **Did:** every place redrawn (D-028): blue skies with lit clouds and mountains, glow, sun shafts and a colour grade, ground with paving, ripples and layered rock, flowers in the grass, leafy crowns, jagged pines and ridged bark, weathered walls, brighter nights. Also fixed: at low frame rates the arena misread a circle or a swipe, and took one long frame for a held thumb. That was why the `training` probe failed in CI after PR #9.
+- **Verified:** `qa/look.js` (new: every climate's shaders, the glow, where it is dropped); all 33 other browser probes and `qa/training.js`; unit, parse, scenes. `SLOW=10 node qa/training.js 3 4` slows the browser: the old code failed as CI did, the new reads every motion. Draw calls up by about ten. Drawn in software a frame takes 6 to 70% longer than before at the same resolution, which says little about a phone.
+- **Not verified:** a phone: frame rate with the new picture (`?bench`), and whether the colours please.
+- **Left:** characters, creatures and buildings keep their models.
+
 ## 2026-12-22 · Targeting on or off
 
 - **Did:** D-027 decided: one game. The crosshair turns targeting on and off (held: the next enemy); off, the regular controls fight too. The arena's Wielders take a quarter of the regular elements' damage: at full growth the jet ended a duel in a second.

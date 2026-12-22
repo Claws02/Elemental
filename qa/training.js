@@ -25,6 +25,7 @@ const W = 852, H = 393;
     const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page), errors = [];
+    if (process.env.SLOW) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW });      // SLOW=6: as on a poor phone, or a busy CI machine
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     let bad = 0;
@@ -100,8 +101,8 @@ const W = 852, H = 393;
             await lift(2);
         }
         await stick(null);
-        const free = await ev(() => ({ won: __EL.lab.over?.won, locked: __EL.lab.on, moves: __cast.length, results: __EL.lab.results.free }));
-        check(!off.on && off.set === 'off' && off.kept === 'off' && !off.face && free.won && !free.locked && !free.moves && free.results.won === 1 && held >= 2,
+        const free = await ev(() => ({ locked: __EL.lab.on, moves: __cast.length, results: __EL.lab.results.free }));
+        check(!off.on && off.set === 'off' && off.kept === 'off' && !off.face && !free.locked && !free.moves && free.results.won === 1 && held >= 2,
             `tapped, targeting is off and stays so; a duel is won with the regular controls alone, in ${held} touches (${JSON.stringify({ off, free })})`);
         await setup({ lock: 'off' }); await tapLock();
         const s2 = await ev(() => __EL.lab.screen(__EL.lab.fighters[2])); const none = await ev(() => !__EL.lab.on);
@@ -121,7 +122,7 @@ const W = 852, H = 393;
             await idle();
             await ev(() => { const f = __EL.lab.target; f.c.hp = f.c.maxHp; f.body.position.set(0, 3.5, -4); f.body.velocity.set(0, 0, 0); __EL.player.body.position.set(0, 3.6, 4); });
             await draw(m, { stay: true });
-            holds[el] = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 40 && !L.holdOn; i++) await __W(60); const el = L.holdOn?.el, h0 = L.target.c.hp; await __W(1500); return { el, hurt: +(h0 - L.target.c.hp).toFixed(1) }; });
+            holds[el] = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 40 && !L.holdOn; i++) await __W(60); const el = L.holdOn?.el, h0 = L.target.c.hp; await __W(1500); for (let i = 0; i < 20 && h0 - L.target.c.hp <= 4; i++) await __W(150); return { el, hurt: +(h0 - L.target.c.hp).toFixed(1) }; });
             if (m === 'tap') await shot('jet');
             await lift(2); await ev(() => __W(250));
         }

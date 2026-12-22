@@ -190,17 +190,19 @@ class Training {
         }
         this.letGo();
         const t = performance.now();
-        this.touch = { pts: [{ x, y }], t0: t, moved: t, far: 0 };
+        this.touch = { pts: [{ x, y }], t0: t, moved: t, far: 0, still: 0 };
         return true;
     }
     second() { return true; }                // a stray finger means nothing
-    drag(x, y) {
+    /** `way`: every place the thumb passed since the last frame, so a quick circle is still a circle when frames are long. */
+    drag(x, y, way = []) {
         const t = this.touch;
         if (!t) return this.on;
         if (t.spent) return true;
         const l = t.pts[t.pts.length - 1];
+        for (const e of way) { t.pts.push({ x: e.clientX, y: e.clientY }); t.far = Math.max(t.far, Math.hypot(e.clientX - t.pts[0].x, e.clientY - t.pts[0].y)); }
         t.pts.push({ x, y });
-        if (Math.hypot(x - (t.rest?.x ?? t.pts[0].x), y - (t.rest?.y ?? t.pts[0].y)) > MOTION.restPx) { t.moved = performance.now(); t.rest = { x, y }; }
+        if (Math.hypot(x - (t.rest?.x ?? t.pts[0].x), y - (t.rest?.y ?? t.pts[0].y)) > MOTION.restPx) { t.moved = performance.now(); t.still = 0; t.rest = { x, y }; }
         t.far = Math.max(t.far, Math.hypot(x - t.pts[0].x, y - t.pts[0].y));
         if (t.far >= MOTION.tapPx && l) { t.motion = readMotion(t.pts); this.panel.trail(t.pts, this._elementOf(t.motion)); }
         return true;
@@ -303,9 +305,9 @@ class Training {
         const g = this.g;
         this.wait = Math.max(0, this.wait - dt);
         this.moves.update(dt);
-        // The thumb resting: a hold.
+        // The thumb resting: a hold. Over a few frames too: one long frame is not a rest.
         const t = this.touch, now = performance.now();
-        if (t && !t.spent && !this.holdOn && this.target) {
+        if (t && !t.spent && !this.holdOn && this.target && ++t.still > 3) {
             if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs : now - t.moved > MOTION.restMs) this.startHold(readMotion(t.pts));
         }
         if (this.holdOn) this.moves.holding(this.holdOn, dt);

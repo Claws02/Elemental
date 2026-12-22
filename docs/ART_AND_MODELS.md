@@ -27,6 +27,7 @@ HBD's look is **chunky toy-town**: bevelled edges that catch the light, bold rea
 | Look | Chunky toy-town, saturated | **Stylized high fantasy.** Same bevels and proud details, but muted, weathered surfaces. Saturation belongs to the elements alone (§3) |
 | Characters | Armless toys, rigged after the fact | **Jointed humanoids, built rigged.** The hero has shoulders, elbows, hips, knees, a neck, and a cloak that flares with speed, because they have to reach for and hurl a boulder |
 | Animation | `CharacterAnimator`: damped procedural poses | **`HeroAnimator`: same approach.** Legs are driven by distance travelled instead of time, so feet never skate |
+| The finished picture | None | **Glow, sun shafts and a colour grade over the whole frame** (`engine/Post.js`, numbers in `data/look.js`, D-028) |
 | Colour pipeline | Linear output, colours authored to suit | **sRGB output with ACES tone mapping** and three.js colour management: authored sRGB colours are stored linear, so the palette on the page is what shows on screen |
 | Structures | One model per building | **One Kit per breakable piece** for anything destructible (§38 of the brief): each piece becomes its own physics body |
 | Review | `qa/modelsheet.js` | **`qa/modelsheet.js`**: six framed views (hero front and back, courtyard, barricade, sealed door, pillars and rocks) |

@@ -15,7 +15,7 @@
 import { THREE } from '../engine/lib.js';
 import { Kit, at, seeded } from '../engine/Kit.js';
 import { WORLD, ELEMENT } from './Palette.js';
-import { treeModel, crown } from './NatureModels.js';
+import { treeModel, crown, boughs, bark, NATURE } from './NatureModels.js';
 
 const pick = (arr, n) => arr[Math.floor(seeded(n) * arr.length) % arr.length];
 
@@ -316,7 +316,7 @@ export function tree({ height: H = 5, kind = 'oak', seed = 1 } = {}) {
     const k = new Kit();
     const trunkH = kind === 'pine' ? H * 0.35 : H * 0.5;
     const r = 0.16 + H * 0.02;
-    k.cyl('body', r * 0.75, r, trunkH + 0.3, 7, at(0, (trunkH + 0.3) / 2, 0, 0, seed, 0), WORLD.timber[2], { flat: true });
+    bark(k, r * 0.7, r, trunkH + 0.3, NATURE.bark[Math.floor(seeded(seed) * 3)], seed);
     if (kind === 'oak') {
         const n = 3 + Math.floor(seeded(seed) * 2);
         for (let i = 0; i < n; i++) {
@@ -325,11 +325,10 @@ export function tree({ height: H = 5, kind = 'oak', seed = 1 } = {}) {
             crown(k, s, Math.cos(a) * d, trunkH + s * 0.7 + seeded(i * 2.1 + seed) * H * 0.12, Math.sin(a) * d, pick(WORLD.moss, seed + i), seed + i);
         }
     } else if (kind === 'pine') {
-        const tiers = 4;
+        const tiers = 6;
         for (let i = 0; i < tiers; i++) {
-            const y = trunkH * 0.7 + i * (H - trunkH * 0.7) / tiers;
-            const rad = (H * 0.28) * (1 - i / (tiers + 0.5));
-            k.cyl('leaf', 0.02, rad, (H - trunkH) / tiers * 1.5, 10, at(0, y + (H - trunkH) / tiers * 0.6, 0, 0, i + seed, 0), 0x3f5a34 + i * 0x020201, { flat: true });
+            const y = trunkH * 0.7 + i * (H - trunkH * 0.7) / tiers, rad = (H * 0.28) * (1 - i / (tiers + 0.5));
+            boughs(k, y, rad, (H - trunkH) / tiers * 1.75, 0x3f5a34 + i * 0x020201, 0x7f9a4e, i + seed);
         }
     } else {
         for (let i = 0; i < 4; i++) {
