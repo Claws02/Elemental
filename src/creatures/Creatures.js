@@ -92,6 +92,13 @@ export class Creatures {
         }
     }
 
+    /** A group from nowhere in the scene, spawned now (the Training Arena's opponents). `item` is a creature object's. */
+    spawn(item) {
+        const g = { item: { tier: 'always', ...item }, members: [], inst: { hidden: false } };
+        this._spawnGroup(g);
+        return g;
+    }
+
     /** Stones thrown at the hero, still in the air: [{ s, c }] (a Stonebound's, Behaviours.js). */
     _flying() {
         const out = [];

@@ -35,6 +35,7 @@ CI runs all of the above except the playthrough and ?bench, the probes in five p
 | `src/scene/` | schema, Catalog (every type's model), validate. **Shared with the editor** |
 | `src/audio/`, `src/ui/` | synthesised sound; HUD, guide, title, epilogue and credits |
 | `src/world/`, `src/creatures/`, `src/story/`, `src/art/` | structures/skins, creatures+behaviours, story runner, models |
+| `src/training/` | the Training Arena: new controls on trial, loaded for scene `training` only |
 | `scenes/` | every place, as JSON (`docs/SCENES.md`) |
 
 ## Rules
@@ -51,6 +52,8 @@ CI runs all of the above except the playthrough and ?bench, the probes in five p
 |---|---|
 | How a verb should feel, its tuning keys | `docs/FEEL.md` (a card per verb); numbers in `src/data/feel.js`, `elements.js`, `sound.js`, `cues.js` |
 | Controls / touch meaning | `docs/CONTEXT_CONTROLS.md` (+ `CONTROLS_WORKSHOP.md` for the 11-02 decisions) |
+| New fight controls on trial, the Training Arena | `docs/TRAINING.md`; numbers in `src/data/training.js` |
+| How each element is bent (proposed, on hold) | `docs/ELEMENT_CONTROLS.md` |
 | Scenes, editor format | `docs/SCENES.md` |
 | Story, progression, abilities | `docs/STORY.md`, `docs/PROGRESSION.md`, `docs/ABILITIES.md` |
 | Architecture / where things go | `docs/TECH_ARCHITECTURE.md` |

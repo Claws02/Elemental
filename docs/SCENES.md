@@ -14,6 +14,7 @@ Every place in Elemental is a **scene file**: plain JSON in `scenes/`, made in [
 | `skyreach.json` | Skyreach Heights · Vaelmont on the peak, the wind-bridge, the Windless Stair | `?scene=skyreach` |
 | `glass.json` | The Glass Expanse · Sarn at the oasis, the scar and the Sealed Heart | `?scene=glass` |
 | `halcyra.json` | Halcyra · the palace on the Mirror Lake, the Lantern Office | `?scene=halcyra` |
+| `training.json` | The Training Arena, new controls on trial ([`TRAINING.md`](TRAINING.md)) | title, or `?scene=training` |
 | `testlands.json`, `gallery.json`, `bestiary.json` | Test scenes: terrain and water, every model, every creature | `?scene=<id>` |
 
 Any other file in `scenes/` plays at `?scene=<its id>`.

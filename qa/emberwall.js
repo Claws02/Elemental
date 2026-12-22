@@ -20,14 +20,17 @@ const { campaign } = require('./lib/campaign');
         drop(1, 1); let up = 0; for (let t = 0; t < 25; t++) { await __W(60); up = Math.max(up, stone(1).velocity.y); }
         out.thrown = up > 3 && !__EL.world.signal('Vent_1', 'sealed');
         { const b = stone(1), o = v(1).item; b.position.set(o.x + 6, o.y + 1.2, o.z); b.velocity.set(0, 0, 0); }        // out of the way: falling back on the crust, it would seal it early
+        // Heard, not looked for: a loose stone can land on a new crust and seal it between two looks.
+        const crusted = new Set(); const off = __EL.EventBus.on('Vent', e => { if (e.to === 'cooled') crusted.add(e.id); });
         for (const i of [1, 2, 3]) {
             const o = v(i).item;
-            for (let t = 0; t < 120 && !__EL.world.signal('Vent_' + i, 'cooled'); t++) { if (t % 5 === 0) __EL.EventBus.emit('Splash', { x: o.x, y: o.y, z: o.z, strength: 1 }); await __W(80); }
-            out['cool' + i] = __EL.world.signal('Vent_' + i, 'cooled');
+            for (let t = 0; t < 120 && !crusted.has('Vent_' + i); t++) { if (t % 5 === 0) __EL.EventBus.emit('Splash', { x: o.x, y: o.y, z: o.z, strength: 1 }); await __W(80); }
+            out['cool' + i] = crusted.has('Vent_' + i);
             drop(i + 1, i);
             for (let t = 0; t < 60 && !__EL.world.signal('Vent_' + i, 'sealed'); t++) await __W(60);
             out['seal' + i] = __EL.world.signal('Vent_' + i, 'sealed');
         }
+        off?.();
         return out;
     });
     check(Object.values(V).every(Boolean), `stone on live magma is thrown off; water makes a crust; stone on the crust seals it: all three (${JSON.stringify(V)})`);

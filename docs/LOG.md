@@ -3,6 +3,20 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-22 · The Training Arena
+
+- **Did:** a separate arena for trying controls ([`TRAINING.md`](TRAINING.md), D-025): lock on by touch or a crosshair, four motions for four elements, 64 moves, four holds, six combinations, one element alone, and a switch for whether moving changes the move, with results kept for each way. Computer Wielders, birds, beasts and a golem to fight. Loaded for `scene=training` only.
+- **Verified:** `qa/training.js` by simulated touch (a duel won, four birds beaten with Water alone, every attack of all 64 hurts, other scenes have none of it); unit, scenes, parse; smoke, controls, creatures, moves, ui and core for the game being unchanged. Screens looked at in landscape and portrait.
+- **Not verified:** how it feels under real thumbs, the bots' difficulty for a person, frame rate on a phone.
+- **Left:** play it and answer `TRAINING.md`'s five questions.
+
+## 2026-12-22 · Element controls, on paper
+
+- **Did:** found why water can't beat the birds and measured it; wrote `ELEMENT_CONTROLS.md` (sources, carrying, five gestures, every move for each element, one-thumb combinations, build order) and D-022 to D-024 as proposed. The Emberwall probe now hears a vent's crust form instead of looking for it.
+- **Verified:** the measurements (a script's finger in the Cistern fight; sizes at 852×393 and 393×852).
+- **Not verified:** all of the design. None of it is built or has been under a thumb.
+- **Left:** approval of its §9, then step 1 (Water).
+
 ## 2026-12-22 · The overhaul: five acts to the credits, merged with `main` (PR #7)
 
 - **Did:**
