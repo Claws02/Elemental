@@ -69,7 +69,8 @@ S.add('Pass_Frostmaw', 'creature', -60, -30, 0, { species: 'frostmaw', count: 1,
 // ---- Act IV: the Windstone by the launch, the rings Kestrel hung out over the drop, and who comes up the stair ----
 S.add('Windstone', 'standing_stone', PEAK.x + 29, PEAK.z - 10, 0, { height: 3.6, cracked: true, chiselled: true, seed: 21 }, 2);
 // Launch at 47 m, falling away east: three rings on the way down, a brazier's heat under the second.
-[[76, -46, 7], [87, -42, 7], [97, -34, 7.5]].forEach(([x, z, y], i) => S.add(`Ring_${i + 1}`, 'wind_ring', x, z, [Math.PI / 2, Math.PI / 2 - 0.35, Math.PI / 2 - 0.7][i], { radius: 2.6, y, hidden: true }, 0));
+// Their heights sit on the line a glide flies off the end of the dock (qa/skyreach.js flies it).
+[[76, -46, 10.8], [87, -42, 13], [97, -34, 15.3]].forEach(([x, z, y], i) => S.add(`Ring_${i + 1}`, 'wind_ring', x, z, [Math.PI / 2, Math.PI / 2 - 0.35, Math.PI / 2 - 0.7][i], { radius: 2.6, y, hidden: true }, 0));
 [[73, -46], [82, -44.4], [92.5, -38.5]].forEach(([x, z], i) => S.add(`Updraft_${i + 1}`, 'brazier', x, z, 0, { seed: i + 4 }, 1));
 [[53, -41], [55.5, -49], [58, -39.5]].forEach(([x, z], i) => S.add(`Wind_Dummy_${i + 1}`, 'dummy', x, z, i, { seed: i + 3 }, 1));
 S.add('Practice_Pool', 'basin', PEAK.x + 26, PEAK.z - 3, 0, { seed: 8 }, 1);

@@ -12,25 +12,32 @@ const { campaign } = require('./lib/campaign');
     await Q.at('rings');
     const air = await ev(() => ({ air: __EL.prog.state('air'), glide: __EL.prog.can('glide'), vault: __EL.prog.can('vault') }));
     check(lead === 'lead' && senn && air.air === 'trained' && air.glide && air.vault, `up the mountain behind Cael; the Windstone touched, the wind wakes: Glide and Air Vault are yours (${JSON.stringify(air)})`);
-    // Really fly it: off the dock, steering for each ring in turn. (Put back on the line if the slow test machine drifts.)
+    // Really fly it: stand on the dock, run off the end, steer for each ring in turn. Missed one? Walk back up (three flights at most).
     const fly = await ev(async () => {
-        const b = __EL.player.body, P = n => __EL.world.objects.get('Ring_' + n).mesh.position, out = { glided: false, lifted: false, ring: [] };
-        __EL.vitals.invulnerable = true;
+        const E = __EL, b = E.player.body, P = n => E.world.objects.get('Ring_' + n).mesh.position, passed = n => E.world.signal('Ring_' + n, 'passed');
+        const out = { glided: false, flights: 0, ring: [], over: [] }, key = on => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: 'KeyW' }));
+        E.vitals.invulnerable = true;
         await __W(1300);
-        const start = [[66, 0, -46], null, null];
-        for (const n of [1, 2, 3]) {
-            for (let tries = 0; tries < 4 && !__EL.world.signal('Ring_' + n, 'passed'); tries++) {
-                const r = P(n), y = r.y + 2.2, dx = n === 1 ? 7 : 6, a = [Math.PI / 2, Math.PI / 2 - 0.35, Math.PI / 2 - 0.7][n - 1];
-                b.position.set(r.x - Math.sin(a) * dx, y, r.z - Math.cos(a) * dx); b.velocity.set(0, -2, 0);
-                dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
-                for (let t = 0; t < 70 && !__EL.world.signal('Ring_' + n, 'passed'); t++) { __EL.cam.yaw = Math.atan2(r.x - b.position.x, r.z - b.position.z) + Math.PI; out.glided ||= __EL.glide.gliding; out.lifted ||= __EL.glide.thermal; await __W(50); if (t > 8 && __EL.player.grounded) break; }          // (`grounded` is a frame old just after the lift)
-                dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+        while (out.flights < 3 && ![1, 2, 3].every(passed)) {
+            out.flights++; out.over = [];
+            b.position.set(62, 47.6, -46); b.velocity.set(0, 0, 0);
+            for (let t = 0; t < 60 && !E.player.grounded; t++) await __W(50);
+            await __W(300); key(true);
+            for (const n of [1, 2, 3]) {
+                const r = P(n);
+                for (let t = 0; t < 160 && !passed(n) && b.position.x < r.x + 1.5; t++) { E.cam.yaw = Math.atan2(r.x + 3 - b.position.x, r.z - b.position.z) + Math.PI; out.glided ||= E.glide.gliding; await __W(30); }
+                out.over.push(+(b.position.y - r.y).toFixed(1));
             }
-            out.ring.push(__EL.world.signal('Ring_' + n, 'passed'));
+            key(false);
         }
+        out.ring = [1, 2, 3].map(passed);
+        // The heat over the second brazier: low across it, it carries you up.
+        const u = E.world.objects.get('Updraft_2').item, y0 = E.world.terrain.height(u.x, u.z) + 5;
+        b.position.set(u.x, y0, u.z); b.velocity.set(0, -2, 0);
+        for (let t = 0; t < 40 && !out.lifted; t++) { await __W(50); out.lifted = E.glide.thermal && b.position.y > y0 + 0.5; }
         return out;
     });
-    check(fly.glided && fly.lifted && fly.ring.every(Boolean), `gliding through the three rings, a brazier's heat lifting you on the way (${JSON.stringify(fly)})`);
+    check(fly.glided && fly.lifted && fly.ring.every(Boolean), `off the dock and through the three rings on one glide's line; a brazier's heat lifts you (${JSON.stringify(fly)})`);
     await Q.at('whirl'); await Q.goTo(56, -44);
     await Q.wait(300);
     const whirl = await ev(async () => {
