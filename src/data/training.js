@@ -188,7 +188,7 @@ export const POSES = {
 
 /** The lessons, in order. need: [what the arena reports, which]. `draw`: the stroke shown on screen; `stick`: which way the left thumb goes. */
 export const LESSONS = [
-    { title: 'Lock on', text: 'Tap your partner, or press the crosshair.', need: ['lock'] },
+    { title: 'Lock on', text: 'Tap your partner.', need: ['lock'] },
     { title: 'Fire', text: 'Tap anywhere on the right.', draw: 'tap', need: ['move', 'tap.still'] },
     { title: 'Earth', text: 'Swipe up.', draw: 'up', need: ['move', 'up.still'] },
     { title: 'Water', text: 'Swipe sideways.', draw: 'side', need: ['move', 'side.still'] },
@@ -219,7 +219,7 @@ export const SKILL = {
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all sixteen: your list is theirs. */
 export const BOT = {
-    range: [6, 10], leash: 21, partner: 9, speed: 4.4, dodgeSpeed: 8, hop: 6.8, careful: 0.12,
+    range: [6, 10], leash: 21, partner: 9, regular: 0.25, speed: 4.4, dodgeSpeed: 8, hop: 6.8, careful: 0.12,
     near: ['tap.toward', 'side.toward', 'up.toward', 'circle.toward', 'circle.still', 'tap.air', 'up.air', 'tap.still', 'side.still'],
     far: ['tap.still', 'up.still', 'side.still', 'circle.still', 'up.toward', 'side.toward', 'side.air', 'tap.air', 'circle.air', 'up.air'],
     guard: ['tap.back', 'up.back', 'side.back', 'circle.back'],
@@ -229,6 +229,7 @@ export const BOT = {
 /** What the panel can set; the first is what you get. */
 export const CHOICES = {
     element: ['all', 'fire', 'earth', 'water', 'air'],
+    lock: ['on', 'off'],
     movement: ['on', 'off'],
     opponent: Object.keys(OPPONENTS),
     theirs: ['same', 'each', 'fire', 'earth', 'water', 'air'],

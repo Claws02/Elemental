@@ -32,7 +32,7 @@ const jitter = (geo, seed, amt = 0.15) => {
 };
 
 /**
- * A mass of leaves: a soft lump with smaller ones breaking its outline, in the `leaf` layer (it stirs in the wind).
+ * A mass of leaves: a soft lump with smaller ones breaking its outline, in the `crown` layer (leaves drawn on; it stirs in the wind).
  * Lit as one round mass (normals from its centre), lighter at the top than underneath. Shared with TownModels.
  */
 export function crown(k, s, x, y, z, col, seed = 1, sq = 0.82) {
@@ -41,7 +41,7 @@ export function crown(k, s, x, y, z, col, seed = 1, sq = 0.82) {
     const lump = (r, dx, dy, dz, lift, n) => {
         const g = jitter(new THREE.IcosahedronGeometry(r, 1), seed + n * 5.1 + x * 3 + z, 0.26), p = g.attributes.position, nn = g.attributes.normal;
         for (let i = 0; i < p.count; i++) { const vx = p.getX(i) + dx, vy = (p.getY(i) + dy) * 1.1, vz = p.getZ(i) + dz, L = Math.hypot(vx, vy, vz) || 1; nn.setXYZ(i, vx / L, vy / L, vz / L); }
-        k.geo('leaf', g, at(x + dx, y + dy, z + dz, 0, 0, 0, 1, sq, 1), c.setHSL(h.h + (seeded(seed + n) - 0.5) * 0.02, h.s, Math.max(0, Math.min(1, h.l + lift))).getHex());
+        k.geo('crown', g, at(x + dx, y + dy, z + dz, 0, 0, 0, 1, sq, 1), c.setHSL(h.h + (seeded(seed + n) - 0.5) * 0.02, h.s, Math.max(0, Math.min(1, h.l + lift))).getHex());
     };
     lump(s * 0.92, 0, 0, 0, -0.015, 0);
     for (let i = 0; i < 4; i++) {
@@ -50,7 +50,39 @@ export function crown(k, s, x, y, z, col, seed = 1, sq = 0.82) {
     }
 }
 
+/**
+ * A pine's tier: a skirt of boughs, long and short by turns, drooping, dark in the middle and light (or snowy) at the tips.
+ * y: its foot; the whole tier is one star of triangles.
+ */
+export function boughs(k, y, r, h, col, tip, seed = 1, n = 9) {
+    const dark = new THREE.Color(col).multiplyScalar(0.6), light = new THREE.Color(tip), mid = new THREE.Color(col);
+    const P = (a, d, py) => new THREE.Vector3(Math.cos(a) * d, py, Math.sin(a) * d), N = a => new THREE.Vector3(Math.cos(a) * 0.72, 0.7, Math.sin(a) * 0.72).normalize();
+    const top = P(0, 0, y + h), up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < n; i++) {
+        const w = 6.2832 / n, a = (i + seeded(seed + i * 3.7) * 0.4) * w + seed, long = r * (0.82 + 0.3 * seeded(seed * 2 + i)), a0 = a - w * 0.52, a1 = a + w * 0.52;
+        const t = P(a, long, y - r * 0.16 * seeded(i + seed * 5)), l = P(a0, r * 0.5, y + h * 0.2), g = P(a1, r * 0.5, y + h * 0.2), m = P(a, long * 0.5, y + h * 0.42);
+        const tri = (p, q, s, cp, cq, cs, np, nq, ns) => { k.vert('crown', p, np, cp); k.vert('crown', q, nq, cq); k.vert('crown', s, ns, cs); k.tris++; };
+        tri(top, m, l, mid, mid, dark, up, N(a), N(a0)); tri(top, g, m, mid, dark, mid, up, N(a1), N(a));
+        tri(m, t, l, mid, light, dark, N(a), N(a), N(a0)); tri(m, g, t, mid, dark, light, N(a), N(a1), N(a));
+    }
+}
+
+/** A trunk: ridged bark (dark in the furrows, pale on the ridges), spread at the foot, crooked on the way up. */
+export function bark(k, rt, rb, h, col, seed = 1) {
+    const n = rb > 0.6 ? 18 : 10, rows = rb > 0.6 ? 6 : 4, c = new THREE.Color(col), P = [], N = [], C = [];
+    for (let j = 0; j <= rows; j++) {
+        const t = j / rows, r0 = rb + (rt - rb) * t + rb * 0.55 * Math.pow(1 - t, 6), bx = Math.sin(t * 3 + seed) * rb * 0.22 * t, bz = Math.cos(t * 2.3 + seed * 2) * rb * 0.22 * t;
+        for (let i = 0; i < n; i++) {
+            const a = i / n * 6.2832 + seed + t * 0.35, out = i % 2 ? 1 : 0.84, r = r0 * (out + (seeded(i * 3.1 + seed) - 0.5) * 0.14), s = (i % 2 ? 1.12 : 0.58) * (0.88 + 0.24 * seeded(i * 7.3 + j * 2.1 + seed));
+            P.push(new THREE.Vector3(bx + Math.cos(a) * r, h * t, bz + Math.sin(a) * r)); N.push(new THREE.Vector3(Math.cos(a), 0.05, Math.sin(a)).normalize()); C.push(new THREE.Color().copy(c).multiplyScalar(s));
+        }
+    }
+    const v = i => k.vert('body', P[i], N[i], C[i]);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; v(a); v(a + n); v(b); v(b); v(a + n); v(b + n); k.tris += 2; }
+}
+
 export const NATURE = {
+    bark: [0x5c4a3a, 0x66523f, 0x544436],
     birchBark: 0xe6e2d8, birchLeaf: [0x9ab84a, 0xa8c45a, 0x8aa83e],
     willow: [0x7a9a48, 0x86a652, 0x6e8e40],
     giantLeaf: [0x3e5e2a, 0x476a30, 0x355226],
@@ -89,7 +121,7 @@ export function treeModel({ kind = 'birch', height: H = 6, seed = 1 } = {}) {
         break;
     }
     case 'willow': {
-        trunkH = H * 0.42; trunk(WORLD.timber[1], trunkR * 0.8, trunkR * 1.2);
+        trunkH = H * 0.42; bark(k, trunkR * 0.8, trunkR * 1.2, trunkH + 0.3, NATURE.bark[1], seed);
         blob(H * 0.24, 0, trunkH + H * 0.12, 0, pick(NATURE.willow, seed));
         // Hanging curtains of leaves.
         for (let i = 0; i < 10; i++) {
@@ -101,10 +133,10 @@ export function treeModel({ kind = 'birch', height: H = 6, seed = 1 } = {}) {
     case 'giant': {
         // The old forest: a trunk you could live in, roots, a crown far up.
         trunkR = 0.5 + H * 0.04; trunkH = H * 0.55;
-        trunk(WORLD.timber[0], trunkR * 0.75, trunkR * 1.15);
+        bark(k, trunkR * 0.75, trunkR * 1.15, trunkH + 0.3, NATURE.bark[0], seed);
         for (let i = 0; i < 5; i++) {
             const a = (i / 5) * Math.PI * 2 + seeded(seed + i);
-            k.box('body', 0.35, 0.5, trunkR * 2.2, at(Math.cos(a) * trunkR * 1.2, 0.2, Math.sin(a) * trunkR * 1.2, 0.35, -a + Math.PI / 2, 0), WORLD.timber[0]);
+            k.loft('body', [0, 1, 2, 3, 4].map(q => ({ x: Math.cos(a + q * 0.09) * trunkR * (0.9 + q * 0.42), y: [0.75, 0.42, 0.2, 0.06, -0.12][q], z: Math.sin(a + q * 0.09) * trunkR * (0.9 + q * 0.42), r: trunkR * (0.34 - q * 0.06) })).reverse(), 6, null, NATURE.bark[2]);
         }
         for (let i = 0; i < 6; i++) {
             const a = seeded(seed * 7 + i) * Math.PI * 2, d = i ? H * 0.16 : 0;
@@ -113,12 +145,11 @@ export function treeModel({ kind = 'birch', height: H = 6, seed = 1 } = {}) {
         break;
     }
     case 'fir': {
-        trunkH = H * 0.25; trunk(WORLD.timber[1]);
-        const tiers = 5;
+        trunkH = H * 0.25; bark(k, trunkR * 0.7, trunkR, trunkH + 0.3, NATURE.bark[1], seed);
+        const tiers = 6;
         for (let i = 0; i < tiers; i++) {
-            const y = trunkH * 0.6 + i * (H - trunkH * 0.6) / tiers, rad = H * 0.3 * (1 - i / (tiers + 0.6)), h = (H - trunkH) / tiers * 1.6;
-            k.cyl('leaf', 0.02, rad, h, 9, at(0, y + h / 2, 0, 0, i + seed, 0), pick(NATURE.fir, seed + i), { flat: true });
-            k.cyl('leaf', 0.02, rad * 0.75, h * 0.35, 9, at(0, y + h * 0.82, 0, 0, i + seed + 0.3, 0), NATURE.snow, { flat: true });   // snow on each tier
+            const y = trunkH * 0.6 + i * (H - trunkH * 0.6) / tiers, rad = H * 0.3 * (1 - i / (tiers + 0.6));
+            boughs(k, y, rad, (H - trunkH) / tiers * 1.7, pick(NATURE.fir, seed + i), NATURE.snow, i + seed);      // snow lies on the tips
         }
         break;
     }

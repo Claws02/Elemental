@@ -6,12 +6,13 @@ A separate place to try new controls and moves before the game takes them. **Tit
 
 | Do | What happens |
 |---|---|
-| Tap an enemy, or press the crosshair (above Jump) | Locked on: the camera keeps them ahead |
-| Crosshair again · hold it · tap another enemy | The next one · let go · that one |
+| Tap an enemy | Locked on: the camera keeps them ahead, and the motions below are your moves |
+| Tap another enemy · hold the crosshair (above Jump) | That one instead · the next one round |
+| Tap the crosshair | Targeting off: the regular controls for everything, fights too, as in the story. Again: on. It is remembered |
 | Right thumb, anywhere: **tap / swipe up / swipe sideways / circle** | Fire / Earth / Water / Air |
 | Keep the thumb down after any of them | That element kept up: jet, stone after stone, stream, cyclone |
 | Any move, then **hit** with a different element within 5 s | They combine (six ways). The first need not land. The element waiting circles you, and the list shows what each motion would make: *Water Whip → Freeze* |
-| Not locked on | The game's own controls, unchanged |
+| Nobody locked on | The game's own controls, unchanged |
 
 Swiping up on the left thumb jumps as well, so the right one stays free.
 

@@ -296,6 +296,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-lock svg { width: 30px; height: 30px; fill: none; stroke: rgba(255,255,255,.9); stroke-width: 1.8; stroke-linecap: round; }
 .tr-lock.on { border-color: #ffe08a; background: rgba(255,200,90,.24); }
 .tr-lock.on svg { stroke: #ffe08a; }
+.tr-lock .no { display: none; stroke: #ff9a8a; stroke-width: 2.4; }
+.tr-lock.off svg { opacity: .65; }
+.tr-lock.off .no { display: block; }
 .tr-lock.down { transform: scale(.94); }
 .tr-setup { position: absolute; right: calc(var(--right) + 50px); top: var(--top); height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.22); background: var(--glass); color: var(--ink); font-size: 14px; font-weight: 800; cursor: pointer; pointer-events: auto; touch-action: none; }
 .tr-list { position: absolute; right: var(--right); top: calc(var(--top) + 50px); display: grid; gap: 3px; justify-items: end; }

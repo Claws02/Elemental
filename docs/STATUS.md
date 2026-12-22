@@ -8,12 +8,13 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 ## In flight
 
 - **Fight controls are on trial in the Training Arena** ([`TRAINING.md`](TRAINING.md)). First phone playtest: moving changes the move, yes (D-026). Combinations, the bots' moves, the looks and the Lessons were redone after it and wait for a second. The game's own controls are unchanged; Water still can't hit flyers there.
+- **The picture was redrawn everywhere** (D-028, `engine/Post.js`, `engine/Kit.js`). Waiting on a phone: `?bench` first, then the colours.
 - The overhaul and the whole story to the credits (PR #7) are merged into the default branch and live on Pages.
 - Phase `feel` (PR #6, merged) is waiting on a device playtest: `docs/playtests/PLAYTEST_02.md`. Its numbers for coyote time, jump buffer, climb reach and yank changed in PR #7.
 
 ## Next up (ranked)
 
-0. Decide D-027 (one game: motions when locked on, hands on the world when not). If yes, put the arena's controls into one story fight, the Cistern flock, and play it with the puzzle beside it.
+0. D-027 is decided (one game; targeting can be turned off with the crosshair). Put the arena's controls into one story fight, the Cistern flock, and play it with the puzzle beside it.
 1. Play it on the iPhone 15, prologue to credits, and run `?bench`: nothing since December has been felt on a device.
 2. Run Elemental-Editor's tests against this `scene/schema.js` before bumping its submodule.
 3. Put `qa/playthrough.js` in CI (it passes; about 6 minutes).
@@ -28,7 +29,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
-- Training Arena, second look: Setup → Lessons, then a Duel; do the combinations come? Then D-027.
+- Training Arena, second look: Setup → Lessons, then a Duel; do the combinations come? Then tap the crosshair and fight with targeting off.
 - Switch the GitHub default branch to `main` once this PR merges (Settings > General > Default branch).
 - Build the first town in the editor on the iPad and press Save for Claude.
 - Play the current build with `docs/AUDIT_2026-12.md` open, run `?bench`, and agree or reorder its top 10 (`docs/playtests/PLAYTEST_01.md`).

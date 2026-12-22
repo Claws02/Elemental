@@ -16,9 +16,9 @@ import * as Renderer from '../engine/Renderer.js';
 import { Ground } from './Ground.js';
 import * as Physics from '../engine/Physics.js';
 
-const GRASS = { side: { high: 64, mobile: 40 }, step: 0.5 };
+const GRASS = { side: { high: 72, mobile: 46 }, step: 0.5 };
 const KINDS = {                                    // surface → tint (sRGB), height, share of spots that carry a tuft
-    grass: { col: [0x7d9a4c, 0x8aa656, 0x6f8c46], h: 0.3, fill: 0.9 },
+    grass: { col: [0x7d9a4c, 0x9ab450, 0x5f8a42, 0xa8b85a], h: 0.32, fill: 0.92, flowers: [0xfff2d8, 0xffd24a, 0xd88aff, 0xff8a7a] },
     moss:  { col: [0x5a7a40, 0x668848], h: 0.26, fill: 0.7 },
     sand:  { col: [0xb8a868, 0xa89a5a], h: 0.34, fill: 0.08 },
     snow:  { col: [0xa8b0a0], h: 0.22, fill: 0.05 },
@@ -60,7 +60,9 @@ export class Grass {
                 const kind = this.terrain.inside(x, z) ? KINDS[this.terrain.surface(x, z).key] : null, r3 = seeded(i * 5.7 + j * 3.3);
                 const w = kind && Ground.water(x, z);
                 this.k[s] = kind && r3 < kind.fill && !(w && w.level > Ground.height(x, z)) && !this.taken.has(_cell(x, z)) ? kind.h * (0.65 + r1 * 0.8) : 0;
-                if (this.k[s]) { this._c.setHex(kind.col[Math.floor(r2 * kind.col.length)]).multiplyScalar(0.72).toArray(this.mesh.instanceColor.array, s * 3); }
+                if (this.k[s]) {
+                    const bloom = kind.flowers && r1 > 0.955 && Math.sin(x * 0.31) + Math.sin(z * 0.27) > -0.2;      // in drifts, not everywhere
+                    this._c.setHex(bloom ? kind.flowers[Math.floor(r2 * 4)] : kind.col[Math.floor(r2 * kind.col.length)]).multiplyScalar(bloom ? 1.15 : 0.72).toArray(this.mesh.instanceColor.array, s * 3); }
             }
             const d = Math.hypot(x - p.x, z - p.z), edge = Math.min(1, Math.max(0, (R - d) / 5)) * (r2 < thin ? 1 : 0), k = this.k[s] * edge;
             if (k > 0.02) { O.position.set(x, Ground.height(x, z) - 0.02, z); O.rotation.set(0, r1 * 6.28, 0); O.scale.set(k * 1.5, k, k * 1.5); } else { O.position.set(x, -80, z); O.scale.setScalar(0.0001); }

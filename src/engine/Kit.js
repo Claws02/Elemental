@@ -60,7 +60,7 @@ function _lin(col) {
 
 // The wind: a clock every swaying thing shares (Renderer.render moves it on), and how hard it blows.
 /** The sky's colours now, as the screen shows them (sRGB): the water reflects them. Renderer keeps them; the editor's stay at day. */
-export const sky = { high: { value: new THREE.Color().setHex(0x6f8fb0, THREE.LinearSRGBColorSpace) }, low: { value: new THREE.Color().setHex(0xd9c7a8, THREE.LinearSRGBColorSpace) }, sun: { value: new THREE.Color().setHex(0xffe2b8, THREE.LinearSRGBColorSpace) }, dir: { value: new THREE.Vector3(0.45, 0.8, 0.32) } };
+export const sky = { high: { value: new THREE.Color().setHex(0x2f74c0, THREE.LinearSRGBColorSpace) }, low: { value: new THREE.Color().setHex(0xc4dbe6, THREE.LinearSRGBColorSpace) }, sun: { value: new THREE.Color().setHex(0xffe6b4, THREE.LinearSRGBColorSpace) }, dir: { value: new THREE.Vector3(0.45, 0.8, 0.32) } };
 export const wind = { time: { value: 0 }, force: { value: 1 }, hero: { value: new THREE.Vector3() } };
 
 // ---- the surface tile -----------------------------------------------------------------------
@@ -151,6 +151,69 @@ ${tile ? 'normal = normalize(normal + vec3(kitTile.rg * 0.34, 0.0));' : ''}`)
 
 /** A material of its own that looks like the shared body. */
 export const bodyMaterial = (o = {}) => dress(new THREE.MeshLambertMaterial({ vertexColors: true }), o);
+/** A tree's: leaves drawn over the mass (dappled, brighter where the sun is), its outline eaten into so it never reads as a ball. */
+const _crownMaterial = () => dress(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { sway: true, tile: false, rim: 0.25, key: '-crown', also: sh => {
+    sh.uniforms.uSunDir = sky.dir;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;').replace('#include <color_fragment>', `#include <color_fragment>
+{   vec3 cn = normalize(vKitN), ca = abs(cn);
+    vec2 cq = ca.y > ca.x && ca.y > ca.z ? vKitP.xz : ca.x > ca.z ? vKitP.zy : vKitP.xy;
+    float leaf = texture2D(uTile, cq * 0.9).b - 0.5, tuft = texture2D(uTile, cq.yx * 0.31 + 0.4).b - 0.5;
+    float edge = 1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal)));
+    if (edge + leaf * 0.9 + tuft * 0.5 > 0.9) discard;
+    float sunny = clamp(dot(cn, normalize(uSunDir)) * 0.5 + 0.5, 0.0, 1.0), top = smoothstep(-0.02, 0.2, leaf + tuft * 0.6);
+    diffuseColor.rgb *= (0.58 + 0.5 * sunny) * (0.72 + 0.75 * top);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.22, 0.7), top * sunny * 0.75);
+}`);
+} });
+/**
+ * The ground's: vertex colours, with what the land is made of drawn in from where it lies. `aKind` (per corner):
+ * x paving, y sand and snow (wind ripples), z how green. A steep face shows the rock's layers. Texture reads only.
+ */
+const _groundMaterial = () => dress(new THREE.MeshLambertMaterial({ vertexColors: true }), { tile: false, rim: 0.05, key: '-ground', also: sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aKind; varying vec3 vKind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = aKind;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vKind; vec3 gTilt;
+float gHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }`).replace('#include <color_fragment>', `#include <color_fragment>
+{   vec2 w = vKitP.xz; float cliff = smoothstep(0.74, 0.56, abs(normalize(vKitN).y));
+    vec3 far = texture2D(uTile, w * 0.013).rgb - 0.5, mid = texture2D(uTile, w.yx * 0.071 + 0.3).rgb - 0.5;
+    vec3 near = texture2D(uTile, w * 0.43).rgb - 0.5, grit = texture2D(uTile, mat2(0.8, 0.6, -0.6, 0.8) * w * 1.9).rgb - 0.5;
+    float green = vKind.z * (1.0 - cliff), flat1 = 1.0 - cliff;
+    // Patches: sunburnt here, deep green there; dirt lighter and darker.
+    diffuseColor.rgb *= 1.0 + far.b * 0.75 + mid.b * 0.6 + near.b * 0.4 + grit.b * 0.35;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(0.74, 0.96, 0.78), vec3(1.26, 1.06, 0.72), clamp(0.5 + far.b * 1.8 + mid.b * 1.2, 0.0, 1.0)), green * 0.75);
+    gTilt = vec3(near.r + grit.r * 0.8, 0.0, near.g + grit.g * 0.8) * 0.5 * flat1;
+    // Paving: rows of worn stones, no two the same length or shade, moss and dirt in the joints.
+    float pave = vKind.x * flat1;
+    if (pave > 0.01) {
+        vec2 s = w * 0.95 + near.rg * 0.16; float row = floor(s.y), len = 0.62 + 0.3 * gHash(vec2(row, 3.0));
+        s.x = s.x * len + gHash(vec2(row, 7.0)) * 9.0; vec2 id = vec2(floor(s.x), row), f = fract(s);
+        float e = min(min(f.x, 1.0 - f.x) / len, min(f.y, 1.0 - f.y)), aa = length(fwidth(w)) + 0.02, r = gHash(id);
+        float joint = smoothstep(0.075 + aa, 0.03, e) * smoothstep(0.55, 0.12, aa), k = smoothstep(0.45, 0.75, pave + mid.b * 0.5);
+        diffuseColor.rgb *= mix(1.0, (0.8 + 0.42 * r) * (1.0 - 0.58 * joint), k);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 1.02, 0.62), joint * k * smoothstep(-0.1, 0.15, far.b + mid.b));
+        diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(1.06, 0.99, 0.9), vec3(0.92, 0.99, 1.08), gHash(id + 5.0)), k * 0.8);
+        gTilt += vec3(gHash(id + 1.0) - 0.5, 0.0, gHash(id + 2.0) - 0.5) * 0.3 * k + vec3(f.x - 0.5, 0.0, f.y - 0.5) * smoothstep(0.2, 0.05, e) * 0.7 * k;
+    }
+    // Sand and snow: the wind's ripples.
+    if (vKind.y > 0.01) {
+        float ph = dot(w, vec2(0.8, 0.6)) * 5.2 + (far.b + mid.b) * 14.0, fade = vKind.y * flat1 * smoothstep(0.6, 0.1, length(fwidth(w)));
+        diffuseColor.rgb *= 1.0 + sin(ph) * 0.045 * fade; gTilt += vec3(0.8, 0.0, 0.6) * cos(ph) * 0.13 * fade;
+    }
+    // A cliff: layers, some proud and pale, some cut back and dark, streaked by rain.
+    if (cliff > 0.01) {
+        float side = abs(vKitN.x) > abs(vKitN.z) ? w.y : w.x;
+        vec3 lay = texture2D(uTile, vec2(side * 0.022, vKitP.y * 0.16 + mid.b * 0.25)).rgb - 0.5, rough = texture2D(uTile, vec2(side, vKitP.y) * 0.24).rgb - 0.5, wet = texture2D(uTile, vec2(side * 0.31, vKitP.y * 0.02)).rgb - 0.5;
+        // Beds of uneven thickness, each its own shade, with a ledge of light above and a dark cut under.
+        float bed = vKitP.y * 0.62 + side * 0.05 + lay.b * 1.1 + far.b * 1.6 + rough.b * 0.55, b0 = floor(bed), bf = bed - b0, bw = fwidth(bed) + 0.02;
+        float tone = gHash(vec2(b0, 2.0)), bare = 1.0 - 0.8 * vKind.y, cut = smoothstep(0.26 + bw, 0.0, bf) * smoothstep(1.2, 0.3, bw), lip = smoothstep(0.8 - bw, 0.97, bf);
+        // Broken across into blocks.
+        float blk = side * (0.16 + 0.16 * gHash(vec2(b0, 5.0))) + gHash(vec2(b0, 8.0)) * 7.0 + rough.b * 0.35, bk = fract(blk), kw = fwidth(blk) + 0.012;
+        float crack = smoothstep(0.03 + kw, 0.0, min(bk, 1.0 - bk)) * smoothstep(0.5, 0.1, kw), face = gHash(vec2(floor(blk), b0));
+        diffuseColor.rgb *= mix(1.0, (0.98 + 0.4 * tone + 0.2 * (face - 0.5) + rough.b * 0.9 + wet.b * 0.5) * (1.0 - 0.45 * cut) * (1.0 - 0.34 * crack) * (1.0 + 0.24 * lip), cliff * bare);
+        diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.9, 0.96, 1.08), vec3(1.14, 1.0, 0.82), tone), cliff * bare);
+        gTilt += vec3(rough.r * 1.4 + (face - 0.5) * 0.5, rough.g * 1.2 - lip * 0.5 + cut * 0.5, rough.r * 1.4 + (face - 0.5) * 0.5) * 0.8 * cliff;
+    } }`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(-gTilt, 0.0)).xyz);');
+} });
 const _sheenMaterial = () => dress(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x6a7480 }), { rim: 0.7, tile: false });
 
 // One material per layer for the whole world. Cheap lighting on purpose (phones): Lambert at a fraction of a
@@ -163,6 +226,8 @@ export function kitMaterials() {
         sheen: _sheenMaterial(),
         glow:  new THREE.MeshBasicMaterial({ vertexColors: true }),
         leaf:  bodyMaterial({ sway: true }),
+        crown: _crownMaterial(),
+        ground: _groundMaterial(),
     };
     return _mats;
 }
@@ -172,7 +237,7 @@ export function kitMaterials() {
 // ------------------------------------------------------------
 export class Kit {
     constructor() {
-        this.L = { body: [], sheen: [], glow: [], leaf: [] };   // flat arrays: x y z nx ny nz r g b per vertex
+        this.L = { body: [], sheen: [], glow: [], leaf: [], crown: [] };   // flat arrays: x y z nx ny nz r g b per vertex
         this.tris = 0;
         this.shadows = true;
     }
@@ -329,9 +394,9 @@ export class Kit {
      */
     build({ own = false } = {}) {
         const shared = kitMaterials();
-        const M = own ? { body: bodyMaterial(), sheen: _sheenMaterial(), glow: shared.glow.clone(), leaf: bodyMaterial({ sway: true }) } : shared;
+        const M = own ? { body: bodyMaterial(), sheen: _sheenMaterial(), glow: shared.glow.clone(), leaf: bodyMaterial({ sway: true }), crown: shared.crown } : shared;
         const grp = new THREE.Group();
-        for (const layer of ['body', 'sheen', 'glow', 'leaf']) {
+        for (const layer of ['body', 'sheen', 'glow', 'leaf', 'crown']) {
             const arr = this.L[layer];
             if (!arr.length) continue;
             const n = arr.length / 9;
@@ -349,7 +414,7 @@ export class Kit {
             g.computeBoundingSphere();
             const mesh = new THREE.Mesh(g, M[layer]);
             mesh.name = 'kit-' + layer;
-            if (layer !== 'glow') { mesh.castShadow = this.shadows && (layer === 'body' || layer === 'leaf'); mesh.receiveShadow = true; }
+            if (layer !== 'glow') { mesh.castShadow = this.shadows && layer !== 'sheen'; mesh.receiveShadow = true; }
             grp.add(mesh);
         }
         grp.userData.kitTris = this.tris;

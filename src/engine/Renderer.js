@@ -13,15 +13,16 @@
 import { THREE } from './lib.js';
 import { wind, sky as air } from './Kit.js';
 import * as Lights from './Lights.js';
+import { Post } from './Post.js';
 
-let renderer, scene, camera, sun, sunTarget, hemi, sky;
+let renderer, scene, camera, sun, sunTarget, hemi, sky, post;
 let mood = null;              // { from, to, t, dur } while a change of light is under way
-export const quality = { tier: 'high', pixelRatio: 1, shadowSize: 1024, maxRatio: 1, minRatio: 1, adaptive: true, level: 0, fx: 1, viewK: 1 };
+export const quality = { tier: 'high', pixelRatio: 1, shadowSize: 1024, maxRatio: 1, minRatio: 1, adaptive: true, level: 0, fx: 1, viewK: 1, post: true };
 // The QUALITY LADDER, below the resolution: when the resolution is already at its floor and frames still run
 // long, step down a level (and back up, first, when there's room). Level 0 is everything.
 //   1  shadows drawn every other frame
 //   2  shadows every third frame, a smaller shadow map, three-quarters of the flames
-//   3  shadows every fourth frame, half the flames
+//   3  shadows every fourth frame, half the flames, no glow or grade (engine/Post.js)
 export const LEVELS = [{ shadowEvery: 1, shadowSize: 1, fx: 1 }, { shadowEvery: 2, shadowSize: 1, fx: 1 }, { shadowEvery: 3, shadowSize: 0.75, fx: 0.75 }, { shadowEvery: 4, shadowSize: 0.5, fx: 0.5 }];
 // Adaptive resolution: frame time held over SLOW for `down` s → a step down; under FAST for `up` s → a step back up.
 export const ADAPT = { slow: 1 / 34, fast: 1 / 52, down: 0.6, up: 3, stepDown: 0.15, stepUp: 0.1 };
@@ -50,6 +51,12 @@ export function init(canvas) {
     renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
+    // Drawn by the processor (no graphics chip): no finishing passes unless asked for.
+    const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    quality.soft = /swiftshader|llvmpipe|software/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
+    renderer.info.autoReset = false;                 // one frame's figures, every pass of it
+    post = new Post(renderer);
+    quality.post = !quality.soft;
 
     scene = new THREE.Scene();
     const m = MOODS.day;
@@ -97,22 +104,38 @@ function _sky() {
             varying vec3 vD;
             float h(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
             float n(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+            float ridge(vec2 a) { float r = 0.0, k = 0.55, f = 2.3; for (int i = 0; i < 4; i++) { r += k * (1.0 - abs(2.0 * n(a * f + 11.0) - 1.0)); f *= 2.3; k *= 0.46; } return r; }
             void main() {
                 vec3 d = normalize(vD), s = normalize(uDir);
                 float up = max(d.y, 0.0), toSun = max(dot(d, s), 0.0);
-                vec3 col = mix(uLow, uHigh, smoothstep(0.02, 0.62, up));
+                vec3 col = mix(uLow, uHigh, 1.0 - pow(1.0 - min(up * 1.35, 1.0), 2.4));
                 float low = 1.0 - smoothstep(0.1, 0.7, s.y);
                 col += uSun * (pow(toSun, 6.0) * (0.10 + 0.22 * low) + pow(toSun, 60.0) * 0.3 + smoothstep(0.9988, 0.9994, toSun) * 0.8);
                 if (d.y > 0.02) {
                     vec2 q = d.xz / (d.y + 0.18) * 1.5 + uTime * 0.006;
                     float c = n(q) * 0.55 + n(q * 2.1 + 3.7) * 0.28 + n(q * 4.7 + 9.1) * 0.17;
                     float m = smoothstep(0.62 - uCloud * 0.3, 0.86 - uCloud * 0.2, c) * smoothstep(0.02, 0.16, d.y);
-                    vec3 lit = mix(uLow, vec3(1.0), 0.25) + uSun * (0.1 + 0.3 * pow(toSun, 3.0));
-                    col = mix(col, mix(col * 0.82, lit, smoothstep(0.5, 0.95, c)), m * 0.62);
+                    vec3 lit = mix(uLow, vec3(1.0), 0.55) + uSun * (0.08 + 0.3 * pow(toSun, 3.0));
+                    // Thicker toward the sun: that side is lit, the other in its own shade.
+                    vec2 q2 = q + normalize(s.xz + 1e-4) * 0.22;
+                    float c2 = n(q2) * 0.55 + n(q2 * 2.1 + 3.7) * 0.28 + n(q2 * 4.7 + 9.1) * 0.17;
+                    vec3 shade = mix(uLow, uHigh, 0.3) * 0.9;
+                    col = mix(col, mix(shade, lit, clamp(0.62 + (c - c2) * 3.2, 0.0, 1.0)), m * 0.88);
                     if (uStars > 0.01) {
                         vec2 g = d.xz / (d.y + 0.35) * 60.0, id = floor(g);
                         float r = h(id), b = step(0.972, r) * smoothstep(0.42, 0.0, length(fract(g) - 0.5));
                         col += vec3(0.85, 0.9, 1.0) * b * uStars * (1.0 - m) * (0.6 + 0.4 * sin(uTime * 2.0 + r * 400.0));
+                    }
+                }
+                // Mountains, a long way off: two ranges, each its own blue, lost in the haze at their feet.
+                if (d.y < 0.3 && d.y > -0.05) {
+                    vec2 a = normalize(d.xz + 1e-5), sd = normalize(s.xz + 1e-4) * 0.03;
+                    for (int i = 0; i < 2; i++) {
+                        float I = float(i), top = ridge(a * (1.0 + I * 0.7) + I * 5.3) * (0.21 - I * 0.08) - 0.012, k = smoothstep(top + 0.003, top - 0.003, d.y);
+                        float lit = clamp(0.5 + (ridge(a * (1.0 + I * 0.7) + I * 5.3 - vec2(sd.y, -sd.x) - vec2(0.0, d.y * 0.6)) - ridge(a * (1.0 + I * 0.7) + I * 5.3 + vec2(sd.y, -sd.x) - vec2(0.0, d.y * 0.6))) * 2.2, 0.0, 1.0);
+                        vec3 rock = mix(uHigh, uLow, 0.55 - I * 0.2) * (0.72 + 0.26 * lit);
+                        rock = mix(rock, mix(uLow, vec3(1.0), 0.4), smoothstep(0.085, 0.13, d.y + (lit - 0.5) * 0.05) * 0.6);      // snow on the high ones
+                        col = mix(col, mix(uLow, rock, smoothstep(-0.01, 0.1, d.y) * 0.8), k);
                     }
                 }
                 // Something burning beyond the eastern ridge (the prologue).
@@ -144,21 +167,21 @@ export function resize() {
 
 export const MOODS = {
     // cloud 0..1, stars 0..1, dir where the sun stands (a low sun, long shadows).
-    day:   { skyHigh: 0x6f8fb0, skyLow: 0xd9c7a8, fogNear: 28, fogFar: 95, sun: 0xffe2b8, sunI: 1.9, hemiSky: 0xcfe0ff, hemiGround: 0x5a4a38, hemiI: 0.75, exposure: 1.05 },
+    day:   { skyHigh: 0x2f74c0, skyLow: 0xc4dbe6, fogNear: 34, fogFar: 95, sun: 0xffe6b4, sunI: 2.15, hemiSky: 0xc4d8ff, hemiGround: 0x8a7450, hemiI: 0.92, exposure: 1.03, cloud: 0.62 },
     dusk:  { skyHigh: 0x4a4a78, skyLow: 0xe0905a, fogNear: 24, fogFar: 80, sun: 0xff9a5a, sunI: 1.25, hemiSky: 0x8a86b8, hemiGround: 0x4a3428, hemiI: 0.6, exposure: 1.0, cloud: 0.6, dir: [22, 12, 8] },
     // The prologue's evening, one light running into the next (golden hour → twilight → ember night → dawn).
     golden:   { skyHigh: 0x6a86ac, skyLow: 0xf0bc7c, fogNear: 30, fogFar: 100, sun: 0xffc070, sunI: 2.05, hemiSky: 0xd8c8c8, hemiGround: 0x6a4c34, hemiI: 0.72, exposure: 1.08, cloud: 0.55, dir: [22, 13, 9] },
     twilight: { skyHigh: 0x2c3260, skyLow: 0xb8688a, fogNear: 24, fogFar: 84, sun: 0xff8a6a, sunI: 0.85, hemiSky: 0x7a78b8, hemiGround: 0x3c2c34, hemiI: 0.58, exposure: 1.08, cloud: 0.5, stars: 0.45, dir: [24, 9, 10] },
-    embernight: { skyHigh: 0x140e1c, skyLow: 0x5a2c24, fogNear: 18, fogFar: 72, sun: 0xff9466, sunI: 0.5, hemiSky: 0x5c5478, hemiGround: 0x3a2018, hemiI: 0.5, exposure: 1.14, cloud: 0.75, stars: 0.35, dir: [16, 22, -8] },
+    embernight: { skyHigh: 0x140e1c, skyLow: 0x5a2c24, fogNear: 18, fogFar: 72, sun: 0xff9466, sunI: 0.5, hemiSky: 0x6c6490, hemiGround: 0x4a2a20, hemiI: 0.68, exposure: 1.14, cloud: 0.75, stars: 0.35, dir: [16, 22, -8] },
     dawn:     { skyHigh: 0x7c94b4, skyLow: 0xe8cfc0, fogNear: 22, fogFar: 88, sun: 0xffdcc0, sunI: 1.35, hemiSky: 0xcdd4e6, hemiGround: 0x5a4e4a, hemiI: 0.76, exposure: 1.05, cloud: 0.65, dir: [-22, 11, 12] },
     // The Great Rotunda, lit from its own lamps; the hours after.
     rotunda:  { skyHigh: 0x1c2038, skyLow: 0x6a6484, fogNear: 30, fogFar: 100, sun: 0xd8dcff, sunI: 1.05, hemiSky: 0x9a9cc8, hemiGround: 0x4a4038, hemiI: 0.66, exposure: 1.1, cloud: 0.8, stars: 0.3, dir: [8, 28, 6] },
     // Each kingdom's own light (the region scenes open in these).
-    ember: { skyHigh: 0x7a5a58, skyLow: 0xe0a070, fogNear: 30, fogFar: 100, sun: 0xffc890, sunI: 2.0, hemiSky: 0xe0c0a8, hemiGround: 0x6a4a3a, hemiI: 0.9, exposure: 1.15 },
-    sea:   { skyHigh: 0x6f98b8, skyLow: 0xd8e2e4, fogNear: 30, fogFar: 105, sun: 0xfff0d8, sunI: 1.8, hemiSky: 0xd8ecff, hemiGround: 0x6a7a7a, hemiI: 0.85, exposure: 1.05 },
-    peaks: { skyHigh: 0x5f88c0, skyLow: 0xe4ecf2, fogNear: 34, fogFar: 115, sun: 0xfff6e8, sunI: 2.1, hemiSky: 0xe0eeff, hemiGround: 0x7a8088, hemiI: 0.85, exposure: 1.0 },
-    glare: { skyHigh: 0x7aa8d0, skyLow: 0xf0e0c4, fogNear: 34, fogFar: 115, sun: 0xfff2d8, sunI: 2.3, hemiSky: 0xf4ecdc, hemiGround: 0x9a8a70, hemiI: 0.9, exposure: 0.98 },
-    night: { skyHigh: 0x0e1426, skyLow: 0x2a2c44, fogNear: 18, fogFar: 64, sun: 0x8aa0d0, sunI: 0.35, hemiSky: 0x4a5a88, hemiGround: 0x1c1814, hemiI: 0.42, exposure: 1.1, cloud: 0.35, stars: 1 },
+    ember: { skyHigh: 0x6a4460, skyLow: 0xf0a468, fogNear: 30, fogFar: 100, sun: 0xffc890, sunI: 2.0, hemiSky: 0xe0c0a8, hemiGround: 0x9a6248, hemiI: 1.5, exposure: 1.15, cloud: 0.7 },
+    sea:   { skyHigh: 0x2f82c4, skyLow: 0xc8e6ec, fogNear: 30, fogFar: 105, sun: 0xfff0d8, sunI: 1.8, hemiSky: 0xd8ecff, hemiGround: 0x6a7a7a, hemiI: 0.74, exposure: 1.0, cloud: 0.65 },
+    peaks: { skyHigh: 0x2a68b8, skyLow: 0xcfe2f2, fogNear: 34, fogFar: 115, sun: 0xfff6e8, sunI: 2.1, hemiSky: 0xe4eef8, hemiGround: 0xa0a8ac, hemiI: 0.78, exposure: 0.98, cloud: 0.6 },
+    glare: { skyHigh: 0x3c8cd0, skyLow: 0xf2dcb4, fogNear: 34, fogFar: 115, sun: 0xfff2d8, sunI: 2.2, hemiSky: 0xd8e2f0, hemiGround: 0x9a7a50, hemiI: 0.66, exposure: 0.82, cloud: 0.3 },
+    night: { skyHigh: 0x0e1426, skyLow: 0x2a2c44, fogNear: 18, fogFar: 64, sun: 0x8aa0d0, sunI: 0.35, hemiSky: 0x6076b0, hemiGround: 0x2c2a34, hemiI: 0.8, exposure: 1.1, cloud: 0.35, stars: 1 },
 };
 
 const SUN = [14, 26, 10];
@@ -225,9 +248,10 @@ export function followSun(p) {
 export function dispose() {
     removeEventListener('resize', resize);
     scene?.traverse(o => { o.geometry?.dispose(); });
+    post?.dispose();
     renderer?.dispose();
     renderer?.forceContextLoss();
-    renderer = scene = camera = null;
+    renderer = scene = camera = post = null;
 }
 
 let _frameNo = 0;
@@ -235,7 +259,9 @@ let _frameNo = 0;
 export function render(dt = 0) {
     wind.time.value += dt;
     if (_frameNo++ % LEVELS[quality.level].shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
+    renderer.info.reset();
     renderer.render(scene, camera);
+    if (quality.post && quality.level < LEVELS.length - 1) post.render(camera, air.dir.value, air.sun.value);
 }
 
 function _setLevel(n) {
@@ -258,7 +284,9 @@ export function setQuality(mode) {
     quality.maxRatio = mode === 'battery' ? Math.min(1, devicePixelRatio || 1) : Math.min(devicePixelRatio || 1, 2);
     quality.minRatio = Math.min(quality.maxRatio, mode === 'battery' ? 0.7 : quality.tier === 'mobile' ? 0.85 : Math.max(0.6, quality.maxRatio * 0.5));
     quality.pixelRatio = mode === 'auto' && quality.tier === 'mobile' ? Math.min(quality.maxRatio, 1.5) : quality.maxRatio;
+    if (quality.soft && mode === 'auto') quality.pixelRatio = quality.minRatio = Math.min(quality.minRatio, 0.6);
     quality.floor = mode === 'battery' ? 2 : 0;                    // the best rung of the ladder it may climb back to
+    quality.post = mode === 'high' || (mode !== 'battery' && !quality.soft);
     _setLevel(quality.floor);
     renderer.setPixelRatio(quality.pixelRatio); renderer.setSize(innerWidth, innerHeight);
 }

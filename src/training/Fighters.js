@@ -83,7 +83,7 @@ export class CreatureFighter extends Fighter {
     hand(out) { const p = this.at(out), f = this.c.facing; p.x += Math.sin(f) * 0.5; p.z += Math.cos(f) * 0.5; return p; }
     face(dir) { this.c.facing = Math.atan2(dir.x, dir.z); }
     act(big) { this.c.model.anim?.[big ? 'lift' : 'throw'](); }
-    hurt(amount, el, by) { this.c.react(KIND[el], amount, by?.hero ? 'player' : 'environment'); }
+    hurt(amount, el, by) { this.byMove = true; this.c.react(KIND[el], amount, by?.hero ? 'player' : 'environment'); this.byMove = false; }
     heal(k) { this.c.hp = Math.min(this.c.maxHp, this.c.hp + k); }
     daze(s) { this.c.daze(s); }
     freeze(s) { this.c.freeze(s, 'player'); }
@@ -110,6 +110,7 @@ export function addDuelists() {
         // Beaten, they kneel: a Wielder yields, never dies (D-014).
         react: (c, kind, amount, cause) => {
             if (c.state === 'yield' || amount <= 0.01) return null;
+            if (!c.fighter?.byMove) amount *= BOT.regular;            // the game's own elements, at full growth, are made for walls and golems
             c.hp -= amount; c.flash = 0.15;
             c.engaged = true;
             if (cause === 'player') { c.hitBy = 'player'; EventBus.emit(EV.CREATURE_HIT, { id: c.id, kind, dmg: amount }); }
