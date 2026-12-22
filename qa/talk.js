@@ -44,9 +44,16 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
                     __EL.cam.yaw = 0;
                     await __W(900);
                 }
-                __EL.hud.say(null);
-                const q = n.position.clone().setY(n.position.y + 1.3).project(__EL.cam.cam), x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight;
-                __touch('pointerdown', x, y); await __W(60); __touch('pointerup', x, y);
+                __EL.hud.say(null); document.querySelector('#hud-say .line').textContent = '';          // (no line left over from whoever spoke last)
+                // Tap them; if they had walked on, or someone crossed in front, let that be said and aim again.
+                let spoke = null; const off = __EL.EventBus.on('Talk', e => { spoke = e.id; });
+                for (let k = 0; k < 4 && spoke !== id; k++) {
+                    if (k) { await __hush(); const p = n.position; if (place) { b.position.set(p.x, (T ? T.height(p.x, p.z + 2) : 0) + 0.5, p.z + 2); b.velocity.set(0, 0, 0); await __W(500); } }
+                    const q = n.position.clone().setY(n.position.y + 1.3).project(__EL.cam.cam), x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight;
+                    __touch('pointerdown', x, y); await __W(60); __touch('pointerup', x, y);
+                    if (!spoke && __EL.talk.busy) break;          // the next tap on someone already speaking: their next line
+                }
+                off?.();
                 await __W(wait);
                 const s = document.getElementById('hud-say');
                 return { who: s.classList.contains('on') ? s.querySelector('.who').textContent : null, line: s.querySelector('.line').textContent, held: +(n.held || 0).toFixed(1) };
