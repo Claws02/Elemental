@@ -60,6 +60,9 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-019 | Haptics: native plugin, vibrate where it exists, nothing on iOS Safari | decided | 2026-12-13 |
 | D-020 | Each element reads by shape as well as colour | decided | 2026-12-13 |
 | D-021 | One sound engine: `AudioSystem.js`, tuned as D-018 says | proposed | 2026-12-22 |
+| D-022 | An attack is a drag from the element's source to the target; five gestures for every element | proposed | 2026-12-22 |
+| D-023 | Water is drawn, then carried | proposed | 2026-12-22 |
+| D-024 | The Aim setting covers streams, jets and wind too | proposed | 2026-12-22 |
 
 ---
 
@@ -293,3 +296,36 @@ Tradeoffs:   (d) keeps D-018's rules and its numbers in `data/sound.js`, but its
 Mobile fit:  one audio context, one set of loops. Unlock on touch and suspend in the background work as in D-018.
 Decision:    (d). `art/Sound.js` is gone (it is in git at 00eec2d). Haptics (D-019) and element shapes (D-020) are kept whole; the hold ring shows the element's cut and glyph, and above it what the hold will do. Flips if: the older timbres are preferred on the phone (then bring them over, voice by voice).
 Verify by:   `qa/unit.mjs` (mass, loudness, falloff), `qa/juice.js` §6 and `qa/ui.js` (each event heard once, far ones not, dialogue ducks, the level at the output) · listening on the phone [unverified].
+
+### D-022 An attack is a drag from its source to the target            Status: proposed (direction agreed 2026-12-22; details in `ELEMENT_CONTROLS.md` §2, §5, §9)
+Question:    When you go for an enemy, which element acts, and how?
+Player fantasy served:   you take hold of the element and send it
+Loop level:  moment → encounter
+Options:     (a) as it is: touching a creature is Fire's jet · (b) touch the enemy, and the element in hand acts · (c) drag from the source to the enemy · (d) the enemy's weakness picks
+Evidence:    the phone: "the birds are impossible to beat with water". The Cistern flock with a script's finger held on the nearest bird: water within reach of it in 3 of 438 samples, under 1 of 80 HP.
+Tradeoffs:   (c) never ambiguous, and the same for all four; slower than (a) or (b), and every attack starts near the hero. (d) takes the choice away.
+Mobile fit:  the hero is 77 px tall in landscape and a flyer about 30 px wide at the top edge. What you carry waits where your thumb left it, 90 to 190 px from the hero. Combinations by one finger, because the other thumb is on the stick.
+Decision:    (c). Flips to (b) if starting at the hero is too far a reach on the phone.
+Verify by:   fights won by touch alone in the probes · a playtest [unverified]
+
+### D-023 Water is drawn, then carried            Status: proposed (direction agreed 2026-12-22; details in `ELEMENT_CONTROLS.md` §4)
+Question:    Where does your water come from in a fight?
+Player fantasy served:   the river comes with you
+Loop level:  encounter
+Options:     (a) tied to the pool, 8 m (D-004) · (b) drawn, then carried, a few portions · (c) from the air, anywhere
+Evidence:    in the Cistern flock the nearest bird was typically 11.8 m from the pool the stream rose from.
+Tradeoffs:   (b) makes refilling part of the fight and keeps pools worth standing by. (c) makes them pointless. (a) means no water fight away from a pool.
+Mobile fit:  the water carried is a thing you can touch; how much is left shows in its size, not a meter (D-010).
+Decision:    (b), replacing D-004's yank with a flick. Flips if: running dry feels like waiting (more portions), or nobody ever refills (fewer).
+Verify by:   `qa/water.js` (to be written) · a playtest [unverified]
+
+### D-024 The Aim setting covers streams, jets and wind            Status: proposed (direction agreed 2026-12-22; details in `ELEMENT_CONTROLS.md` §3)
+Question:    Who keeps a poured element on a moving target?
+Player fantasy served:   your aim, finished well (as D-008)
+Loop level:  moment
+Options:     (a) by hand always (D-008) · (b) always locked while held · (c) the Aim setting decides: Off, Assist or Lock
+Evidence:    as D-022. D-008 left streams and wind to the hand; the jet already follows its target, and is the one poured element that works on a flyer.
+Tradeoffs:   (c) one setting to understand, three behaviours to tune.
+Mobile fit:  a thumb covers a 30 px bird. Assist catches within 70 px and lets go at 110 px.
+Decision:    (c). Changes D-008's "thrown things only"; its rules for throws stand. Flips if: Assist on a stream feels like the game playing itself.
+Verify by:   `qa/controls.js`, a stream near a bird under each setting (to be written) · a playtest [unverified]

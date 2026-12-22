@@ -51,6 +51,7 @@ CI runs all of the above except the playthrough and ?bench, the probes in five p
 |---|---|
 | How a verb should feel, its tuning keys | `docs/FEEL.md` (a card per verb); numbers in `src/data/feel.js`, `elements.js`, `sound.js`, `cues.js` |
 | Controls / touch meaning | `docs/CONTEXT_CONTROLS.md` (+ `CONTROLS_WORKSHOP.md` for the 11-02 decisions) |
+| How each element is bent (proposed, not built) | `docs/ELEMENT_CONTROLS.md` |
 | Scenes, editor format | `docs/SCENES.md` |
 | Story, progression, abilities | `docs/STORY.md`, `docs/PROGRESSION.md`, `docs/ABILITIES.md` |
 | Architecture / where things go | `docs/TECH_ARCHITECTURE.md` |

@@ -7,11 +7,13 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-- **PR #7**: the overhaul (look, controls, sound, HUD) and the whole story to the credits, with `main` merged in. The PR's base is still the old default branch, not `main`.
+- **How each element is controlled** ([`ELEMENT_CONTROLS.md`](ELEMENT_CONTROLS.md)): a design on paper, waiting for a yes on its §9. Nothing built. Water can't hit flyers in the current build (measured, §1).
+- The overhaul and the whole story to the credits (PR #7) are merged into the default branch and live on Pages.
 - Phase `feel` (PR #6, merged) is waiting on a device playtest: `docs/playtests/PLAYTEST_02.md`. Its numbers for coyote time, jump buffer, climb reach and yank changed in PR #7.
 
 ## Next up (ranked)
 
+0. Once the design is agreed: Water, start to finish, with the Cistern flock beaten by touch in a probe.
 1. Play it on the iPhone 15, prologue to credits, and run `?bench`: nothing since December has been felt on a device.
 2. Run Elemental-Editor's tests against this `scene/schema.js` before bumping its submodule.
 3. Put `qa/playthrough.js` in CI (it passes; about 6 minutes).

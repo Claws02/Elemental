@@ -3,6 +3,13 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-22 · Element controls, on paper
+
+- **Did:** found why water can't beat the birds and measured it; wrote `ELEMENT_CONTROLS.md` (sources, carrying, five gestures, every move for each element, one-thumb combinations, build order) and D-022 to D-024 as proposed. The Emberwall probe now hears a vent's crust form instead of looking for it.
+- **Verified:** the measurements (a script's finger in the Cistern fight; sizes at 852×393 and 393×852).
+- **Not verified:** all of the design. None of it is built or has been under a thumb.
+- **Left:** approval of its §9, then step 1 (Water).
+
 ## 2026-12-22 · The overhaul: five acts to the credits, merged with `main` (PR #7)
 
 - **Did:**
