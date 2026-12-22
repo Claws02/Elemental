@@ -34,7 +34,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await ev(() => localStorage.clear());
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
-    await page.click('button:has-text("New game")');
+    await page.click('button:has-text("Begin Journey")');
     await page.waitForTimeout(300);
     const begin = page.locator('button:has-text("Begin"), button:has-text("Start")').first();
     if (await begin.count()) await begin.click(); else await page.click('button.primary');

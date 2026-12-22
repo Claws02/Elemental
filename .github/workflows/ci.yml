@@ -38,6 +38,7 @@ jobs:
           node qa/world.js
           node qa/movement.js
           node qa/moves.js
+          node qa/ui.js
           node qa/buildings.js
           node qa/growth.js
           node qa/controls.js

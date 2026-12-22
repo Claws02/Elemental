@@ -37,7 +37,7 @@ export function init(canvas) {
     quality.minRatio = Math.min(quality.pixelRatio, mobile ? 0.85 : Math.max(0.6, quality.maxRatio * 0.5));
     quality.shadowSize = mobile ? 1024 : 2048;
     quality.viewK = mobile ? 0.85 : 1;           // phones see a little less far (the fog closes in to match)
-    quality.level = 0; quality.fx = 1;
+    quality.level = 0; quality.fx = 1; quality.floor = 0;
     _frameNo = 0;
     Object.assign(_adapt, { ema: 1 / 60, over: 0, under: 0 });
 
@@ -251,6 +251,18 @@ function _setLevel(n) {
     renderer.shadowMap.needsUpdate = true;
 }
 
+/** The player's choice: 'auto' trades sharpness for frames as it goes; 'high' holds everything; 'battery' draws less, always. */
+export function setQuality(mode) {
+    if (!renderer) return;
+    quality.adaptive = mode !== 'high';
+    quality.maxRatio = mode === 'battery' ? Math.min(1, devicePixelRatio || 1) : Math.min(devicePixelRatio || 1, 2);
+    quality.minRatio = Math.min(quality.maxRatio, mode === 'battery' ? 0.7 : quality.tier === 'mobile' ? 0.85 : Math.max(0.6, quality.maxRatio * 0.5));
+    quality.pixelRatio = mode === 'auto' && quality.tier === 'mobile' ? Math.min(quality.maxRatio, 1.5) : quality.maxRatio;
+    quality.floor = mode === 'battery' ? 2 : 0;                    // the best rung of the ladder it may climb back to
+    _setLevel(quality.floor);
+    renderer.setPixelRatio(quality.pixelRatio); renderer.setSize(innerWidth, innerHeight);
+}
+
 /** Compile every material in the scene (and `extra` ones the effects will use) now, while loading, not mid-fight. */
 export function warm(extra = []) {
     const holder = new THREE.Group();
@@ -277,7 +289,7 @@ export function adapt(frameSecs) {
         else if (quality.level < LEVELS.length - 1) _setLevel(quality.level + 1);
         a.over = 0;
     } else if (a.under > ADAPT.up) {
-        if (quality.level > 0) _setLevel(quality.level - 1);
+        if (quality.level > (quality.floor || 0)) _setLevel(quality.level - 1);
         else if (r < quality.maxRatio) r = Math.min(quality.maxRatio, r + ADAPT.stepUp);
         a.under = 0;
     }

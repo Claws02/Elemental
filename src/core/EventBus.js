@@ -101,5 +101,9 @@ export const EV = {
     DIED:               'Died',
     CHECKPOINT:         'Checkpoint',
     WORLD_STATE:        'WorldState',
+    SAY:                'Say',             // { who, line, cps }: a line of dialogue going up (who null: taken down)
+    MOOD:               'Mood',            // { name, secs }: the light is changing
+    SOUND:              'Sound',           // { name, k, x, z }: a sound the story asks for (audio/AudioSystem.js)
+    CINEMATIC:          'Cinematic',       // { on }: the camera is the story's (letterbox bars)
     ROAD_CLOSED:        'RoadClosed',
 };

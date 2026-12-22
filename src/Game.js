@@ -64,6 +64,8 @@ import { Glide } from './elements/Glide.js';
 import { FlameJet } from './elements/FlameJet.js';
 import { Mobility } from './elements/Mobility.js';
 import { Combos } from './elements/Combos.js';
+import { Settings } from './core/Settings.js';
+import { audio } from './audio/AudioSystem.js';
 
 /**
  * @param {object} o
@@ -83,6 +85,8 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     EventBus.reset();
     const { renderer, scene, camera } = Renderer.init(canvas);
     Physics.init();
+    Renderer.setQuality(Settings.get('quality'));
+    const offSettings = Settings.on((k, v) => { if (k === 'quality') Renderer.setQuality(v); });
 
     const st = data.settings || {};
     const profile = st.profile === 'story' ? 'story' : 'sandbox';
@@ -142,6 +146,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     };     // shake, flashes, flares, shockwaves, marks on the ground
     const ice = new Ice({ scene, fire, fx, creatures });
     Object.assign(creatures, { ice, water });
+    const offAudio = audio.attach({ id: data.id, mood: st.mood || 'day', player, cam, world, prog, fire, water, vitals, moves: null, combos: null, jet: null, intent: null });
     // Aim assist: a flick that's nearly on a target lands on it (Lock / Assist / Off, saved on the device).
     const assist = new AimAssist({ scene, camera, hero: player, world });
     assist.creatures = creatures;
@@ -202,11 +207,11 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     const hud = new Hud(hudEl);
     hud.onLink = onLink;
     // The settings button: pause, save here and now, aim assist, and back to the title.
-    hud.menu?.({ assist, pause: v => { paused = v; }, save: () => { if (vitals.dead) return false; checkpoint(); return session.persist !== false; }, quit: onQuit || null });
+    hud.menu?.({ assist, knows: a => prog.can(a), pause: v => { paused = v; audio.duck(v); }, save: () => { if (vitals.dead) return false; checkpoint(); return session.persist !== false; }, quit: onQuit || null });
     if (data.script) EventBus.on(EV.LESSON, e => { if (e.step === 'done') session.setState(toldKey, 'done'); });
     // A story can wait on the world: `script.when` (a showWhen expression, e.g. "lesson1") must hold for it to run.
     const storyOn = data.script && (!data.script.when || whenHolds(data.script.when, { flag: n => prog.flags[n], state: id => session.state(id) }));
-    story = storyOn ? new Story({ world, script: data.script, prog, channel, fire, hud, player, scene, startStep: told ? 'done' : step, hooks: { checkpoint: step => checkpoint(step), travel, ledger, session, mood: (n, secs) => Renderer.setMood(n, secs), douseAll: v => fire.douseAll(v?.by || 'environment'), surge: (el, o) => surges.surge(el, o),
+    story = storyOn ? new Story({ world, script: data.script, prog, channel, fire, hud, player, scene, startStep: told ? 'done' : step, hooks: { checkpoint: step => checkpoint(step), travel, ledger, session, mood: (n, secs) => { Renderer.setMood(n, secs); EventBus.emit(EV.MOOD, { name: n, secs }); }, douseAll: v => fire.douseAll(v?.by || 'environment'), surge: (el, o) => surges.surge(el, o),
         protect: v => { vitals.floor = v; }, flameSpill: v => { jet.spill = { target: v.target, radius: v.radius ?? 8, after: v.after || 0, cause: v.cause || 'awakening' }; } } }) : null;
     if (story) hud.story();
     // Anyone can be talked to: a tap on a person (story/Talk.js).
@@ -225,6 +230,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
             checkpoint();
         });
     };
+    Object.assign(audio.game, { moves, combos, jet, intent });
     let charmShown;
     if (story && !spawnAt) {
         // The story opens looking at what the script names (Lesson I: Cael).
@@ -294,12 +300,25 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         player.anim.touch?.(1.6);
         setTimeout(() => { if (player.faceTarget?.equals?.(m.position)) player.faceTarget = null; }, 1700);
     });
+    // The compass's pips: who walks with you, and the ways out near by. Worked out a few times a second.
+    let pipList = [], pipT = 0;
+    const FRIENDS = new Set(['Cael', 'Bram']);
+    const pips = p => {
+        if (performance.now() < pipT) return pipList;
+        pipT = performance.now() + 250;
+        pipList = [];
+        const add = (kind, x, z) => { if (Math.hypot(x - p.x, z - p.z) > 6) pipList.push({ kind, bearing: Math.atan2(x - p.x, -(z - p.z)) }); };
+        for (const n of world.npcs || []) if (FRIENDS.has(n.id.split('_')[0]) && n.rig.root.parent && !world.objects.get(n.id)?.hidden) add('friend', n.position.x, n.position.z);
+        for (const o of world.objects.values()) if (o.type === 'exit' && !o.hidden && Math.hypot(o.item.x - p.x, o.item.z - p.z) < 90) add('way', o.item.x, o.item.z);
+        return pipList;
+    };
     // Where a frame's time goes (the benchmark and the debug readout read it): ms, smoothed.
     const perf = { frame: 16.7, update: 0, physics: 0, render: 0, frames: 0, onFrame: null };
     let lowPowerSaid = false, lowPowerT = 0;
     const ease = (k, v) => { perf[k] += (v - perf[k]) * 0.1; };
     function frame(now) {
         if (!running) return;
+        audio.update(Math.max(0, Math.min(0.1, (now - last) / 1000)));
         // Paused (the settings menu): the world holds still and the last frame stays on screen.
         if (paused) { last = now; raf = requestAnimationFrame(frame); return; }
         const t0 = performance.now();
@@ -377,7 +396,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
                 if (text !== journeyText) { journeyText = text; hud.objective(text); }
                 if (j && !mk) mk = { x: j.at.x, z: j.at.z };
             } else journeyText = null;
-            hud.compass(-cam.yaw, mk ? { bearing: Math.atan2(mk.x - p.x, -(mk.z - p.z)), dist: Math.hypot(mk.x - p.x, mk.z - p.z) } : null);
+            hud.compass(-cam.yaw, mk ? { bearing: Math.atan2(mk.x - p.x, -(mk.z - p.z)), dist: Math.hypot(mk.x - p.x, mk.z - p.z) } : null, pips(p));
         }
         Renderer.updateMood(dt);
         Renderer.followSun(player.position);
@@ -423,6 +442,8 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         running = false;
         cancelAnimationFrame(raf);
         story?.dispose();
+        offAudio();
+        offSettings();
         offTouch();
         talk.dispose();
         ledger.dispose();

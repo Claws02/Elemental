@@ -15,12 +15,17 @@
     <canvas id="game"></canvas>
     <div id="hud"></div>
     <div id="boot-error"></div>
-    <div id="title">
-        <h1>ELEMENTAL</h1>
-        <p class="tag">"You thought you were saving the world."</p>
-        <div id="title-menu"></div>
-        <nav class="title-dev"><a href="?scene=sandbox">Sandbox</a> · <a href="?scene=village">Village</a> · <a href="?scene=lesson">Lesson I</a></nav>
-    </div>
+    <!-- The title: words over a live scene (src/ui/TitleScene.js). -->
+    <main id="title">
+        <div class="lockup">
+            <h1>ELEMENTAL</h1>
+            <p class="tag">The world remembers everything you break.</p>
+            <div id="title-menu"></div>
+        </div>
+        <details class="title-dev"><summary>dev</summary>
+            <a href="?scene=sandbox&amp;debug">Courtyard</a><a href="?scene=village&amp;debug">Village</a><a href="?scene=lesson">Lesson I</a><a href="?scene=gallery&amp;debug">Gallery</a><a href="?bench">Benchmark</a>
+        </details>
+    </main>
     <script type="module" src="src/main.js"></script>
 </body>
 </html>
