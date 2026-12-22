@@ -28,7 +28,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     const pass = [], fail = [];
-    const check = (ok, msg) => { (ok ? pass : fail).push(msg); if (process.env.QA_LOUD) console.log((ok ? '  ok   ' : '  FAIL ') + msg); };
+    const check = (ok, msg) => { (ok ? pass : fail).push(msg); console.log((ok ? '  ok   ' : '  FAIL ') + msg); };
     const ev = (fn, a) => page.evaluate(fn, a);
 
     await page.goto(`${BASE}?scene=gate`, { waitUntil: 'domcontentloaded' });
@@ -152,6 +152,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const took = I.press(pt[0], pt[1]);
         const t0 = __EL.story.time; while (I.state === 'ground' && __EL.story.time - t0 < 3) await __W(50);
         const held = __EL.channel.held?.entry, id = held?.id;
+        if (!held) return { took, state: I.state, none: true, step: __EL.story.step, can: __EL.prog.can('pull') };
         const r = { took, state: I.state, id, mass: held && +held.body.mass.toFixed(2) };
         // Flick it at a straw man.
         const d = __EL.world.objects.get('Yard_Dummy_4').prop.entry.body.position;
@@ -225,7 +226,6 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
 
     check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await browser.close();
-    console.log(pass.map(p => '  ok   ' + p).join('\n'));
-    if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('YARD FAIL'); process.exit(1); }
+    if (fail.length) { console.log('YARD FAIL'); process.exit(1); }
     console.log('YARD PASS');
 })();

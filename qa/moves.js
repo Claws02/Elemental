@@ -39,7 +39,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             window.__t = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, isPrimary: id === 1 }));
             // Game time, never less than real time (CI runs the game slower than the clock).
                 window.__W = async ms => { const g0 = __EL.particles.t, t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((__EL.particles.t - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); };
-            window.__until = async (f, ms = 5000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (f()) return true; await __W(25); } return !!f(); };
+            window.__until = async (f, ms = 5000) => { const t0 = performance.now(), g0 = __EL.particles.t; while (performance.now() - t0 < ms || ((__EL.particles.t - g0) * 1000 < ms && performance.now() - t0 < ms * 12)) { if (f()) return true; await __W(25); } return !!f(); };
             window.__key = (c, on = true) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c }));
             window.__place = async (x, z, y = 0.6) => { const b = E.player.body; b.position.set(x, y, z); b.velocity.set(0, 0, 0); E.cam.yaw = 0; E.cam.pitch = 0.42; await __until(() => E.player.grounded && Math.abs(b.velocity.y) < 0.3, 3000); await __W(500); };
             window.__px = (x, y, z) => { const q = new E.THREE.Vector3(x, y, z).project(E.cam.cam || E.cam.camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; };

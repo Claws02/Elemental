@@ -23,6 +23,7 @@ export class Glide {
         this.gliding = false;
         this.thermal = false;
         this.want = false;         // a vault asked for the glide at once
+        Physics.getWorld().beforeStep = h => { if (this.gliding) this._hold(h); };
     }
 
     /** Before the physics step: hold the fall, find the heat. */
@@ -37,10 +38,7 @@ export class Glide {
         this.thermal = false;
         if (!this.gliding) { if (was) EventBus.emit(EV.GLIDE, { on: false }); return; }
         if (!was) EventBus.emit(EV.GLIDE, { on: true });
-        // Sinking at GLIDE.fall through the whole step: gravity's share of this frame is paid in advance.
-        const g = -Physics.getWorld().gravity.y * dt;
-        const fall = this.prog.stat('air', 'glideFall');           // Air Control carries a glide further (data/growth.js)
-        if (b.velocity.y < -fall + g) b.velocity.y = -fall + g;
+        this._hold(Physics.STEP);
         // A fire below: the heat rises, and carries the hero with it.
         for (const f of this.fire.live) {          // (only what is alight or heating: never the whole village)
             if (!f.burning) continue;
@@ -51,6 +49,16 @@ export class Glide {
         if (!this.thermal) for (const q of this.heats?.() || []) if (q.y < p.y && Math.hypot(q.x - p.x, q.z - p.z) < GLIDE.thermalRadius && p.y - q.y < GLIDE.thermalHeight) { this.thermal = true; break; }
         if (this.thermal) b.velocity.y = Math.min(GLIDE.rise, Math.max(b.velocity.y, 0) + GLIDE.lift * dt);
         this.preVy = b.velocity.y;
+    }
+
+    /**
+     * Sinking at GLIDE.fall: gravity's share of one physics step is paid in advance. Before every step, not once a
+     * frame: paid for a whole long frame at once, a glide sank three times slower on a slow machine.
+     */
+    _hold(h) {
+        const v = this.player.body.velocity, g = -Physics.getWorld().gravity.y * h;
+        const fall = this.prog.stat('air', 'glideFall');           // Air Control carries a glide further (data/growth.js)
+        if (v.y < -fall + g) v.y = -fall + g;
     }
 
     /** After the physics step: gravity over a long frame mustn't turn a glide back into a drop. */

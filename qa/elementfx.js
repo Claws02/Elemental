@@ -35,7 +35,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await page.waitForFunction(() => window.__EL?.ready, null, { timeout: 90000 });
     await ev(async () => { const R = await import('/src/engine/Renderer.js'); R.quality.adaptive = false; R.quality.level = 0; R.quality.fx = 1; });
     await page.waitForTimeout(1200);
-    await ev(() => { window.__W = ms => new Promise(r => setTimeout(r, ms)); window.__gt = async s => { const P = __EL.particles; const t0 = P.t; while (P.t - t0 < s) await __W(15); }; });
+    await ev(() => { window.__W = async ms => { const g = () => window.__EL?.particles?.t ?? 1e9, g0 = g(), t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((g() - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); }; window.__gt = async s => { const P = __EL.particles; const t0 = P.t; while (P.t - t0 < s) await __W(15); }; });
 
     const water = await ev(() => { const t = __EL.water.tube; return { mat: t.material.type, uv: !!t.geometry.attributes.uv, flows: 'uTime' in (t.material.uniforms || {}) }; });
     check(water.mat === 'ShaderMaterial' && water.uv && water.flows, `the water stream is a flowing shader surface (${JSON.stringify(water)})`);

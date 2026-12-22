@@ -31,7 +31,7 @@ const SHOTS = process.env.QA_SHOTS || path.join(__dirname, 'shots');
     await page.goto(`${BASE}?scene=arena`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__EL?.ready && window.__EL.creatures?.all.length, null, { timeout: 90000 });
     await page.waitForTimeout(1200);
-    await ev(() => { window.__W = ms => new Promise(r => setTimeout(r, ms)); window.__set = (el, p, c) => Object.assign(__EL.prog.els[el], { state: 'trained', power: p, control: c }); });
+    await ev(() => { window.__W = async ms => { const g = () => window.__EL?.particles?.t ?? 1e9, g0 = g(), t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((g() - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); }; window.__set = (el, p, c) => Object.assign(__EL.prog.els[el], { state: 'trained', power: p, control: c }); });
 
     // 1. The numbers, at the bottom and the top, read where the systems read them.
     const at = await ev(() => {

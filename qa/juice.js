@@ -39,7 +39,7 @@ const SHOTS = process.env.QA_SHOTS || path.join(__dirname, 'shots');
     await page.waitForTimeout(1500);
     // Software GL crawls, so the quality ladder would shed effects; hold it at full (the ladder is tested on its own below).
     await ev(async () => { const R = await import('/src/engine/Renderer.js'); R.quality.adaptive = false; R.quality.level = 0; R.quality.fx = 1; });
-    await ev(() => { window.__W = ms => new Promise(r => setTimeout(r, ms)); window.__gt = async s => { const t0 = __EL.juice.t; while (__EL.juice.t - t0 < s) await __W(40); }; });
+    await ev(() => { window.__W = async ms => { const g = () => window.__EL?.particles?.t ?? 1e9, g0 = g(), t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((g() - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); }; window.__gt = async s => { const t0 = __EL.juice.t; while (__EL.juice.t - t0 < s) await __W(40); }; });
 
     // 1. A hard throw.
     const hit = await ev(async () => {
