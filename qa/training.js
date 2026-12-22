@@ -183,6 +183,7 @@ const W = 852, H = 393;
                 for (const m of ['tap', 'up', 'side', 'circle']) for (const s of ['still', 'toward', 'back', 'air']) {
                     L.moves.clear(); L.target.c.hp = L.target.c.maxHp; L.target.slowT = 0;
                     const h = L.hero.body, t = L.target.body; h.position.set(0, 3.6, 4); h.velocity.set(0, 0, 0); t.position.set(0, 3.5, 0); t.velocity.set(0, 0, 0);
+                    for (const q of L.fighters) if (!q.hero && q !== L.target) q.body.position.set(40, 5, 40);      // nobody else in the way: they'd be hit instead
                     await __W(60);
                     if (s === 'air') { h.velocity.y = 7; await __W(250); }
                     done = 0; const mv = L.cast(L.hero, el, m, s, L.target);

@@ -6,8 +6,8 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 ## 2026-12-22 · The arena's moves are matter
 
 - **Did:** D-029. All 64 moves rebuilt as source, travel, impact and aftermath (`Matter.js`, `Stories.js`); moves block and change each other (`Clash.js`); your wall and then another element is a move, and a shot can be answered; the regular controls catch, cut and turn the same things (`Hands.js`); elements grow in a round (`Power.js`). Crosshair: tap for the next enemy, hold for targeting off and on. Also fixed, everywhere: smoke particles showed as torn squares here (the shader compared an interpolated number for equality).
-- **Verified:** `qa/stories.js` (new), `qa/training.js`, unit, parse, scenes; every move filmed before and after. Before the last tidy-up, a free-for-all cost 165 draw calls on average (174 before), 303 at most (299), and 0.84 ms of arena logic a frame (0.46), on this machine.
-- **In progress:** the other browser probes and the playthrough, for the engine files this touched.
+- **Verified:** `qa/stories.js` (new), `qa/training.js`, every other browser probe, the playthrough to the credits, unit, parse, scenes, web build; every move filmed before and after. A free-for-all costs 178 draw calls on average (170 before), 313 at most (302), and 0.84 ms of arena logic a frame (0.51), on this machine.
+- **Found by the probes:** a thrown stone or orb lost its harm in slow frames (it is now followed along its path). Three probes were wrong, not the game: an arch wholly broken read as untouched, a bystander took the shot, a timer woke late.
 - **Not verified:** a phone: frame rate, feel, balance, and whether a shot can be answered in time.
 - **Left:** the bodies: how a caster moves and how someone hit falls.
 

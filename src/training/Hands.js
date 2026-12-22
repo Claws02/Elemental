@@ -21,7 +21,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { CLASH, HANDS } from '../data/training.js';
 import { meet } from './Clash.js';
 
-const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 
 export class Hands {
     constructor(arena) {
@@ -114,9 +114,12 @@ export class Hands {
         let met = this.met.get(e);
         if (!met || met.at !== D.thrownAt) this.met.set(e, met = { at: D.thrownAt, all: new Set() });
         const mv = this._mv(el, el === 'earth' ? Math.min(24, 4 + b.mass * v * 0.05) : HANDS.ball, el === 'earth' ? 'A thrown stone' : el === 'fire' ? 'A thrown fireball' : 'A thrown orb'), C = this.m.clashes, O = C._of(mv);
+        // Along the way it goes this frame, not only where it is: in a slow frame it crosses 2 m, and bursts there before the next look.
+        const step = new THREE.Vector3(b.velocity.x, b.velocity.y, b.velocity.z).multiplyScalar(Math.max(dt, 1 / 60) * 1.5), L2 = step.lengthSq();
+        const near = q => { const u = Math.max(-1, Math.min(1, _c.copy(q).sub(p).dot(step) / L2)); return _c.copy(p).addScaledVector(step, u).distanceTo(q); };
         const stop = () => { if (el === 'fire') this.g.fire.spendFireball(e); else if (el === 'water') for (const q of this.g.water.orbs) { if (q.entry === e) this.g.water._burst(q); } else b.velocity.scale(0.25, b.velocity); };
         for (const s of this.m.shots) {
-            if (met.all.has(s) || s.dead || s.t < 0 || !this.m.enemy(this.hero, s.by) || s.p.distanceTo(p) > r + s.r + 0.35) continue;
+            if (met.all.has(s) || s.dead || s.t < 0 || !this.m.enemy(this.hero, s.by) || near(s.p) > r + s.r + 0.35) continue;
             met.all.add(s);
             const S = { ...C._of(s.mv), el: s.look === 'ice' ? 'ice' : s.mv.el }, k = meet(O, S);
             C._tell(O, S, s.p.clone(), 0.8);
@@ -124,7 +127,7 @@ export class Hands {
             if (!k.a) { stop(); return; }
         }
         // Somebody: harder than in the story, as the arena's own moves are, and it counts toward the element's rank.
-        if (el !== 'fire') for (const f of this.m.foes(this.hero)) if (!met.all.has(f) && f.at(_b).distanceTo(p) < r + f.radius + 0.35) {
+        if (el !== 'fire') for (const f of this.m.foes(this.hero)) if (!met.all.has(f) && near(f.at(_b)) < r + f.radius + 0.35 && !this.m.walls.some(w => w.mv.el === 'earth' && w.t < w.mv.secs && this.m._crosses(w, p, _b))) {
             met.all.add(f);
             const d = _b.set(b.velocity.x, 0, b.velocity.z).normalize().clone();
             if (f.guard?.turns && r < CLASH.heavy) { b.velocity.x *= -1; b.velocity.z *= -1; return; }

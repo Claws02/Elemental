@@ -178,7 +178,7 @@ export const COMBOS = {
 /** s before the same fighter can be frozen or dazed by a combination again. */
 export const COMBO_REST = 4.5;
 
-/** What each looks like: its body, its hottest. */
+/** A wall of wind, as seen: its body, its brightest. */
 export const LOOK = { air: [0xe6f2ee, 0xffffff] };
 
 /**

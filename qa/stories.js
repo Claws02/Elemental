@@ -58,6 +58,8 @@ async function setup() {
     E.cam.update = () => { const c = E.cam.cam, y = Ground.height(0, 0); c.position.set(9.5, y + 3.2, 1.5); c.lookAt(0, y + 0.9, 0); };
     const T = () => E.particles.t, W = async s => { const t = T(); while (T() - t < s) await new Promise(r => setTimeout(r, 3)); };
     const until = async (f, s = 2) => { const t = T(); while (!f() && T() - t < s) await new Promise(r => setTimeout(r, 3)); return !!f(); };
+    // Done in the very frame it comes true: a timer wakes frames late on a slow machine.
+    const onFrame = (f, go, s = 1.5) => new Promise(res => { const u = m.update, t = T(); m.update = dt => { u.call(m, dt); if (f()) { m.update = u; go(); res(true); } else if (T() - t > s) { m.update = u; go(); res(false); } }; });
     const put = (f, x, z, up = 0) => { f.body.position.set(x, Ground.height(x, z) + 1 + up, z); f.body.velocity.set(0, up ? 2 : 0, 0); };
     // Fresh: you at +z, one of them at -z, everybody else away, loose stones and a leaf lying between.
     const fresh = async ({ gap = 7, up = 0, litter = true } = {}) => {
@@ -72,7 +74,7 @@ async function setup() {
         return { h, f, own, from: own.map(c => c.p.clone()) };
     };
     const made = () => Object.values(m.M.count).reduce((a, b) => a + b, 0) + m.M.flame.n + m.M.veils.n + m.M.meshes.reduce((a, q) => a + q.count, 0);
-    Object.assign(window, { L, m, D, E, R, Ground, T, W, until, put, fresh, made, mv: (el, k, s) => D.MOVES[el][k][s] });
+    Object.assign(window, { L, m, D, E, R, Ground, T, W, until, onFrame, put, fresh, made, mv: (el, k, s) => D.MOVES[el][k][s] });
 }
 
 async function stories(el, page, ev, check) {
@@ -90,7 +92,7 @@ async function stories(el, page, ev, check) {
         }, job);
         // The same frozen frame, with what the move is made of and without it.
         let px = 0;
-        for (const at of [0.14, 0.42]) {
+        for (const at of [0.14, 0.27, 0.42]) {
             px = Math.max(px, await ev(async at => {
                 while (T() - __s.t0 < at) await new Promise(r => setTimeout(r, 2));
                 E.pause(true);
@@ -178,8 +180,7 @@ async function wall() {
     for (const [s, a, want] of [['earth', 'earth', 'caught and thrown back'], ['water', 'water', 'led round and sent back'], ['fire', 'fire', 'taken in'], ['fire', 'air', 'blown back'], ['earth', 'air', null]]) {
         const { h, f } = await fresh({ gap: 10, litter: false }), hp = f.c.hp;
         m.cast(f, { ...mv(s, 'tap', 'still'), n: 1 }, h);
-        await until(() => m.shots.some(q => q.by === f && q.t > 0 && q.p.distanceTo(h.at(q.p.clone())) < 6), 1.5);
-        m.cast(h, { ...mv(a, 'tap', 'still'), n: 1 }, f); const q = m.tales[m.tales.length - 1];
+        await onFrame(() => m.shots.some(q => q.by === f && q.t > 0 && q.p.distanceTo(h.at(q.p.clone())) < 6), () => m.cast(h, { ...mv(a, 'tap', 'still'), n: 1 }, f)); const q = m.tales[m.tales.length - 1];
         await W(1);
         ok(q.clash && (!want || q.clash.includes(want)) && f.c.hp < hp, `${s} thrown at you, ${a} in answer: ${q.clash?.[0] || 'nothing'} (${(hp - f.c.hp).toFixed(0)} harm to them)`);
     }
