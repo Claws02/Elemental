@@ -3503,11 +3503,17 @@
      },
      {
       "hint": "Lift the fallen wall stones and set one on each of the three sockets in the gap."
+     },
+     {
+      "learn": [
+       "wave"
+      ]
      }
     ],
     "say": [
      "@Nerys The tide’s turned in. Here it comes.",
-     "@Cael Three sockets, three stones. Set them. Don’t drop them."
+     "@Cael Three sockets, three stones. Set them. Don’t drop them.",
+     "@Nerys And if it comes over at you, push it back! Both hands, like you mean it!"
     ],
     "objective": "Set a stone on each of the wall’s three sockets",
     "mark": "Breach_Socket_2",
@@ -3715,9 +3721,18 @@
    },
    {
     "id": "marks",
+    "do": [
+     {
+      "setFlag": {
+       "name": "clue.saltmere",
+       "value": true
+      }
+     }
+    ],
     "say": [
-     "@Cael Chisel marks. Square, patient. The same hand as the Watchstone.",
-     "@Cael Once is a grudge. Twice is a pattern.",
+     "@Cael Chisel marks. Square, patient. The same hand as the Watchstone, and a wedge gone from the base.",
+     "@you And a thread. Grey, with silver in it.",
+     "@Cael Once is a grudge. This is a pattern.",
      "@Nerys Every stone that breaks, the Conduit’s just been, or is on the way. Doesn’t that bother you?"
     ],
     "choices": [

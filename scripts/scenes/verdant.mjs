@@ -314,7 +314,7 @@ const script = {
           objective: 'Touch the cracked stone', mark: 'Watchstone', until: { signal: { obj: 'Watchstone', name: 'touched' } } },
         { id: 'chisel',
           say: ['@Cael_Ruin It answered you. Even broken.', '@Cael_Ruin Now look closer. Inside the crack.', '@Cael_Ruin Chisel marks. Square, even, patient. Someone cracked this on purpose, with the right tools and all night to do it.',
-                '@Cael_Ruin And that, at the foot of it. Grey cloth.', '@Cael_Ruin …', '@Cael_Ruin I know this hand.'],
+                '@Cael_Ruin And that, caught at the foot of it. A shred of cloth. Grey, with a silver thread.', '@Cael_Ruin …', '@Cael_Ruin I know this hand.'],
           choices: [
               { label: 'Whose hand?', flag: { name: 'act1.chisel', value: 'asked' }, say: ['@Cael_Ruin Not yet. Not until I’m sure. If I say it and I’m wrong, I can’t unsay it.'] },
               { label: 'The man in grey. Doran’s.', flag: { name: 'act1.chisel', value: 'grey' }, say: ['@Cael_Ruin Maybe. I hope not.'] },
@@ -342,7 +342,7 @@ const script = {
               { label: 'The Lord-Warden can judge you.', flag: { name: 'act1.varn', value: 'maren' }, say: ['@Varn The Lord-Warden hasn’t a cell that holds a Stonebound. But we’ll go. We keep our word.'] },
               { label: 'Who told you we’d come?', flag: { name: 'act1.varn', value: 'asked' }, say: ['@Varn Nobody tells the Stonebound anything.', '@Varn …A grey man, at the Loom, a week back. He said the Conduit would come north to crack the next stone. He was very sure.', '@Cael_Ruin Of course he was.'] },
           ] },
-        { id: 'act1', do: [{ setFlag: { name: 'act1.ruin', value: 'done' } }, { hide: ['Roadkeeper_cistern'] }, { checkpoint: true }],     // the road south opens (data/world.js ROADS)
+        { id: 'act1', do: [{ setFlag: { name: 'clue.verdant', value: true } }, { learn: ['surf', 'slam'] }, { setFlag: { name: 'act1.ruin', value: 'done' } }, { hide: ['Roadkeeper_cistern'] }, { checkpoint: true }],     // the road south opens (data/world.js ROADS)
           say: ['@Cael_Ruin There are more stones like this between here and the sea. If someone’s cracking them, someone’s counting on the cracks.',
                 '@Cael_Ruin South, then. Saltmere. There’s an Oruun cistern on the way, and you’ve a great deal to learn about water.'],
           until: { talking: false }, then: { say: ['@Cael Meet me on the south road, past the river. I\u2019ll be waiting at the border.'], do: [{ hint: 'Act I is told: The Road and the Reach. Act II begins on the road south.' }] } },

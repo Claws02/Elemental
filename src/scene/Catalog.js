@@ -909,6 +909,40 @@ export const CATALOG = {
         },
     },
 
+    // Stones let go off a slope, one after another, at one point (the Oruun Gate). What stops them is up to the player.
+    rockslide: {
+        model: () => new THREE.Group(),
+        spawn(ctx, it) {
+            let clock = -1, next = 0, through = 0, end = '', stones = null;
+            const sound = p => EventBus.emit(EV.IMPACT, { x: p.x, y: p.y, z: p.z, speed: 9, mass: 8, element: 'earth', ground: true, cause: 'slide' });
+            return {
+                mesh: _place(new THREE.Group(), it), entries: [], top: () => it.y || 0,
+                update(dt, f) {
+                    if (clock < 0 || end) return;
+                    clock += dt;
+                    if (next < stones.length && clock > it.wait + next * it.every) { const s = stones[next++]; ctx.world.reveal(s.inst.id); s.on = 0; sound(s.inst.mesh.position); }
+                    for (const s of stones) {
+                        if (s.on === undefined || s.done) continue;
+                        const e = s.inst.entries[0], b = e.body;
+                        if (!b.world || (s.on += dt) < 1.25) continue;                                  // still breaking out of the slope
+                        const dx = it.x - b.position.x, dz = it.z - b.position.z, d = Math.hypot(dx, dz), v = (b.velocity.x * dx + b.velocity.z * dz) / (d || 1);
+                        if (d < 2.1) { s.done = true; through++; sound(b.position); if (Math.hypot(f.hero.x - it.x, f.hero.z - it.z) < 2.6) ctx.world.creatures?.vitals?.hurt(6, 'slide'); continue; }
+                        if (ctx.world.sys?.channel?.held?.entry === e) { s.done = true; continue; }
+                        s.stuck = s.on > 1.6 && v < 2.5 ? (s.stuck || 0) + dt : 0;
+                        if (s.stuck > 0.35 || s.on > 9) { s.done = true; continue; }                    // stopped short
+                        b.wakeUp();
+                        const k = Math.min(1, dt * 3.5);
+                        b.velocity.x += (dx / d * 7.5 - b.velocity.x) * k; b.velocity.z += (dz / d * 7.5 - b.velocity.z) * k;
+                    }
+                    if (stones.every(s => s.done)) end = through > it.spare ? 'lost' : 'held';
+                },
+                signal: n => n === 'running' ? clock >= 0 && !end : n === 'through' ? through > 0 : n === end,
+                act(n) { if (n === 'start' && clock < 0) { clock = 0; stones = [...ctx.world.objects.values()].filter(o => o.id.startsWith(it.prefix)).map(inst => ({ inst })); } },
+                get through() { return through; },
+            };
+        },
+    },
+
     // A hoop of light on the wind (the Skyreach lesson).
     wind_ring: {
         model: it => _ringModel(it),

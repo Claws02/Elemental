@@ -164,6 +164,22 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
         `creature tiers: a new hero faces tier 1, a grown one more, the sandbox everything; the charm doesn't lower it (${JSON.stringify({ fresh: +fresh.toFixed(2), grown: +grown.toFixed(2), full, tiers: [tierFor(fresh), tierFor(grown), tierFor(full)] })})`);
 }
 
+// ---- the end of the story: what the epilogue remembers, and New Game+ -----------------------------------
+{
+    const { epilogue } = await import('../src/ui/Ending.js');
+    const { newGamePlus, blankSave } = await import('../src/core/SaveGame.js');
+    const save = (flags, led = {}) => { const s = blankSave(2); s.meta.name = 'Rowan'; Object.assign(s.progress.flags, flags); Object.assign(s.ledger, led); return s; };
+    const T = (o) => ({ harm: 0, care: 0, excess: 0, spared: 0, killed: 0, ...o }), text = e => e.pages.map(p => p.lines.join(' ')).join(' ');
+    const kind = epilogue(save({ 'bram.barn': 'saved', charm: 'worn', 'ally.emberwall': 'pledged', 'skyreach.choice': 'protect', 'ending.thessaly': 'spared', 'ending.choice': 'mend' }, { verdant: T({ care: 9 }) }));
+    const hard = epilogue(save({ 'bram.barn': 'burned', charm: 'refused', 'ally.emberwall': 'sealed', 'skyreach.choice': 'chase', 'ending.thessaly': 'left', 'ending.choice': 'break' }, { emberwall: T({ harm: 12, killed: 2 }) }));
+    check(kind.kind === 'care' && /barn still stands/.test(text(kind)) && /You wear Cael/.test(text(kind)) && /gave the wedges back/.test(text(kind)) && kind.tally.length === 6
+        && hard.kind === 'harm' && /barn went up again/.test(text(hard)) && /pass was shut/.test(text(hard)) && /three who didn/.test(text(hard)) && /You broke it/.test(text(hard)) && !/without killing/.test(text(hard)),
+        'the epilogue: barn, charm, Emberwall, the monks, the seal and six kingdoms, told by what you did');
+    const s = save({ 'learned.glide': true, act4: 'done', charm: 'worn' }, { verdant: T({ care: 9 }) }); s.progress.els = { air: { state: 'trained', power: 0.5, control: 0.6 } };
+    const n = newGamePlus(s);
+    check(n.meta.name === 'Rowan' && n.meta.slot === 2 && n.progress.els.air.control === 0.6 && n.progress.flags['learned.glide'] && !n.progress.flags.act4 && !n.progress.flags.charm && n.progress.flags.ngplus === 1 && !(n.ledger.verdant?.care), 'New Game+ keeps what you learned and forgets what you did');
+}
+
 console.log(pass.map(p => '  ok   ' + p).join('\n'));
 if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('UNIT FAIL'); process.exit(1); }
 console.log('UNIT PASS');

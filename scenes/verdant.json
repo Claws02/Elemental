@@ -8222,7 +8222,7 @@
      "@Cael_Ruin It answered you. Even broken.",
      "@Cael_Ruin Now look closer. Inside the crack.",
      "@Cael_Ruin Chisel marks. Square, even, patient. Someone cracked this on purpose, with the right tools and all night to do it.",
-     "@Cael_Ruin And that, at the foot of it. Grey cloth.",
+     "@Cael_Ruin And that, caught at the foot of it. A shred of cloth. Grey, with a silver thread.",
      "@Cael_Ruin …",
      "@Cael_Ruin I know this hand."
     ],
@@ -8428,6 +8428,18 @@
    {
     "id": "act1",
     "do": [
+     {
+      "setFlag": {
+       "name": "clue.verdant",
+       "value": true
+      }
+     },
+     {
+      "learn": [
+       "surf",
+       "slam"
+      ]
+     },
      {
       "setFlag": {
        "name": "act1.ruin",

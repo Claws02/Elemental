@@ -126,6 +126,12 @@ export const TYPES = {
         actions: ['erupt', 'seal'],
         note: 'A crack with magma in it. Water cools it to a crust ("cooled"; it breaks out again after a while); stone on the crust, dropped or raised, seals it for good. Stone on a live vent is thrown off. Left alone its pressure climbs, and at the top it spits fire on what burns near by ("burst").',
     },
+    rockslide: {
+        label: 'Rockslide', group: 'Elements',
+        props: { prefix: { t: 'text', label: 'Stones (id prefix)', def: 'Slide_Rock_' }, every: num('Seconds between stones', 2.2, 0.3, 10, 0.1), wait: num('Seconds before the first', 4, 0, 30, 0.5), spare: num('May get through', 2, 0, 20, 1) },
+        signals: ['running', 'held', 'lost', 'through'], actions: ['start'],
+        note: 'Hidden stones, by id prefix, let go one at a time and driven at this point. One that is stopped short (a raised column, a hand that catches it) is held; one that arrives is through. "held" at the end if no more than the spare number got through; "lost" if more did.',
+    },
     wind_ring: {
         label: 'Wind ring', group: 'Elements',
         props: { radius: num('Radius', 1.8, 1, 5, 0.1), y: num('Height', 4, 0, 40, 0.5), hidden: HIDDEN },

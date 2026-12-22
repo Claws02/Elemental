@@ -101,6 +101,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const bram = await ev(async () => {
         await __W(1500);
         // Wynn, at the stone (the forge's zone would start Bram's own scene in the story).
+        for (let i = 0; i < 80 && (__EL.stage.on || __EL.story.talking); i++) { __EL.stage.skip(); __EL.hud.skipLine = true; await __W(100); }      // the evening's opening lines first
         const r = await __talk('Wynn');
         await __hush();
         // While the story speaks, a tap on someone does nothing.

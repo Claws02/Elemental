@@ -120,11 +120,12 @@ const SHOTS = path.join(__dirname, 'shots');
         await ev(() => { window.__fires = []; __EL.EventBus.on('FireStarted', e => __fires.push(e.cause)); });
         const cracked = await until(() => ['fracture', 'dive', 'awaken'].includes(__EL.story.step) && __EL.world.signal('StandingStone', 'cracked'), 15000);
         await until(() => __EL.story.step === 'dive', 15000);
+        await ev(() => { window.__dive = setInterval(() => { if (__EL.story.step === 'dive') __EL.story.t = 0; }, 50); });      // hold the clock while we look
         await until(() => __EL.vitals.health < 100, 40000);             // they come for you (a slow headless frame rate makes this real-time wait long)
         await wait(4000);                                               // let them keep at it: they hurt, but can't kill before you have powers
         const beforeCrack = await ev(() => ({ fires: __fires.filter(c => c === 'player' || c === 'awakening').length, barn: [...__EL.fire.flammables.values()].some(f => f.burning && f.thing.id.startsWith('Veyra_Barn_Holloway')), hp: Math.round(__EL.vitals.health), floor: __EL.vitals.floor, dead: __EL.vitals.dead, any: ['earth', 'fire', 'water', 'air'].some(el => __EL.prog.has(el)) }));
         // The headless browser runs the game at about half speed: move the story's clock on through the waits.
-        await ev(() => { if (__EL.story.step === 'dive') __EL.story.t = 6; });
+        await ev(() => { clearInterval(window.__dive); if (__EL.story.step === 'dive') __EL.story.t = 6; });
         const woke = await until(() => __EL.story.step === 'awaken', 10000);
         await ev(() => { __EL.surges.enabled = false; });
         // Turn Fire on a bird: touch it and hold. One hit and it falls; and the wild jet spills onto your roof.
@@ -203,7 +204,7 @@ const SHOTS = path.join(__dirname, 'shots');
     const road = await walkOut();
     const lesson = await until(() => __EL.mode === 'gate' && __EL.story?.step, 60000);
     const carried = await ev(() => ({ mode: __EL.mode, fire: __EL.prog.state('fire'), earth: __EL.prog.state('earth'), water: __EL.prog.state('water'), air: __EL.prog.state('air'), charm: __EL.prog.flags.charm, canFire: __EL.prog.has('fire'), canEarth: __EL.prog.has('earth'), surges: __EL.surges.active, after: __EL.prog.flags['veyra.after'], prologue: __EL.prog.flags.prologue, clue: __EL.prog.flags['clue.veyra'], saved: JSON.parse(localStorage.getItem('elemental.save.1')).meta.scene, name: __EL.session.work.custom.name }));
-    check(lesson && carried.fire === 'wild' && carried.earth === 'trained' && carried.water === 'locked' && carried.air === 'locked' && carried.charm === 'worn' && !carried.canFire && carried.canEarth && !carried.surges && carried.after === 'help' && carried.prologue === 'done' && carried.clue === true && carried.saved === 'gate' && carried.name === 'Rowan' && road.step === 'road' && road.cael === 'lead' && road.exit,
+    check(lesson && carried.fire === 'wild' && carried.earth === 'trained' && carried.water === 'locked' && carried.air === 'locked' && carried.charm === 'worn' && !carried.canFire && carried.canEarth && !carried.surges && carried.after === 'help' && carried.prologue === 'done' && !!carried.clue && carried.saved === 'gate' && carried.name === 'Rowan' && road.step === 'road' && road.cael === 'lead' && road.exit,
         `dawn, and out on the east road with Cael leading the way, on foot to the Oruun Gate (Lesson I) wearing the charm: what's wild is still, Earth (Cael's to teach) answers, nothing surges; the night is remembered and saved (${JSON.stringify(carried)})`);
 
     // ---- 2. Recklessly ----------------------------------------------------------------------------------
