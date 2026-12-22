@@ -2,7 +2,7 @@
 // PANEL — what the Training Arena shows, and what can be set there
 // ============================================================
 //
-//   the crosshair    above Jump: lock on, again for the next one, hold to let go
+//   the crosshair    above Jump: targeting on or off; held, the next enemy
 //   the list         what each motion casts at this moment (it changes as you move)
 //   the trail        the thumb's stroke, in the colour of what it will cast
 //   over each enemy  their name and health; a ring round the one locked
@@ -36,17 +36,19 @@ export class Panel {
             <div class="tr-hint"></div>
             <div class="tr-say" role="status"><b></b><span></span></div>
             <button class="tr-setup" type="button" aria-label="Training setup">Setup</button>
-            <button class="tr-lock" type="button" aria-label="Lock on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
+            <button class="tr-lock" type="button" aria-label="Targeting"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>
             <div class="hud-menu tr-menu"><div class="panel"><h2>Training</h2><div class="items"></div></div></div>`;
         document.getElementById('hud').append(root);
         document.getElementById('hud-hint').classList.add('gone');           // the game's own opening tips: not these controls
         const $ = this.$ = s => root.querySelector(s);
         this.line = $('.tr-trail polyline');
         this.tags = new Map();
-        // Lock: at the touch; held, it lets go.
+        // Tapped, targeting goes on or off; held, on to the next enemy.
         const lock = $('.tr-lock');
-        lock.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); lock.classList.add('down'); this.held = false; const was = t.on; t.next(); this.holdT = setTimeout(() => { this.held = true; if (was) t.unlock(); }, 450); };
-        lock.onpointerup = lock.onpointercancel = lock.onpointerleave = () => { lock.classList.remove('down'); clearTimeout(this.holdT); };
+        lock.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); lock.classList.add('down'); this.held = false; this.holdT = setTimeout(() => { this.held = true; t.next(); }, 350); };
+        const up = tap => { if (!lock.classList.contains('down')) return; lock.classList.remove('down'); clearTimeout(this.holdT); if (tap && !this.held) t.targeting(); };
+        lock.onpointerup = () => up(true);
+        lock.onpointercancel = lock.onpointerleave = () => up(false);
         $('.tr-setup').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); this.open(); };
         const menu = $('.tr-menu');
         menu.onpointerdown = e => { e.stopPropagation(); if (e.target === menu) this.close(); };
@@ -63,7 +65,7 @@ export class Panel {
         const seg = (key, all) => { const row = el('div', 'seg'); for (const [k, name] of all) { const b = btn(name, '', () => { t.choose(key, k); this._render(); }, S[key] === k ? 'on' : ''); b.setAttribute('aria-pressed', String(S[key] === k)); row.append(b); } return row; };
         const label = s => el('div', 'label', s), note = s => el('div', 'note', s);
         const onOff = [['on', 'Yes'], ['off', 'No']];
-        const pct = r => r ? `${r.won} of ${r.played} rounds won · ${r.casts ? Math.round(100 * r.landed / r.casts) : 0}% of attacks landed · ${Math.round(r.taken / Math.max(1, r.played))} damage taken a round` : 'no rounds yet';
+        const pct = r => r ? `${r.won} of ${r.played} rounds won · ${r.casts ? `${Math.round(100 * r.landed / r.casts)}% of attacks landed · ` : ''}${Math.round(r.taken / Math.max(1, r.played))} damage taken a round` : 'no rounds yet';
         const names = ELEMENTS.map(k => [k, ELEMENT[k].name]);
         const opp = el('div', 'tr-opp');
         for (const [k, o] of Object.entries(OPPONENTS)) opp.append(btn(o.name, o.sub, () => { t.choose('opponent', k); this._render(); }, S.opponent === k ? 'primary' : ''));
@@ -71,6 +73,8 @@ export class Panel {
         items.replaceChildren(
             btn('Fight', 'close this', () => this.close(), 'primary'),
             btn('Start the round again', '', () => { t.start(); this.close(); }),
+            label('Targeting'), seg('lock', [['on', 'On'], ['off', 'Off']]),
+            note(S.lock === 'on' ? 'Tap an enemy to lock on and fight with motions. Nobody locked: the regular controls. The crosshair turns this off and on.' : 'The regular controls for everything, fights too, as in the story.'),
             label('Does moving change the move?'), seg('movement', onOff),
             note(S.movement === 'on' ? 'Toward them attacks, back defends, in the air hits from above. Moving sideways never changes it.' : 'Dodge as you like: your left thumb never changes the move. Same motion again: the next move of its string. Swipe down: guard.'),
             label('Your elements'), seg('element', [['all', 'All'], ...names]),
@@ -80,7 +84,7 @@ export class Panel {
             label('How good they are'), seg('skill', ['easy', 'normal', 'hard'].map(k => [k, SKILL[k].name])),
             label('Can you be hurt?'), seg('hurt', onOff),
             label('Show the moves on screen?'), seg('list', onOff),
-            label('How each way is going'), note(`Moving changes the move: ${pct(t.results.on)}`), note(`Moving never does: ${pct(t.results.off)}`),
+            label('How each way is going'), note(`Moving changes the move: ${pct(t.results.on)}`), note(`Moving never does: ${pct(t.results.off)}`), note(`Targeting off: ${pct(t.results.free)}`),
             btn('Clear these', '', () => { t.forget(); this._render(); }),
             label(S.element === 'all' ? 'Every move' : `Every ${ELEMENT[S.element].name} move`), this._moves());
         items.parentElement.scrollTop = at;
@@ -169,6 +173,8 @@ export class Panel {
             if (c) g.ring.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, -50%)`;
         }
         this.$('.tr-lock').classList.toggle('on', t.on);
+        this.$('.tr-lock').classList.toggle('off', t.set.lock === 'off');
+        this.$('.tr-lock').setAttribute('aria-pressed', String(t.set.lock === 'on'));
         if ((this.acc += dt) < 0.08) return;
         this.acc = 0;
         const list = t.set.list === 'on' && t.on ? t.list() : [], key = list.map(q => q.name + q.combo).join();

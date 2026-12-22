@@ -65,7 +65,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-024 | The Aim setting covers streams, jets and wind too | proposed | 2026-12-22 |
 | D-025 | New controls are tried in a separate Training Arena first | decided (the arena); the controls in it are on trial | 2026-12-22 |
 | D-026 | In a fight, how you move picks the move; any hit with a new element combines | decided for the arena; in the game once D-027 is | 2026-12-22 |
-| D-027 | One game: motions when locked on, hands on the world when not | proposed | 2026-12-22 |
+| D-027 | One game: motions when locked on, hands on the world when not | decided; in the arena, not yet in the story | 2026-12-22 |
 
 ---
 
@@ -355,7 +355,7 @@ Mobile fit:  one thumb, one motion after another. The list says what each would 
 Decision:    moving picks the move; (b). The motions need teaching: the Lessons.
 Verify by:   `qa/training.js` 7 and 12 · a playtest [unverified]
 
-### D-027 One game: motions when locked on, hands on the world when not            Status: proposed 2026-12-22
+### D-027 One game: motions when locked on, hands on the world when not            Status: decided 2026-12-22 after a second playtest (in the arena; not yet in the story)
 Question:    Motions work for fighting and not for puzzles. One game, or two?
 Player fantasy served:   actually controlling the elements
 Loop level:  encounter → session
@@ -363,5 +363,5 @@ Options:     (a) one game, two ways of touching, the lock switching between them
 Evidence:    the playtest: motions suit a fight, and would lose the feel of holding an element in a puzzle. The game's own touch (hold, drag, pour) is already that, and already runs in the arena while nobody is locked on.
 Tradeoffs:   (a) two things to learn, though only the lock divides them. (c) two of everything to build, and neither has both halves.
 Mobile fit:  the lock is already the one visible switch: crosshair lit, camera on the enemy.
-Decision:    (a) for the story, with (b)'s Arena beside it for one element and players against each other. Flips to (c) if a story fight with the lock feels like leaving the game.
+Decision:    (a) for the story, with (b)'s Arena beside it for one element and players against each other. An enemy is locked only by touching it. Targeting can be turned off (tap the crosshair) by whoever would fight with the regular controls. Flips to (c) if a story fight with the lock feels like leaving the game.
 Verify by:   one story fight with the arena's controls, then a puzzle straight after it, on the phone [unverified]

@@ -6,6 +6,7 @@
 // top of the ordinary game:
 //
 //   not locked on   the game's own controls, exactly; a touch on an enemy locks on
+//                   (unless targeting is off: the crosshair, or the setup)
 //   locked on       the camera keeps the target ahead, and a motion anywhere on
 //                   the right of the screen casts (Motions.js reads it, Moves.js does it)
 //
@@ -58,7 +59,7 @@ class Training {
     // ---- a round ---------------------------------------------------------------------------------------
 
     start() {
-        if (OPPONENTS[this.set.opponent].lessons) { this.set.element = 'all'; this.set.movement = 'on'; }
+        if (OPPONENTS[this.set.opponent].lessons) { this.set.element = 'all'; this.set.movement = this.set.lock = 'on'; }
         const g = this.g, O = OPPONENTS[this.set.opponent], S = SKILL[this.set.skill];
         this.letGo(); this.moves.clear();
         for (const f of this.fighters.slice(1)) if (g.creatures.all.includes(f.c)) g.creatures._remove(f.c);
@@ -93,22 +94,23 @@ class Training {
         this.panel.refresh();
         this.coach = O.lessons ? new Coach(this) : (this.panel.coach(null), null);
         this.panel.say(O.lessons ? 'Lessons' : O.passive ? 'Practice' : `Round ${this.round}`, null);
-        if (!O.lessons) this.panel.hint('Tap an enemy, or press the crosshair, to lock on.');
+        if (!O.lessons) this.panel.hint(this.set.lock === 'on' ? 'Tap an enemy to lock on and fight.' : 'Targeting is off: fight with the elements themselves.');
     }
     _end(won) {
         if (this.over) return;
         this.letGo();
         this.over = { won, t: 0 };
-        const k = this.set.movement, T = this.tally, r = this.results[k] ||= { played: 0, won: 0, casts: 0, landed: 0, taken: 0 };
+        const k = this.set.lock === 'off' ? 'free' : this.set.movement, T = this.tally, r = this.results[k] ||= { played: 0, won: 0, casts: 0, landed: 0, taken: 0 };
         r.played++; r.won += won ? 1 : 0; r.casts += T.casts; r.landed += T.landed; r.taken += Math.round(T.taken);
         _write(this);
-        this.panel.say(won ? 'You win' : 'Knocked out', null, `${T.landed} of ${T.casts} attacks landed · ${Math.round(T.taken)} damage taken · ${Math.round(T.t)} s`, ROUND.again);
+        this.panel.say(won ? 'You win' : 'Knocked out', null, `${T.casts ? `${T.landed} of ${T.casts} attacks landed · ` : ''}${Math.round(T.taken)} damage taken · ${Math.round(T.t)} s`, ROUND.again);
     }
     choose(key, value) {
         if (!CHOICES[key].includes(value)) return;
         this.set[key] = value;
         _write(this);
         this.last = null;
+        if (key === 'lock' && value === 'off') this.unlock();
         if (['element', 'movement'].includes(key) && OPPONENTS[this.set.opponent].lessons) this.set.opponent = 'partners';      // the lessons are for all four, moving
         if (key === 'hurt') this.g.vitals.invulnerable = value === 'off';
         else if (['opponent', 'theirs', 'skill'].includes(key) || (key === 'element' && this.set.theirs === 'same')) this.start();
@@ -143,8 +145,14 @@ class Training {
         this.g.player.faceTarget = null;
         this.panel?.trail(null);
     }
-    /** The crosshair button: the nearest, then the next one round. */
+    /** The crosshair: targeting on (touch an enemy to lock on) or off (the game's own controls, whatever you touch). */
+    targeting(on = this.set.lock === 'off') {
+        this.choose('lock', on ? 'on' : 'off');
+        this.panel.say(on ? 'Targeting on' : 'Targeting off', null, on ? 'tap an enemy to lock on' : 'the regular controls, for everything');
+    }
+    /** The crosshair held (or Tab): the nearest, then the next one round. */
     next() {
+        if (this.set.lock === 'off') return;
         const all = this.fighters.filter(f => this.moves.enemy(this.hero, f));
         if (!all.length) return;
         if (!this.target) return this.lock(this.nearest(this.hero));
@@ -174,7 +182,7 @@ class Training {
     press(x, y) {
         if (this.over) return this.on;
         if (!this.target) {
-            const f = this.g.channel.held ? null : this._under(x, y, CAST.pickPx);
+            const f = this.set.lock === 'off' || this.g.channel.held ? null : this._under(x, y, CAST.pickPx);
             if (!f) return false;
             this.lock(f);
             this.touch = { spent: true };
