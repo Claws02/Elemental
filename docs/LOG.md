@@ -7,6 +7,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 
 - **Did:** D-033, in the arena only. A ring closes on whoever is about to strike you, and one on you when it is time to answer. The same move again takes more breath each time; another element a little less; answering a blow gives breath back. In the ice, your own Fire motion melts it and your own Water motion bends it off and throws it at the nearest enemy, with targeting on or off, online too; bots do the same, as often as their skill allows.
 - **Verified:** `qa/training.js 18` (new: the ring is up exactly while a blow is being made; breath; out of the ice by simulated thumb), `qa/stories.js states`, unit. The arena's own work in a five-way fight: 1.47 ms a frame, 1.43 before, side by side on this machine.
+- **Moves leave the hand.** Every arena move used to start at a fixed point 0.4 m in front of the chest. It now starts at the palm. Water with no pond or puddle near is poured from a gourd at the hip (`src/training/Flask.js`), and the whip is one rope: gourd (or pond), hand, target. Checked in `qa/stories.js hands`.
 - **Checked and not so:** that the bots' old glow stayed lit for nothing. It never did; it was only small.
 - **Not verified:** a phone: `playtests/PLAYTEST_04.md`. How much weaker Freeze is now against Fire and Water (phase 4's tables).
 - **Left:** phase 2, the Cistern flock with these controls, after the playtest.

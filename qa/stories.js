@@ -213,6 +213,13 @@ async function hands() {
     { const { h, f } = await fresh({ gap: 9, litter: false }); cam(); m.cast(f, mv('earth', 'up', 'back'), h); await W(0.5); const w = m.walls[0], hp = w.hp, s = G.works.pull({ x: 0, z: 1 }), b = s.entry.body, side = Math.sign((h.body.position.x - w.x) * w.d.x + (h.body.position.z - w.z) * w.d.z), d = new G.THREE.Vector3(-w.d.x * side, 0, -w.d.z * side);
       b.position.set(w.x - d.x * 1.3, w.y + 1, w.z - d.z * 1.3); G.channel.throwEntry(s.entry, d, 24, 'earth'); b.velocity.set(-d.x, 0, -d.z); H.update(0.1); ok(w.hp < hp, `\u2026and does so when all of it happens between two frames (${hp.toFixed(0)} \u2192 ${w.hp.toFixed(0)})`); }
     { const { f, s } = await come('earth'), k = G.works.pull({ x: 0, z: 4 }), b = k.entry.body; b.position.set(s.p.x, s.p.y, s.p.z + 2.5); G.channel.throwEntry(k.entry, new G.THREE.Vector3(0, 0.02, -1), 18, 'earth'); await W(0.25); ok(s.dead || !m.shots.includes(s) || s.mv.dmg < mv('earth', 'tap', 'still').dmg, 'a stone you throw meets one of theirs in the air'); }
+    {   // Water comes from the gourd at the hip, through the hand: never out of the chest.
+        const { h, f } = await fresh({ gap: 6, litter: false }), V = () => new E.THREE.Vector3(), tube = L.moves.M.tube;
+        let rope = null; L.moves.M.tube = function (k, s, at, w) { if (k.description === 'whip') rope = at; return tube.call(this, k, s, at, w); };
+        const pond = L.moves.story.near(h, 'water'); L.moves._lash(h, { ...mv('water', 'side', 'still'), el: 'water', tale: null }, f); L.moves.M.tube = tube;
+        const from = rope(0, 0.3, V()).distanceTo(pond ? pond.p : h.flask(V())), palm = Math.min(...[0.17, 0.19, 0.2, 0.21, 0.23].map(u => rope(u, 0.3, V()).distanceTo(h.hand(V())))), chest = rope(0, 0.3, V()).distanceTo(h.at(V()));
+        ok(!pond && from < 0.02 && palm < 0.12 && chest > 0.25, `the whip pours from the gourd at the hip (${from.toFixed(2)} m off it), through the hand (${palm.toFixed(2)} m)`);
+    }
     return out;
 }
 

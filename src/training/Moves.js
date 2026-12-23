@@ -20,7 +20,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ELEMENT } from '../art/Palette.js';
-import { ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
+import { FLASK, ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
 import { Spectacle } from './Spectacle.js';
 import { Matter, AIR, DUST, MIST } from './Matter.js';
 import { Stories } from './Stories.js';
@@ -377,9 +377,13 @@ export class Moves {
         const a = by.hand(new THREE.Vector3()), b = target.at(new THREE.Vector3()), d = b.clone().sub(a), L = d.length();
         d.normalize();
         if (by.blindT > 0) d.add(_s.set(rnd(0.3), rnd(0.1), rnd(0.3))).normalize();
-        const end = this._reach(by, a, d, Math.min(L, mv.reach), mv.el), D = end.clone().sub(a), side = new THREE.Vector3().crossVectors(D, Y).normalize(), s = Math.random() < 0.5 ? 1 : -1, k0 = Math.sqrt(mv.power || 1), H = new THREE.Vector3();
+        const end = this._reach(by, a, d, Math.min(L, mv.reach), mv.el), D = end.clone().sub(a), side = new THREE.Vector3().crossVectors(D, Y).normalize(), s = Math.random() < 0.5 ? 1 : -1, k0 = Math.sqrt(mv.power || 1), H = new THREE.Vector3(), S = new THREE.Vector3();
+        // Water runs from the pond it was drawn from, or the gourd, through the hand: one rope, never out of the body.
+        const pond = this.story.near(by, 'water')?.p, pour = mv.el === 'water' && (pond || by.flask(S)) ? FLASK.pour : 0;
         // Thrown out in a curl from the hand, cracked straight, let fall.
         const at = (u, k, out) => {
+            if (u < pour) { const q = u / pour; by.hand(H); if (pond) S.copy(pond); else by.flask(S); return out.copy(S).lerp(H, q).addScaledVector(side, s * Math.sin(q * Math.PI) * 0.16).addScaledVector(Y, -Math.sin(q * Math.PI) * 0.1); }
+            u = (u - pour) / (1 - pour);
             const v = u * Math.min(1, k * 3.4 + 0.15), curl = Math.max(0, 1 - k * 2.6) * 1.9 + 0.12;
             by.hand(H);
             return out.copy(H).addScaledVector(D, v).addScaledVector(side, s * Math.sin(u * 5 - k * 14) * curl * u).addScaledVector(Y, Math.sin(u * Math.PI) * curl * 0.7 - Math.max(0, k - 0.45) ** 2 * u * 4.5);

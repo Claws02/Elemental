@@ -12,7 +12,7 @@
 //   fire   drawn from a flame nearby, or struck from a spark in the palm · streams back
 //          from where it is going, leans on the wind · bursts, clings, burns · scorched
 //          ground, small fires, smoke; water ends it in steam
-//   water  drawn in a rope from a pool or a puddle, or wrung out of the ground · a heavy
+//   water  drawn in a rope from a pool or a puddle, or poured from the gourd at their hip · a heavy
 //          clear body that wobbles and drips · throws up a crown · puddles that shine,
 //          freeze, turn to mud, or boil away; whoever was hit drips
 //   air    drawn in from all round: cloaks, dust and leaves go with it · seen by the
@@ -84,12 +84,12 @@ export class Stories {
             this.M.lick(h, _a.set(rnd(0.4), 1, rnd(0.4)), 0.42 * k, 0.2, 1.2);
             this.m.tell(mv, 'source', src?.what || 'a spark in the palm');
         } else if (el === 'water') {
-            const A = up && !src ? at.set(p.x + rnd(1.5), p.y + 1.6, p.z + rnd(1.5)) : at, H = by.hand(new THREE.Vector3()), lift = 0.5 + A.distanceTo(H) * 0.16;
+            const jug = !src && by.flask(at), A = up && !src && !jug ? at.set(p.x + rnd(1.5), p.y + 1.6, p.z + rnd(1.5)) : at, H = by.hand(new THREE.Vector3()), lift = 0.5 + A.distanceTo(H) * 0.16;
             this.M.tube(Symbol('draw'), 0.3, (u, q, out) => { const s = Math.max(0, Math.min(1, q * 1.9 - 0.75 + u * 0.75)); by.hand(H); return out.copy(A).lerp(H, s).add(_b.set(Math.sin(s * 9 + q * 20) * 0.07, Math.sin(s * Math.PI) * lift, 0)); }, u => (0.05 + 0.055 * k) * Math.sin(Math.min(1, u * 0.9 + 0.1) * Math.PI));
             for (let i = 0; i < 6; i++) this.P.drop?.spawn({ x: A.x + rnd(0.3), y: A.y + 0.05, z: A.z + rnd(0.3), vx: rnd(1), vy: 1.5 + Math.random() * 2, vz: rnd(1), max: 0.4, s0: 0.1, s1: 0.05 });
-            if (src?.o) { src.o.r *= 0.86; if (src.o.r < 0.25) src.o.t = src.o.life; } else if (!src && !up) this.stain(at, 'wet', 0.7);
+            if (src?.o) { src.o.r *= 0.86; if (src.o.r < 0.25) src.o.t = src.o.life; } else if (!src && !up && !jug) this.stain(at, 'wet', 0.7);
             if (Ground.water(A.x, A.z)) ripple(A.x, A.z, 1);
-            this.m.tell(mv, 'source', src?.what || (up ? 'wrung out of the air' : 'wrung out of the ground'));
+            this.m.tell(mv, 'source', src?.what || (jug ? 'poured from the gourd at the hip' : up ? 'wrung out of the air' : 'wrung out of the ground'));
         } else {
             // Breath drawn in: whatever is loose goes with it.
             const h = by.hand(new THREE.Vector3()), n = this.M.gust(p, 3.2 * k, -3.2, null, this.m.arena.fighters);

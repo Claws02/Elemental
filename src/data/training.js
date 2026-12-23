@@ -244,6 +244,9 @@ export const MATTER = {
     ember: 2.6, puddle: 9, frost: 5, ripple: 1,                 // s a patch of fire, a puddle, ice on the ground last
     gust: { secs: 0.5, stone: 0.55, flame: 0.22, cloth: 5 },    // a gust's life; how far it moves stones, flames, cloaks
 };
+/** The gourd at the hip (Flask.js): where on the hips, how it leans. `pour`: the share of a whip that runs from it (or the pond) up to the hand. */
+export const FLASK = { at: [-0.25, -0.05, 0.03], lean: [0.12, 0, 0.16], pour: 0.2 };
+
 /** How the body carries a kind of move, for `secs`: a channelling pose (HeroModel._stance) or a way of moving (_moving). */
 export const POSES = {
     secs: 0.42, cone: { fire: 'jet', water: 'stream', earth: 'raising', air: 'wind' }, rush: { fire: 'dash', water: 'slide', earth: 'surf', air: 'dash' },
