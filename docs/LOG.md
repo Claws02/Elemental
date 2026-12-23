@@ -3,6 +3,12 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-23 · Online duels point at the live server (`claude/duels-server-live`)
+
+- **Did:** Caleb asked (Dec 23) to set ELEMENTAL up on Cloudflare like CLAWGames. `server/` (this branch's copy, unchanged) was uploaded through the Cloudflare connector as Worker `elemental-online` in his account, with the Durable Objects `DuelRoom` and `Count` and `ORIGINS` from `wrangler.toml`. `src/data/net.js` `url` is now `https://elemental-online.calebtlawson.workers.dev`. `server/README.md` says what is live and how to upload a change (it isn't linked to GitHub).
+- **Verified:** `/status` answers `{"open":true,"used":0}` to the website's origin (CLAWGames' `live` CI job, which checks it daily). `qa/unit.mjs` passes. `qa/online.js` still plays against the local Node server (`?server=`), so it doesn't cover the Cloudflare copy.
+- **Left:** a real duel on two phones (Wi-Fi and mobile data).
+
 ## 2026-12-23 · Carried by your element
 
 - **Did:** D-034, in the arena and duels only. Swipe up and hold: a stone slab that lays its own ramp, a water jet that bends as you swing, flight on fire from palms and feet, a ball of wind that rolls and bounces (`src/training/Ride.js`). Steered by both thumbs, paid for in breath, seen online, ridden by bots. Six deeds open six things on top of what you had (`src/training/Mastery.js`): an ending for each ride, Counter, Quick Hands. A lesson for it in every set. The game's own glide can be barred for a drop (`Glide.barred`).
