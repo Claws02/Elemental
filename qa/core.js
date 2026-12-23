@@ -51,7 +51,7 @@ const SHOTS = path.join(__dirname, 'shots');
         L.fire.ignite(piece, 'environment');
         const p = piece.pos();
         L.player.body.position.set(p.x, 0.45, p.z + 0.6);
-        await new Promise(r => setTimeout(r, 1500));
+        const g0 = L.particles.t; while (L.vitals.health >= 88 && L.particles.t - g0 < 3) await new Promise(r => setTimeout(r, 50));       // it has to catch first
         const h = L.vitals.health;
         L.player.body.position.set(0, 0.45, 6);
         L.fire.douse(piece, 'environment');
