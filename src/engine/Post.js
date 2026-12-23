@@ -93,20 +93,23 @@ export class Post {
     _resize(w, h) {
         this._free();
         this.w = w; this.h = h;
-        this.frame = new THREE.FramebufferTexture(w, h);
-        this.frame.minFilter = this.frame.magFilter = THREE.LinearFilter; this.frame.generateMipmaps = false;
+        // The scene is drawn here, its edges smoothed by the chip as it goes, and read once by the passes. Drawn to the screen and
+        // copied from it (until 2026-12-23), a phone's chip had to put the whole frame away and fetch it back in the middle.
+        this.whole = new THREE.WebGLRenderTarget(w, h, { samples: 4, depthBuffer: true, internalFormat: 'RGBA8', minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+        this.whole.texture.colorSpace = THREE.SRGBColorSpace; this.whole.texture.internalFormat = 'RGBA8';
+        this.whole.isXRRenderTarget = true;                // three's word for "this is a screen": the colours come out finished, as they would there
+        this.frame = this.whole.texture;
         const rt = k => new THREE.WebGLRenderTarget(Math.max(2, Math.round(w / k)), Math.max(2, Math.round(h / k)), { depthBuffer: false });
         this.levels = [4, 8, 16].map(k => [rt(k), rt(k)]);
         this.ray = rt(8);
     }
     _pass(mat, to) { this.quad.material = mat; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
 
-    /** After the scene has been drawn to the canvas. `sun`: where it stands from here (a direction), and its colour on screen. */
+    /** Where to draw the scene, so that render() can finish it. */
+    target() { this.r.getDrawingBufferSize(_size); if (_size.x !== this.w || _size.y !== this.h) this._resize(_size.x, _size.y); return this.whole; }
+    /** After the scene has been drawn to target(). `sun`: where it stands from here (a direction), and its colour on screen. */
     render(camera, sunDir, sunCol) {
         const r = this.r, clear = r.autoClear;
-        r.getDrawingBufferSize(_size);
-        if (_size.x !== this.w || _size.y !== this.h) this._resize(_size.x, _size.y);
-        r.copyFramebufferToTexture(this.frame);
         r.autoClear = false;
         const B = this.bright.uniforms, U = this.blur.uniforms;
         let from = this.frame, fw = this.w, fh = this.h, mat = this.bright;
@@ -146,6 +149,6 @@ export class Post {
     }
     /** Time goes on for the lenses, whether or not they are drawn (Renderer.render). */
     static tick(dt) { for (let i = lenses.length - 1; i >= 0; i--) { const l = lenses[i]; if ((l.t += dt) >= l.secs) lenses.splice(i, 1); } }
-    _free() { this.frame?.dispose(); this.levels?.flat().forEach(t => t.dispose()); this.ray?.dispose(); }
+    _free() { this.whole?.dispose(); this.levels?.flat().forEach(t => t.dispose()); this.ray?.dispose(); }
     dispose() { this._free(); for (const m of [this.bright, this.blur, this.rays, this.final]) m.dispose(); this.quad.geometry.dispose(); }
 }

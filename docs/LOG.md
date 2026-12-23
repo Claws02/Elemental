@@ -3,6 +3,15 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-23 · Fewer things to draw, and a speed test for the phone
+
+- **Why:** a phone playtest: frames are lost in the arena, in duels online, and in a quiet arena too.
+- **Did:** (1) a person near by is one jointed mesh per material, not about 20 parts (`Kit.fuse`). (2) The scene is drawn into a picture of its own for the glow and grade, instead of being copied off the screen in the middle of the frame (`engine/Post.js`). (3) Dark lamps, and lamps too far off to reach a pixel, are stepped over in the shader (`engine/Lights.js`). (4) `index.html?bench=arena`: a minute, nothing to press, and a card that says what each part of the picture costs on that device.
+- **Measured, headless:** a calm arena with three others, 148 draw calls → 89, the same triangles. The lamps: the same picture to the last value. The time of (2) can't be seen without a phone: no difference here.
+- **Walls that a thrown stone hardly wore, fixed** (yours, thrown by hand): a stone stops at a wall's face, but the game asked whether it would reach the wall's middle within two steps. When one frame held no step and the next two, it had struck and bounced before anyone looked, and the wall was none the worse: about 1 throw in 50 here. `stories.js hands` puts a stone in that state: 7 of 9 miss before, none after.
+- **New probe:** `qa/speed.js`.
+- **Not verified:** a phone. The ground is still the largest single part (about a third, headless); it is left as it is until the phone's own card says it matters.
+
 ## 2026-12-23 · Faster checks, and what they had been too slow to see
 
 - **Why:** a pull request waited 25 to 40 minutes for its checks. Measured from CI's own logs: about 120 minutes of probes, in nine uneven groups, run twice for each push (`push` and `pull_request`); one probe, `yard.js`, took 13 to 23 minutes alone. Most of it was drawing, without a graphics card, pictures no probe looks at.

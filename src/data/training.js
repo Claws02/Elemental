@@ -267,7 +267,7 @@ export const THROUGH = {
 /** A move made as an enemy's shot arrives answers it, if it is the same element (or air, which turns anything light). */
 export const ANSWER = { reach: 7, secs: 0.8, back: 1.15, taken: 1.35 };    // m, s before it lands, its harm going back, a fire move that took a fire in
 /** The game's own controls, in here (Hands.js). `stone`: what one thrown does to a fighter, and more per kg·m/s, on top of the game's own. */
-export const HANDS = { pickPx: 74, reach: 14, gust: 14, gustLen: 9, wind: 46, stream: 8, jet: 8, ball: 14, stone: [6, 0.13], orb: 9 };
+export const HANDS = { pickPx: 74, reach: 14, gust: 14, gustLen: 9, wind: 46, stream: 8, jet: 8, ball: 14, stone: [6, 0.13], orb: 9, face: 0.45 };            // `face`: m from a wall's middle to its face, and a little
 /** What the elements are made of on screen, and how long it stays (Matter.js, Stories.js). */
 export const MATTER = {
     gather: 0.11,                                               // s a shot takes from its source to the hand

@@ -69,21 +69,22 @@ export function runBench(E, { onDone } = {}) {
             device: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 120), screen: `${innerWidth}×${innerHeight} @${devicePixelRatio}`,
         };
         window.__BENCH = r;
-        card(r);
+        card(summary(r));
         onDone?.(r);
     }
 }
 
-function card(r) {
-    const el = document.createElement('div');
-    el.id = 'bench-card';
-    Object.assign(el.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', background: 'rgba(14,12,10,.92)', color: '#f0e8d8', font: '13px/1.45 ui-monospace, Menlo, monospace', padding: '16px 18px', borderRadius: '12px', zIndex: 50, maxWidth: '92vw', whiteSpace: 'pre-wrap' });
-    const text = `ELEMENTAL bench
+const summary = r => `ELEMENTAL bench
 ${r.fps} fps average · ${r.low1} fps 1% low · ${r.frames} frames
 frame ${r.ms.frame} ms = update ${r.ms.update} + physics ${r.ms.physics} + render ${r.ms.render} (+ GPU and waiting)
 peak ${r.calls} draw calls · ${(r.tris / 1000).toFixed(0)}k triangles
 resolution ${r.ratio.end}× (lowest ${r.ratio.min}×) · quality level ${r.level}
 ${r.screen} · ${r.device}`;
+
+export function card(text) {
+    const el = document.createElement('div');
+    el.id = 'bench-card';
+    Object.assign(el.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', background: 'rgba(14,12,10,.92)', color: '#f0e8d8', font: '13px/1.45 ui-monospace, Menlo, monospace', padding: '16px 18px', borderRadius: '12px', zIndex: 50, maxWidth: '92vw', whiteSpace: 'pre-wrap' });
     const pre = document.createElement('div');
     pre.textContent = text;
     const btn = document.createElement('button');

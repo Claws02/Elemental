@@ -6,7 +6,7 @@
 # They draw about one picture a second (qa/thin.js), so the game runs near a phone's speed on a machine
 # without a graphics card; except the ones that judge their pictures. THIN=0 draws everything, as slowly as it comes.
 cd "$(dirname "$0")/.." || exit 1
-FULL=" look particles stories:fire,earth,water,air "
+FULL=" look particles speed stories:fire,earth,water,air "
 bad=()
 for p in "$@"; do
   t=$SECONDS

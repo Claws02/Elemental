@@ -16,6 +16,13 @@
 
 import { THREE } from './lib.js';
 
+// A lamp that is dark, or too far off to reach this pixel, is stepped over: until 2026-12-23 each cost every lit pixel in the
+// picture its full sum, for nothing. What is seen is the same to the last bit.
+{
+    const L = THREE.ShaderChunk, a = L.lights_fragment_begin.indexOf('pointLight = pointLights[ i ];'), call = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );', b = L.lights_fragment_begin.indexOf(call, a);
+    if (a > 0 && b > a) L.lights_fragment_begin = `${L.lights_fragment_begin.slice(0, a)}pointLight = pointLights[ i ]; if ( pointLight.color.r + pointLight.color.g + pointLight.color.b > 0.0 ) {${L.lights_fragment_begin.slice(a + 30, b)}if ( directLight.visible ) ${call} }${L.lights_fragment_begin.slice(b + call.length)}`;
+}
+
 let pool = [], asks = new Map(), flashes = [], n = 0;
 const _c = new THREE.Color();
 
@@ -68,7 +75,7 @@ export function update(dt, hero) {
         s.light.distance = a.reach;
         s.light.intensity = a.power * s.k;
     }
-    for (const s of pool) if (s.key === null) s.light.intensity *= Math.max(0, 1 - dt * 10);
+    for (const s of pool) if (s.key === null) { s.light.intensity *= Math.max(0, 1 - dt * 10); if (s.light.intensity < 0.02) s.light.intensity = 0; }
 }
 
 /** How many are lit now (QA). */

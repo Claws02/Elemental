@@ -40,9 +40,9 @@ import { HeroAnimator } from '../art/HeroModel.js';
 function personModel(look) {
     const rig = npcModel(look);
     // Their own copy of the body's material, so a blow or a wind-up can light them.
-    const body = bodyMaterial(), shared = kitMaterials().body;
-    rig.root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; if (o.material === shared) o.material = body; });
-    return { root: rig.root, parts: {}, rig, anim: new HeroAnimator(rig), ownMaterials: { body } };
+    const body = bodyMaterial(), cloth = bodyMaterial(), K = kitMaterials();              // (the joined body's, and the cloak's)
+    rig.root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; if (o.material === K.bodyJ) o.material = body; else if (o.material === K.body) o.material = cloth; });
+    return { root: rig.root, parts: {}, rig, anim: new HeroAnimator(rig), ownMaterials: { body, cloth } };
 }
 
 const G = 22;                 // the world's gravity (Physics.init)
@@ -193,7 +193,7 @@ export class Creatures {
     _remove(c) {
         Physics.remove(c.entry);
         c.model.root.parent?.remove(c.model.root);
-        c.model.root.traverse(o => o.geometry?.dispose());          // its shapes leave the graphics chip with it (one that is shared is sent again when next drawn)
+        c.model.root.traverse(o => { o.geometry?.dispose(); o.skeleton?.dispose(); });          // its shapes leave the graphics chip with it (one that is shared is sent again when next drawn)
         this.all.splice(this.all.indexOf(c), 1);
     }
 
@@ -633,6 +633,7 @@ class Creature {
             if (hit > 0) { m.emissive.setRGB(1, 0.62, 0.35); m.emissiveIntensity = 1.1 * hit; }
             else { m.emissive.setRGB(1, 0.3, 0.06); m.emissiveIntensity = tell * (0.45 + 0.25 * Math.sin(T * 26)); }
             if (this.soaked) m.color.setScalar(0.6); else m.color.setScalar(1);
+            const c = this.model.ownMaterials.cloth; if (c) { c.emissive.copy(m.emissive); c.emissiveIntensity = m.emissiveIntensity; c.color.copy(m.color); }
         }
     }
 }

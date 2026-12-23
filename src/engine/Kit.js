@@ -231,6 +231,8 @@ export function kitMaterials() {
         leaf:  bodyMaterial({ sway: true }),
         crown: _crownMaterial(),
         ground: _groundMaterial(),
+        // The same two for a jointed model (fuse): a material used both ways is looked up again at every change.
+        bodyJ: bodyMaterial(), sheenJ: _sheenMaterial(),
     };
     return _mats;
 }
@@ -427,6 +429,58 @@ export class Kit {
 }
 
 /**
+ * A model of many parts on moving joints, made one: every kit part under `root` goes into one mesh per material, each corner
+ * remembering its joint, and the graphics chip moves them. The joints (the groups) stay and are turned as before; only the parts
+ * in them are gone. A person is drawn in 3 or 4 calls, not 20, and as much less again in the shadows. For parts that never
+ * move against their own joint. What is added to a joint afterwards is drawn on its own, as ever.
+ */
+export function fuse(root) {
+    const M = kitMaterials(), joined = new Map([[M.body, M.bodyJ], [M.sheen, M.sheenJ]]), byMat = new Map(), bones = [], gone = [];
+    root.updateMatrixWorld(true);
+    root.traverse(o => {
+        if (!o.isMesh || o.isSkinnedMesh || !o.name.startsWith('kit-') || !o.visible) return;
+        let joint = o.parent; const local = new THREE.Matrix4().copy(o.matrix);
+        while (joint !== root && joint.userData.kitTris !== undefined) { local.premultiply(joint.matrix); joint = joint.parent; }      // (a part's own group is no joint)
+        if (!bones.includes(joint)) bones.push(joint);
+        if (!byMat.has(o.material)) byMat.set(o.material, []);
+        byMat.get(o.material).push({ o, local, bone: bones.indexOf(joint) });
+        gone.push(o);
+    });
+    if (gone.length < 2) return root;
+    const skeleton = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), same = new THREE.Matrix4();
+    for (const [mat, parts] of byMat) {
+        const n = parts.reduce((k, q) => k + q.o.geometry.attributes.position.count, 0), g = new THREE.BufferGeometry();
+        const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), at4 = new Uint8Array(n * 4), w = new Uint8Array(n * 4);
+        let i = 0;
+        for (const { o, local, bone } of parts) {
+            const s = o.geometry; if (!local.equals(same)) s.applyMatrix4(local);
+            pos.set(s.attributes.position.array, i * 3); nor.set(s.attributes.normal.array, i * 3); col.set(s.attributes.color.array, i * 3);
+            for (let k = 0; k < s.attributes.position.count; k++, i++) { at4[i * 4] = bone; w[i * 4] = 255; }
+            s.dispose();
+        }
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        g.setAttribute('skinIndex', new THREE.BufferAttribute(at4, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4, true));
+        const m = new THREE.SkinnedMesh(g, joined.get(mat) || mat);
+        m.name = 'joined'; m.castShadow = parts.some(q => q.o.castShadow); m.receiveShadow = parts.some(q => q.o.receiveShadow);
+        m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.9);         // any pose, lying down too
+        m.bind(skeleton, same);
+        root.add(m);
+    }
+    for (const o of gone) { let q = o; do { const up = q.parent; up.remove(q); q = up; } while (q !== root && q.userData.kitTris !== undefined && !q.children.length); }
+    return root;
+}
+
+// A joined mesh's corners where its joints have them now, in the frame `inv` leads into.
+function _posed(o, g, inv) {
+    const P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, M = o.skeleton.bones.map(b => new THREE.Matrix4().multiplyMatrices(inv, b.matrixWorld)), R = M.map(m => new THREE.Matrix3().getNormalMatrix(m)), v = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) {
+        const b = I.getX(i);
+        v.fromBufferAttribute(P, i).applyMatrix4(M[b]); P.setXYZ(i, v.x, v.y, v.z);
+        v.fromBufferAttribute(N, i).applyMatrix3(R[b]).normalize(); N.setXYZ(i, v.x, v.y, v.z);
+    }
+}
+
+/**
  * A still copy of `root` as it stands now: every vertex-coloured mesh under it merged, one mesh per material,
  * in root's own frame. For far-off characters (a frozen pose costs one or two draw calls, not fifteen).
  * `skip(mesh)` leaves a mesh out.
@@ -438,7 +492,7 @@ export function bakeStill(root, skip = () => false) {
     root.traverse(o => {
         if (!o.isMesh || !o.geometry.attributes.color || skip(o)) return;
         const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-        g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+        if (o.isSkinnedMesh) _posed(o, g, inv); else g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
         (byMat.get(o.material) || byMat.set(o.material, []).get(o.material)).push(g);
     });
     const out = new THREE.Group();
@@ -459,7 +513,7 @@ export function bakeStill(root, skip = () => false) {
         geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         geo.computeBoundingSphere();
-        const m = new THREE.Mesh(geo, mat);
+        const K = kitMaterials(), m = new THREE.Mesh(geo, mat === K.bodyJ ? K.body : mat === K.sheenJ ? K.sheen : mat);
         m.castShadow = true;
         out.add(m);
     }

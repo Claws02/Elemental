@@ -24,6 +24,7 @@ import { THREE, CANNON } from '../engine/lib.js';
 import * as Physics from '../engine/Physics.js';
 import { TIER } from '../engine/Physics.js';
 import { buildHero, HeroAnimator } from '../art/HeroModel.js';
+import { fuse } from '../engine/Kit.js';
 import { MUD, GLIDE } from '../data/elements.js';
 import { MOVE, JUMP, CLIMB } from '../data/feel.js';
 import { WADE, SWIM } from '../world/WaterBodies.js';
@@ -41,6 +42,7 @@ export class PlayerController {
     /** `look`: the protagonist's colours from the character creator (art/Palette.js HERO keys). */
     constructor(scene, spawn, look = null) {
         this.rig = buildHero(look || undefined);
+        fuse(this.rig.root);
         this.anim = new HeroAnimator(this.rig);
         scene.add(this.rig.root);
 
