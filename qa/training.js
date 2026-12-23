@@ -391,8 +391,9 @@ const W = 852, H = 393;
         check(!plain.wrong.length && !plain.quick.filter(q => q[1] < 0.2).length && Object.keys(plain.shapes).length >= 2, `the body says what kind of move is coming, for as long as it should; the end of a ride, seen coming anyway, is quicker (${JSON.stringify(plain)})`);
         // Pressed through the ground by a landing, they come back up, as you do. (They fell out of the world, and you had won.)
         const under = await ev(async () => {
-            const L = __EL.lab, { Ground } = await import(location.pathname.replace(/\/[^/]*$/, '') + '/src/world/Ground.js'); L.start(); await __W(300);
-            const f = L.fighters[1], b = f.body, dig = Ground.above(b.position); f.c.mind = () => {};
+            const L = __EL.lab, { Ground } = await import(location.pathname.replace(/\/[^/]*$/, '') + '/src/world/Ground.js'); L.start();
+            const f = L.fighters[1], b = f.body; f.c.mind = () => {};        // before they can think of a ride, and hover
+            await __W(300); const dig = Ground.above(b.position);
             b.position.y -= dig + 1.5; b.velocity.set(0, -17, 0); await __W(1500);
             return { up: +Ground.above(b.position).toFixed(2), won: !!L.over };
         });
