@@ -341,7 +341,9 @@ const SHOTS = path.join(__dirname, 'shots');
         window.__piece = (r, c) => __EL.interactables.things.find(t => t.id === `TestRoom_Barricade_01_P${r}${c}`);
         // Drag the finger from the basin to a world point, in steps.
         // Drag the finger from the basin to a world point at a human pace (~0.5 s), so it aims rather than yanks.
-        window.__streamTo = async (id, p) => { const a = __screen(__EL.room.basins[1].surface), b = __screen(p); for (let k = 1; k <= 8; k++) { __touch('pointermove', id, a.x + (b.x - a.x) * k / 8, a.y + (b.y - a.y) * k / 8); await new Promise(r => setTimeout(r, 60)); } return b; };
+        window.__streamTo = async (id, p, stay = false) => { const a = __screen(__EL.room.basins[1].surface); let b = __screen(p); for (let k = 1; k <= 8; k++) { __touch('pointermove', id, a.x + (b.x - a.x) * k / 8, a.y + (b.y - a.y) * k / 8); await new Promise(r => setTimeout(r, 60)); }
+            // `stay`: the camera glides on after that, and the thumb keeps on what it is pointed at, as anybody's does, until the picture is still.
+            for (let still = 0, k = 0; stay && still < 5 && k < 60; k++) { await new Promise(r => setTimeout(r, 60)); const c = __screen(p); still = Math.hypot(c.x - b.x, c.y - b.y) < 1 ? still + 1 : 0; b = c; __touch('pointermove', id, b.x, b.y); } return b; };
         // The base mechanics, at level 1 (what each level adds is qa/growth.js's): the sandbox has every element at the top.
         Object.assign(__EL.prog.els.water, { power: 0, control: 0 });
         __EL.player.body.position.set(1.5, 0.45, -7.5); __EL.cam.yaw = 0.35; __EL.cam.pitch = 0.3;
@@ -353,7 +355,7 @@ const SHOTS = path.join(__dirname, 'shots');
     check(bs.s.on && bs.st === 'stream' && bs.vis, `touching a basin draws a stream (${bs.st})`);
 
     // 8b. Aim it at a burning plank: the fire goes out and the plank is soaked.
-    const aimed = await page.evaluate(async () => await __streamTo(41, __piece(0, 4).pos()));
+    const aimed = await page.evaluate(async () => await __streamTo(41, __piece(0, 4).pos(), true));
     const doused = await waitFor(() => !__EL.fire.isBurning(__piece(0, 4)) && __EL.fire.isWet(__piece(0, 4)), 8000);
     const dousedBy = await page.evaluate(() => __EL.EventBus.recent().filter(e => e.type === 'FireOut' && e.doused).map(e => e.cause));
     check(doused, 'the stream puts a burning plank out and soaks it');
@@ -447,8 +449,8 @@ const SHOTS = path.join(__dirname, 'shots');
     // 8g. Soaked timber will not catch: hold still on it and nothing happens.
     const wetHold = await page.evaluate(() => { const s = __screen(__piece(0, 4).pos()); __touch('pointerdown', 42, s.x, s.y); return s; });
     await wait(2500);
-    const stillOut = await page.evaluate(s => { __touch('pointerup', 42, s.x, s.y); return !__EL.fire.isBurning(__piece(0, 4)) && __EL.fire.isWet(__piece(0, 4)); }, wetHold);
-    check(stillOut, 'soaked timber will not catch');
+    const stillOut = await page.evaluate(s => { __touch('pointerup', 42, s.x, s.y); const q = __piece(0, 4), f = __EL.fire.flammables.get(q); return { ok: !__EL.fire.isBurning(q) && __EL.fire.isWet(q), wet: +(f.wet || 0).toFixed(1) }; }, wetHold);
+    check(stillOut.ok, `soaked timber will not catch (${stillOut.wet} s of wet left)`);
 
     // 8h. A flick from the stream breaks it off and throws it.
     const flung = await page.evaluate(() => {
