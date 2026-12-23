@@ -7,6 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
+- **Online duels are built and wait for a server address** (D-031, [`TRAINING.md`](TRAINING.md)). Until `server/` is deployed and its address is in `src/data/net.js`, the menu says online isn't set up. Then: two phones on mobile data.
 - **Fight controls are on trial in the Training Arena** ([`TRAINING.md`](TRAINING.md)). First phone playtest: moving changes the move, yes (D-026). Combinations, the bots' moves, the looks and the Lessons were redone after it and wait for a second. The game's own controls are unchanged; Water still can't hit flyers there.
 - **The arena's moves were rebuilt as matter** (D-029): each has a source, a flight, a hit and what it leaves; moves block and change each other; your wall and then another element is a move; the regular controls catch, cut and turn the same things; elements grow in a round. Waiting on a phone.
 - **Moves take time, what falls can be stopped, and elements take hold of bodies** (D-030); Lessons for whichever element is chosen. In the arena only. Waiting on a phone.
@@ -27,10 +28,11 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 ## Later / ideas
 
 - `docs/GROWTH_AND_COMBAT.md` is a proposal, not a decision.
-- One element alone for player against player, then battle royale. The arena's moves already take any caster; networking isn't started.
+- After duels online: quick match (needs a server that checks), then battle royale.
 
 ## Waiting on Caleb
 
+- Put the duel server online: [`server/README.md`](../server/README.md), five steps, works from a phone. Then the address goes in `src/data/net.js`.
 - Training Arena, third look: Setup → an element → Lessons, then a Duel. Is the pace right, and two seconds of ice? Then hold the crosshair and fight with targeting off. `TRAINING.md` has eight questions.
 - Switch the GitHub default branch to `main` once this PR merges (Settings > General > Default branch).
 - Build the first town in the editor on the iPad and press Save for Claude.

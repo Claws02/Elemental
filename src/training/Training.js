@@ -18,8 +18,8 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { MOVES, HOLDS, HOME, MOTION, MOTIONS, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO } from '../data/training.js';
-import { readMotion, readStance, nextInString } from './Motions.js';
+import { MOVES, HOLDS, MOTION, MOTIONS, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO } from '../data/training.js';
+import { elementsOf, homes, readMotion, readStance, nextInString } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
 import { Moves } from './Moves.js';
 import { Hands } from './Hands.js';
@@ -27,6 +27,7 @@ import { rankOf } from './Power.js';
 import { breathe, takes } from './Tempo.js';
 import { Panel } from './Panel.js';
 import { Coach } from './Coach.js';
+import { Versus, ONLINE } from './Versus.js';
 
 const KEY = 'elemental.training';
 const _v = new THREE.Vector3(), _f = new THREE.Vector3();
@@ -56,6 +57,8 @@ class Training {
         this._key = e => { if (e.code === 'Tab') { e.preventDefault(); this.next(); } };
         addEventListener('keydown', this._key);
         this.start();
+        this.versus = null;
+        if (new URLSearchParams(location.search).has('join') || g.online) this.online();
     }
 
     /** s until the hero can make another move. */
@@ -63,12 +66,17 @@ class Training {
     set wait(t) { const h = this.hero; if (h.casting) h.casting.rest = t; h.restT = t; }
     /** Locked on: the right thumb casts. */
     get on() { return !!this.target; }
+    /** Who it is against: one of the setup's, or somebody online (Versus.js). */
+    get against() { return this.versus?.fighting ? ONLINE : OPPONENTS[this.set.opponent]; }
+    /** Somebody else is in here too: the world can't be paused. */
+    get live() { return !!this.versus?.fighting; }
+    online() { this.versus ||= new Versus(this); this.versus.open(); }
 
     // ---- a round ---------------------------------------------------------------------------------------
 
     start() {
-        if (OPPONENTS[this.set.opponent].lessons) this.set.lock = 'on';
-        const g = this.g, O = OPPONENTS[this.set.opponent], S = SKILL[this.set.skill];
+        const g = this.g, O = this.against, S = SKILL[this.set.skill];
+        if (O.lessons) this.set.lock = 'on';
         this.letGo(); this.moves.clear();
         for (const f of this.fighters.slice(1)) if (g.creatures.all.includes(f.c)) g.creatures._remove(f.c);
         this.fighters = [this.hero];
@@ -80,16 +88,16 @@ class Training {
         g.player.facing = Math.PI; g.cam.yaw = 0; g.cam.pitch = CAM.pitch;
         this.hero.out = false; this.hero.slowT = 0;
         g.vitals.health = ROUND.heroHp;
-        this.hero.landed = {};
+        this.hero.landed = {}; this.hero.breath = 1; this.hero.winded = false; this.hero.restT = 0;
         g.vitals.invulnerable = this.set.hurt === 'off';
         for (let i = 0; i < (O.bots || 0); i++) {
-            // Your list is theirs: all four elements, or the one you chose. (Or one each, or one you name.)
-            const T = this.set.theirs, each = ELEMENTS[(i + this.round) % 4], own = T === 'same' ? (this.set.element === 'all' ? null : this.set.element) : T === 'each' ? each : T, el = own || each;
+            // Your list is theirs, whatever you chose. (Or one element each, or one you name.)
+            const T = this.set.theirs, mix = T === 'same' ? this.set.element : T === 'each' ? ELEMENTS[(i + this.round) % 4] : T, els = elementsOf(mix), el = els[(i + this.round) % els.length], own = els.length === 1;
             const a = O.ffa ? (i + 1) / (O.bots + 1) * 6.283 : O.passive || O.bots > 1 ? Math.PI + (i - (O.bots - 1) / 2) * 0.7 : Math.PI, r = O.ffa ? 11 : 6;
             const x = Math.sin(a) * r, z = Math.cos(a) * r, group = g.creatures.spawn({ id: `Bot_${this.round}_${i + 1}`, species: `duelist_${el}`, x, y: g.world.terrain.height(x, z), z, count: 1, spread: 0.01, aggressive: true });
             for (const c of group.members) {
                 const f = new CreatureFighter(c, O.passive ? 'Partner' : own ? c.sp.name : BOT.names.all, O.ffa ? c.id : 'bots');
-                f.lead = S.lead; f.dmgK = S.dmg; f.el = own;
+                f.lead = S.lead; f.dmgK = S.dmg; f.home = homes(mix);
                 c.hp = c.maxHp = S.hp;
                 c.sp.charge.windup = S.windup;
                 c.mind = think(this, { passive: O.passive });
@@ -100,6 +108,7 @@ class Training {
             const x = i * 5 - 2, z = -7, group = g.creatures.spawn({ id: `Bot_${this.round}_c${i}`, x, y: g.world.terrain.height(x, z), z, aggressive: true, embers: false, damage: S.dmg, ...it });
             for (const c of group.members) this.fighters.push(new CreatureFighter(c, c.sp.name, 'bots'));
         }
+        if (O.online) { this.versus.enter(); this.panel.refresh(); this.panel.coach(null); this.coach = null; return; }
         this.panel.refresh();
         this.coach = O.lessons ? new Coach(this) : (this.panel.coach(null), null);
         this.panel.say(O.lessons ? 'Lessons' : O.passive ? 'Practice' : `Round ${this.round}`, null);
@@ -164,6 +173,7 @@ class Training {
     }
     /** The crosshair held: targeting on (touch an enemy to lock on) or off (the game's own controls, whatever you touch). */
     targeting(on = this.set.lock === 'off') {
+        if (this.live) return this.panel.hint('Online, you are always locked on.');
         this.choose('lock', on ? 'on' : 'off');
         this.panel.say(on ? 'Targeting on' : 'Targeting off', null, on ? 'tap an enemy, or the crosshair, to lock on' : 'the regular controls, for everything');
     }
@@ -197,11 +207,12 @@ class Training {
     // ---- the right thumb ------------------------------------------------------------------------------------
 
     press(x, y) {
+        if (this.versus?.waiting) return true;
         if (this.over) return this.on;
         // Held in ice, a touch is a struggle.
         if (this.hero.held) { this.moves.states.struggle(this.hero); this.touch = { spent: true }; return true; }
         // What is flying at you, under the finger: caught, and from here on the game's own (Hands.js).
-        if (this.hands.press(x, y)) { this.letGo(); this.touch = null; this.passing = true; return true; }
+        if (!this.live && this.hands.press(x, y)) { this.letGo(); this.touch = null; this.passing = true; return true; }
         if (!this.target) {
             const f = this.set.lock === 'off' || this.g.channel.held ? null : this._under(x, y, CAST.pickPx);
             // A wall in the way: a flick cuts it, a tap is still a tap on whoever is behind it.
@@ -249,13 +260,13 @@ class Training {
         this.motion(m, t.air ? 'air' : this.stance, t.at);          // begun in the air, it is meant for the air, though the jump may end first
         return true;
     }
-    _elementOf(m) { return this.set.element !== 'all' ? this.set.element : HOME[m] || (this.last && this.last.el) || 'fire'; }
+    _elementOf(m) { const H = homes(this.set.element); return H[m] || (this.last && this.last.el) || H.tap; }
 
     get stance() { return readStance(this.g.input.moveVector(), this.g.player.grounded ? 0 : this.hero.height); }
 
     /** The motion `m` was made: what it casts now. (Probes and keys come in here too.) */
     motion(m, meant = this.stance, at = this.t) {
-        if (!this.target || this.over) return null;
+        if (!this.target || this.over || this.versus?.waiting) return null;
         if (this.hero.held) { this.moves.states.struggle(this.hero); return null; }
         if (!this.hero.ready) { this.queued = { m, meant, at, t: CAST.buffer }; return null; }
         let stance;
@@ -284,7 +295,7 @@ class Training {
     }
     /** Anyone casts (Fighters.js: the computer Wielders come in here). */
     moveOf(el, motion, stance) { return MOVES[el][motion][stance]; }
-    cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance); this.moves.cast(by, mv, target, o); return mv; }
+    cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(`${el}.${motion}.${stance}`, o.dir); return mv; }
 
     /** The finger stayed down after motion `m`: its element, kept up. */
     startHold(m) {
@@ -292,11 +303,12 @@ class Training {
         const el = this._elementOf(m);
         this.holdOn = this.moves.hold(this.hero, HOLDS[el], el, this.target);
         this.holdOn.tag = this.onCast(this.hero, HOLDS[el]);
+        if (this.live) this.versus.held(this.holdOn);
         this.panel.trail(null);
         this.panel.say(HOLDS[el].name, el);
         this.coach?.did('hold', el);
     }
-    letGo() { if (this.holdOn) { this.moves.letGo(this.holdOn); this.holdOn = null; this.hero.restT = TEMPO.hold.rest; } }
+    letGo() { if (this.holdOn) { this.moves.letGo(this.holdOn); this.holdOn = null; if (this.live) this.versus.held(null); this.hero.restT = TEMPO.hold.rest; } }
     /** The breath has gone out of something held. */
     spent() { this.panel.say('Out of breath', null, 'slower until the ring fills'); this.sound('gust'); }
     /** Whatever is in the hands, by motion or by the game's own controls, is dropped: the hero has been taken hold of. */
@@ -324,17 +336,17 @@ class Training {
     /** What `what` was coming down on, or at, `f` was stopped by `name`. */
     onBlock(f, name, what, above) { if (f.hero) { this.blocked = { name, what: what?.name, above }; if (above) { this.panel.say('Blocked!', what?.el, what?.name); this.coach?.did('block', name); } } }
     onMeet(f, mv, done) { if (f.hero) { this.panel.say(done ? 'Stopped in the air!' : 'Weakened', mv.el, mv.name); this.coach?.did('meet'); } }
-    onHeld(f, kind) { if (f.hero) this.panel.gripped(kind); }
-    onFree(f, kind, how) { if (f.hero) { this.panel.gripped(null); if (kind === 'frozen') this.coach?.did('free', how); } }
-    onLost(f, mv) { this.panel[f.hero ? 'say' : 'lost']?.(f.hero ? 'Knocked out of it' : f, mv.el, mv.name); }
-    onTurn(f) { if (f.hero) this.panel.say('Sent back!', 'air'); }
+    onHeld(f, kind) { if (f.hero) { this.panel.gripped(kind); if (this.live) this.versus.gripped(f.held); } }
+    onFree(f, kind, how) { if (f.hero) { this.panel.gripped(null); if (this.live) this.versus.freed(how); if (kind === 'frozen') this.coach?.did('free', how); } }
+    onLost(f, mv) { if (f.hero && this.live) this.versus.lost(); this.panel[f.hero ? 'say' : 'lost']?.(f.hero ? 'Knocked out of it' : f, mv.el, mv.name); }
+    onTurn(f, s) { if (f.hero) { this.panel.say('Sent back!', 'air'); if (this.live) this.versus.turned(s); } }
     /** An enemy's shot answered: `how` in words. */
     onAnswer(f, how, el) { if (f.hero) { this.coach?.did('answer', how); this.panel.say(how[0].toUpperCase() + how.slice(1) + '!', el); this.sound('chime'); } }
     sound(name) { EventBus.emit(EV.SOUND, { name, k: 1 }); }
 
     // ---- per frame ---------------------------------------------------------------------------------------------
 
-    before(dt) { this.moves.before(dt); }
+    before(dt) { this.moves.before(dt); if (this.live) this.versus.before(dt); }
     /** What the camera leans toward: some way along to the target. */
     focus() {
         if (!this.target) return null;
@@ -345,6 +357,7 @@ class Training {
     carry() {
         const h = this.hero, s = h.posing?.stance, P = this.g.player;
         if (s) P.stance = s;
+        if (this.versus?.waiting) { P.held = true; P.jumpWant = 0; P.push = null; }
         if (h.held || h.rootT > 0) { P.held = true; P.jumpWant = 0; P.push = null; if (h.held) P.faceTarget = null; }
     }
     pose() {
@@ -368,16 +381,17 @@ class Training {
         if (this.holdOn) { breathe(this.hero, (TEMPO.hold.cost + TEMPO.back) * dt); this.moves.holding(this.holdOn, dt); if (this.hero.breath <= 0) { this.letGo(); if (this.touch) this.touch.spent = true; this.spent(); } }
         if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; else if (this.hero.ready) { const { m, meant, at } = this.queued; this.queued = null; this.motion(m, meant, at); } }
         this.coach?.update(dt);
+        this.versus?.update(dt);
         // Who is left.
-        const O = OPPONENTS[this.set.opponent];
+        const O = this.against;
         for (const f of this.fighters) if (O.passive && f.c?.state === 'yield' && f.c.t > 2) { f.c.hp = f.c.maxHp; f.c._to('idle'); }
         if (this.target && !this.target.alive) { this.letGo(); const n = this.over ? null : this.nearest(this.hero); if (n) { this.target = null; this.lock(n); } else if (!O.passive || this.over) this.unlock(); else this.letGo(); }
         if (!this.over) {
             this.tally.t += dt;
-            if (g.vitals.health <= 1.01 && !g.vitals.invulnerable) { this.hero.out = true; this._end(false); }
-            else if (!O.passive && !this.fighters.some(f => this.moves.enemy(this.hero, f))) this._end(true);
+            if (g.vitals.health <= 1.01 && !g.vitals.invulnerable) { this.hero.out = true; if (O.online) this.versus.down(); else this._end(false); }
+            else if (!O.passive && !O.online && !this.fighters.some(f => this.moves.enemy(this.hero, f))) this._end(true);
             if (!O.passive) g.vitals.since = 0;                      // no healing by waiting, mid-fight
-        } else if ((this.over.t += dt) > ROUND.again) this.start();
+        } else if ((this.over.t += dt) > ROUND.again && !O.online) this.start();
         this._camera(dt);
         this.panel.update(dt);
     }
@@ -406,6 +420,7 @@ class Training {
     }
 
     dispose() {
+        this.versus?.dispose();
         this.off.forEach(f => f());
         removeEventListener('keydown', this._key);
         this.letGo();
@@ -420,4 +435,4 @@ const _aim = new THREE.Vector3();
 const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !(mv.kind === 'leap' && !mv.then);
 
 function _read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.set, results: t.results })); } catch (e) { /* private mode: this visit only */ } }
+function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, list: t.set.list } : t.set, results: t.results })); } catch (e) { /* private mode: this visit only */ } }

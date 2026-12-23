@@ -67,6 +67,9 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-026 | In a fight, how you move picks the move; any hit with a new element combines | decided for the arena; in the game once D-027 is | 2026-12-22 |
 | D-027 | One game: motions when locked on, hands on the world when not | decided; in the arena, not yet in the story | 2026-12-22 |
 | D-028 | A finished picture: colour, glow and detail drawn by shaders, not by files | proposed (asked for 2026-12-22; the look awaits a phone) | 2026-12-22 |
+| D-029 | The arena's moves are matter, and meet each other | proposed | 2026-12-22 |
+| D-030 | A move takes time, everything can be stopped, elements take hold of bodies | proposed | 2026-12-22 |
+| D-031 | Duels online: a friend's code, best of three, one to four elements | proposed | 2026-12-23 |
 
 ---
 
@@ -399,3 +402,14 @@ Tradeoffs:   (a) is 64 timers to read. (b) slows the first seconds of the arena.
 Mobile fit:  no new gestures. A motion made too early is kept up to 0.9 s, and keeps the stance it was made in. Held in ice, tapping is the way out.
 Decision:    (b), (e), (g), for everybody alike (`TEMPO`, `ABOVE`, `STATE`). Flips: breath goes if the ring is never looked at; holds shorten if two seconds without control feels long.
 Verify by:   `qa/stories.js time above states`, `qa/training.js 12` to `17` · a playtest [unverified]
+
+### D-031 Duels online: a friend's code, best of three, one to four elements            Status: proposed (asked for 2026-12-23; built, unplayed between two real phones)
+Question:    How do two people fight each other, at no cost, without tying the game to one host?
+Player fantasy served:   my elements against yours
+Loop level:  encounter → session
+Options:     meeting: (a) a code · (b) quick match with strangers. Elements: (c) both the same · (d) each picks one to four, hidden until both are ready, free to change between rounds. Netcode: (e) the server runs the fight · (f) lockstep · (g) each phone runs all of it and decides what happens to its own player. Host: (h) Cloudflare's free plan, with our own stop at 70% of it · (i) any Node machine
+Evidence:    chosen when asked: (a), (d), stop before the cap, switchable host. The fight is physics in floating point and not repeatable, so (f) would drift apart; (e) means the whole game on a paid server.
+Tradeoffs:   (g) feels right to whoever is defending: a wall that stopped it on your screen did stop it. The attacker sees the harm a moment late, and now and then sees a hit that didn't count. A changed client could cheat: fine between friends, not for strangers or prizes.
+Mobile fit:  the link opens straight into the room; no typing. A tab put away for a moment gets its seat back.
+Decision:    (a), (d), (g), (h) with (i) kept working by its own test. With fewer elements, the motions left over go to the ones you have, so one element has sixteen moves and two have eight each. Regular controls and pausing are off in a duel. Flips: quick match needs (e), or a check on what phones report.
+Verify by:   `qa/online.js` (also with `LAG=120`), `qa/unit.mjs` · two phones on mobile data [unverified] · whether one element holds up against four [unverified]

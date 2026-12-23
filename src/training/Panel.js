@@ -9,7 +9,8 @@
 //   the setup        a drawer (the pause menu's look): what is on trial, and who against
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { ELEMENTS, MOTIONS, STANCES, MOVES, OPPONENTS, SKILL, HOME, HOLDS, COMBOS, STRING, LESSON } from '../data/training.js';
+import { ELEMENTS, MOTIONS, STANCES, MOVES, OPPONENTS, SKILL, HOLDS, COMBOS, STRING, LESSON } from '../data/training.js';
+import { elementsOf, homes, mixOf } from './Motions.js';
 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const colour = el => el === 'combo' ? '#ffe08a' : el ? hex(ELEMENT[el].rune) : '#f4ecdc';
@@ -22,6 +23,19 @@ const glyph = m => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${GL
 const STROKE = { tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20' };
 const MOTION_NAME = { tap: 'Tap', up: 'Swipe up', side: 'Swipe sideways', circle: 'Circle' };
 
+/**
+ * All four, or any few. From all, a touch picks that one alone; after that each touch adds one or takes it away (never the last).
+ * `pick(mix)` hears of it.
+ */
+export function elementPicker(mix, pick) {
+    const on = elementsOf(mix), all = mix === 'all', row = el('div', 'seg tr-els');
+    const btn = (name, lit, fn, k) => { const b = el('button', lit ? 'on' : '', name); b.type = 'button'; b.setAttribute('aria-pressed', String(lit)); if (k) { b.dataset.el = k; b.style.setProperty('--rune', colour(k)); } b.onclick = e => { e.stopPropagation(); fn(); }; row.append(b); };
+    btn('All four', all, () => pick('all'));
+    for (const k of ELEMENTS) btn(ELEMENT[k].name, !all && on.includes(k), () => pick(all ? k : on.includes(k) ? on.length > 1 ? mixOf(on.filter(e => e !== k)) : mix : mixOf([...on, k])), k);
+    const h = homes(mix), box = el('div'), say = on.map(k => `${ELEMENT[k].name}: ${MOTIONS.filter(m => h[m] === k).map(m => MOTION_NAME[m].toLowerCase()).join(', ')}`).join('. ');
+    box.append(row, el('div', 'note', on.length === 1 ? `Every motion is ${ELEMENT[on[0]].name}: sixteen moves.` : `${say}.`));
+    return box;
+}
 const LOCK_HOLD = 350;            // ms
 const PIPS = ['', 'II', 'III'];
 
@@ -65,7 +79,7 @@ export class Panel {
 
     // ---- the drawer -----------------------------------------------------------------------------------------
 
-    open() { this._render(); this.$('.tr-menu').classList.add('on'); this.t.g.pause(true); }
+    open() { this._render(); this.$('.tr-menu').classList.add('on'); this.t.g.pause(!this.t.live); }
     close() { this.$('.tr-menu').classList.remove('on'); this.t.g.pause(false); }
     _render() {
         const t = this.t, S = t.set, items = this.$('.tr-menu .items');
@@ -80,6 +94,8 @@ export class Panel {
         const chapters = el('div', 'seg');
         LESSON.chapters.forEach((name, i) => { if (t.coach?.steps.some(s => s.chapter === i)) chapters.append(btn(name, '', () => { t.coach.chapter(i); this.close(); }, t.coach.step?.chapter === i ? 'on' : '')); });
         const at = items.parentElement.scrollTop;
+        // Online: only what is yours alone to change, and the way out.
+        if (t.live) { items.replaceChildren(btn('Back to the duel', 'it goes on meanwhile', () => this.close(), 'primary'), label('Does moving change the move?'), seg('movement', onOff), label('Show the moves on screen?'), seg('list', onOff), btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); }), label('Your moves'), this._moves()); return; }
         items.replaceChildren(
             btn('Fight', 'close this', () => this.close(), 'primary'),
             btn('Start the round again', '', () => { t.start(); this.close(); }),
@@ -87,8 +103,8 @@ export class Panel {
             note(S.lock === 'on' ? 'Tap an enemy to lock on and fight with motions. Nobody locked: the regular controls. Tap the crosshair for the next enemy; hold it to turn this off and on.' : 'The regular controls for everything, fights too, as in the story.'),
             label('Does moving change the move?'), seg('movement', onOff),
             note(S.movement === 'on' ? 'Toward them attacks, back defends, in the air hits from above. Moving sideways never changes it.' : 'Dodge as you like: your left thumb never changes the move. Same motion again: the next move of its string. Swipe down: guard.'),
-            label('Your elements'), seg('element', [['all', 'All'], ...names]),
-            note(S.element === 'all' ? 'The motion picks the element.' : `The motion picks the move: sixteen with ${ELEMENT[S.element].name} alone.`),
+            label('Your elements: one, or any few'), elementPicker(S.element, mix => { t.choose('element', mix); this._render(); }),
+            btn('Duel somebody online', 'best of three, with a code', () => { this.close(); t.online(); }),
             label('Against'), opp,
             ...(t.coach ? [label('Go to a lesson'), chapters] : []),
             ...(OPPONENTS[S.opponent].wielders ? [label('Their moves'), seg('theirs', [['same', 'Same as yours'], ['each', 'One each'], ...names])] : []),
@@ -98,22 +114,22 @@ export class Panel {
             label('Show the moves on screen?'), seg('list', onOff),
             label('How each way is going'), note(`Moving changes the move: ${pct(t.results.on)}`), note(`Moving never does: ${pct(t.results.off)}`), note(`Targeting off: ${pct(t.results.free)}`),
             btn('Clear these', '', () => { t.forget(); this._render(); }),
-            label(S.element === 'all' ? 'Every move' : `Every ${ELEMENT[S.element].name} move`), this._moves());
+            label(S.element === 'all' ? 'Every move' : `Every ${elementsOf(S.element).map(e => ELEMENT[e].name).join(' and ')} move`), this._moves());
         items.parentElement.scrollTop = at;
     }
     _moves() {
-        const S = this.t.set, on = S.movement === 'on', box = el('div', 'tr-moves');
+        const S = this.t.set, on = S.movement === 'on', box = el('div', 'tr-moves'), els = elementsOf(S.element), home = homes(S.element);
         for (const m of MOTIONS) {
-            const k = S.element === 'all' ? HOME[m] : S.element, row = el('div', 'tr-move');
+            const k = home[m], row = el('div', 'tr-move');
             row.style.setProperty('--rune', colour(k));
             row.innerHTML = `<h3>${glyph(m)} ${MOTION_NAME[m]}</h3>`;
             const ways = on ? { still: 'Standing or sideways', toward: 'Toward them', back: 'Back', air: 'In the air' } : { [STRING.order[0]]: 'First', [STRING.order[1]]: 'Again', [STRING.order[2]]: 'And again', back: 'Then swipe down' };
             for (const s of Object.keys(ways)) { const p = el('p'); p.append(el('span', '', ways[s]), el('b', '', MOVES[k][m][s].name)); row.append(p); }
-            if (S.element === 'all') { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', HOLDS[k].name)); row.append(p); }
+            if (els.length > 1) { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', HOLDS[k].name)); row.append(p); }
             box.append(row);
         }
-        if (S.element !== 'all') box.append(el('div', 'note', `Keep holding after any motion: ${HOLDS[S.element].name}.`));
-        else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements: any move, then a hit with another')); for (const [k, o] of Object.entries(COMBOS)) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', o.name)); c.append(p); } box.append(c); }
+        if (els.length === 1) box.append(el('div', 'note', `Keep holding after any motion: ${HOLDS[els[0]].name}.`));
+        else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements: any move, then a hit with another')); for (const [k, o] of Object.entries(COMBOS)) if (k.split('+').every(e => els.includes(e))) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', o.name)); c.append(p); } box.append(c); }
         return box;
     }
 

@@ -15,7 +15,7 @@ import { SPECIES } from '../data/creatures.js';
 import { BEHAVIOURS } from '../creatures/Behaviours.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { BOT, ELEMENTS, HOME, MARK, MOVES, POSES, SKILL, TEMPO } from '../data/training.js';
+import { BOT, ELEMENTS, MARK, MOVES, POSES, SKILL, TEMPO } from '../data/training.js';
 import { breathe, takes } from './Tempo.js';
 
 const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
@@ -160,8 +160,8 @@ export function think(arena, { passive = false } = {}) {
             else if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: falls ? (c.pos.x - shot.p.x || rnd()) : -shot.v.z * s, z: falls ? (c.pos.z - shot.p.z || rnd()) : shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
             else if (r < S.dodge + S.guard) {
                 // In kind, if they have that element, timed as you would have to; or behind a guard.
-                const el = shot.look === 'ice' ? 'water' : shot.mv.el, motion = Object.keys(HOME).find(m => HOME[m] === el);
-                if (Math.random() < 0.5 && (!me.el || me.el === el)) _cast(arena, me, null, foe, { motion: me.el ? 'tap' : motion, stance: 'still', el }); else if (!me.guard) _cast(arena, me, BOT.guard, foe);
+                const el = shot.look === 'ice' ? 'water' : shot.mv.el, motion = Object.keys(me.home).find(m => me.home[m] === el);
+                if (Math.random() < 0.5 && motion) _cast(arena, me, null, foe, { motion, stance: 'still', el }); else if (!me.guard) _cast(arena, me, BOT.guard, foe);
             }
         }
         if (c.dodge && (c.dodge.t -= dt) > 0) { b.velocity.x = c.dodge.x * BOT.dodgeSpeed; b.velocity.z = c.dodge.z * BOT.dodgeSpeed; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
@@ -184,10 +184,10 @@ export function think(arena, { passive = false } = {}) {
     };
 }
 
-// One of `list`, in the element it plays: all four, picked by the motion as yours are, or its own.
+// One of `list`, in the element that motion is for them: `home` (Motions.js), as yours is.
 function _pick(me, list) {
     const [motion, stance] = list[Math.random() * list.length | 0].split('.');
-    return { motion, stance, el: me.el || HOME[motion] };
+    return { motion, stance, el: me.home[motion] };
 }
 function _cast(arena, me, list, foe, q = _pick(me, list), shown = 0) {
     // What they have shown already counts toward the move's own wind-up: no less than yours, no more than twice.
@@ -200,4 +200,4 @@ function _cast(arena, me, list, foe, q = _pick(me, list), shown = 0) {
 }
 const rnd = () => Math.random() - 0.5;
 // Of its guards, those that stop what falls.
-const _covers = me => BOT.guard.filter(id => { const [m, s] = id.split('.'), mv = MOVES[me.el || HOME[m]][m][s]; return ['wall', 'guard'].includes(mv.kind); });
+const _covers = me => BOT.guard.filter(id => { const [m, s] = id.split('.'), mv = MOVES[me.home[m]][m][s]; return ['wall', 'guard'].includes(mv.kind); });

@@ -15,12 +15,12 @@ node scripts/validate-scenes.mjs   # every scenes/*.json against the schema
 node qa/unit.mjs              # saves, ledger, scene conditions
 node qa/smoke.js              # boot, move, grab, flick, break, budget (needs server on :8140)
 node qa/playthrough.js        # New Game to the credits on one save (~10 min headless)
-node qa/<area>.js             # look, lesson, core, creatures, prologue, abilities, terrain, world, movement, buildings, stories …
+node qa/<area>.js             # look, lesson, core, creatures, prologue, abilities, terrain, world, movement, buildings, stories, online …
 ?bench                        # fixed Thornwick run, frame-time card (docs/PERFORMANCE.md)
 ?debug  ?mute  ?nohaptics     # fps readout · no sound · no buzz
 ```
 
-CI runs all of the above except the playthrough and ?bench, the probes in seven parallel groups (`qa/run.sh`). A gameplay change gets a probe in `qa/`.
+CI runs all of the above except the playthrough and ?bench, the probes in eight parallel groups (`qa/run.sh`). A gameplay change gets a probe in `qa/`.
 
 ## Map
 
@@ -36,6 +36,7 @@ CI runs all of the above except the playthrough and ?bench, the probes in seven 
 | `src/audio/`, `src/ui/` | synthesised sound; HUD, guide, title, epilogue and credits |
 | `src/world/`, `src/creatures/`, `src/story/`, `src/art/` | structures/skins, creatures+behaviours, story runner, models |
 | `src/training/` | the Training Arena: new controls on trial, loaded for scene `training` only |
+| `src/net/`, `server/` | the line to an online duel; its server, for Cloudflare or plain Node (`server/README.md`) |
 | `scenes/` | every place, as JSON (`docs/SCENES.md`) |
 
 ## Rules

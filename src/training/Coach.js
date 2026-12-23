@@ -13,13 +13,15 @@
 // 'answer'|'free', what). Any step can be skipped.
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { COMBOS, HOLDS, HOME, LESSON, MOTIONS, MOVES, STATE, STRING, THROUGH } from '../data/training.js';
+import { COMBOS, HOLDS, LESSON, MOTIONS, MOVES, STATE, STRING, THROUGH } from '../data/training.js';
+
+import { elementsOf, homes } from './Motions.js';
 
 const up1 = s => s[0].toUpperCase() + s.slice(1);
 
-/** Every step for `element` ('all' or one of them). `moving`: does how you move change the move? Pure: qa/unit.mjs reads it. */
+/** Every step for `element` ('all', one, or a few: 'fire+air'). `moving`: does how you move change the move? Pure: qa/unit.mjs reads it. */
 export function lessons(element = 'all', moving = true) {
-    const of = m => element === 'all' ? HOME[m] : element, S = LESSON.stroke, steps = [], say = m => ELEMENT[of(m)].name;
+    const els = elementsOf(element), many = els.length > 1, home = homes(element), of = m => home[m], S = LESSON.stroke, steps = [], say = m => ELEMENT[of(m)].name;
     const add = (chapter, o) => steps.push({ chapter, ...o });
     // How a move of each stance is asked for: with the left thumb, or without it.
     const how = (m, stance) => {
@@ -32,19 +34,21 @@ export function lessons(element = 'all', moving = true) {
     for (const [i, stance] of ['still', 'toward', 'back', 'air'].entries()) {
         for (const m of MOTIONS) {
             const mv = MOVES[of(m)][m][stance], h = how(m, stance);
-            add(i, { title: element === 'all' ? `${say(m)}: ${mv.name}` : mv.name, el: of(m), draw: m, stick: h.stick, jump: h.jump, text: `${h.text} ${mv.hide ? 'Nobody sees you in it.' : LESSON.does[mv.kind]}`, need: ['move', `${m}.${stance}`] });
+            add(i, { title: many ? `${say(m)}: ${mv.name}` : mv.name, el: of(m), draw: m, stick: h.stick, jump: h.jump, text: `${h.text} ${mv.hide ? 'Nobody sees you in it.' : LESSON.does[mv.kind]}`, need: ['move', `${m}.${stance}`] });
         }
-        if (!i) add(0, { title: `Keep it going: ${HOLDS[element === 'all' ? 'water' : element].name}`, el: element === 'all' ? 'water' : element, draw: element === 'all' ? 'side' : 'tap', hold: true, text: `${up1(S[element === 'all' ? 'side' : 'tap'])}, and keep your thumb down. It uses your breath: the ring round the crosshair.`, need: ['hold'] });
+        const hm = els.length === 4 ? 'side' : 'tap';
+        if (!i) add(0, { title: `Keep it going: ${HOLDS[of(hm)].name}`, el: of(hm), draw: hm, hold: true, text: `${up1(S[hm])}, and keep your thumb down. It uses your breath: the ring round the crosshair.`, need: ['hold'] });
     }
     // What comes at you.
-    const [bm, bf] = LESSON.block[element], [mm, mf] = LESSON.meet[element], [am, af] = LESSON.answer[element], B = MOVES[of(bm)][bm].back, foe = id => { const [e, m, s] = id.split('.'); return { ...MOVES[e][m][s] }; };
+    const pick = T => T[element] || T[els.find(e => T[e] && of(T[e][0]) === e)], [bm, bf] = pick(LESSON.block), [mm, mf] = pick(LESSON.meet), [am, af] = pick(LESSON.answer), B = MOVES[of(bm)][bm].back, foe = id => { const [e, m, s] = id.split('.'); return { ...MOVES[e][m][s] }; };
     add(4, { title: 'From above', el: of(bm), draw: bm, stick: moving ? 'down' : null, foe: foe(bf), text: `${foe(bf).name} is coming. ${how(bm, 'back').text} ${B.kind === 'wall' ? `${B.name} bends over you.` : `${B.name} takes it.`}`, need: ['block'] });
     add(4, { title: 'Meet it', el: of(mm), draw: mm, foe: foe(mf), text: `Something is falling on you: ${S[mm]} while it falls, and yours goes up to it.`, need: ['meet'] });
-    add(4, { title: element === 'air' ? 'Blow it back' : { fire: 'Take the fire in', earth: 'Catch it', water: 'Lead it round' }[of(am)], el: of(am), draw: am, foe: foe(af), text: `As it reaches you, ${S[am]}.`, need: ['answer'] });
+    add(4, { title: of(am) === 'air' ? 'Blow it back' : { fire: 'Take the fire in', earth: 'Catch it', water: 'Lead it round' }[of(am)], el: of(am), draw: am, foe: foe(af), text: `As it reaches you, ${S[am]}.`, need: ['answer'] });
     add(4, { title: 'Frozen', el: 'water', ice: true, text: 'Held in ice. Tap, tap, tap: the ice cracks sooner.', need: ['free'] });
     // Two things made into one.
-    for (const [a, b, k] of LESSON.walls[element] || []) add(5, { title: THROUGH[k].name, el: of(b), draw: a, then: b, stick: moving ? 'down' : null, text: moving ? `Stick back: ${S[a]}, and a wall stands. Let go of the stick, face it, and ${S[b]}.` : `${up1(S[a])}, swipe down, and a wall stands. Now ${S[b]}.`, need: ['combo', THROUGH[k].name] });
-    if (element === 'all') for (const [a, b] of LESSON.combos) { const c = COMBOS[[HOME[a], HOME[b]].sort().join('+')]; add(5, { title: `${say(a)} and ${say(b)}: ${c.name}`, draw: a, then: b, text: `${up1(S[a])}, then ${S[b]}.`, need: ['combo', c.name] }); }
+    for (const [a, b, k] of Object.values(LESSON.walls).flat().filter(([a, b, k]) => `${of(a)}+${of(b)}` === k)) add(5, { title: THROUGH[k].name, el: of(b), draw: a, then: b, stick: moving ? 'down' : null, text: moving ? `Stick back: ${S[a]}, and a wall stands. Let go of the stick, face it, and ${S[b]}.` : `${up1(S[a])}, swipe down, and a wall stands. Now ${S[b]}.`, need: ['combo', THROUGH[k].name] });
+    const made = new Set();
+    for (const [a, b] of LESSON.combos) { const c = COMBOS[[of(a), of(b)].sort().join('+')]; if (!c || made.has(c)) continue; made.add(c); add(5, { title: `${say(a)} and ${say(b)}: ${c.name}`, draw: a, then: b, text: `${up1(S[a])}, then ${S[b]}.`, need: ['combo', c.name] }); }
     return steps;
 }
 

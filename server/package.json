@@ -1,0 +1,1 @@
+{ "name": "elemental-online", "private": true, "type": "module", "scripts": { "start": "node node.mjs", "deploy": "npx wrangler@4 deploy" } }

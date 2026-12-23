@@ -134,6 +134,7 @@ export class Moves {
     }
     /** Made just as an enemy's shot arrives, a move of the same element takes hold of it; air turns whatever is light. */
     _answer(by, mv) {
+        if (by.net) return null;                                 // their phone says what they turned (Versus.js)
         const c = by.at(new THREE.Vector3());
         for (const s of this.shots) {
             if (s.dead || s.t < 0 || !this.enemy(s.by, by)) continue;
@@ -221,7 +222,7 @@ export class Moves {
         return Physics.add({ body, tier: TIER.STATIC, id: `TrainWall_${++this.casts}`, data: { slab: w } });
     }
     /** What a move of `el` is worth in `by`'s hands now. */
-    power(by, el, src = null) { return POWER.worth[this.arena.rank?.(by, el) ?? rankOf(by.landed?.[el] || 0)] * (src ? POWER.near : 1); }
+    power(by, el, src = null) { return by.net ? by.power || 1 : POWER.worth[this.arena.rank?.(by, el) ?? rankOf(by.landed?.[el] || 0)] * (src ? POWER.near : 1); }
 
     // ---- shots ---------------------------------------------------------------------------------------
 
@@ -334,13 +335,14 @@ export class Moves {
     }
     // Sent back at whoever threw it.
     _turn(s, f) {
+        if (f.net && !f.told) { s.dead = true; return; }         // theirs to say: it is gone here, and comes back when they do
         const v = s.v.length(), back = s.by;
         s.by = f; s.t = 0; s.g = 0; s.hit.clear(); s.seen = null;
         s.v.copy(back.at(_b)).sub(s.p).setLength(v * 1.1);
         this.M.gust(s.p, 2, 6, _b.copy(s.v).normalize(), [f]);
         lens(s.p, 1.4, 0.05, { secs: 0.3, ring: true });
         this.sound('gust', 1, s.p);
-        this.arena.onTurn?.(f);
+        this.arena.onTurn?.(f, s);
     }
     // `met`: the wall it was stopped by. That has had the blow already, and keeps its blast off whoever is behind, even as it falls.
     _land(s, p, f, met = null) {
@@ -842,13 +844,13 @@ export class Moves {
         }
         if (!by.hero) dmg *= by.dmgK ?? 1;
         // Struck while making a move, or on the way down: it is lost.
-        if (!o.quiet && !to.guard && dmg >= TEMPO.breaks && to.casting && !['guard', 'wall'].includes(to.casting.mv.kind)) this.lose(to);
-        const dive = !o.quiet && this.dives.find(d => d.by === to);
+        if (!to.net && !o.quiet && !to.guard && dmg >= TEMPO.breaks && to.casting && !['guard', 'wall'].includes(to.casting.mv.kind)) this.lose(to);
+        const dive = !to.net && !o.quiet && this.dives.find(d => d.by === to);
         if (dive && (dmg >= TEMPO.breaks || el === 'air')) { this.dives.splice(this.dives.indexOf(dive), 1); this.tell(dive.mv, 'clash', 'knocked out of the air'); to.posing = null; this.arena.onBlock?.(by, o.name || 'A blow', dive.mv, true); }
         dmg = this.states.blow(to, dmg, el, o);
         const was = to.hp;
         to.hurt(dmg, el, by);
-        this._grow(by, el, dmg);
+        if (!to.net) this._grow(by, el, dmg);
         if (o.dir && (o.push || o.up)) { if (o.push && !to.guard) to.shove = { x: o.dir.x * o.push * Math.min(1, 90 / to.body.mass), z: o.dir.z * o.push * Math.min(1, 90 / to.body.mass), t: 0.18 }; if (o.up) to.push(o.dir, 0, o.up); }
         this.states.after(to, by, el, o);
         if (o.burn && !(to.guard?.el === 'water') && !(to.wetT > 0.5) && !to.held) to.burn = { by, t: o.burn, tick: 0.5 };
@@ -960,7 +962,7 @@ export class Moves {
             // On somebody's head, or a wall's top: that's the landing. Not one still frame, though: physics steps at 60 and a phone may draw at 120.
             const y = d.by.body.position.y;
             d.stuck = d.stuck === undefined || d.y - y >= dt * 3 ? 0 : d.stuck + dt; d.y = y;            // (the first frame has not fallen yet)
-            const stopped = d.t > 0.06 && d.stuck > 0.04;
+            const stopped = !d.by.net && d.t > 0.06 && d.stuck > 0.04;
             if (this.above.dive(d, d.above ?? y)) { this.dives.splice(this.dives.indexOf(d), 1); continue; }
             d.above = y;
             this._diving(d, dt);

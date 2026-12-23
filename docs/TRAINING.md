@@ -143,9 +143,18 @@ What would lift it next is the characters themselves: finer models, and a caster
 
 Rounds won, attacks landed and damage taken are kept for each way, side by side.
 
-**All elements, or one.** With one, the motion picks the move: sixteen for each element. For training and later fights between players, not for the story.
+**All elements, one, or any few.** Each keeps its own motion, and the motions of those you leave out go to the ones you have: one element has sixteen moves, two have eight each. For training and duels, not for the story.
 
 **Against:** practice partners who never hit back, birds, a duel, three on one, last one standing, beasts, a golem. Three levels of skill, and whether you can be hurt. **Their moves** are the same sixteen as yours unless you choose otherwise.
+
+## Online duel
+
+Title → **Online Duel**, or Setup → *Duel somebody online*. One makes a room and sends the link; the other opens it. Each picks one to four elements, hidden until both are ready, then best of three. You can change elements between rounds. A round is 150 seconds; after that, more health left wins.
+
+- Always locked on, and it can't be paused: the other one is still there.
+- Each phone decides what hits its own player (`Versus.js`), so what stops a move on your screen has stopped it.
+- A dropped line has 20 seconds to come back, and a reloaded page gets its seat back.
+- The server, putting it online, the daily cap and moving to another host: [`server/README.md`](../server/README.md). Until its address is in `src/data/net.js`, the menu says online isn't set up.
 
 ## What to decide by playing
 
@@ -189,5 +198,6 @@ The game's side is four small hooks: `lab` in `Game.js`, `Creatures.spawn`, `Vit
 ## Not in it yet
 
 - **Water runs out nowhere.** D-023's drawn-and-carried water isn't in this trial: all four elements come from your hands.
-- **Player against player, and battle royale.** Moves already take any caster and any target, and last one standing plays the format against bots, but there is no networking.
+- **Battle royale.** Last one standing plays the format against bots; online is two players (below).
+- **Quick match with strangers.** It needs a server that checks what phones report (D-031).
 - Sixteen moves for a creature: beasts and birds keep their own attacks.
