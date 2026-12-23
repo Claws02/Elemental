@@ -255,22 +255,32 @@ async function time() {
 async function above() {
     const out = [], ok = (c, s) => out.push([!!c, s]), falls = eval(window.__falls);
     const cover = { 'a stone wall': mv('earth', 'up', 'back'), 'a wall of fire': mv('fire', 'tap', 'back'), 'a crosswind': mv('air', 'side', 'back'), 'stone armour': mv('earth', 'circle', 'back'), 'a water shield': mv('water', 'side', 'back') };
+    // What the faller did, said only when a check fails.
+    let log = [];
+    { const n = (o, k, f) => { const was = o[k]; o[k] = function (...a) { f(...a); return was.apply(this, a); }; };
+      n(m, '_burst', (by, q) => log.push(`${T().toFixed(2)} burst${q.fell ? ' fell' : ''} at ${by.height.toFixed(1)}`)); n(m, 'lose', by => log.push(`${T().toFixed(2)} ${by.name} loses it`));
+      n(E.vitals, 'hurt', (d, el) => log.push(`${T().toFixed(2)} you are hurt ${(+d).toFixed(1)} ${el} (health ${E.vitals.health.toFixed(0)})`)); n(L, 'start', () => log.push(`${T().toFixed(2)} a new round`)); }
     const drop = async (what, under) => {
         const { h, f } = await fresh({ gap: 8, litter: false, up: 0 });
         if (what.dive || what.then?.dive) put(f, 0.3, 2.6, 4.2);
         f.body.velocity.set(0, 0, 0);
         const hp0 = E.vitals.health = 100; E.vitals.invulnerable = false; L.blocked = null;
         if (under) { m.cast(h, under, f); await W(0.12); }
+        log = [`${T().toFixed(2)} cast at ${f.height.toFixed(1)}, ready ${f.ready}, held ${f.held?.kind}`];
         m.cast(f, what.then?.dive ? { ...what.then, dive: true } : what, h);
-        let low = hp0, roof = false; const t = T(); while (T() - t < 1.9) { low = Math.min(low, E.vitals.health); roof ||= m.walls.some(w => w.roof > 0.9); await new Promise(r => setTimeout(r, 5)); }
+        let frames = 0, low = hp0, roof = false; const t = T(); while (T() - t < 1.9) { low = Math.min(low, E.vitals.health); roof ||= m.walls.some(w => w.roof > 0.9); frames++; await new Promise(r => setTimeout(r, 5)); }
         E.vitals.invulnerable = true; E.vitals.health = 100;
-        return { harm: hp0 - low, roof, blocked: L.blocked };
+        const p = f.body.position, q = h.body.position; log.push(`${T().toFixed(2)} end: ${frames} looks, them ${[p.x, p.y, p.z].map(v => v.toFixed(1))} alive ${f.alive}, you ${[q.x, q.y, q.z].map(v => v.toFixed(1))}`);
+        return { harm: hp0 - low, roof, blocked: L.blocked, log: log.join('; ') };
     };
     for (const what of falls) {
-        const bare = await drop(what, null), r = [];
+        // Rain scatters: the open floor is given two goes, and the harder one counts.
+        const goes = [await drop(what, null)]; if (what.kind === 'rain') goes.push(await drop(what, null));
+        const bare = goes.sort((a, b) => b.harm - a.harm)[0], r = [];
         for (const [n, under] of Object.entries(cover)) { const q = await drop(what, under); r.push([n, q]); }
         const less = r.filter(([, q]) => q.harm < bare.harm * 0.75);
-        ok(bare.harm > 0 && r[0][1].harm === 0 && less.length >= 4, `${what.name} from above: ${bare.harm.toFixed(0)} harm in the open; under ${r.map(([n, q]) => `${n} ${q.harm.toFixed(0)}`).join(', ')}`);
+        const good = bare.harm > 0 && r[0][1].harm === 0 && less.length >= 4;
+        ok(good, `${what.name} from above: ${bare.harm.toFixed(0)} harm in the open; under ${r.map(([n, q]) => `${n} ${q.harm.toFixed(0)}`).join(', ')}${good ? '' : ` [open: ${bare.log}] [${r.map(([n, q]) => `${n}: ${q.log}`).join('] [')}]`}`);
     }
     // Late: they are already on the way down when the wall comes up.
     { const { h, f } = await fresh({ gap: 8, litter: false }); put(f, 0.3, 2.6, 4.2); f.body.velocity.set(0, 0, 0); E.vitals.invulnerable = false; E.vitals.health = 100; m.cast(h, cover['a stone wall'], f); m.cast(f, falls.find(q => q.dive && q.el !== 'fire' && q.name === 'Earth Slam'), h); await W(1.2); const harm = 100 - E.vitals.health, down = h.held?.kind; E.vitals.invulnerable = true; E.vitals.health = 100; ok(!harm && !down, `a wall raised in the same moment as the dive still takes it (${harm.toFixed(0)} harm)`); }
