@@ -16,7 +16,9 @@
 // `?debug` or `?bench` (docs/AUDIT_2026-12.md C1).
 // ============================================================
 
+import { THREE } from '../engine/lib.js';
 import { EventBus, EV } from '../core/EventBus.js';
+import { COMBAT } from '../data/combat.js';
 import { ELEMENT } from '../art/Palette.js';
 import { CUES, ringPattern } from '../data/cues.js';
 import { WHAT } from '../data/growth.js';
@@ -37,6 +39,7 @@ export class Hud {
             <div class="hud-element" id="hud-element"><span class="rune"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></span><span class="label"></span></div>
             <div class="hud-health" id="hud-health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <div class="hud-rings" id="hud-rings" aria-label="Your elements"></div>
+            <div class="hud-threats" id="hud-threats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             <div class="hud-levelup" id="hud-levelup" role="status"><b></b><span></span></div>
             <div class="hud-hint" id="hud-hint">
                 <div><b>Bottom-left thumb</b> move</div>
@@ -429,6 +432,34 @@ export class Hud {
         setTimeout(() => line.classList.add('fade'), 2600);
         setTimeout(() => line.remove(), 3400);
         while (log.children.length > 3) log.firstChild.remove();
+    }
+
+    /**
+     * A blow coming from out of view: a mark at the screen's edge toward each creature winding up
+     * (Creatures.threats()), brighter as it nears. In view, the creature's own glow says it.
+     */
+    threats(list, camera) {
+        const marks = (this._threatEls ||= [...this.root.querySelectorAll('#hud-threats i')]);
+        const W = innerWidth, H = innerHeight, m = COMBAT.threat.inset, v = (this._tv ||= new THREE.Vector3());
+        let n = 0;
+        for (const t of list || []) {
+            if (n >= marks.length) break;
+            v.set(t.x, t.y, t.z).applyMatrix4(camera.matrixWorldInverse);
+            const behind = v.z > 0;
+            v.applyMatrix4(camera.projectionMatrix);
+            if (!behind && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) continue;          // on screen: its glow is enough
+            let x = behind ? -v.x : v.x, y = behind ? -v.y : v.y;
+            if (behind && Math.hypot(x, y) < 1e-3) y = -1;                            // dead behind: below
+            const k = 1 / Math.max(Math.abs(x), Math.abs(y));
+            x *= k; y *= k;                                                           // onto the square's edge
+            const px = (x + 1) / 2 * (W - 2 * m) + m, py = (1 - y) / 2 * (H - 2 * m) + m;
+            const el = marks[n++];
+            el.style.transform = `translate(${px.toFixed(0)}px, ${py.toFixed(0)}px) rotate(${Math.atan2(-y, x).toFixed(3)}rad)`;
+            el.style.opacity = (0.35 + 0.65 * Math.min(1, t.tell)).toFixed(2);
+            el.classList.add('on');
+        }
+        for (let i = n; i < marks.length; i++) marks[i].classList.remove('on');
+        this.threatsShown = n;
     }
 
     update(dt, info) {

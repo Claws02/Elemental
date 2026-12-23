@@ -20,20 +20,9 @@
 
 import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
+import { VITALS } from '../data/combat.js';
 
-export const VITALS = {
-    max: 100,
-    regenAfter: 3.5,      // seconds without harm before healing starts
-    regen: 22,            // health per second once healing
-    fire: 26,             // per second, standing in a fire
-    fireReach: 1.1,       // metres from a burning thing's centre to the hero's
-    blast: 55,            // at the centre of a blast, falling to 0 at its edge
-    blastRadius: 4,
-    wildBurst: 18,
-    fallSafe: 13,         // m/s landing speed that does no harm…
-    fallPer: 7,           // …and health per m/s above it
-    killY: -12,
-};
+export { VITALS };          // the numbers live in data/combat.js
 
 export class Vitals {
     constructor({ player, fire }) {

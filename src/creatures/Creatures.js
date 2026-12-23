@@ -28,6 +28,7 @@ import { TIER } from '../engine/Physics.js';
 import { seeded, bodyMaterial, kitMaterials } from '../engine/Kit.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { SPECIES, ELITE, YOUNG, tierFor } from '../data/creatures.js';
+import { COMBAT } from '../data/combat.js';
 import { ICE, MUD, EARTH } from '../data/elements.js';
 import { CREATURE_MODELS } from '../art/CreatureModels.js';
 import { BEHAVIOURS } from './Behaviours.js';
@@ -45,8 +46,7 @@ function personModel(look) {
 }
 
 const G = 22;                 // the world's gravity (Physics.init)
-const FLEE_GONE = 32;         // metres from the hero at which a fleeing creature is gone
-const TRUCE = { room: 12 };       // during a story task: how far wild creatures keep from the hero
+const { fleeGone: FLEE_GONE, truce: TRUCE } = COMBAT;
 const _v = new THREE.Vector3(), _d = new THREE.Vector3();
 
 export class Creatures {
@@ -55,6 +55,7 @@ export class Creatures {
         this.tier = prog ? tierFor(prog.might()) : 4;          // what the hero is ready for, as the scene loads
         this.all = [];
         this.time = 0;
+        this.committed = 0;      // creatures committed to a blow at the hero this frame (attack tokens, COMBAT.tokens)
         this.off = [
             // Stone raised under a creature: some kinds care (a shellback flips).
             EventBus.on(EV.EARTH_RAISED, e => { for (const c of this.all) c.B?.onRaised?.(c, e.x, e.z); }),
@@ -99,6 +100,24 @@ export class Creatures {
         return g;
     }
 
+    /** May one more creature commit to a blow at the hero now? Takes the token if so (COMBAT.tokens). */
+    claim() {
+        if (this.committed >= COMBAT.tokens.melee) return false;
+        this.committed++;
+        return true;
+    }
+
+    /** Creatures winding up or striking near the hero, for the HUD's off-screen mark: [{ x, y, z, tell }]. */
+    threats() {
+        const h = this.player.position, R = COMBAT.threat.range, out = [];
+        for (const c of this.all) {
+            if (c.gone || !c.engaged || (c.tell || 0) < COMBAT.threat.minTell) continue;
+            const p = c.pos;
+            if (Math.hypot(p.x - h.x, p.z - h.z) < R) out.push({ x: p.x, y: p.y, z: p.z, tell: c.tell });
+        }
+        return out;
+    }
+
     /** Stones thrown at the hero, still in the air: [{ s, c }] (a Stonebound's, Behaviours.js). */
     _flying() {
         const out = [];
@@ -128,6 +147,7 @@ export class Creatures {
         this.time += dt;
         for (const g of this.world.creatureGroups) if (!g.spawned && !g.inst.hidden) this._spawnGroup(g);
         for (const g of this.world.creatureGroups) if (g.spawned && g.item.vent) this._vent(g, dt);
+        this.committed = this.all.filter(c => c._committed()).length;
         for (const c of this.all) c.update(dt);
         for (const c of this.all.filter(c => c.gone)) this._remove(c);
     }
@@ -209,6 +229,13 @@ class Creature {
         this.model = sp.person ? personModel(sp.person) : CREATURE_MODELS[group.item.species](sp.look);
         this.model.root.scale.setScalar(k.scale * (sp.person ? this.model.root.scale.x : 1));
         this.model.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+        // An animal gets its own copy of the body's material too, so its tell and a blow can light it (a Wielder has one).
+        if (!this.model.ownMaterials) {
+            const own = bodyMaterial(), shared = kitMaterials().body;
+            let any = false;
+            this.model.root.traverse(o => { if (o.isMesh && o.material === shared) { o.material = own; any = true; } });
+            if (any) this.model.ownMaterials = { body: own };
+        }
         sys.scene.add(this.model.root);
 
         const r = sp.radius * k.scale;
@@ -254,11 +281,24 @@ class Creature {
         if (cause === 'player') { this.engaged = true; this.hitBy = 'player'; }
         if (dmg <= 0.01) return;
         // What the player's elements did (Progression grows the element that did it).
-        if (cause === 'player') { this.lastKind = kind; EventBus.emit(EV.CREATURE_HIT, { id: this.id, kind, dmg: Math.min(dmg, this.hp) }); }
+        if (cause === 'player') { this.lastKind = kind; EventBus.emit(EV.CREATURE_HIT, { id: this.id, kind, dmg: Math.min(dmg, this.hp), pos: { x: this.pos.x, y: this.pos.y, z: this.pos.z } }); }
         this.hp -= dmg;
         this.flash = 0.15;
+        if (cause === 'player') this._flinch(dmg);
         if (kind === 'impact' && cause === 'player' && dmg > 12) this.daze(0.4);          // a stone in the chest
         if (this.hp <= 0) this._die();
+    }
+
+    /** An animal struck by the player: pushed back from the blow, and rocked back a moment (COMBAT.flinch). A charge isn't stopped. */
+    _flinch(dmg) {
+        const F = COMBAT.flinch;
+        // Animals only: a Wielder's body answers a blow by the arena's own rules (training/States.js, D-030), and a push moved it out from under the next one.
+        if (dmg < F.min || this.sp.person || this.state === 'charging' || this.frozen > 0) return;
+        const h = this.sys.player.position, b = this.body;
+        const k = Math.min(F.most, dmg * F.push) * Math.min(1, F.refMass / (this.sp.mass || F.refMass)) * (this.elite ? 0.5 : 1) * (this.sp.steady ?? 1);
+        _v.set(b.position.x - h.x, 0, b.position.z - h.z);
+        if (_v.lengthSq() > 1e-4) { _v.normalize(); b.velocity.x += _v.x * k; b.velocity.z += _v.z * k; }
+        this.recoil = F.recoil;
     }
 
     /** Locked in ice for `secs`: no moving, no attacking; a flyer drops; a hard hit does more (ICE.shatter). */
@@ -287,7 +327,7 @@ class Creature {
         this.body.fixedRotation = false;
         this.body.updateMassProperties();
         this.body.angularVelocity.set(2, 0, 1);
-        EventBus.emit(EV.CREATURE, { id: this.id, species: this.group.item.species, to: 'dead', cause: this.hitBy || 'environment', kind: this.lastKind || null });
+        EventBus.emit(EV.CREATURE, { id: this.id, species: this.group.item.species, to: 'dead', cause: this.hitBy || 'environment', kind: this.lastKind || null, pos: { x: this.pos.x, y: this.pos.y, z: this.pos.z } });
     }
 
     _flee(why) {
@@ -297,6 +337,9 @@ class Creature {
     }
 
     _to(s) { this.state = s; this.t = 0; }
+
+    /** Committed to a blow at the hero: lunging, charging, or diving at them (not at a roof). Holds a token. */
+    _committed() { return !this.gone && (this.state === 'lunge' || this.state === 'charging' || this.state === 'windup' && this.sp.behaviour === 'charge' || this.state === 'dive' && !this.target); }
 
     update(dt) {
         const sp = this.sp, b = this.body, hero = this.sys.player.position;
@@ -415,7 +458,8 @@ class Creature {
         if (this.state === 'idle' || this.state === 'approach') {
             this.state = 'approach';
             if (dist > 9) move(toHero, speed);
-            else { this._to('windup'); b.velocity.set(0, b.velocity.y, 0); }
+            else if (this.sys.claim()) { this._to('windup'); b.velocity.set(0, b.velocity.y, 0); }
+            else move(_v.set(-toHero.z, 0, toHero.x).multiplyScalar(this.orbitDir), speed * 0.5);     // another is striking: pace round, and wait
         } else if (this.state === 'windup') {
             this._face(Math.atan2(toHero.x, toHero.z), 5 * dt);
             b.velocity.x *= 0.8; b.velocity.z *= 0.8;
@@ -462,7 +506,10 @@ class Creature {
         if (_v.lengthSq() > 0.01) move(_v.normalize(), speed * 0.6);
         this._face(Math.atan2(toHero.x, toHero.z), 6 * dt);
         this.nextAttack -= dt;
-        if (this.nextAttack <= 0 && dist < ring + 2) { this.lungeDir = toHero.clone(); this.bit = false; this._to('lunge'); }
+        if (this.nextAttack <= 0 && dist < ring + 2) {
+            if (this.sys.claim()) { this.lungeDir = toHero.clone(); this.bit = false; this._to('lunge'); }
+            else { const [a, z] = COMBAT.tokens.again; this.nextAttack = COMBAT.tell.window + a + (z - a) * seeded(this.sys.time + this.home.x); }     // the others are at you: keep circling, ready
+        }
     }
 
     // ---- flyer: cruise, dive on a target, drop an ember, climb --------------------------------
@@ -496,7 +543,10 @@ class Creature {
         move(tangent.add(toward).normalize(), speed * 0.8, 4);
         b.velocity.y += (cruise - Ground.above(b.position)) * 2.5 * dt - b.velocity.y * 1.5 * dt;
         this.nextAttack -= dt;
-        if (this.nextAttack <= 0 && flat < 9) { this.nextAttack = sp.attack.every * (0.7 + seeded(this.sys.time + this.home.z) * 0.6); this._to('dive'); }
+        if (this.nextAttack <= 0 && flat < 9) {
+            if (this.target || this.sys.claim()) { this.nextAttack = sp.attack.every * (0.7 + seeded(this.sys.time + this.home.z) * 0.6); this._to('dive'); }
+            else { const [a, z] = COMBAT.tokens.again; this.nextAttack = COMBAT.tell.window + a + (z - a) * seeded(this.sys.time + this.home.z); }
+        }
         else if (this.state !== 'climb' || this.t > 1.5) this.state = 'cruise';
     }
 
@@ -540,7 +590,8 @@ class Creature {
         if (own !== undefined) return own;
         if (this.state === 'windup') return Math.min(1, this.t / (this.sp.charge?.windup || 0.9));
         if (this.state === 'lunge' || this.state === 'dive' || this.state === 'charging') return 0.8;
-        return this.engaged && this.nextAttack < 0.5 && this.state !== 'idle' ? 1 - Math.max(0, this.nextAttack) / 0.5 : 0;
+        const w = COMBAT.tell.window;
+        return this.engaged && this.nextAttack < w && this.state !== 'idle' ? 1 - Math.max(0, this.nextAttack) / w : 0;
     }
 
     // Place the model on the body, and move its joints.
@@ -569,7 +620,9 @@ class Creature {
         if (this.model.anim) this.model.anim.update(dt, { speed: v, channel: this.B?.channel?.(this) || null, stance: this.B?.stance?.(this) || null });
         this.B?.pose?.(this, dt, T);
         if (this.state === 'windup') r.rotation.x = -0.12 + Math.sin(T * 30) * 0.03;      // pawing the ground: a readable tell
+        if (this.sp.behaviour === 'pack' && this.state === 'circle' && (this.tell || 0) > 0) r.rotation.x = 0.16 * this.tell;   // head down, haunches up: about to spring
         if (this.state === 'stunned') r.rotation.z = Math.sin(T * 6) * 0.15;
+        if (this.recoil > 0) { this.recoil = Math.max(0, this.recoil - dt); r.rotation.x -= 0.28 * this.recoil / COMBAT.flinch.recoil; }   // rocked back by the blow
         const m = this.model.ownMaterials?.body;
         if (m) {
             this.flash = Math.max(0, (this.flash || 0) - dt);

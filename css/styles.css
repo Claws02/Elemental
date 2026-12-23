@@ -356,3 +356,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-lobby button.on { background: rgba(110,220,150,.22); border-color: #8ff0b0; }
 .tr-line { position: absolute; left: 50%; top: calc(var(--top) + 4px); transform: translateX(-50%); padding: 6px 14px; border-radius: 12px; background: var(--glass); font-weight: 800; font-size: 14px; opacity: 0; transition: opacity .2s; }
 .tr-line.on { opacity: 1; }
+
+/* A blow coming from out of view (Hud.threats, D-032): a chevron at the screen's edge, pointing at the creature. */
+.hud-threats { position: absolute; inset: 0; pointer-events: none; }
+.hud-threats i { position: absolute; left: 0; top: 0; width: 0; height: 0; margin: -11px 0 0 -8px; opacity: 0; display: none;
+    border-top: 11px solid transparent; border-bottom: 11px solid transparent; border-left: 18px solid #ff7a3a;
+    filter: drop-shadow(0 0 6px rgba(255,110,50,.85)); }
+.hud-threats i.on { display: block; }
