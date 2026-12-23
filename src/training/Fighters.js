@@ -119,7 +119,7 @@ export function addDuelists() {
     };
     BEHAVIOURS.duelist = {
         own: true,
-        init: c => { c.wait = 1 + Math.random() * 1.5; c.turnT = 0; c.dodge = null; },
+        init: c => { c.wait = 1 + Math.random() * 1.5; c.turnT = 0; c.dodge = null; c.orbitDir = 1; c.like = (BOT.range[0] + BOT.range[1]) / 2; },      // `like`: from the start, or one who rides first has nowhere to stand after
         hold: (c, dt) => {
             if (c.state !== 'yield') return false;
             c.body.velocity.x *= 0.8; c.body.velocity.z *= 0.8;

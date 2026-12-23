@@ -289,23 +289,34 @@ const W = 852, H = 393;
         const ffa = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 40; i++) { await __W(300); const h = L.fighters.slice(1).filter(f => f.hp < 0.95).length; if (h >= 3) break; } return L.fighters.slice(1).map(f => +f.hp.toFixed(2)); });
         check(ffa.filter(h => h < 0.95).length >= 2, `last one standing: they fight each other while you watch (${ffa})`);
         const theirs = await ev(async () => {
-            const L = __EL.lab; Object.assign(L.set, { opponent: 'ffa', element: 'all', theirs: 'same', skill: 'hard' }); L.start();
+            const L = __EL.lab; Object.assign(L.set, { opponent: 'ffa', element: 'all', theirs: 'same', skill: 'hard' });
             const { MOVES, HOME, MOTIONS, STANCES, BOT, RIDES, ELEMENTS } = await import('/src/data/training.js'.replace(/^/, location.pathname.replace(/\/[^/]*$/, '')));
             const mine = new Set(MOTIONS.flatMap(m => STANCES.map(s => MOVES[HOME[m]][m][s].name))), seen = new Set(), c = L.moves.cast;
             // The way a ride ends (D-034) is theirs as it is yours: only off one they took, and never for the easy ones.
             const rode = new Set(), ends = [], R = L.moves.rides, go = R.start, who = by => L.fighters.indexOf(by);
             R.start = function (by, el, ...a) { const ok = go.call(this, by, el, ...a); if (by.ride) rode.add(`${who(by)} ${RIDES[by.ride.el].end.name}`); return ok; };
             L.moves.cast = (by, mv, ...a) => { if (!by.hero) { if (rode.has(`${who(by)} ${mv.name}`)) ends.push(mv.name); else seen.add(mv.name); } return c(by, mv, ...a); };
+            L.start();                                          // only now that all of it is watched: loading the lists can take a busy machine half the fight
             for (let i = 0; i < 40 && seen.size < 10; i++) await __W(300);
             // One of them, made to, in a new round with nobody at them.
             L.start(); for (const q of L.fighters) if (!q.hero) q.c.mind = () => {};
             const f = L.fighters[1]; for (let i = 0; i < 30 && !f.ready; i++) await __W(60);
-            R.start(f, 'earth', L.fighters[2]); if (f.ride) f.ride.lift = 1; await __W(700); if (f.ride) R.off(f, 'let'); await __W(100);
+            R.start(f, 'earth', L.fighters[2]); if (f.ride) f.ride.lift = 1; await __W(900); if (f.ride) R.off(f, 'let'); await __W(100);
             L.moves.cast = c; delete R.start;
             L.set.skill = 'easy'; const easy = ELEMENTS.some(e => L.open(f, `ride.${e}`)); L.set.skill = 'hard';
             return { ends: [...new Set(ends)], easy, can: new Set([...BOT.near, ...BOT.far, ...BOT.guard]).size, seen: seen.size, other: [...seen].filter(n => !mine.has(n)) };
         });
         check(theirs.can === 16 && theirs.seen >= 8 && !theirs.other.length && theirs.ends.length && !theirs.easy, `the bots fight with your sixteen moves and the ends of the rides they take, and no others (${JSON.stringify(theirs)})`);
+        // Up on a ride before they ever took a step: off it, they still know where to stand. (They stood nowhere, NaN, and it spread to everybody they touched.)
+        const first = await ev(async () => {
+            const L = __EL.lab, R = L.moves.rides; L.start();
+            const F = L.fighters.filter(q => !q.hero), went = [];
+            for (const q of F) { const think = q.c.mind; q.c.mind = (c, dt, move) => { q.c.mind = think; went.push(!!R.start(q, 'air', L.nearest(q))); c.rideT = 0.5; c.turnT = 0; }; }
+            for (let i = 0; i < 30 && (went.length < F.length || F.some(q => q.ride)); i++) await __W(100);
+            await __W(600);
+            return { went: went.filter(Boolean).length, lost: L.fighters.filter(q => ![q.body.position.x, q.body.position.z, q.body.velocity.x, q.body.velocity.z].every(Number.isFinite)).length };
+        });
+        check(first.went === 4 && !first.lost, `a ride taken before their first step leaves everybody somewhere (${JSON.stringify(first)})`);
         const setupBox = await page.locator('.tr-setup').boundingBox();
         await put(2, setupBox.x + 20, setupBox.y + 20); await lift(2); await page.waitForTimeout(500);
         await shot('setup');
@@ -368,14 +379,14 @@ const W = 852, H = 393;
                     const mv = c.mv, guard = __T.WINDUP[mv.kind] === 'braced', shape = __T.WINDUP[mv.dive || mv.then?.dive ? 'dive' : mv.kind];
                     out.blows++; out.shapes[f.posing?.mode] = (out.shapes[f.posing?.mode] || 0) + 1;
                     if (shape && f.posing?.mode !== shape && c.of > 0.05) out.wrong.push([mv.name, f.posing?.mode]);
-                    if (!guard && c.of < __T.SKILL.normal.windup - 0.01 && L.over === null) out.quick.push([mv.name, +c.of.toFixed(2)]);
+                    if (!guard && !mv.id?.endsWith('.ride') && c.of < __T.SKILL.normal.windup - 0.01 && L.over === null) out.quick.push([mv.name, +c.of.toFixed(2)]);
                 }
                 was = c; f.breath = 1; f.winded = false;
             }
             return out;
         });
         check(T18.fresh === 'off' && plain.rings === 0 && plain.blows >= 4, `no ring unless you ask for it (${plain.blows} moves made, ${plain.rings} rings)`);
-        check(!plain.wrong.length && !plain.quick.filter(q => q[1] < 0.2).length && Object.keys(plain.shapes).length >= 2, `the body says what kind of move is coming (${JSON.stringify(plain)})`);
+        check(!plain.wrong.length && !plain.quick.filter(q => q[1] < 0.2).length && Object.keys(plain.shapes).length >= 2, `the body says what kind of move is coming, for as long as it should; the end of a ride, seen coming anyway, is quicker (${JSON.stringify(plain)})`);
         // Struck while making one, a bot loses it, as you do.
         const lost = await ev(async () => { const L = __EL.lab; L.start(); await __W(100); L.next(); const f = L.fighters[1]; f.c.mind = () => {}; await __W(500); L.moves.clear(); f.breath = 1; f.restT = 0; const mv = L.cast(f, 'fire', 'tap', 'still', L.hero, { wind: 0.55 }); await __W(150); const was = !!f.casting; L.moves.hit(L.hero, f, 12, 'earth', {}); return { was, now: !!f.casting }; });
         check(lost.was && !lost.now, `hit them while they wind up, and the move is gone (${JSON.stringify(lost)})`);
