@@ -17,19 +17,21 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const server = spawn(process.execPath, [path.join(__dirname, '../server/node.mjs')], { env: { ...process.env, PORT, ORIGINS: new URL(BASE).origin }, stdio: ['ignore', 'pipe', 'inherit'] });
     process.on('exit', () => server.kill());
     await new Promise(r => server.stdout.once('data', r));
-    const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
+    // A browser each, as on two phones: in one, all pages draw through the same process, and on a small machine one page can starve another.
+    const people = globalThis.__people = [], launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
     let bad = 0;
     const check = (ok, msg) => { if (!ok) bad++; console.log((ok ? '  ok   ' : '  FAIL ') + msg); };
     const errors = [];
     const person = async (name, query) => {
-        const ctx = await browser.newContext({ viewport: { width: 640, height: 320 }, hasTouch: true, isMobile: true }), page = await ctx.newPage();
+        const browser = await launch(), ctx = await browser.newContext({ viewport: { width: 560, height: 280 }, hasTouch: true, isMobile: true }), page = await ctx.newPage();
         page.on('pageerror', e => { console.log(`  FAIL ${name}'s game threw: ${(e.stack || e.message).slice(0, 400)}`); setTimeout(() => process.exit(1), 200); });
         page.on('console', m => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
         // LAG=100: every word leaves up to that many ms late, unevenly but in order. And how many there are.
         await page.addInitScript(lag => { window.__sent = 0; const send = WebSocket.prototype.send; let last = 0; WebSocket.prototype.send = function (d) { window.__sent++; if (!lag) return send.call(this, d); const at = Math.max(last, performance.now() + lag * (0.6 + 0.4 * Math.random())); last = at; setTimeout(() => { if (this.readyState === 1) send.call(this, d); }, at - performance.now()); }; const close = WebSocket.prototype.close; WebSocket.prototype.close = function (...x) { if (!lag || this.readyState !== 1) return close.call(this, ...x); setTimeout(() => close.call(this, ...x), Math.max(0, last - performance.now()) + 5); }; }, +process.env.LAG || 0);
         await page.goto(`${BASE}?mute&server=${encodeURIComponent(SERVER)}${query}`, { waitUntil: 'domcontentloaded' });
-        return { name, page, ev: (f, a) => page.evaluate(f, a), until: (f, a, t = 40000) => page.waitForFunction(f, a, { timeout: t, polling: 50 }).then(() => true, () => false), press: t => page.click(`.tr-lobby button:has-text("${t}")`),
+        const who = { name, page, browser, ev: (f, a) => page.evaluate(f, a), until: (f, a, t = 40000) => page.waitForFunction(f, a, { timeout: t, polling: 50 }).then(() => true, () => false), press: t => page.click(`.tr-lobby button:has-text("${t}")`),
             shot: n => { if (process.env.SHOTS) { fs.mkdirSync('qa/shots', { recursive: true }); return page.screenshot({ path: `qa/shots/online-${n}.png` }); } } };
+        people.push(who); return who;
     };
     const arena = '&scene=training';
 
@@ -45,7 +47,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     check(/^[A-Z2-9]{5}$/.test(code) && met, `a room is made (${code}), and its link brings the other straight in`);
     const c = await person('C', `${arena}&join=${code}`);
     check(await c.until(() => window.__EL?.lab?.versus?.lobby.view === 'gone' && document.querySelector('.tr-lobby .note').textContent.includes('two in that room'), null, 90000), 'a third is told that it is full');
-    await c.page.context().close();
+    people.splice(people.indexOf(c), 1); await c.browser.close();
 
     // ---- the picks
     const choose = async (p, els) => { await p.press('All four'); for (const e of els) await p.press(e); await p.press('Ready'); };
@@ -64,17 +66,19 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const cast = (p, id) => p.ev(id => { const L = __EL.lab, [el, m, s] = id.split('.'); L.cast(L.hero, el, m, s, L.target); }, id);
     const state = p => p.ev(() => ({ me: __EL.vitals.health, them: __EL.lab.versus.rival.c.hp, held: __EL.lab.hero.held?.kind || null, theirs: __EL.lab.versus.rival.held?.kind || null, z: +__EL.player.position.z.toFixed(1), rz: +__EL.lab.versus.rival.body.position.z.toFixed(1) }));
 
+    // Both screens have come to the same: at once on a phone, a moment later on a slow machine; never is a failure.
+    const settle = async same => { for (let i = 0; i < 30; i++) { if (await same()) return true; await a.page.waitForTimeout(200); } return false; };
     // ---- the fight
     await fresh();
     const n0 = await a.ev(() => [window.__sent, performance.now()]);
-    await a.page.keyboard.down('KeyD'); await a.page.waitForTimeout(1200); const n1 = await a.ev(() => [window.__sent, performance.now()]); await a.page.keyboard.up('KeyD'); await a.page.waitForTimeout(700);
-    const at = await a.ev(() => [__EL.player.position.x, __EL.player.position.z]), seen = await b.ev(() => { const p = __EL.lab.versus.rival.body.position; return [p.x, p.z]; });
+    await a.page.keyboard.down('KeyD'); await a.page.waitForTimeout(1200); const n1 = await a.ev(() => [window.__sent, performance.now()]); await a.page.keyboard.up('KeyD'); let at, seen;
+    await settle(async () => { at = await a.ev(() => [__EL.player.position.x, __EL.player.position.z]); seen = await b.ev(() => { const p = __EL.lab.versus.rival.body.position; return [p.x, p.z]; }); return Math.hypot(at[0] - seen[0], at[1] - seen[1]) < 0.6; });
     check((n1[0] - n0[0]) / (n1[1] - n0[1]) * 1000 < 13, `no more than a dozen words a second on the move (${((n1[0] - n0[0]) / (n1[1] - n0[1]) * 1000).toFixed(1)})`);
     check(Math.hypot(at[0], at[1] - 4) > 1 && Math.hypot(at[0] - seen[0], at[1] - seen[1]) < 0.6, `one walks, and the other sees them there (${at.map(n => n.toFixed(1))} · ${seen.map(n => n.toFixed(1))})`);
 
     await fresh(); await cast(a, 'fire.tap.still');
-    const hurt = await b.until(() => __EL.vitals.health < 99, null, 8000); await a.page.waitForTimeout(500);
-    let [A, B] = [await state(a), await state(b)];
+    const hurt = await b.until(() => __EL.vitals.health < 99, null, 8000); let A, B;
+    await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(A.them - B.me) < 2; });
     check(hurt && A.me === 100 && Math.abs(A.them - B.me) < 2 && await a.ev(() => __EL.lab.hero.landed.fire > 1), `a fireball hurts the one it hits, and both screens agree (${A.them.toFixed(0)} · ${B.me.toFixed(0)})`);
 
     await fresh(); await cast(b, 'earth.up.back');
@@ -100,7 +104,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await fresh();
     await b.ev(() => { const L = __EL.lab, u = L.moves.update; L.moves.update = function (dt) { u.call(this, dt); const s = this.shots.find(s => s.by.net && s.t > 0 && s.p.distanceTo(L.hero.at(s.p.clone())) < 5); if (s) { L.moves.update = u; window.__turned = true; this._turn(s, L.hero); } }; });
     await cast(a, 'fire.tap.still');
-    const back = await a.until(() => __EL.vitals.health < 99, null, 8000); await a.page.waitForTimeout(500); [A, B] = [await state(a), await state(b)];
+    const back = await a.until(() => __EL.vitals.health < 99, null, 8000); await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(B.them - A.me) < 2; });
     check(back && await b.ev(() => window.__turned) && B.me > 99 && Math.abs(B.them - A.me) < 2, `a shot sent back comes back on the screen of whoever threw it (${A.me.toFixed(0)} · ${B.them.toFixed(0)})`);
 
     // A held flame, felt while it lasts and no longer.
@@ -150,6 +154,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     check(left && (await Promise.all([a, b].map(p => p.ev(() => !__EL.lab.live && !__EL.lab.versus.link && !__EL.lab.fighters.some(f => f.net) && __EL.lab.fighters.length === 2 && __EL.lab.set.hurt === 'on' && __EL.lab.coach !== null)))).every(Boolean), 'leaving gives the other the match, and the arena is as it was');
     check(!errors.length, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
     console.log(bad ? `ONLINE FAIL (${bad})` : 'ONLINE OK');
-    await browser.close();
+    await Promise.all(people.map(p => p.browser.close()));
     process.exit(bad ? 1 : 0);
-})().catch(e => { console.log('  FAIL ' + (e.stack || e.message).split('\n').slice(0, 4).join(' ')); process.exit(1); });
+})().catch(async e => {
+    for (const p of globalThis.__people || []) console.log(`  ${p.name}: ${await Promise.race([p.ev(async () => { let n = 0, on = true; const f = () => { n++; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); await new Promise(r => setTimeout(r, 3000)); on = false; const V = window.__EL?.lab?.versus; return JSON.stringify({ fps: +(n / 3).toFixed(1), view: V?.lobby.view, phase: V?.phase, visible: document.visibilityState }); }).catch(x => x.message), new Promise(r => setTimeout(r, 9000, 'no answer'))])}`);
+    console.log('  FAIL ' + (e.stack || e.message).split('\n').slice(0, 4).join(' ')); process.exit(1); });
