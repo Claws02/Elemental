@@ -158,6 +158,18 @@ async function clash() {
         const r = await at(WALL.earth, move, { gap: 8 });
         ok(r.hurt === 0 && r.wore > 0, `a stone wall stops ${n} (${r.q.name}): ${r.hurt.toFixed(0)} harm, the wall ${r.wore.toFixed(0)} the worse`);
     }
+    // The same at a phone's frame rates, which this machine can't draw: a wall is worn by every shot it stops, wherever in the stone the frame ends.
+    for (const hz of [60, 120]) {
+        let worn = 0, harm = 0; const u = m.update, all = 6;
+        for (let i = 0; i < all; i++) {
+            const { h, f } = await fresh({ gap: 8 + i * 0.07, litter: false }); m.cast(f, WALL.earth, h); await W(0.35);
+            const w = m.walls[0], full = w.hp, hp = f.c.hp;
+            m.update = function (dt) { const k = Math.max(1, Math.round(dt * hz)); for (let q = 0; q < k; q++) u.call(m, dt / k); };
+            m.cast(h, { ...[shots.earth, shots.fire, shots.water][i % 3], n: 1 }, f); await until(() => w.hp < full, 1.2); m.update = u;
+            if (w.hp < full) worn++; harm += hp - f.c.hp;
+        }
+        ok(worn === all && !harm, `at ${hz} frames a second a stone wall is worn by every shot it stops (${worn} of ${all}, ${harm.toFixed(0)} harm)`);
+    }
     { const r = await at(WALL.earth, { ...mv('earth', 'up', 'toward'), dmg: 60 }); ok(!r.stands || r.w.broken, 'enough of it, and a stone wall breaks'); }
     { const r = await at(WALL.fire, shots.earth); ok(r.hot && r.hurt > 0, `a stone through a wall of fire comes out red hot (${r.hurt.toFixed(0)} harm)`); }
     { const r = await at(WALL.fire, shots.water); ok(r.wore > 0 && r.q.clash?.includes('steam'), 'water on a wall of fire: steam, and less of a wall'); }

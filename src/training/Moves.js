@@ -339,8 +339,11 @@ export class Moves {
             if (!gone && L > 0) {
                 const hit = Physics.rayFirst(from, { x: s.p.x, y: s.p.y, z: s.p.z }, e => skip(e, s));
                 if (hit) {
+                    const at = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z), q = hit.entry?.data?.slab, stood = q && q.t < q.mv.secs && this.enemy(s.by, q.by) ? q : null;
                     this._touch(hit.entry, s.mv.el, s.mv.dmg || 6, s.by, s.v);
-                    this._land(s, new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z), null); gone = true;
+                    // A stone wall is thicker than the line down its middle: a frame that ends inside its face has met it all the same.
+                    if (stood) { s.p.copy(at); this.clashes.shotWall(s, stood); this.arena.onBlock?.(stood.by, stood.mv.name, s.mv, s.v.y < -6); }
+                    this._land(s, at, null, stood); gone = true;
                 } else if (s.p.y < Math.max(Ground.height(s.p.x, s.p.z), Ground.water(s.p.x, s.p.z)?.level ?? -99) + s.r * 0.4) { this._land(s, s.p, null); gone = true; }
             }
             if (gone) this.shots.splice(this.shots.indexOf(s), 1);
