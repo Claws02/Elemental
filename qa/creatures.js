@@ -44,8 +44,8 @@ const SHOTS = path.join(__dirname, 'shots');
         const h = __c('Hounds_1'), hay = __EL.interactables.things.find(t => t.id === 'Hay_1');
         __EL.fire.ignite(hay, 'environment');
         const p = hay.pos();
-        h.body.position.set(p.x + 1.5, 0.45, p.z);
-        await new Promise(r => setTimeout(r, 700));
+        // Beside it while it catches: a quick hound is off again before the hay is well alight.
+        for (const g0 = __EL.particles.t; !(h.scared > 0) && __EL.particles.t - g0 < 3;) { h.body.position.set(p.x + 1.5, 0.45, p.z); await new Promise(r => setTimeout(r, 50)); }
         return { scared: h.scared > 0, hp: h.hp };
     });
     check(scared.scared, `a hound near fire is frightened (${JSON.stringify(scared)})`);
