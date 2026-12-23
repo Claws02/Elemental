@@ -3,6 +3,14 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-23 · Carried by your element
+
+- **Did:** D-034, in the arena and duels only. Swipe up and hold: a stone slab that lays its own ramp, a water jet that bends as you swing, flight on fire from palms and feet, a ball of wind that rolls and bounces (`src/training/Ride.js`). Steered by both thumbs, paid for in breath, seen online, ridden by bots. Six deeds open six things on top of what you had (`src/training/Mastery.js`): an ending for each ride, Counter, Quick Hands. A lesson for it in every set. The game's own glide can be barred for a drop (`Glide.barred`).
+- **Changed on purpose:** holding a swipe up no longer throws stone after stone; with Earth alone, holding any other motion still does.
+- **Verified:** `qa/stories.js ride`, `qa/training.js 19` (simulated thumbs), `qa/online.js`, unit, and every other arena probe.
+- **Not verified:** a phone: `playtests/PLAYTEST_05.md`. Balance of the rides against each other.
+- **Left:** attacks you steer after throwing them; phase 2.
+
 ## 2026-12-23 · Phase 1 of the fights: what the third playtest felt
 
 - **Did:** D-033, in the arena only. A ring closes on whoever is about to strike you, and one on you when it is time to answer. The same move again takes more breath each time; another element a little less; answering a blow gives breath back. In the ice, your own Fire motion melts it and your own Water motion bends it off and throws it at the nearest enemy, with targeting on or off, online too; bots do the same, as often as their skill allows.

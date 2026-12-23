@@ -22,6 +22,7 @@ export class Glide {
         Object.assign(this, { player, prog, fire });
         this.gliding = false;
         this.thermal = false;
+        this.barred = false;       // dropping on purpose (the Training Arena: off a ride)
         this.want = false;         // a vault asked for the glide at once
         Physics.getWorld().beforeStep = h => { if (this.gliding) this._hold(h); };
     }
@@ -32,7 +33,7 @@ export class Glide {
         const high = Ground.above(p) > this.player.radius + GLIDE.minHeight;
         const was = this.gliding;
         // Once gliding, until the ground; a vault (elements/Mobility.js) opens it at the top of its rise. Never on the way down in a slam.
-        this.gliding = this.prog.can('glide') && high && !this.player.held && (b.velocity.y < (this.want ? 0.5 : -GLIDE.trigger) || was);
+        this.gliding = this.prog.can('glide') && !this.barred && high && !this.player.held && (b.velocity.y < (this.want ? 0.5 : -GLIDE.trigger) || was);
         if (this.gliding || !high) this.want = false;
         this.player.gliding = this.gliding;
         this.thermal = false;

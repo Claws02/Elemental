@@ -9,7 +9,7 @@
 //   the setup        a drawer (the pause menu's look): what is on trial, and who against
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { ELEMENTS, MOTIONS, STANCES, MOVES, OPPONENTS, SKILL, HOLDS, COMBOS, STRING, LESSON, WARN } from '../data/training.js';
+import { ELEMENTS, MOTIONS, STANCES, MOVES, RIDES, OPPONENTS, SKILL, HOLDS, COMBOS, STRING, LESSON, WARN } from '../data/training.js';
 import { wayOut } from './Coach.js';
 import { elementsOf, homes, mixOf } from './Motions.js';
 
@@ -114,10 +114,16 @@ export class Panel {
             label('Power'), seg('power', [['rising', 'Grows'], ['one', 'I'], ['two', 'II'], ['three', 'III']]),
             label('Can you be hurt?'), seg('hurt', onOff),
             label('Show the moves on screen?'), seg('list', onOff),
+            label('What you have learned'), this._learned(),
             label('How each way is going'), note(`Moving changes the move: ${pct(t.results.on)}`), note(`Moving never does: ${pct(t.results.off)}`), note(`Targeting off: ${pct(t.results.free)}`),
             btn('Clear these', '', () => { t.forget(); this._render(); }),
             label(S.element === 'all' ? 'Every move' : `Every ${elementsOf(S.element).map(e => ELEMENT[e].name).join(' and ')} move`), this._moves());
         items.parentElement.scrollTop = at;
+    }
+    _learned() {
+        const box = el('div', 'tr-move tr-learned');
+        for (const q of this.t.mastery.list) { const p = el('p'); p.append(el('span', '', q.open ? q.then : `${q.how}: ${Math.floor(q.n)} of ${q.need}${q.unit ? ' ' + q.unit : ''}`), el('b', '', q.open ? q.name : '…')); if (q.el) p.style.setProperty('--rune', colour(q.el)); box.append(p); }
+        return box;
     }
     _moves() {
         const S = this.t.set, on = S.movement === 'on', box = el('div', 'tr-moves'), els = elementsOf(S.element), home = homes(S.element);
@@ -127,10 +133,10 @@ export class Panel {
             row.innerHTML = `<h3>${glyph(m)} ${MOTION_NAME[m]}</h3>`;
             const ways = on ? { still: 'Standing or sideways', toward: 'Toward them', back: 'Back', air: 'In the air' } : { [STRING.order[0]]: 'First', [STRING.order[1]]: 'Again', [STRING.order[2]]: 'And again', back: 'Then swipe down' };
             for (const s of Object.keys(ways)) { const p = el('p'); p.append(el('span', '', ways[s]), el('b', '', MOVES[k][m][s].name)); row.append(p); }
-            if (els.length > 1) { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', HOLDS[k].name)); row.append(p); }
+            if (els.length > 1) { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', m === 'up' ? RIDES[k].name : HOLDS[k].name)); row.append(p); }
             box.append(row);
         }
-        if (els.length === 1) box.append(el('div', 'note', `Keep holding after any motion: ${HOLDS[els[0]].name}.`));
+        if (els.length === 1) box.append(el('div', 'note', `Swipe up and keep holding: ${RIDES[els[0]].name}. Keep holding after any other motion: ${HOLDS[els[0]].name}.`));
         else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements: any move, then a hit with another')); for (const [k, o] of Object.entries(COMBOS)) if (k.split('+').every(e => els.includes(e))) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', o.name)); c.append(p); } box.append(c); }
         return box;
     }
@@ -147,6 +153,8 @@ export class Panel {
     }
     /** An element has grown in your hands. */
     grown(el, rank) { this.hint(`${ELEMENT[el].name} ${PIPS[rank]}: it hits harder and reaches wider for the rest of the round.`); }
+    /** Something done well has opened something deeper. */
+    opened(q) { this.combo(`New: ${q.name}`, []); this.hint(q.then); }
     /** Two elements met: its own banner, which no move's name can write over. */
     combo(name, els) {
         const c = this.$('.tr-combo');

@@ -30,8 +30,8 @@ export function mouth(rig, out) {
     return out.set(0, 0.15, 0).applyMatrix4(rig.flask.matrixWorld);
 }
 /** The palm of the hand that throws; null without a person's arms. */
-export function palm(rig, out) {
-    const e = rig?.elbow?.[1];
+export function palm(rig, out, i = 1) {
+    const e = rig?.elbow?.[i];
     if (!e) return null;
     e.updateWorldMatrix(true, false);
     return out.set(0, -0.32, 0.02).applyMatrix4(e.matrixWorld);

@@ -20,7 +20,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ELEMENT } from '../art/Palette.js';
-import { FLASK, ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
+import { FLASK, MASTERY, RIDE, RIDES, WARN, ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
 import { Spectacle } from './Spectacle.js';
 import { Matter, AIR, DUST, MIST } from './Matter.js';
 import { Stories } from './Stories.js';
@@ -30,6 +30,7 @@ import { breathe, made, takes } from './Tempo.js';
 import { Above } from './Above.js';
 import { States } from './States.js';
 import { lens } from '../engine/Post.js';
+import { Rides } from './Ride.js';
 
 const G = 16;                         // how fast an arcing shot falls (gentler than the world's 22)
 const CAP = 48;                       // shots of one look at once
@@ -62,6 +63,7 @@ export class Moves {
         this.clashes = new Clash(this);
         this.above = new Above(this); this.M.floor = Above.floor;
         this.states = new States(this);
+        this.rides = new Rides(this);
         this.tales = [];                                           // the last few moves, beat by beat (qa/stories.js)
         this.shots = []; this.waves = []; this.zones = []; this.walls = []; this.later = []; this.dives = []; this.guards = []; this.ropes = [];
         this.casts = 0;
@@ -94,7 +96,9 @@ export class Moves {
         const src = this.story.near(by, mv.el);
         mv = { ...scale(mv, this.power(by, mv.el, src)), id: mv.id, tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
         this.tales.push(mv.tale); if (this.tales.length > 40) this.tales.shift();
-        const T = takes(mv, by, this.M.t), w = wind ?? T.wind;
+        const T = takes(mv, by, this.M.t), w = by.quickT > 0 ? 0 : wind ?? T.wind;
+        if (by.quickT > 0) { by.quickT = 0; this.arena.onEdge?.(by, 'answer'); }
+        if (by.counterT > 0 && mv.dmg) { by.counterT = 0; mv.dmg *= MASTERY.block.worth; mv.power = (mv.power || 1) * MASTERY.block.worth; this.arena.onEdge?.(by, 'block'); }
         breathe(by, T.breath); by.last = made(mv, by, this.M.t); by.restT = 0;
         if (mv.kind !== 'rush' || !dir) by.face(to);
         if (w > 0.05) by.posing = { t: w, el: mv.el, mode: 'holding' };
@@ -274,6 +278,12 @@ export class Moves {
         const s = this.incoming(me) || this.above.over(me)?.shot;
         if (s) return s.look === 'ice' ? 'water' : s.mv.el;
         const p = me.body.position;
+        // Somebody riding straight at you.
+        for (const f of this.rides.list) {
+            if (!this.enemy(f, me)) continue;
+            const q = f.body.position, v = f.body.velocity, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1, near = d - RIDES[f.ride.el].touch.r - me.radius, on = (v.x * dx + v.z * dz) / d;
+            if (near > 0 && on > 4 && near < on * WARN.rider && Math.abs(v.x * dz - v.z * dx) / d < on * 0.5) return f.ride.el;
+        }
         for (const w of this.waves) {
             if (!this.enemy(w.by, me)) continue;
             const dx = p.x - w.x, dz = p.z - w.z, on = dx * w.d.x + dz * w.d.z;
@@ -861,6 +871,7 @@ export class Moves {
         if (!by.hero) dmg *= by.dmgK ?? 1;
         // Struck while making a move, or on the way down: it is lost.
         if (!to.net && !o.quiet && !to.guard && dmg >= TEMPO.breaks && to.casting && !['guard', 'wall'].includes(to.casting.mv.kind)) { this.lose(to); this.arena.onRead?.(by, 'broke'); }
+        if (to.ride && !to.net && !o.quiet && dmg >= RIDE.falls) { this.rides.off(to, 'knocked'); this.arena.onRead?.(by, 'broke'); }
         const dive = !to.net && !o.quiet && this.dives.find(d => d.by === to);
         if (dive && (dmg >= TEMPO.breaks || el === 'air')) { this.dives.splice(this.dives.indexOf(dive), 1); this.tell(dive.mv, 'clash', 'knocked out of the air'); to.posing = null; this.arena.onBlock?.(by, o.name || 'A blow', dive.mv, true); }
         dmg = this.states.blow(to, dmg, el, o);
@@ -969,9 +980,11 @@ export class Moves {
             const c = f.casting, v = f.body.velocity;
             // Winding up: the feet slow, and in the air the element holds them there a moment.
             if (c && !f.held) { const k = Math.exp(-(f.height > 0.4 ? 3 : 6) * dt); v.x *= k; v.z *= k; if (f.height > 0.4 && v.y < -1 && (c.mv.dive || c.mv.kind === 'rain')) v.y = -1; }
+            if (f.ride) continue;
             if (f.rush) this._rushing(f, dt);
             else if (f.shove) { f.body.velocity.x = f.shove.x; f.body.velocity.z = f.shove.z; if ((f.shove.t -= dt) <= 0) f.shove = null; }
         }
+        this.rides.before(dt);
         this.states.before(dt);
         for (const d of this.dives.slice()) {
             d.t += dt;
@@ -994,7 +1007,7 @@ export class Moves {
         this._shots(dt); this.clashes.update(); this._wavesOn(dt); this._zonesOn(dt); this._wallsOn(dt); this.above.update(dt); this._guardsOn(dt);
         for (const r of this.ropes) { r.t += dt; const k = r.t / r.secs; for (let i = 0; i < 15 && k < 1; i++) { r.at((i + 1) / 15, k, _a); r.at(i / 15, k, _b); this.M.fire(_a, _b.sub(_a).multiplyScalar(1.3).add(_s.set(0, 0.12, 0)), r.w * (1.1 - i / 26), 1.2, Math.min(1, (1 - k) * 2.5), i * 0.07); } }
         this.ropes = this.ropes.filter(r => r.t < r.secs);
-        this.story.bodies(dt); this.states.update(dt);
+        this.rides.update(dt); this.story.bodies(dt); this.states.update(dt);
         this.look.update(dt);
         for (const f of this.arena.fighters) {
             f.tick(dt);
@@ -1017,11 +1030,11 @@ export class Moves {
     /** Everything in the air and on the ground, gone: a new round. */
     clear() {
         for (const l of [this.waves, this.zones, this.walls, this.guards]) { for (const q of l) { if (q.mesh) this.root.remove(q.mesh); if (q.entry) Physics.remove(q.entry); if (q.lid) Physics.remove(q.lid); } l.length = 0; }
-        this.states.clear();
+        this.states.clear(); this.rides.clear();
         this.look.clear(); this.M.clear(); this.story.clear();
         this.ropes.length = 0;
         this.shots.length = this.later.length = this.dives.length = 0;
-        for (const f of this.arena.fighters) { f.guard = f.rush = f.shove = f.burn = f.charge = f.posing = f.casting = f.last = null; f.restT = 0; f.breath = 1; f.winded = false; }
+        for (const f of this.arena.fighters) { f.guard = f.rush = f.shove = f.burn = f.charge = f.posing = f.casting = f.last = null; f.restT = f.counterT = f.quickT = 0; f.breath = 1; f.winded = false; }
     }
     dispose() {
         this.clear();

@@ -72,6 +72,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-031 | Duels online: a friend's code, best of three, one to four elements | proposed | 2026-12-23 |
 | D-032 | Story creatures warn before they strike, take turns, and show a blow | proposed (built; unverified under a thumb) | 2026-12-23 |
 | D-033 | In the arena: breath stays and punishes repetition; blows are announced; Fire and Water have their own way out of the ice | decided | 2026-12-23 |
+| D-034 | In the arena: carried by your element (a ride for each), and doing things well opens deeper moves | decided | 2026-12-23 |
 
 ---
 
@@ -437,3 +438,14 @@ Tradeoffs:   (b) is a resource bar, which D-003 rules out: **this entry is a sco
 Mobile fit:  no new gestures. The rings are shapes that close, not only colours.
 Decision:    (b), (d), (g), for everybody alike, bots too (`TEMPO.again`, `mix`, `read`, `WARN`, `STATE.out`, `SKILL.out`). Flips: breath goes if spamming still wins; the way out costs more breath if Freeze stops being worth casting.
 Verify by:   `qa/unit.mjs`, `qa/stories.js states`, `qa/training.js 18` · `playtests/PLAYTEST_04.md` [unverified]
+
+### D-034 The arena: carried by your own element, and fights that grow with you            Status: decided (hold to ride, four rides, skill opens moves: chosen when asked, 2026-12-23; the numbers unplayed)
+Question:    How do moves stop feeling like sixteen buttons, and become something you are in control of from moment to moment?
+Player fantasy served:   the ground, the water, the fire and the wind carry me where I want to go
+Loop level:  moment → encounter → long term
+Options:     to start: (a) swipe up and keep holding · (b) hold Jump · (c) starts and runs by itself, attack from it. How it grows: (d) doing a thing well opens a deeper one · (e) everything open · (f) choose a loadout
+Evidence:    a phone playtest: "the move set is kind of limited", "each move should feel very different and like you have complete control". Two thumbs only, no element menu.
+Tradeoffs:   (a) leaves no hand to attack with while carried: what carries you is the attack (what it runs into, what is under it, how you let go). It takes the place of Stone after Stone when a swipe up is Earth and other elements are chosen too; with Earth alone, holding any other motion still gives it. (d) could lock away what players had: so it only ever adds.
+Mobile fit:  the left thumb steers as it always does; the right one, already down, goes up, down, and aside for a burst. Which element: the one last used, still in the hands; else the one a swipe up is.
+Decision:    (a) and (d). Earth is heavy and runs away downhill on its own ramp; Water stops and turns at once; Fire is fastest, sinks, and is dear; Air bounces. All cost breath and a hard blow knocks you off (`RIDES`, `RIDE`). Six deeds open six things (`MASTERY`): an ending for each ride, Counter, Quick Hands. Online, everything is open to both. Bots ride too. Flips: attacks from the air join if players only ever ride to run away; the holds move if Stone after Stone is missed.
+Verify by:   `qa/stories.js ride`, `qa/training.js 19`, `qa/online.js`, `qa/unit.mjs` · `playtests/PLAYTEST_05.md` [unverified]

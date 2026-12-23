@@ -13,7 +13,7 @@
 // 'answer'|'free', what). Any step can be skipped.
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { COMBOS, HOLDS, LESSON, MOTIONS, MOVES, STATE, STRING, THROUGH } from '../data/training.js';
+import { COMBOS, HOLDS, LESSON, MOTIONS, MOVES, RIDES, STATE, STRING, THROUGH } from '../data/training.js';
 
 import { elementsOf, homes } from './Motions.js';
 
@@ -45,6 +45,7 @@ export function lessons(element = 'all', moving = true) {
         const hm = els.length === 4 ? 'side' : 'tap';
         if (!i) add(0, { title: `Keep it going: ${HOLDS[of(hm)].name}`, el: of(hm), draw: hm, hold: true, text: `${up1(S[hm])}, and keep your thumb down. It uses your breath: the ring round the crosshair.`, need: ['hold'] });
     }
+    add(3, { title: many ? 'Ride your element' : `Ride: ${RIDES[els[0]].name}`, el: of('up'), draw: 'up', ride: true, text: `${up1(S.up)} and keep your thumb down. ${many ? 'Whatever is in your hands carries you. ' : ''}Left thumb steers, right thumb goes up and down. Let go to drop off.`, need: ['ride'] });
     // What comes at you.
     const pick = T => T[element] || T[els.find(e => T[e] && of(T[e][0]) === e)], [bm, bf] = pick(LESSON.block), [mm, mf] = pick(LESSON.meet), [am, af] = pick(LESSON.answer), B = MOVES[of(bm)][bm].back, foe = id => { const [e, m, s] = id.split('.'); return { ...MOVES[e][m][s] }; };
     add(4, { title: 'From above', el: of(bm), draw: bm, stick: moving ? 'down' : null, foe: foe(bf), text: `${foe(bf).name} is coming. ${how(bm, 'back').text} ${B.kind === 'wall' ? `${B.name} bends over you.` : `${B.name} takes it.`}`, need: ['block'] });

@@ -9,6 +9,7 @@
 //   wall      your own wall and then another element: one move out of two; answering a shot in kind
 //   hands     the game's own controls against the same moves: catch, cut, blow back, put out
 //   power     an element grows in the hands of whoever lands it
+//   ride      carried by each element: up, along, down and off, and what it does to whoever is in the way
 //   time      a move takes its time, for the hero, for bots, held down and by hand; breath runs out and comes back
 //   above     everything that falls, under every kind of cover, and met in the air
 //   states    what each element does to a body: ice, water, fire, mud, clay, stone, a fall; and how it ends
@@ -19,7 +20,7 @@
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
 const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace(/\?.*$/, '');
-const ALL = ['fire', 'earth', 'water', 'air', 'clash', 'wall', 'hands', 'power', 'time', 'above', 'states'], ELS = ALL.slice(0, 4);
+const ALL = ['fire', 'earth', 'water', 'air', 'clash', 'wall', 'hands', 'power', 'time', 'above', 'states', 'ride'], ELS = ALL.slice(0, 4);
 const parts = process.argv.slice(2).filter(p => ALL.includes(p));
 
 (async () => {
@@ -40,7 +41,7 @@ const parts = process.argv.slice(2).filter(p => ALL.includes(p));
         await ev(f => { window.__falls = f; }, _falls);
         try {
             if (ELS.includes(part)) await stories(part, page, ev, check);
-            else for (const [ok, msg] of await ev({ clash, wall, hands, power, time, above, states }[part])) check(ok, msg);
+            else for (const [ok, msg] of await ev({ clash, wall, hands, power, time, above, states, ride }[part])) check(ok, msg);
         } catch (e) { check(false, `${part}: ${e.message.split('\n')[0]}`); }
         check(!errors.length, `${part}: no errors${errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''}`);
         await page.close();
@@ -337,5 +338,55 @@ async function states() {
     { const { h } = await fresh({ litter: false }); S.root(h, 2); const p = { ...h.body.position }; E.input.stick.x = 1; await W(0.5); const d = Math.hypot(h.body.position.x - p.x, h.body.position.z - p.z), can = h.ready; E.input.stick.x = 0; ok(d < 0.1 && can, `feet held in stone: you cannot walk (${d.toFixed(2)} m), but you can cast`); m.cast(h, mv('air', 'side', 'toward'), L.target); await W(0.4); ok(!h.rootT, '…and a dash tears them out'); }
     { const { h, f } = await fresh({ gap: 10, litter: false }); S.blind(h, 2, 'water'); await W(0.1); ok(document.querySelector('.tr-veil').dataset.of === 'steam', 'steam is over your eyes'); let off = 0; for (let i = 0; i < 20; i++) off += m._astray(h, new E.THREE.Vector3()).length() / 20; ok(off > 0.5, `…and you aim wide (${off.toFixed(1)} m)`); }
     { const { h, f } = await fresh({ litter: false }); S.hold(h, 'frozen', 2.5); S.hold(f, 'floored', 1); L.start(); await W(0.2); ok(L.fighters.every(q => !q.held) && !Object.hasOwn(E.player.anim, 'update'), 'a new round lets everybody go'); }
+    return out;
+}
+
+// Up on each element, steered as a thumb would.
+async function ride() {
+    const out = [], ok = (c, s) => out.push([!!c, s]), far = {}, stick = v => { E.input.moveVector = () => v || { x: 0, y: 0, run: 0 }; }, r2 = v => +v.toFixed(2), was = L.mastery.n;
+    const frame = () => new Promise(r => requestAnimationFrame(r)), sp = h => Math.hypot(h.body.velocity.x, h.body.velocity.z);
+    L.mastery.n = Object.fromEntries(Object.keys(was).map(k => [k, 0]));
+    // `lift` for `s`, every frame; the most and least of what it did.
+    const go = async (h, s, lift) => { const t = T(), q = { hi: 0, lo: 99, v: 0 }; while (T() - t < s && h.ride) { h.ride.lift = lift; await frame(); q.hi = Math.max(q.hi, h.height); q.lo = Math.min(q.lo, h.height); q.v = Math.max(q.v, sp(h)); } return q; };
+    for (const el of D.ELEMENTS) {
+        const { h, f } = await fresh({ gap: 14, litter: false }), R = D.RIDES[el]; put(f, 14, -14); E.vitals.invulnerable = false; E.vitals.health = 100; stick({ x: 0.7, y: 0.7, run: 1 });
+        const r = L.startRide(el), x0 = h.body.position.x, z0 = h.body.position.z, b0 = h.breath, up = await go(h, 1.3, 1), along = Math.hypot(h.body.position.x - x0, h.body.position.z - z0), used = b0 - h.breath;
+        // The stick let go: how far it runs on.
+        stick(null); const v0 = sp(h); await go(h, 0.35, 0); const kept = sp(h) / v0;
+        const down = await go(h, 1.2, -1), on = !!h.ride;
+        L.moves.rides.off(h, 'let'); await W(1.4);
+        far[el] = { hi: r2(up.hi), v: r2(up.v), kept: r2(kept), used: r2(used) };
+        ok(r && on && up.hi > 2.4 && up.hi < R.top + 1.8 && along > 4 && down.lo < 1.8 && !h.ride && h.height < (el === 'air' ? 6 : 0.4) && E.vitals.health > 99, `${R.name}: up ${r2(up.hi)} m, ${r2(along)} m along at ${r2(up.v)} m/s, down to ${r2(down.lo)}, and off it unhurt`);
+        E.vitals.health = 100;
+    }
+    ok(far.water.kept < far.earth.kept - 0.2 && far.fire.v > far.earth.v && far.fire.used > far.air.used * 1.3, `no two go alike: water stops at once, stone runs on, fire is quick and dear (${JSON.stringify(far)})`);
+    // In the way of each.
+    for (const el of D.ELEMENTS) {
+        const { h, f } = await fresh({ gap: el === 'water' || el === 'fire' ? 5 : 9, litter: false }), hp = f.c.hp; stick(null); L.startRide(el); f.c.fighter.shove = null;
+        let hit = false; const over = ['water', 'fire'].includes(el), t = T(), before = L.before; L.before = function (dt) { const r = h.ride; if (r) { before.call(this, dt); } else before.call(this, dt); };
+        const mv = L.moves.rides._go; L.moves.rides._go = function (q, r, dt) { if (q === h) { const p = f.body.position, o = h.body.position, d = Math.hypot(p.x - o.x, p.z - o.z) || 1; r.steer = { x: (p.x - o.x) / Math.max(1, d), z: (p.z - o.z) / Math.max(1, d) }; r.lift = over ? (h.height < 1.6 ? 1 : h.height > 2.2 ? -0.5 : 0) : -0.5; } mv.call(this, q, r, dt); };
+        await until(() => (hit = f.c.hp < hp - 2), 4); delete L.moves.rides._go; L.before = before;
+        ok(hit, `${D.RIDES[el].name} ${over ? 'over somebody' : 'into somebody'} hurts them (${r2(hp - f.c.hp)}, ${r2(T() - t)} s)`); L.letGo();
+    }
+    // A burst, a wall, a hard blow, no breath, held.
+    { const { h } = await fresh({ gap: 12, litter: false }); stick({ x: 1, y: 0, run: 1 }); L.startRide('water'); await go(h, 0.6, 0.4); const v = sp(h), b = h.breath; L.moves.rides.boost(h); const q = await go(h, 0.3, 0); ok(q.v > v * 1.35 && b - h.breath > 0.1, `flicked aside, a burst: ${r2(v)} to ${r2(q.v)} m/s, for some breath`); L.letGo(); }
+    { const { h, f } = await fresh({ gap: 8, litter: false }); stick(null); L.startRide('earth'); await go(h, 0.6, 1); m.hit(f, h, 4, 'air', {}); const still = !!h.ride; m.hit(f, h, 14, 'earth', {}); ok(still && !h.ride && !L.hero.casting, 'a light blow does not knock you off, a hard one does'); await W(1); }
+    { const { h } = await fresh({ gap: 8, litter: false }); stick(null); L.startRide('fire'); h.breath = 0.1; await until(() => !h.ride, 3); ok(!h.ride && h.winded, 'out of breath, it lets you down'); await W(1); h.winded = true; h.breath = 0.05; ok(!L.startRide('fire'), '…and will not take you up again until you have some'); }
+    { const { h } = await fresh({ gap: 8, litter: false }); L.startRide('water'); await go(h, 0.5, 1); m.states.hold(h, 'frozen', 1); await W(0.1); ok(!h.ride && h.held, 'frozen on it, you come off it'); await until(() => !h.held, 3); }
+    { const { h } = await fresh({ gap: 8, litter: false }); stick({ x: 1, y: 0, run: 1 }); let most = 0; L.startRide('air'); for (let i = 0; i < 3; i++) { h.breath = 1; await go(h, 1.1, 0); const p = h.body.position; most = Math.max(most, Math.hypot(p.x - L.centre.x, p.z - L.centre.z)); } ok(most < D.RIDE.leash + 5, `the ring's edge turns you back (${r2(most)} m out)`); L.letGo(); }
+    // Letting go: only a drop, until it is open; then its ending. And what blocking and answering open.
+    for (const el of D.ELEMENTS) {
+        const end = async open => { const { h, f } = await fresh({ gap: 7, litter: false }); stick(null); L.mastery.n[`ride.${el}`] = open ? 99 : 0; const hp = f.c.hp; if (open) h.breath = 1; L.startRide(el); await go(h, 0.9, 0.6); if (el !== 'earth' && el !== 'air') { h.body.position.x = f.body.position.x + 1; h.body.position.z = f.body.position.z + 1; } const n = m.casts; L.touch = null; m.rides.off(h, 'let'); await W(1.6); return { cast: m.casts - n, hurt: hp - f.c.hp, name: m.tales.at(-1).name }; };
+        const no = await end(false), yes = await end(true);
+        ok(!no.cast && yes.cast === 1 && yes.name === D.RIDES[el].end.name && yes.hurt > 5, `${yes.name}: not until it is open, then ${r2(yes.hurt)} of harm`);
+    }
+    { const { h, f } = await fresh({ gap: 6, litter: false }); const hit = async () => { const hp = f.c.hp; h.breath = 1; h.last = null; h.landed = {}; await until(() => h.ready, 2); m.cast(f, { ...mv('fire', 'tap', 'still'), el: 'fire' }, f); L.moves.cast(h, L.moveOf('fire', 'tap', 'still'), f); await W(1); return hp - f.c.hp; };
+      f.burn = null; L.onBlock(h, 'Wall', mv('earth', 'tap', 'still')); const closed = !h.counterT; L.mastery.n.block = 99; L.onBlock(h, 'Wall', mv('earth', 'tap', 'still')); const c = h.counterT > 0; m.cast(h, L.moveOf('earth', 'tap', 'still'), f); const worth = h.casting.mv.dmg / L.moveOf('earth', 'tap', 'still').dmg; await W(0.9);
+      ok(closed && c && worth > 1.3 && !h.counterT, `a move right after a block hits ${r2(worth)} times as hard, once that is open`);
+      L.mastery.n.answer = 99; await until(() => h.ready, 2); L.onAnswer(h, 'caught', 'earth'); m.cast(h, L.moveOf('earth', 'circle', 'still'), f); ok(!h.casting, 'after an answer, the next move leaves the hand at once'); }
+    { const { h, f } = await fresh({ gap: 14, litter: false }); stick(null); const still = m.due(h); f.breath = 1; f.home ||= { tap: 'fire', up: 'earth', side: 'water', circle: 'air' }; m.rides.start(f, 'air', h); const u = m.rides._go; m.rides._go = function (q, r, dt) { if (q === f) { r.steer = { x: 0, z: 1 }; r.lift = -0.5; } u.call(this, q, r, dt); }; let at = null; const t = T(), d = () => f.body.position.distanceTo(h.body.position); while (T() - t < 2.5 && !at) { await frame(); if (m.due(h)) at = d(); } delete m.rides._go; ok(!still && at > 1.5 && at < 9, `somebody riding at you is told of ${r2(at || 0)} m away`); m.rides.off(f, 'lost'); }
+    // Bots, by the same rules.
+    { const { h, f } = await fresh({ gap: 9, litter: false }); stick(null); f.home ||= { tap: 'fire', up: 'earth', side: 'water', circle: 'air' }; f.breath = 1; const r = m.rides.start(f, 'water', h); r.lift = 1; await W(0.9); const hi = f.height, b = f.breath, hp = f.c.hp; m.rides.off(f, 'spent'); await W(1.3); ok(hi > 2 && b < 1 && f.height < 0.4 && f.c.hp >= hp, `a bot rides as you do (${r2(hi)} m up), pays for it, and lands unhurt`); }
+    L.mastery.n = was;
     return out;
 }

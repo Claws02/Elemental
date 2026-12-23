@@ -263,10 +263,21 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(same < 1.4 && same < mixed, `nobody can spam: one light move over and over ${same.toFixed(2)} a second, two in turn ${mixed.toFixed(2)}`);
     for (const el of T.MIXES) for (const moving of [true, false]) {
         const L = lessons(el, moving), taught = new Set(L.filter(s => s.need[0] === 'move').map(s => s.need[1])), kinds = new Set(L.map(s => s.need[0]));
-        check(taught.size === 16 && ['lock', 'hold', 'block', 'meet', 'answer', 'free'].every(k => kinds.has(k)) && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)) && (moving || !L.some(s => s.stick)), `the lessons for ${el}${moving ? '' : ', without moving'}: all sixteen moves, and what to do when hit (${L.length} steps)`);
+        check(taught.size === 16 && ['lock', 'hold', 'ride', 'block', 'meet', 'answer', 'free'].every(k => kinds.has(k)) && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)) && (moving || !L.some(s => s.stick)), `the lessons for ${el}${moving ? '' : ', without moving'}: all sixteen moves, and what to do when hit (${L.length} steps)`);
     }
     const falls = all.filter(m => m.kind === 'rain' || m.dive || m.then?.dive), up = T.ABOVE.from / T.ABOVE.speed;
     check(falls.length === 10 && up > T.TEMPO.mid.wind + T.TEMPO.light.rest, `ten moves come from above, and there is time to answer (${up.toFixed(2)} s in the air)`);
+}
+
+// ---- the arena: what doing a thing well opens ---------------------------------------------
+{
+    const T = await import('../src/data/training.js'), { Mastery } = await import('../src/training/Mastery.js');
+    const m = new Mastery(), need = T.MASTERY.block.need; let opened = 0;
+    for (let i = 0; i < need + 3; i++) if (m.did('block')) opened++;
+    check(opened === 1 && m.open('block') && !m.open('answer') && m.n.block === need && !m.did('nothing'), `five blocks open the Counter, once (${JSON.stringify(m.n)})`);
+    const kept = new Mastery(JSON.parse(JSON.stringify(m.n))), bad = new Mastery({ block: 'x', answer: -4, what: 9 });
+    check(kept.open('block') && bad.n.block === 0 && bad.n.answer === 0 && !('what' in bad.n), 'it is kept, and a spoiled save starts again rather than breaking');
+    check(T.ELEMENTS.every(e => T.RIDES[e].end.dmg > 0 && T.RIDES[e].end.el === e && T.MASTERY[`ride.${e}`].name === T.RIDES[e].end.name) && new Set(T.ELEMENTS.map(e => T.RIDES[e].stance)).size === 4, 'every element has its own ride, and its own way to end it');
 }
 
 // ---- the arena: one move against another, and how a move grows -------------------------
