@@ -961,7 +961,7 @@ export class Moves {
             d.t += dt;
             // On somebody's head, or a wall's top: that's the landing. Not one still frame, though: physics steps at 60 and a phone may draw at 120.
             const y = d.by.body.position.y;
-            d.stuck = d.stuck === undefined || d.y - y >= dt * 3 ? 0 : d.stuck + dt; d.y = y;            // (the first frame has not fallen yet)
+            d.stuck = d.dt === undefined || d.y - y >= d.dt * 3 ? 0 : d.stuck + d.dt; d.y = y; d.dt = dt;            // how far it fell, against the frame it fell in: the last one, not this
             const stopped = !d.by.net && d.t > 0.06 && d.stuck > 0.04;
             if (this.above.dive(d, d.above ?? y)) { this.dives.splice(this.dives.indexOf(d), 1); continue; }
             d.above = y;

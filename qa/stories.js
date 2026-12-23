@@ -282,6 +282,8 @@ async function above() {
         const good = bare.harm > 0 && r[0][1].harm === 0 && less.length >= 4;
         ok(good, `${what.name} from above: ${bare.harm.toFixed(0)} harm in the open; under ${r.map(([n, q]) => `${n} ${q.harm.toFixed(0)}`).join(', ')}${good ? '' : ` [open: ${bare.log}] [${r.map(([n, q]) => `${n}: ${q.log}`).join('] [')}]`}`);
     }
+    // A blow's stopped moment (a frame of next to nothing), and then a long frame: still falling, not landed.
+    { const { h, f } = await fresh({ gap: 8, litter: false }); put(f, 0.3, 2.6, 4.2); f.body.velocity.set(0, 0, 0); m.dives.length = 0; m.dives.push({ by: f, mv: falls.find(q => q.dive), t: 0, y: f.body.position.y }); m.before(0.006); m.before(0.1); ok(m.dives.some(d => d.by === f), 'a stopped moment and then a slow frame do not end a dive in mid-air'); m.dives.length = 0; }
     // Late: they are already on the way down when the wall comes up.
     { const { h, f } = await fresh({ gap: 8, litter: false }); put(f, 0.3, 2.6, 4.2); f.body.velocity.set(0, 0, 0); E.vitals.invulnerable = false; E.vitals.health = 100; m.cast(h, cover['a stone wall'], f); m.cast(f, falls.find(q => q.dive && q.el !== 'fire' && q.name === 'Earth Slam'), h); await W(1.2); const harm = 100 - E.vitals.health, down = h.held?.kind; E.vitals.invulnerable = true; E.vitals.health = 100; ok(!harm && !down, `a wall raised in the same moment as the dive still takes it (${harm.toFixed(0)} harm)`); }
     // Up to meet it.

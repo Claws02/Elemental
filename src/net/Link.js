@@ -16,11 +16,11 @@ export function address() {
 /** Is there room today? → 'open' | 'full' | 'off' (not set up) | 'down' */
 export async function status() {
     if (!address()) return 'off';
-    try { const r = await fetch(address() + '/status', { cache: 'no-store', signal: AbortSignal.timeout(8000) }); return r.ok ? (await r.json()).open ? 'open' : 'full' : 'down'; } catch (e) { return 'down'; }
+    try { const r = await fetch(address() + '/status', { cache: 'no-store', signal: AbortSignal.timeout(20000) }); return r.ok ? (await r.json()).open ? 'open' : 'full' : 'down'; } catch (e) { return 'down'; }
 }
 /** A new room → its code. Throws 'full' or 'down'. */
 export async function newRoom() {
-    let r; try { r = await fetch(address() + '/new', { method: 'POST', signal: AbortSignal.timeout(8000) }); } catch (e) { throw new Error('down'); }
+    let r; try { r = await fetch(address() + '/new', { method: 'POST', signal: AbortSignal.timeout(20000) }); } catch (e) { throw new Error('down'); }
     const m = await r.json().catch(() => ({}));
     if (m.full) throw new Error('full');
     if (!NET.code.test(m.code || '')) throw new Error('down');

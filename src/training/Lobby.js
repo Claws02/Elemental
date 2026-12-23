@@ -11,7 +11,7 @@
 // Versus.js does the work; this draws where it is and says what was touched.
 // ============================================================
 import { DUEL, NET } from '../data/net.js';
-import { newRoom, seat, status } from '../net/Link.js';
+import { address, newRoom, seat, status } from '../net/Link.js';
 import { elementPicker } from './Panel.js';
 import { elementsOf } from './Motions.js';
 
@@ -43,13 +43,13 @@ export class Lobby {
     hide() { this.view = null; this.root.classList.remove('on'); }
     /** A word over the fight, or null. */
     line(text) { this.said.textContent = text || ''; this.said.classList.toggle('on', !!text); }
-    // Is it open today? A link with a code goes straight in.
+    // A link with a code goes straight in: its room is there already, and a phone still busy loading may be slow to ask. Otherwise: is it open today?
     async _look() {
+        if (this.asked && address()) { const c = this.asked; this.asked = ''; return this.v.join(c); }
         this.state = this.state === 'open' ? 'open' : null;
         const s = await status();
         if (this.view !== 'home') return;
         this.state = s;
-        if (s === 'open' && this.asked) { const c = this.asked; this.asked = ''; return this.v.join(c); }
         this.draw();
     }
     draw() {

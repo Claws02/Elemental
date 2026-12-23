@@ -2,11 +2,12 @@
 # Run the named browser probes one after another; every one runs, whatever the
 # others do; fails if any failed. The server must be up (npm run serve).
 #   bash qa/run.sh smoke core lesson
+#   bash qa/run.sh training:1,2,3        only those parts of one
 cd "$(dirname "$0")/.." || exit 1
 bad=()
 for p in "$@"; do
   t=$SECONDS
-  timeout "${PROBE_TIMEOUT:-600}" node "qa/$p.js"; rc=$?
+  timeout "${PROBE_TIMEOUT:-600}" node "qa/${p%%:*}.js" $([[ $p == *:* ]] && echo "${p#*:}" | tr , " "); rc=$?
   echo "== $p: $([ $rc = 0 ] && echo ok || echo "FAILED ($rc)") in $((SECONDS - t)) s"
   [ $rc = 0 ] || bad+=("$p")
 done
