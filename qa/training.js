@@ -258,11 +258,13 @@ const W = 852, H = 393;
     // ---- 8
     if (want(8)) {
         await setup({ opponent: 'duel', theirs: 'earth', skill: 'easy', hurt: 'on' });
+        // Written down as the round ends: the next one starts 3 s later, and a slow machine may only get to ask after that.
+        await ev(() => { const L = __EL.lab, end = L._end; window.__won = null; L._end = function (won) { const was = this.over; end.call(this, won); if (!was) { __won = { won: this.over.won, results: { ...this.results.on }, state: this.fighters.find(f => !f.hero).c.state, say: document.querySelector('.tr-say').textContent }; L._end = end; } }; });
         await ev(() => { __EL.lab.next(); const c = __EL.lab.fighters.find(f => !f.hero).c, up = c.update; window.__trail = []; c.update = function (dt) { up.call(this, dt); const p = this.pos; __trail.push(`${[p.x, p.y, p.z].map(v => v.toFixed(1))} ${this.state} hp ${this.hp.toFixed(0)}${this.gone ? ' GONE' : ''}`); if (__trail.length > 12) __trail.shift(); }; });
         n = 0;
-        for (; n < 60 && await ev(() => !__EL.lab.over); n++) { await stick(n % 4 < 2 ? 1 : -1, 0); await draw(['side', 'tap', 'up', 'circle'][n % 4]); await idle0(); }
+        for (; n < 60 && await ev(() => !__won); n++) { await stick(n % 4 < 2 ? 1 : -1, 0); await draw(['side', 'tap', 'up', 'circle'][n % 4]); await idle0(); }
         await stick(null);
-        const duel = await ev(() => ({ won: __EL.lab.over?.won, results: __EL.lab.results.on, state: __EL.creatures.all.find(c => c.sp.behaviour === 'duelist')?.state, say: document.querySelector('.tr-say').textContent }));
+        const duel = await ev(() => __won || { won: false });
         check(duel.won && duel.state === 'yield' && duel.results.won === 1 && duel.results.landed > 0, `a duel won by touch in ${n} motions; they kneel (${JSON.stringify(duel)})${duel.state === 'yield' ? '' : ` [${await ev(() => __trail.join('; '))}]`}`);
         await shot('won');
         await setup({ opponent: 'duel', hurt: 'on' });
@@ -387,6 +389,14 @@ const W = 852, H = 393;
         });
         check(T18.fresh === 'off' && plain.rings === 0 && plain.blows >= 4, `no ring unless you ask for it (${plain.blows} moves made, ${plain.rings} rings)`);
         check(!plain.wrong.length && !plain.quick.filter(q => q[1] < 0.2).length && Object.keys(plain.shapes).length >= 2, `the body says what kind of move is coming, for as long as it should; the end of a ride, seen coming anyway, is quicker (${JSON.stringify(plain)})`);
+        // Pressed through the ground by a landing, they come back up, as you do. (They fell out of the world, and you had won.)
+        const under = await ev(async () => {
+            const L = __EL.lab, { Ground } = await import(location.pathname.replace(/\/[^/]*$/, '') + '/src/world/Ground.js'); L.start(); await __W(300);
+            const f = L.fighters[1], b = f.body, dig = Ground.above(b.position); f.c.mind = () => {};
+            b.position.y -= dig + 1.5; b.velocity.set(0, -17, 0); await __W(1500);
+            return { up: +Ground.above(b.position).toFixed(2), won: !!L.over };
+        });
+        check(under.up > 0.2 && under.up < 1 && !under.won, `pressed under the ground, they come back up, and the fight goes on (${JSON.stringify(under)})`);
         // Struck while making one, a bot loses it, as you do.
         const lost = await ev(async () => { const L = __EL.lab; L.start(); await __W(100); L.next(); const f = L.fighters[1]; f.c.mind = () => {}; await __W(500); L.moves.clear(); f.breath = 1; f.restT = 0; const mv = L.cast(f, 'fire', 'tap', 'still', L.hero, { wind: 0.55 }); await __W(150); const was = !!f.casting; L.moves.hit(L.hero, f, 12, 'earth', {}); return { was, now: !!f.casting }; });
         check(lost.was && !lost.now, `hit them while they wind up, and the move is gone (${JSON.stringify(lost)})`);

@@ -106,7 +106,13 @@ export class CreatureFighter extends Fighter {
     act(big) { this.c.model.anim?.[big ? 'lift' : 'throw'](); }
     hurt(amount, el, by) { this.byMove = true; this.c.react(KIND[el], amount, by?.hero ? 'player' : 'environment'); this.byMove = false; }
     heal(k) { this.c.hp = Math.min(this.c.maxHp, this.c.hp + k); }
-    tick(dt) { super.tick(dt); if (this.slowT > 0) this.c.mired = 0.1; }
+    tick(dt) {
+        super.tick(dt);
+        if (this.slowT > 0) this.c.mired = 0.1;
+        // Never under the ground, as with you (PlayerController): a dive's landing can press them through the height field, and they fell out of the fight.
+        const b = this.body;
+        if (Ground.terrain && !this.c.gone && Ground.above(b.position) < -0.4) { b.position.y = Ground.height(b.position.x, b.position.z) + this.radius + 0.05; b.velocity.set(0, 0, 0); }
+    }
 }
 
 // ---- the computer Wielder -----------------------------------------------------------------------
