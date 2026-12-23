@@ -103,9 +103,11 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     // Turned: B sends A's fire back, just as it arrives.
     await fresh();
     await b.ev(() => { const L = __EL.lab, u = L.moves.update; L.moves.update = function (dt) { u.call(this, dt); const s = this.shots.find(s => s.by.net && s.t > 0 && s.p.distanceTo(L.hero.at(s.p.clone())) < 5); if (s) { L.moves.update = u; window.__turned = true; this._turn(s, L.hero); } }; });
+    // What each saw of it, said only if it fails.
+    for (const p of [a, b]) await p.ev(() => { const V = __EL.lab.versus, t = () => (Date.now() % 1e6 / 1000).toFixed(2), log = window.__tale = [], d = V._do, w = V.turned; V._do = function (x) { if (x[0] !== 's') log.push(`${t()} hears ${x.join(' ')} (in the air ${__EL.lab.moves.shots.length}, just gone ${(this.gone || []).map(s => s.mv.name)})`); return d.call(this, x); }; V.turned = function (s) { log.push(`${t()} turns ${s.mv.name}`); return w.call(this, s); }; const h = __EL.lab.hero.hurt; __EL.lab.hero.hurt = function (n, ...r) { log.push(`${t()} is hurt ${n.toFixed(1)}`); return h.call(this, n, ...r); }; });
     await cast(a, 'fire.tap.still');
     const back = await a.until(() => __EL.vitals.health < 99, null, 8000); await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(B.them - A.me) < 2; });
-    check(back && await b.ev(() => window.__turned) && B.me > 99 && Math.abs(B.them - A.me) < 2, `a shot sent back comes back on the screen of whoever threw it (${A.me.toFixed(0)} · ${B.them.toFixed(0)})`);
+    check(back && await b.ev(() => window.__turned) && B.me > 99 && Math.abs(B.them - A.me) < 2, `a shot sent back comes back on the screen of whoever threw it (${A.me.toFixed(0)} · ${B.them.toFixed(0)})${back ? '' : ` [thrower: ${await a.ev(() => __tale.join('; '))}] [other: ${await b.ev(() => __tale.join('; '))}]`}`);
 
     // A held flame, felt while it lasts and no longer.
     await fresh();

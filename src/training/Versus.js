@@ -254,8 +254,9 @@ export class Versus {
                 const at = _a.set(num(x[2]), num(x[3]), num(x[4])).clone();
                 let s = null;
                 for (const q of m.shots) if (q.by === hero && q.mv.name === x[1] && (!s || q.p.distanceTo(at) < s.p.distanceTo(at))) s = q;
-                s ||= this.gone?.find(q => q.mv.name === x[1]);
+                s ||= this.gone?.filter(q => q.mv.name === x[1]).pop();                  // it is over on this screen: the last one of that name
                 if (!s) return;
+                if (this.gone) this.gone = this.gone.filter(q => q !== s);
                 if (!m.shots.includes(s)) m.shots.push(s);
                 s.dead = false; s.p.copy(at); s.was.copy(at); s.wall = null; s.life = Math.max(s.life, 2.2);
                 f.told = true; m._turn(s, f); f.told = false;
@@ -293,7 +294,7 @@ export class Versus {
         if (this.owed) { for (const [el, d] of Object.entries(this.owed)) this.tell('h', el, r2(d), r2(A.g.vitals.health)); this.owed = null; }
         this._where();
         // Ours that have just gone: the other may yet say they turned one.
-        this.gone = (this.gone || []).filter(s => t - s.goneAt < 0.6);
+        this.gone = (this.gone || []).filter(s => t - s.goneAt < NET.recall);
         for (const s of this.mineNow || []) if (!A.moves.shots.includes(s) && !this.gone.includes(s)) { s.goneAt = t; this.gone.push(s); }
         this.mineNow = A.moves.shots.filter(s => s.by.hero);
         if (f?.holding) { if (f.alive && !f.held && !over && A.hero.alive) A.moves.holding(f.holding, dt); else this._drop(); }
