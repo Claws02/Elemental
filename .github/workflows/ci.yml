@@ -32,7 +32,7 @@ jobs:
       matrix:
         include:
           - group: core
-            probes: smoke look lesson core creatures terrain bestiary world movement moves
+            probes: smoke look lesson core creatures terrain bestiary world movement moves battle
           - group: systems
             probes: ui buildings growth controls abilities swim juice particles elementfx resume
           - group: prologue          # the night, played twice

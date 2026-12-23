@@ -67,6 +67,9 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-026 | In a fight, how you move picks the move; any hit with a new element combines | decided for the arena; in the game once D-027 is | 2026-12-22 |
 | D-027 | One game: motions when locked on, hands on the world when not | decided; in the arena, not yet in the story | 2026-12-22 |
 | D-028 | A finished picture: colour, glow and detail drawn by shaders, not by files | proposed (asked for 2026-12-22; the look awaits a phone) | 2026-12-22 |
+| D-029 | Moves are matter: they come from somewhere, meet each other, and grow | proposed (built in the arena) | 2026-12-22 |
+| D-030 | A move takes time, everything can be stopped, and elements take hold of bodies | proposed (built in the arena) | 2026-12-23 |
+| D-031 | Story creatures warn before they strike, take turns, and show a blow | proposed (built; unverified under a thumb) | 2026-12-23 |
 
 ---
 
@@ -399,3 +402,14 @@ Tradeoffs:   (a) is 64 timers to read. (b) slows the first seconds of the arena.
 Mobile fit:  no new gestures. A motion made too early is kept up to 0.9 s, and keeps the stance it was made in. Held in ice, tapping is the way out.
 Decision:    (b), (e), (g), for everybody alike (`TEMPO`, `ABOVE`, `STATE`). Flips: breath goes if the ring is never looked at; holds shorten if two seconds without control feels long.
 Verify by:   `qa/stories.js time above states`, `qa/training.js 12` to `17` · a playtest [unverified]
+
+### D-031 Story creatures warn before they strike, take turns, and show a blow            Status: proposed (asked for 2026-12-23: "a fun battle"; built, unverified under a thumb)
+Question:    Can a player on a phone see a creature's blow coming, and answer it, when several are at them?
+Player fantasy served:   mastery: I got hit because I missed the sign, not because there was none
+Loop level:  moment → encounter
+Options:     tells: (a) as is · (b) light every animal as a Wielder is lit, and a hound crouches. Crowds: (c) every creature times its own blow · (d) attack tokens: a few at once, the rest circle, ready. Off screen: (e) nothing · (f) a mark at the edge toward a blow winding up
+Evidence:    `Creature._pose` lit `model.ownMaterials.body`, which only Wielders had: the tell glow and the hit flash never showed on any of the twelve animals [verified, reading]. A Thornhound lunged from its 4.5 m ring at 9 m/s, about half a second, with no other sign. Each creature timed its own blow, so a pack of three and a flock could all land at once (`qa/battle.js` measures how many, tokens off). The camera frames only what you hold, and nothing showed a blow from behind.
+Tradeoffs:   (b) one material per animal: no new draw calls, one more uniform set each. (d) a crowd feels a little less frantic; a player who likes being swarmed loses that. (f) one more thing on the screen, only while a blow is coming.
+Mobile fit:  no new input. The mark sits inside the edge, clear of the thumbs' corners.
+Decision:    (b), (d) with two at once, (f). A hit flares the element where the creature stands (once every 0.15 s at most, so a stream doesn't strobe) and a kill rings. Numbers: `data/combat.js` (`COMBAT`). Flips: tokens to three if fights feel thin; the mark goes if it's never looked at.
+Verify by:   `qa/battle.js` · a playtest (`playtests/PLAYTEST_03.md`) [unverified]

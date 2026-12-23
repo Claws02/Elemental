@@ -29,6 +29,7 @@ import * as Renderer from '../engine/Renderer.js';
 import { Particles } from './Particles.js';
 import * as Lights from '../engine/Lights.js';
 import { ripple } from '../world/WaterBodies.js';
+import { COMBAT, HIT_TINT } from '../data/combat.js';
 
 export const JUICE = {
     stop: { catch: 35, shatter: 45, slam: 55, phase: 55, heavy: 25 },      // milliseconds the world holds its breath on a blow (hitstop)
@@ -224,7 +225,8 @@ export class Juice {
             EventBus.on(EV.EARTH_PULLED, e => this._earth(e, 0.5)),
             EventBus.on(EV.ICE, e => { const p = this._ground(e.x, e.z); this.flare(p, 'ice', 2.2); this.ring(p, 'ice', 2.5); this.light(p, 0x9ae8ff, 34); this.crystals(p, 14); }),
             EventBus.on(EV.ICE_BROKEN, e => { if (e.x === undefined) return; const p = { x: e.x, y: e.y, z: e.z }; this.flare(p, 'ice', 2.4); this.crystals(p, 22); this.light(p, 0x9ae8ff, 30); this.stop('shatter', p); this.shake(0.2, p); }),
-            EventBus.on(EV.CREATURE_HIT, e => { if (e.dmg > 24) this.stop('heavy'); }),
+            EventBus.on(EV.CREATURE_HIT, e => { if (e.dmg > 24) this.stop('heavy'); this._creatureHit(e); }),
+            EventBus.on(EV.CREATURE, e => { if (e.to === 'dead' && e.pos) this._creatureDied(e); }),
             EventBus.on(EV.WIND, e => { if (e.kind === 'gust') this.cam.kick?.(4); }),
             EventBus.on(EV.MUD, e => this.decal(this._ground(e.x, e.z), 'wet', 2.6)),
             EventBus.on(EV.LAVA, e => { const p = this._ground(e.x, e.z); this.decal(p, 'scorch', 2.8); this.shake(0.3, p); }),
@@ -436,6 +438,27 @@ export class Juice {
         this.decal(p, 'crack', 1 + k * 1.2);
         this.flare({ x: p.x, y: p.y + 0.3, z: p.z }, 'dust', 0.8 + k, 0.25);
         this.shake(0.1 + k * 0.18, p);
+    }
+
+    /** A creature struck by the player: a flare of the element where it stands, at most every 0.15 s each (a stream hits every frame). */
+    _creatureHit(e) {
+        if (!e.pos) return;
+        const last = (this._hitAt ||= new Map()), t = last.get(e.id) || -1;
+        if (this.t - t < 0.15) return;
+        last.set(e.id, this.t);
+        if (last.size > 64) last.clear();
+        const H = COMBAT.hit, size = Math.min(H.size[1], H.size[0] + e.dmg * H.perDmg);
+        this.flare({ x: e.pos.x, y: e.pos.y + 0.3, z: e.pos.z }, HIT_TINT[e.kind] || 'dust', size, 0.22);
+        if (e.dmg > 6) this.shake(Math.min(0.25, e.dmg / 10 * H.shake), e.pos);
+    }
+
+    /** A creature killed: dust where it falls, a ring on the ground, a light. */
+    _creatureDied(e) {
+        const K = COMBAT.kill, p = e.pos, g = { x: p.x, y: Ground.height(p.x, p.z), z: p.z };
+        this.ring(g, HIT_TINT[e.kind] || 'dust', K.ring, 0.5);
+        this.puff(g, K.puff, 1.4);
+        this.light(p, 0xffe0b0, K.light, 0.35);
+        this.shake(0.12, p);
     }
 
     _hurt(e) {
