@@ -628,6 +628,28 @@ const SHOTS = path.join(__dirname, 'shots');
     check(reset, 'left alone, the obstacles reset: unburned, back in place');
 
     const perf = await page.evaluate(() => __EL.renderInfo());
+
+    // Whose doing it was: hits in one frame, and a stone knocked on by the one you threw (world/Blame.js).
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__EL?.ready, null, { timeout: 30000 });
+    const whose = await page.evaluate(async () => {
+        const E = __EL, B = E.room.barricade, r = E.room.rocks, T = () => E.particles.t, W = async s => { const t = T(); while (T() - t < s) await new Promise(k => setTimeout(k, 10)); };
+        const states = () => E.EventBus.recent().filter(e => e.type === 'StructureStateChanged').map(e => `${e.to}:${e.cause}`);
+        E.player.body.position.set(6, 0.5, -4);
+        B.hit(1, 2, 500, 'player'); B.hit(0, 5, 5, 'environment'); await W(0.3); const yours = states();
+        B.hit(1, 4, 500, 'environment'); B.hit(0, 5, 5, 'player'); await W(0.3); const last = B.pieces.find(p => p.r === 1 && p.c === 4), storm = E.EventBus.recent().filter(e => e.type === 'PieceBroken' && e.piece === last.id).map(e => e.cause);
+        let on = null;
+        for (let n = 0; n < 4 && !on; n++) {        // a throw goes a little wide now and then: as many as it takes to hit it
+            for (const q of r) { delete q.data.thrownBy; delete q.data.knockedBy; q.body.position.set(8 + r.indexOf(q), 1, 6); q.body.velocity.set(0, 0, 0); }
+            await W(0.1); const lie = r[8], stray = r[7]; let hit = false; const told = e => { if (e.body.userData === r[0]) hit = true; }; lie.body.addEventListener('collide', told);
+            lie.body.position.set(-1.2, 0.6, -13); lie.body.velocity.set(0, 0, 0); r[0].body.position.set(-1.2, 0.65, -10.5); r[0].body.velocity.set(0, 0, 0);
+            E.channel.throwEntry(r[0], new lie.mesh.position.constructor(0, 0, -1), 30); await W(0.5); lie.body.removeEventListener('collide', told);
+            if (hit) on = { knocked: lie.data.knockedBy || null, thrown: lie.data.thrownBy || null, stray: stray.data.knockedBy || null };
+        }
+        return { yours, storm, on };
+    });
+    check(whose.yours.length > 0 && whose.yours.every(s => s.endsWith(':player')) && whose.storm.join() === 'environment', `what broke it answers for it, not what touched it last (${JSON.stringify(whose)})`);
+    check(whose.on?.knocked === 'player' && !whose.on.thrown && !whose.on.stray, 'a stone knocked on by yours is your doing; one nobody touched is not');
     check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 
     await browser.close();

@@ -18,6 +18,7 @@
 //     s  ms, x, y, z, vx, vy, vz, facing, hp, flags     where I am (FLAG)
 //     c  'el.motion.stance', power, wind, dx, dz          a move begun
 //     o  el, power  ·  q                                  a held one begun · let go
+//     r  el  ·  r                                         carried by my element · off it
 //     h  el, harm, hp                                     you hurt me
 //     g  kind, secs, dx, dz  ·  f how                     something holds me · I am free
 //     l                                                   my move was knocked out of my hands
@@ -28,7 +29,7 @@
 import { THREE } from '../engine/lib.js';
 import { ELEMENT } from '../art/Palette.js';
 import { DUEL, NET } from '../data/net.js';
-import { CAM, HOLDS, MOVES } from '../data/training.js';
+import { CAM, HOLDS, MOVES, RIDES } from '../data/training.js';
 import { Link } from '../net/Link.js';
 import { CreatureFighter } from './Fighters.js';
 import { Lobby } from './Lobby.js';
@@ -207,6 +208,7 @@ export class Versus {
     tell(...x) { if (this.fighting) this.link?.send({ x }); }
     cast(id, dir) { const c = this.a.hero.casting; this._where(true); this.tell('c', id, r2(c?.mv.power || 1), r2(c?.of ?? 0), dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0); }
     held(o) { if (o) this.tell('o', o.el, r2(o.h.power || 1)); else this.tell('q'); }
+    ride(r) { if (r) this.tell('r', r.el, r2(r.mv.power)); else this.tell('r'); }
     gripped(h) { this.tell('g', h.kind, r2(h.secs), r2(-h.axis.z), r2(h.axis.x)); }
     freed(how) { this.tell('f', how); }
     lost() { this.tell('l'); }
@@ -227,17 +229,18 @@ export class Versus {
         switch (x[0]) {
             case 's': f.hear(x); break;
             case 'c': {
-                const [el, motion, stance] = String(x[1]).split('.'), L = FROM.includes(el) && Object.hasOwn(MOVES[el], motion) ? MOVES[el][motion] : null, mv = L && Object.hasOwn(L, stance) ? L[stance] : null;
+                const [el, motion, stance] = String(x[1]).split('.'), L = FROM.includes(el) && Object.hasOwn(MOVES[el], motion) ? MOVES[el][motion] : null, mv = L && motion === 'up' && stance === 'ride' ? { ...RIDES[el].end, id: x[1] } : L && Object.hasOwn(L, stance) ? L[stance] : null;
                 if (!mv || !hero.alive || !f.alive) return;
                 f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1));
                 if (f.casting) m._release(f);                                   // the last one's wind-up was all but over
-                f.rush = null;
+                f.rush = null; m.rides.off(f, 'lost');
                 const dir = x[4] || x[5] ? new THREE.Vector3(num(x[4], 1), 0, num(x[5], 1)).normalize() : null;
                 m.cast(f, mv, hero, { dir, wind: Math.max(0, Math.min(1, num(x[3])) - NET.behind / 2) });
                 break;
             }
             case 'o': if (!Object.hasOwn(HOLDS, x[1]) || !hero.alive) return; this._drop(); f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1)); f.holding = m.hold(f, HOLDS[x[1]], x[1], hero); break;
             case 'q': this._drop(); break;
+            case 'r': m.rides.off(f, 'lost'); if (FROM.includes(x[1]) && f.alive) { f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1)); m.rides.start(f, x[1], hero); } break;
             case 'h': {
                 if (!FROM.includes(x[1])) return;
                 const harm = num(x[2], 100);

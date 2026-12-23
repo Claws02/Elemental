@@ -186,6 +186,37 @@ export const HOLDS = {
     air: { name: 'Cyclone', kind: 'vortex', r: 5.5, dps: 9, tick: 0.25, pull: 14 },
 };
 
+/**
+ * Swipe up and keep holding: carried by your element (src/training/Ride.js). `speed` m/s, `grip`/`drag`: how fast it answers the stick · runs on
+ * without it, 1/s; `low`/`top`: m between feet and ground; `climb` m/s; `pop`: m/s it leaves the ground at; `breath`: the share of it used a second.
+ * `touch`: whoever it runs into, or (`under` m) has it over them. `end`: what letting go becomes, once it is open to you (MASTERY).
+ */
+export const RIDES = {
+    earth: { name: 'Riding Slab', stance: 'surf', speed: 9.5, grip: 1.7, drag: 0.5, run: 1.6, low: 0.75, top: 4.5, climb: 3.2, pop: 3, sway: [2, 0.03], breath: 0.13,
+        touch: { r: 1.1, speed: 5, every: 1, dmg: 10, push: 9 },
+        end: { name: 'Slab Throw', el: 'earth', kind: 'bolt', heft: 'mid', big: true, speed: 24, r: 0.62, dmg: 19, push: 10, wind: 0.08 } },
+    water: { name: 'Water Jet', stance: 'jet', speed: 8, grip: 6, drag: 4, low: 1.2, top: 6.5, climb: 5.5, pop: 6, sway: [3.4, 0.12], breath: 0.15,
+        touch: { r: 0.9, under: 7, every: 0.35, dmg: 3, push: 3 },
+        end: { name: 'Falling Tide', el: 'water', kind: 'burst', heft: 'mid', dive: true, r: 4.2, dmg: 15, push: 8, up: 3, wind: 0.08 } },
+    fire: { name: 'Jet Flight', stance: 'thrust', speed: 13.5, grip: 3.2, drag: 1.1, low: 0.6, top: 7.5, climb: 7, dive: 8, sink: 1.6, pop: 7.5, breath: 0.23,
+        touch: { r: 0.8, under: 3, every: 0.4, dmg: 3, burn: 1 },
+        end: { name: 'Comet', el: 'fire', kind: 'burst', heft: 'mid', dive: true, r: 3.6, dmg: 18, burn: 2, push: 7, wind: 0.08 } },
+    air: { name: 'Wind Ball', stance: 'ball', speed: 11, grip: 2.6, drag: 0.7, low: 1.05, top: 5, bob: 0.12, fall: 20, pop: 5, breath: 0.12,
+        touch: { r: 1.0, speed: 4, every: 0.8, dmg: 6, push: 13, lift: 4 },
+        end: { name: 'Loosed Ball', el: 'air', kind: 'wave', heft: 'mid', speed: 16, len: 15, wide: 2.4, dmg: 13, push: 13, up: 5, wind: 0.08 } },
+};
+/** `thumb` px up or down for all of the climb, `slack` of it that does nothing; `aside` px for a burst of speed. Struck by `falls`, you come off. */
+export const RIDE = { thumb: 70, slack: 0.18, aside: 52, boost: { k: 1.75, secs: 0.45, breath: 0.14 }, falls: 9, least: 0.7, rest: 0.25, leash: 24, most: 9 };
+/** What doing a thing well opens (Mastery.js). Nothing here is needed, and nothing you had is taken away. */
+export const MASTERY = {
+    'ride.earth': { need: 12, el: 'earth', name: 'Slab Throw', unit: 's', how: 'Ride the slab', then: 'Let go, and the slab flies at them.' },
+    'ride.water': { need: 12, el: 'water', name: 'Falling Tide', unit: 's', how: 'Ride the jet', then: 'Let go, and all that water comes down with you.' },
+    'ride.fire': { need: 10, el: 'fire', name: 'Comet', unit: 's', how: 'Fly on fire', then: 'Let go, and you come down burning.' },
+    'ride.air': { need: 12, el: 'air', name: 'Loosed Ball', unit: 's', how: 'Ride the wind ball', then: 'Let go, and it goes on without you, at them.' },
+    block: { need: 5, name: 'Counter', how: 'Stop blows with a wall or a guard', then: 'A move made right after a block hits harder.', secs: 1.2, worth: 1.35 },
+    answer: { need: 5, name: 'Quick Hands', how: 'Meet or return their shots', then: 'After an answer, your next move needs no wind-up.', secs: 1.2 },
+};
+
 /** A move of one element (landing or not), then a hit with another. Whichever came first; keyed by both names in alphabetical order. */
 export const COMBOS = {
     'air+water': { name: 'Freeze', dmg: 6, freeze: 2.2 },
@@ -309,11 +340,12 @@ export const OPPONENTS = {
     golem: { name: 'Golem', sub: 'slow, heavy, hits hard', creatures: [{ species: 'golem', count: 1, spread: 1 }] },
 };
 /** What warns you: a ring closing on whoever is about to strike (from `from` to 1 times its size), and one closing on you when it is time to answer. */
-export const WARN = { from: 2.6, least: 0.02, now: 0.5 };          // `now`: s between two of those
+export const WARN = { from: 2.6, least: 0.02, now: 0.5, rider: 0.55 };          // `now`: s between two of those; `rider`: s before somebody riding at you is there
+/** Computer Wielders. `ride`: how often, a second, one takes to its element; `opens`: which of MASTERY they have. */
 export const SKILL = {
-    easy: { name: 'Easy', out: 0.3, every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
-    normal: { name: 'Normal', out: 0.6, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
-    hard: { name: 'Hard', out: 0.9, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
+    easy: { name: 'Easy', out: 0.3, ride: 0.03, opens: [], every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
+    normal: { name: 'Normal', out: 0.6, ride: 0.08, opens: ['ride'], every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
+    hard: { name: 'Hard', out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all sixteen: your list is theirs. */
 export const BOT = {

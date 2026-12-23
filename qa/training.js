@@ -132,7 +132,9 @@ const W = 852, H = 393;
         for (const m of ['tap', 'up', 'side', 'circle']) { await idle(); await draw(m); await ev(() => __W(350)); four.push(...await names()); }
         check(four.join() === 'Fireball,Boulder,Water Whip,Gust', `tap, swipe up, swipe sideways, circle: fire, earth, water, air (${four})`);
         const holds = {};
-        for (const [m, el] of [['tap', 'fire'], ['up', 'earth'], ['side', 'water'], ['circle', 'air']]) {
+        // (Up is a ride with all four: part 19. Earth's own hold is asked for with Earth alone.)
+        for (const [m, el] of [['tap', 'fire'], ['side', 'water'], ['circle', 'air'], ['tap', 'earth']]) {
+            if (el === 'earth') { await setup({ element: 'earth' }); await ev(() => __EL.lab.next()); }
             await idle();
             await ev(() => { const f = __EL.lab.target; f.c.hp = f.c.maxHp; f.body.position.set(0, 3.5, -4); f.body.velocity.set(0, 0, 0); __EL.player.body.position.set(0, 3.6, 4); });
             await draw(m, { stay: true });
@@ -288,18 +290,26 @@ const W = 852, H = 393;
         check(ffa.filter(h => h < 0.95).length >= 2, `last one standing: they fight each other while you watch (${ffa})`);
         const theirs = await ev(async () => {
             const L = __EL.lab; Object.assign(L.set, { opponent: 'ffa', element: 'all', theirs: 'same', skill: 'hard' }); L.start();
-            const { MOVES, HOME, MOTIONS, STANCES, BOT } = await import('/src/data/training.js'.replace(/^/, location.pathname.replace(/\/[^/]*$/, '')));
+            const { MOVES, HOME, MOTIONS, STANCES, BOT, RIDES, ELEMENTS } = await import('/src/data/training.js'.replace(/^/, location.pathname.replace(/\/[^/]*$/, '')));
             const mine = new Set(MOTIONS.flatMap(m => STANCES.map(s => MOVES[HOME[m]][m][s].name))), seen = new Set(), c = L.moves.cast;
-            L.moves.cast = (by, mv, ...a) => { if (!by.hero) seen.add(mv.name); return c(by, mv, ...a); };
+            // The way a ride ends (D-034) is theirs as it is yours: only off one they took, and never for the easy ones.
+            const rode = new Set(), ends = [], R = L.moves.rides, go = R.start, who = by => L.fighters.indexOf(by);
+            R.start = function (by, el, ...a) { const ok = go.call(this, by, el, ...a); if (by.ride) rode.add(`${who(by)} ${RIDES[by.ride.el].end.name}`); return ok; };
+            L.moves.cast = (by, mv, ...a) => { if (!by.hero) { if (rode.has(`${who(by)} ${mv.name}`)) ends.push(mv.name); else seen.add(mv.name); } return c(by, mv, ...a); };
             for (let i = 0; i < 40 && seen.size < 10; i++) await __W(300);
-            L.moves.cast = c;
-            return { can: new Set([...BOT.near, ...BOT.far, ...BOT.guard]).size, seen: seen.size, other: [...seen].filter(n => !mine.has(n)) };
+            // One of them, made to, in a new round with nobody at them.
+            L.start(); for (const q of L.fighters) if (!q.hero) q.c.mind = () => {};
+            const f = L.fighters[1]; for (let i = 0; i < 30 && !f.ready; i++) await __W(60);
+            R.start(f, 'earth', L.fighters[2]); if (f.ride) f.ride.lift = 1; await __W(700); if (f.ride) R.off(f, 'let'); await __W(100);
+            L.moves.cast = c; delete R.start;
+            L.set.skill = 'easy'; const easy = ELEMENTS.some(e => L.open(f, `ride.${e}`)); L.set.skill = 'hard';
+            return { ends: [...new Set(ends)], easy, can: new Set([...BOT.near, ...BOT.far, ...BOT.guard]).size, seen: seen.size, other: [...seen].filter(n => !mine.has(n)) };
         });
-        check(theirs.can === 16 && theirs.seen >= 8 && !theirs.other.length, `the bots fight with your sixteen moves, and no others (${JSON.stringify(theirs)})`);
+        check(theirs.can === 16 && theirs.seen >= 8 && !theirs.other.length && theirs.ends.length && !theirs.easy, `the bots fight with your sixteen moves and the ends of the rides they take, and no others (${JSON.stringify(theirs)})`);
         const setupBox = await page.locator('.tr-setup').boundingBox();
         await put(2, setupBox.x + 20, setupBox.y + 20); await lift(2); await page.waitForTimeout(500);
         await shot('setup');
-        check(await ev(() => __EL.isPaused() && document.querySelectorAll('.tr-menu .tr-move').length === 5), 'the setup opens, the fight waits, every move is listed');
+        check(await ev(() => __EL.isPaused() && document.querySelectorAll('.tr-menu .tr-moves .tr-move').length === 5 && document.querySelectorAll('.tr-menu .tr-learned p').length === 6), 'the setup opens, the fight waits, every move is listed');
         await page.click('.tr-menu button:has-text("Air")'); await page.click('.tr-menu button:has-text("Fight")');
         check(await ev(() => !__EL.isPaused() && __EL.lab.set.element === 'air' && JSON.parse(localStorage.getItem('elemental.training')).set.element === 'air'), 'one element is a touch away, and it is remembered');
     }
@@ -326,7 +336,8 @@ const W = 852, H = 393;
             if (s.stick) await stick(0, s.stick === 'up' ? 1 : -1);
             if (s.jump) await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); });
             if (!s.foe) await ev(() => __W(100));
-            if (s.hold) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.holdOn; i++) await __W(50); }); await lift(2); }
+            if (s.ride) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 60 && !(__EL.lab.coach.rest > 0); i++) await __W(60); }); await lift(2); await ev(() => __W(900)); }
+            else if (s.hold) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.holdOn; i++) await __W(50); }); await lift(2); }
             else {
                 // Without moving, a string is the same motion over again, and a guard is a swipe down after it.
                 const back = movement === 'off' && (s.need[1]?.endsWith('.back') || s.need[0] === 'block'), times = movement === 'off' ? { toward: 2, air: 3 }[s.need[1]?.split('.')[1]] || 1 : 1;
@@ -357,6 +368,8 @@ const W = 852, H = 393;
                 if (up) { out.up++; const k = +/scale\(([\d.]+)/.exec(g.tell.style.transform)[1]; out.widest = Math.max(out.widest, k); out.least = Math.min(out.least, k); if (!was) out.blows++; }
                 was = up;
             }
+            // One thrown straight at you, in a round of its own: the fight above may have been won by now, and then nothing warns you.
+            L.start(); await __W(100); L.next(); { const h = L.hero, f = L.fighters[1], a = h.body.position; f.c.mind = () => {}; await __W(900); on = 0; f.body.position.set(a.x, a.y, a.z - 9); await __W(100); L.moves.cast(f, L.moveOf('fire', 'tap', 'still'), h); await __W(1200); }
             out.due = on; return out;
         });
         check(rings.blows >= 2 && rings.missed <= 2 && rings.idle <= 2 && rings.widest > 1.8 && rings.least < 1.45, `a ring closes on whoever is about to strike, and only then (${JSON.stringify(rings)})`);
@@ -377,6 +390,30 @@ const W = 852, H = 393;
             const how = await ev(() => __how);
             check(how?.[0] === (m === 'tap' ? 'melted' : 'bent') && /melt/.test(said) && /throw/.test(said), `in the ice${lock === 'off' ? ', targeting off' : ''}, ${m}: ${how?.[0]}, ${(how?.[1] - at).toFixed(2)} s after the thumb went down ("${said}")`);
         }
+    }
+
+    // ---- 19
+    if (want(19)) {
+        // Carried, with two thumbs: the left steers, the right goes up and down and flicks aside.
+        for (const el of ['all', 'water', 'fire', 'air']) {
+            await setup({ element: el }); await ev(() => { __EL.lab.next(); window.__R = () => { const h = __EL.lab.hero, p = h.body.position; return { el: h.ride?.el, lift: +(h.ride?.lift ?? 0).toFixed(2), boost: h.ride?.boost > 0, y: +h.height.toFixed(2), x: p.x, z: p.z, b: h.breath }; }; });
+            await draw('up', { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.hero.ride; i++) await __W(40); });
+            const on = await ev(() => __R());
+            await put(2, 606, 35); await stick(1, 0); await ev(() => __W(700)); const up = await ev(() => __R()); if (el !== 'all') await shot(`ride-${el}`);
+            await put(2, 680, 35); const burst = await ev(async () => { for (let i = 0; i < 8; i++) { if (__R().boost) return true; await __W(20); } return false; });
+            await ev(() => { __EL.lab.hero.breath = 1; });       // (how long it lasts is asked in stories.js: here a slow machine must not run it out)
+            await put(2, 680, 240); await ev(() => __W(700)); const low = await ev(() => __R());
+            await stick(null); await lift(2); await ev(() => __W(150)); const off = await ev(() => __R()), casts = await names();
+            check(on.el === (el === 'all' ? 'earth' : el) && up.lift === 1 && up.y > 1.5 && Math.hypot(up.x - on.x, up.z - on.z) > 1.5 && burst && low.lift === -1 && !off.el && !casts.length, `${el}: swipe up and hold, and ${on.el} carries you: up ${up.y} m, a burst, down (${low.y}), off when the thumb lifts${casts.length ? ` [cast ${casts}]` : ''} ${JSON.stringify([on.el, up.lift, burst, low.lift, off.el])}`);
+        }
+        // Whatever is in the hands.
+        await setup({}); await ev(() => __EL.lab.next()); await draw('tap', { quick: true }); await idle(); await draw('up', { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.hero.ride; i++) await __W(40); });
+        const had = await ev(() => __R().el); await lift(2); await ev(() => __W(900));
+        check(had === 'fire', `after a fireball, it is fire that carries you (${had})`);
+        // Enough of it opens the ending, and it is there the next time.
+        const learn = await ev(async () => { const L = __EL.lab; __cast.length = 0; L.mastery.n['ride.earth'] = 11.95; L.hero.charge = null; L.hero.breath = 1; for (let i = 0; i < 30 && !L.hero.ready; i++) await __W(50); L.startRide('earth'); for (let i = 0; i < 50 && !L.mastery.open('ride.earth'); i++) { if (L.hero.ride) L.hero.ride.lift = 1; await __W(40); } await __W(800); const said = document.querySelector('.tr-combo b').textContent; L.moves.rides.off(L.hero, 'let'); await __W(200); return { said, kept: JSON.parse(localStorage.getItem('elemental.training')).mastery['ride.earth'], cast: __cast.splice(0) }; });
+        check(/Slab Throw/.test(learn.said) && learn.kept === 12 && learn.cast.includes('Slab Throw'), `ridden long enough, letting go throws the slab, and that is kept (${JSON.stringify(learn)})`);
+        await ev(() => { __EL.lab.mastery.n = Object.fromEntries(Object.keys(__EL.lab.mastery.n).map(k => [k, 0])); });
     }
 
     // ---- 11

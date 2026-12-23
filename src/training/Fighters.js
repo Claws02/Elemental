@@ -23,10 +23,10 @@ const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 class Fighter {
-    constructor(id, name, side) { Object.assign(this, { id, name, side, charge: null, posing: null, guard: null, slowT: 0, heldT: 0, hiddenT: 0, rush: null,
+    constructor(id, name, side) { Object.assign(this, { id, name, side, charge: null, posing: null, guard: null, slowT: 0, heldT: 0, hiddenT: 0, rush: null, ride: null,
         held: null, casting: null, restT: 0, breath: 1, winded: false, last: null, wetT: 0, mudT: 0, chill: 0, rootT: 0, blindT: 0 }); }
     /** Can a move be made now? Not while another is, nor right after it, nor held (States.js). */
-    get ready() { return !this.casting && !this.rush && !this.held && this.restT <= 0; }
+    get ready() { return !this.casting && !this.rush && !this.ride && !this.held && this.restT <= 0; }
     /** The chest: what moves aim at. */
     at(out = new THREE.Vector3()) { const p = this.body.position; return out.set(p.x, p.y + this.chest, p.z); }
     /** Their own water, at the hip; null for a beast. */
@@ -43,6 +43,7 @@ class Fighter {
         this.hiddenT = Math.max(0, this.hiddenT - dt);
         if (!this.held) this.heldT = Math.max(0, this.heldT - dt);
         this.restT = Math.max(0, this.restT - dt);
+        this.counterT = Math.max(0, (this.counterT || 0) - dt); this.quickT = Math.max(0, (this.quickT || 0) - dt);
         breathe(this, -TEMPO.back * dt);
         if (this.charge && (this.charge.t -= dt) <= 0) this.charge = null;
         if (this.posing && (this.posing.t -= dt) <= 0) this.posing = null;
@@ -57,7 +58,7 @@ class Fighter {
     /** Carry a move of `kind` with the whole body. */
     pose(kind, el, secs = POSES.secs) {
         const p = POSES[kind]?.[el] || POSES[kind];
-        if (typeof p === 'string') this.posing = { t: secs, el, ...(['dash', 'surf', 'slide', 'slam'].includes(p) ? { stance: p } : { mode: p }) };
+        if (typeof p === 'string') this.posing = { t: secs, el, ...(['dash', 'surf', 'slide', 'slam', 'jet', 'thrust', 'ball'].includes(p) ? { stance: p } : { mode: p }) };
     }
 }
 
@@ -163,6 +164,9 @@ export function think(arena, { passive = false } = {}) {
         const d = Math.max(0.01, _v.length()), to = _v.clone().divideScalar(d);
         if (me.rush) { c._face(Math.atan2(to.x, to.z), 12 * dt); return; }
         if (me.casting) { c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        if (me.ride) { _steer(arena, me, foe, to, d, dt); return; }
+        // Now and then, up on their element: the one in their hands, or their own (as yours is).
+        if (c.state !== 'windup' && me.ready && me.breath > 0.75 && c.wait > 0.2 && d < 16 && Math.random() < S.ride * dt) { if (arena.moves.rides.start(me, arena.rideOf(me), foe)) { c.rideT = 1.4 + Math.random() * 2; c.turnT = 0; return; } }
         // Under their own roof while something falls.
         if (c.cover > 0) { c.cover -= dt; b.velocity.x *= 0.7; b.velocity.z *= 0.7; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
         // Something coming at them: step out of its way, or guard, if they are good enough to.
@@ -198,6 +202,17 @@ export function think(arena, { passive = false } = {}) {
     };
 }
 
+// Riding: round the foe, or through them; up out of the way of what comes; off it when they have had enough.
+function _steer(arena, me, foe, to, d, dt) {
+    const c = me.c, r = me.ride, near = d < 4.5, o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz);
+    if ((c.turnT -= dt) <= 0) { c.turnT = 0.7 + Math.random(); c.orbitDir = Math.random() < 0.5 ? 1 : -1; c.ram = Math.random() < 0.55; c.lift = Math.random() * 1.6 - 0.5; if (Math.random() < 0.3) arena.moves.rides.boost(me); }
+    const into = c.ram ? 1 : near ? -0.4 : 0.35, round = c.ram ? 0.15 : 0.9;
+    r.steer.x = to.x * into - to.z * c.orbitDir * round; r.steer.z = to.z * into + to.x * c.orbitDir * round;
+    if (out > BOT.leash) { r.steer.x -= ox / out * 1.5; r.steer.z -= oz / out * 1.5; }
+    const l = Math.max(1, Math.hypot(r.steer.x, r.steer.z)); r.steer.x /= l; r.steer.z /= l;
+    r.lift = arena.moves.incoming(me) ? 1 : c.ram && r.el !== 'water' && r.el !== 'fire' ? -0.5 : Math.max(-1, Math.min(1, c.lift));
+    if (r.t > c.rideT) arena.moves.rides.off(me, 'let');
+}
 // In the ice, with Fire or Water of their own: out of it, if they are good enough to think of it, after as long as anybody needs to.
 function _getOut(arena, me, S) {
     const h = me.held, el = ['fire', 'water'].filter(e => Object.values(me.home).includes(e));

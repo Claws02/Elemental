@@ -44,7 +44,7 @@ jobs:
           - group: arena-lessons
             probes: training:12,13,14,15,16,17
           - group: arena
-            probes: stories training:18
+            probes: stories training:18,19
           - group: online            # two browsers and the duel's server
             probes: online
           - group: story-2

@@ -201,3 +201,20 @@ The game's side is four small hooks: `lab` in `Game.js`, `Creatures.spawn`, `Vit
 - **Battle royale.** Last one standing plays the format against bots; online is two players (below).
 - **Quick match with strangers.** It needs a server that checks what phones report (D-031).
 - Sixteen moves for a creature: beasts and birds keep their own attacks.
+
+## Carried by your element (D-034)
+
+Swipe up and **keep the thumb down**. The left thumb steers. The right one, from where it rested: up, down, and a flick aside for a burst of speed. Let go to drop off (nobody is hurt landing). It carries you on whatever is in your hands: the element you used last, or the one a swipe up is.
+
+| | How it goes | Who it hurts | Letting go, once it is open |
+|---|---|---|---|
+| Riding Slab (earth) | heavy, runs on, holds its height; going down it lays a ramp and picks up speed | whoever it runs into | Slab Throw |
+| Water Jet | stops and turns at once, up to 6.5 m | whoever is under it, soaked | Falling Tide |
+| Jet Flight (fire) | fastest, sinks unless you push up, takes the most breath | whoever is under it, burned | Comet |
+| Wind Ball (air) | rolls, and bounces as high as you push | whoever it runs into, thrown | Loosed Ball |
+
+It uses breath all the while, more for a burst. A hard blow knocks you off; so does running out of breath. Code: `src/training/Ride.js`; numbers: `RIDES`, `RIDE`.
+
+## What you learn by doing (D-034)
+
+Nothing is locked that you had before. Doing a thing well adds to it, and Setup → "What you have learned" shows how far along you are: riding opens each ride's ending, five blocks open **Counter** (a move right after a block hits 1.35 times as hard), five answers open **Quick Hands** (no wind-up right after one). Kept on the phone (`src/training/Mastery.js`, numbers `MASTERY`). In a duel online everything is open to both. Bots have them by skill (`SKILL.opens`).

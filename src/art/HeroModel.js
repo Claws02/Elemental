@@ -591,6 +591,20 @@ export class HeroAnimator {
             T.thighX = [-1.35, 0.1]; T.kneeX = [1.6, 1.0]; T.cloakX = 0.95;
             if (!channel) { T.shX = [-0.9, 0.2]; T.shZ = [-0.45, 0.85]; T.elX = [-0.6, -0.1]; }
             return 1.3;
+        case 'jet':                                     // stood up on water, knees soft, arms out and working it
+            T.hipsY = 0.88 + Math.sin(w * 3.4) * 0.025; T.spineX = 0.16; T.neckX = -0.12; T.spineY = sway * 0.16; T.hipsRy = 0.2;
+            T.thighX = [-0.5 + sway * 0.08, -0.12 - sway * 0.08]; T.kneeX = [0.75, 0.45]; T.cloakX = 0.5;
+            if (!channel) { T.shX = [-0.75 + sway * 0.25, -0.75 - sway * 0.25]; T.shZ = [-0.8, 0.8]; T.elX = [-0.35, -0.35]; }
+            return 1.2;
+        case 'thrust':                                  // hung from the fire under palms and feet: arms straight down, legs trailing
+            T.hipsY = 0.95; T.spineX = 0.3; T.neckX = -0.35; T.thighX = [0.2 + sway * 0.05, 0.42 - sway * 0.05]; T.kneeX = [0.25, 0.5]; T.cloakX = 0.85;
+            T.shX = [0.12, 0.12]; T.shZ = [-0.42 + sway * 0.05, 0.42 + sway * 0.05]; T.elX = [-0.08, -0.08];
+            return 1.8;
+        case 'ball':                                    // low on top of a rolling thing, feet always moving
+            T.hipsY = 0.7 + Math.abs(Math.sin(w * 11)) * 0.03; T.spineX = 0.3; T.neckX = -0.25; T.spineY = sway * 0.2; T.hipsRy = sway * 0.15;
+            T.thighX = [-0.95 + Math.sin(w * 11) * 0.22, -0.95 - Math.sin(w * 11) * 0.22]; T.kneeX = [1.35, 1.35]; T.cloakX = 0.8;
+            if (!channel) { T.shX = [-0.3 + sway * 0.2, -0.3 - sway * 0.2]; T.shZ = [-1.1 + sway * 0.15, 1.1 + sway * 0.15]; T.elX = [-0.4, -0.4]; }
+            return 1.6;
         case 'dash':                                    // thrown forward by the fire behind
             T.spineX = 0.72; T.neckX = -0.5; T.hipsY = 0.84; T.shX = [0.95, 0.95]; T.shZ = [-0.35, 0.35]; T.elX = [-0.15, -0.15];
             T.thighX = [-0.95, 0.75]; T.kneeX = [0.9, 0.4]; T.cloakX = 1.1;

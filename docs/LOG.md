@@ -3,10 +3,27 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
-## 2026-12-23 · Two probes that failed in CI
+## 2026-12-23 · Carried by your element
+
+- **Did:** D-034, in the arena and duels only. Swipe up and hold: a stone slab that lays its own ramp, a water jet that bends as you swing, flight on fire from palms and feet, a ball of wind that rolls and bounces (`src/training/Ride.js`). Steered by both thumbs, paid for in breath, seen online, ridden by bots. Six deeds open six things on top of what you had (`src/training/Mastery.js`): an ending for each ride, Counter, Quick Hands. A lesson for it in every set. The game's own glide can be barred for a drop (`Glide.barred`).
+- **Changed on purpose:** holding a swipe up no longer throws stone after stone; with Earth alone, holding any other motion still does.
+- **Verified:** `qa/stories.js ride`, `qa/training.js 19` (simulated thumbs), `qa/online.js`, unit, and every other arena probe.
+- **Not verified:** a phone: `playtests/PLAYTEST_05.md`. Balance of the rides against each other.
+- **Bots and the ends of rides:** CI found that `qa/training.js 10` still knew only the sixteen moves. It now asks that a ride's ending comes only from a bot that took that ride, and never from an easy one.
+- **Two crashes in the rides, fixed before anybody played them:** running another rider off theirs froze the game (CI met it with bots), and so did a burst with nobody to aim at. Both are in `qa/stories.js ride`, seen to fail before.
+- **`qa/stories.js`, how much of the picture a move fills:** taken at three fixed moments, which a busy machine could skip past for a move seen a fifth of a second (Falling Gale). It now also stops in the frame the move lands.
+- **`qa/training.js 18`, the ring that closes on you:** missed when the fight before it had already been won: nothing warns you after a round, rightly. That step has a round of its own now.
+- **Left:** attacks you steer after throwing them; phase 2.
+## 2026-12-23 · The world blames whoever did it
+
+- **Two mistakes in the game, older than this work, found through a CI failure** (`Damaged:environment` for a wall the player broke). Several hits in one frame: the last one answered for them, so a loose stone touching the wall as yours broke it cleared you; now the one that did the most answers. And a stone knocked into a wall by the one you threw was nobody's; now it is yours, for the same six seconds (`src/world/Blame.js`).
+- **Verified:** both made to happen, before and after (`qa/smoke.js`). Which of the two CI met is not known.
+
+## 2026-12-23 · Three probes that failed in CI
 
 - **`qa/smoke.js`, water on a burning plank:** reproduced here at full speed. The camera glides on for half a second once a stream starts, and the test pointed its finger once, at where the plank had been: 24 px off, on its edge, so now and then the water missed and the plank burned through. The finger now stays on the plank, as a thumb does. Not a change in the game.
 - **`qa/online.js`, one walks and the other sees it:** gave up after six seconds by the clock. If the walker's machine draws nothing for that long, it tells nothing, and the other screen shows it a quarter second further on. Holding its frames back by hand gives the same failure; that CI's machine did that is inferred. It now counts in what both games have drawn, and says what was last heard if it fails.
+- **`qa/ui.js`, the thump that wasn't heard:** every sound played, but the test listened a sixth of a second at a time, and a machine that stops for longer misses the loud part. Stopping it for half a second gives CI's own reading (0.015); listening two thirds of a second at a time gives 0.2 and up under the same stops. The limit (0.02) is unchanged.
 
 ## 2026-12-23 · Phase 1 of the fights: what the third playtest felt
 

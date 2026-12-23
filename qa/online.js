@@ -127,6 +127,16 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await a.ev(() => __EL.lab.letGo());
     check(burnt && await b.until(() => !__EL.lab.versus.rival.holding, null, 4000), 'a flame held on them burns until it is let go');
 
+    // Carried by an element: seen on the other screen, up there with them, until they let go. Its ending is open to both.
+    await fresh();
+    await a.ev(() => { const L = __EL.lab; L.startRide('water'); const u = L.before; L.before = function (dt) { if (L.hero.ride) L.hero.ride.lift = 1; u.call(L, dt); }; window.__un = () => { L.before = u; }; });
+    const rode = await b.until(() => { const r = __EL.lab.versus.rival; return r.ride?.el === 'water' && r.height > 2; }, null, 6000);
+    await b.shot('ride');
+    await a.until(() => __EL.lab.hero.ride?.t > 1, null, 4000);
+    await a.ev(() => { __un(); __EL.lab.moves.rides.off(__EL.lab.hero, 'let'); });
+    const gone = await b.until(() => !__EL.lab.versus.rival.ride, null, 4000), fell = await b.until(() => __EL.lab.moves.tales.some(t => t.name === 'Falling Tide'), null, 4000);
+    check(rode && gone && fell, `carried by water on one screen, and on the other; and it ends on both (${[rode, gone, fell]})`);
+
     // Every move there is, thrown at once from both sides: nothing breaks.
     await fresh();
     for (const p of [a, b]) await p.ev(() => { __EL.vitals.invulnerable = true; });
