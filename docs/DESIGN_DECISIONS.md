@@ -388,3 +388,14 @@ Tradeoffs:   (b) more to read in a fight, and more to balance: ten kinds of meet
 Mobile fit:  no new gestures: a combination is your wall and then a motion; an answer is a motion in time. Crosshair: tap for the next enemy, hold for off and on.
 Decision:    (b), one table for all of it (`CLASH`), for the regular controls too, in the arena. (c), with a switch to fix it. Flips: growth to (e) if the first hit decides rounds; the answer's 0.8 s if it comes by accident.
 Verify by:   `qa/stories.js` · a playtest [unverified]
+
+### D-030 A move takes time, everything can be stopped, and elements take hold of bodies            Status: proposed (asked for 2026-12-22; built in the arena, unverified under a thumb)
+Question:    How do we stop spamming, make attacks from above answerable, and make what an element does to somebody real?
+Player fantasy served:   weight: what I throw costs something, and what hits me is on me
+Loop level:  moment → encounter
+Options:     time: (a) a cooldown per move · (b) wind-up and rest by weight, and one breath for everything · (c) both. From above: (d) a separate "guard up" · (e) the wall you already have bends over you when something falls, and shots go up to meet it. Bodies: (f) a slow and a tint · (g) states with matter on the limbs, held, and a way out
+Evidence:    after the second phone playtest: moves could be spammed, falling moves went over every wall, and Freeze only slowed the player (`HeroFighter.freeze` set `slowT`: a bug in all but name).
+Tradeoffs:   (a) is 64 timers to read. (b) slows the first seconds of the arena. (d) is a gesture more. (g) takes control away, which is only fair if it is short, can be fought, and never comes twice running.
+Mobile fit:  no new gestures. A motion made too early is kept up to 0.9 s, and keeps the stance it was made in. Held in ice, tapping is the way out.
+Decision:    (b), (e), (g), for everybody alike (`TEMPO`, `ABOVE`, `STATE`). Flips: breath goes if the ring is never looked at; holds shorten if two seconds without control feels long.
+Verify by:   `qa/stories.js time above states`, `qa/training.js 12` to `17` · a playtest [unverified]

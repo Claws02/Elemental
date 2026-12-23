@@ -105,10 +105,10 @@ class Training {
         this.panel.say(O.lessons ? 'Lessons' : O.passive ? 'Practice' : `Round ${this.round}`, null);
         if (!O.lessons) this.panel.hint(this.set.lock === 'on' ? 'Tap an enemy to lock on and fight.' : 'Targeting is off: fight with the elements themselves.');
     }
-    /** Lessons: strayed `far` m out, or apart, you and your partner are back in the middle. */
-    together(far) {
+    /** Lessons: strayed `far` m out, or apart, or closer than `near`, you and your partner are back in the middle. */
+    together(far, near = 0) {
         const a = this.hero.body.position, f = this.fighters[1], b = f?.body.position;
-        if (!b || this.hero.rush || this.hero.held || f.held || Math.max(Math.hypot(a.x, a.z), Math.hypot(b.x, b.z), Math.hypot(a.x - b.x, a.z - b.z)) < far) return;
+        if (!b || this.hero.rush || this.hero.held || f.held || (Math.max(Math.hypot(a.x, a.z), Math.hypot(b.x, b.z), Math.hypot(a.x - b.x, a.z - b.z)) < far && Math.hypot(a.x - b.x, a.z - b.z) >= near)) return;
         this.moves.clear(); this.letGo();
         for (const [q, z] of [[this.hero, 3], [f, -5]]) { q.body.position.set(0, this.g.world.terrain.height(0, z) + 1, z); q.body.velocity.set(0, 0, 0); this.moves.story._dust(this.moves._foot(q.body.position), 8, 1.6); }
         this.g.cam.yaw = 0;

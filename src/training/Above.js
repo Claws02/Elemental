@@ -136,6 +136,10 @@ export class Above {
         }
         return false;
     }
-    /** Somebody has come down at `p`: the stone roof under them, if it is an enemy's. */
-    lid(f) { const p = f.body.position; return this.m.walls.find(w => w.lid && this.m.enemy(f, w.by) && p.y > w.y + w.H && this._under(w, p.x, p.z, 0.3)) || null; }
+    /** Somebody has come down on top of an enemy's stone wall, or its roof, folded yet or not: that wall. */
+    lid(f) {
+        const p = f.body.position, w = this.m.walls.find(w => w.mv.el === 'earth' && w.t < w.mv.secs && this.m.enemy(f, w.by) && p.y > w.y + w.H && this._under(w, p.x, p.z, 0.4));
+        if (w) { w.bent = true; w.roof = Math.max(w.roof || 0, 0.7); }
+        return w || null;
+    }
 }

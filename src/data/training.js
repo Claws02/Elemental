@@ -286,7 +286,7 @@ export const LESSON = {
     answer: { all: ['tap', 'fire.tap.still'], fire: ['tap', 'fire.tap.still'], earth: ['tap', 'earth.tap.still'], water: ['tap', 'water.tap.still'], air: ['tap', 'fire.tap.still'] },
     combos: [['circle', 'side'], ['circle', 'tap'], ['up', 'tap'], ['side', 'tap'], ['side', 'up'], ['circle', 'up']],
     walls: { all: [['up', 'side', 'earth+water'], ['up', 'circle', 'earth+air'], ['up', 'tap', 'earth+fire'], ['tap', 'circle', 'fire+air']], earth: [['up', 'tap', 'earth+earth']] },
-    every: 3.8, dmg: 0.15, slow: 8, fall: 0.62,                            // s between what your partner throws · its harm · its speed, m/s · how fast it falls, against a real one
+    every: 3.8, dmg: 0.15, slow: 6, fall: 0.62,                            // s between what your partner throws · its harm · its speed, m/s · how fast it falls, against a real one
 };
 
 export const OPPONENTS = {

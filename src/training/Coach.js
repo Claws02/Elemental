@@ -76,6 +76,7 @@ export class Coach {
         if (!s || !p?.alive || !(s.foe || s.ice) || (this.foeT -= dt) > 0 || you.held) return;
         this.foeT = LESSON.every;
         if (s.ice) { you.heldT = 0; A.moves.states.hold(you, 'frozen', STATE.frozen.most, { by: p }); return; }
+        A.together(12, 6);                                                 // no further than a slow shot carries, nor so close there is no time
         p.dmgK = LESSON.dmg; p.casting = null; p.restT = 0; p.breath = 1; p.heldT = 1;
         if (!p.held) A.moves.cast(p, { ...s.foe, fells: 0, speed: Math.min(s.foe.speed || 99, LESSON.slow), fall: LESSON.fall, follow: you }, you);
     }
