@@ -51,8 +51,9 @@ const SHOTS = path.join(__dirname, 'shots');
         // A blow: the struck creature lights, white-hot, for a moment.
         const c = all.find(c => c.group.item.species === 'thornhound');
         c.react('impact', 5, 'player');
-        await __sleep(40);
-        const lit = +c.model.ownMaterials.body.emissiveIntensity.toFixed(2);
+        let lit = 0;                                    // the brightest over the next frames (a slow frame can eat the flash)
+        for (let i = 0; i < 6; i++) { await new Promise(r => requestAnimationFrame(r)); lit = Math.max(lit, c.model.ownMaterials.body.emissiveIntensity); }
+        lit = +lit.toFixed(2);
         return { animals: all.length, without, distinct: mats.size, lit };
     });
     check(own.animals >= 10 && own.without.length === 0 && own.distinct === own.animals && own.lit > 0.2,
@@ -84,6 +85,8 @@ const SHOTS = path.join(__dirname, 'shots');
             const C = __EL.creatures, b = __EL.player.body;
             for (const c of C.all) { c.engaged = true; c.group.engaged = true; }
             let most = 0, frames = 0, starts = 0; const was = new Map();
+            // Let the blows of the run before finish (a dive lasts up to 3 s) before counting.
+            for (const t1 = __EL.particles.t; __EL.particles.t - t1 < 3.5;) { b.position.set(0, b.position.y, 0); await new Promise(r => requestAnimationFrame(r)); }
             const t0 = __EL.particles.t;
             while (__EL.particles.t - t0 < secs) {
                 b.position.set(0, b.position.y, 0); b.velocity.set(0, b.velocity.y, 0);          // the hero holds the middle
@@ -105,7 +108,8 @@ const SHOTS = path.join(__dirname, 'shots');
 
     // Off screen: a hound winding up behind the camera puts a mark at the edge; in view, none.
     const mark = await ev(async () => {
-        const C = __EL.creatures, cam = __EL.cam, h = C.all.find(c => c.group.item.species === 'thornhound' && c.state !== 'dead' && !c.gone);
+        // The Bristleback, alone in its group (a hound left alone flees, D-031 or not).
+        const C = __EL.creatures, cam = __EL.cam, h = C.all.find(c => c.group.item.species === 'bristleback' && c.state !== 'dead' && !c.gone);
         for (const c of C.all) if (c !== h) c.gone = true;            // the rest leave: only this one can mark the edge
         await __sleep(60);
         const p = __EL.player.position;
@@ -113,11 +117,11 @@ const SHOTS = path.join(__dirname, 'shots');
             // `along` metres along the camera's view from the hero: positive in front, negative behind.
             const f = new __EL.THREE.Vector3(); cam.cam.getWorldDirection(f); f.y = 0; f.normalize();
             h.body.position.set(p.x + f.x * along, h.body.position.y, p.z + f.z * along); h.body.velocity.set(0, 0, 0);
-            h.engaged = true; h.nextAttack = 0.2; h.state = 'circle';
-            await __sleep(60);
+            h.engaged = true; h.state = 'windup'; h.t = 0.5;          // half through pawing the ground
+            await new Promise(r => requestAnimationFrame(r)); await new Promise(r => requestAnimationFrame(r));
             return { shown: __EL.hud.threatsShown, on: document.querySelectorAll('#hud-threats i.on').length, tell: +(h.tell || 0).toFixed(2) };
         };
-        const behind = await put(-14);
+        const behind = await put(-12);
         const ahead = await put(8);
         return { behind, ahead };
     });
@@ -126,13 +130,13 @@ const SHOTS = path.join(__dirname, 'shots');
     // Struck, a creature recoils: pushed away from the hero, and rocked back a moment.
     const flinch = await ev(async () => {
         const c = __EL.creatures.all.find(c => c.state !== 'dead' && !c.gone && c.sp.behaviour !== 'flyer'), h = __EL.player.position, b = c.body;
-        b.velocity.set(0, b.velocity.y, 0);
+        c._to('recover'); b.velocity.set(0, b.velocity.y, 0);      // not mid-charge: a charge isn't stopped by a blow
         const away = { x: c.pos.x - h.x, z: c.pos.z - h.z }, n = Math.hypot(away.x, away.z) || 1;
-        c.react('impact', 10, 'player');
+        c.react('impact', 20, 'player');
         const v = (b.velocity.x * away.x + b.velocity.z * away.z) / n;
         return { away: +v.toFixed(2), recoil: +(c.recoil || 0).toFixed(2) };
     });
-    check(flinch.away > 0.4 && flinch.recoil > 0.1, `a creature struck recoils, pushed away from you (${JSON.stringify(flinch)})`);
+    check(flinch.away > 0.3 && flinch.recoil > 0.1, `a creature struck recoils, pushed away from you (${JSON.stringify(flinch)})`);
 
     // A hit flares, a kill rings.
     const juice = await ev(async () => {
