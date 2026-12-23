@@ -7,6 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
+- **Story fights you can read** (D-031, battle PR): creatures warn before they strike, take turns, and show a blow. Waiting on a phone: `playtests/PLAYTEST_03.md`. The audit behind it: `AUDIT_BATTLE_2026-12.md`.
 - **Fight controls are on trial in the Training Arena** ([`TRAINING.md`](TRAINING.md)). First phone playtest: moving changes the move, yes (D-026). Combinations, the bots' moves, the looks and the Lessons were redone after it and wait for a second. The game's own controls are unchanged; Water still can't hit flyers there.
 - **The arena's moves were rebuilt as matter** (D-029): each has a source, a flight, a hit and what it leaves; moves block and change each other; your wall and then another element is a move; the regular controls catch, cut and turn the same things; elements grow in a round. Waiting on a phone.
 - **Moves take time, what falls can be stopped, and elements take hold of bodies** (D-030); Lessons for whichever element is chosen. In the arena only. Waiting on a phone.
@@ -31,6 +32,8 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
+- Play `playtests/PLAYTEST_03.md` (15 min): the creature arena and one story fight.
+- D-030's breath ring is a cooldown in all but name; D-003 is decided against cooldowns. Keep breath in the arena, or take it out (`AUDIT_BATTLE_2026-12.md` #8).
 - Training Arena, third look: Setup → an element → Lessons, then a Duel. Is the pace right, and two seconds of ice? Then hold the crosshair and fight with targeting off. `TRAINING.md` has eight questions.
 - Switch the GitHub default branch to `main` once this PR merges (Settings > General > Default branch).
 - Build the first town in the editor on the iPad and press Save for Claude.
