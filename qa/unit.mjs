@@ -251,13 +251,15 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
 
 // ---- the arena: what a move takes, and what the lessons teach ----------------------------
 {
-    const T = await import('../src/data/training.js'), { takes, breathe, heft } = await import('../src/training/Tempo.js'), { lessons } = await import('../src/training/Coach.js');
+    const T = await import('../src/data/training.js'), { takes, breathe, heft, made } = await import('../src/training/Tempo.js'), { lessons } = await import('../src/training/Coach.js');
     const all = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => T.STANCES.map(k => ({ ...T.MOVES[e][m][k], el: e }))));
     const slow = all.every(m => { const t = takes(m); return t.wind > 0 && t.rest >= 0.4 && t.breath > 0; }), bolt = takes(all.find(m => m.kind === 'bolt')), wave = takes(all.find(m => m.kind === 'wave' && !m.heft));
     check(slow && wave.wind > bolt.wind && wave.rest > bolt.rest && wave.breath > bolt.breath && all.every(m => T.TEMPO[heft(m)]), 'every one of the sixty-four moves takes time and breath, and heavy ones more');
     // The same move as fast as it goes, for a minute; then different ones.
-    const minute = pick => { const f = { breath: 1, winded: false, last: null }; let t = 0, n = 0; while (t < 60) { const mv = pick(n++), k = takes(mv, f, t), d = k.wind + k.rest; breathe(f, k.breath); f.last = { id: mv.id, at: t }; breathe(f, -T.TEMPO.back * d); t += d; } return n / 60; };
-    const one = { id: 'a', kind: 'bolt' }, two = [{ id: 'a', kind: 'bolt' }, { id: 'b', kind: 'lash' }], same = minute(() => one), mixed = minute(n => two[n % 2]);
+    const minute = pick => { const f = { breath: 1, winded: false, last: null }; let t = 0, n = 0; while (t < 60) { const mv = pick(n++), k = takes(mv, f, t), d = k.wind + k.rest; breathe(f, k.breath); f.last = made(mv, f, t); breathe(f, -T.TEMPO.back * d); t += d; } return n / 60; };
+    const one = { id: 'a', kind: 'bolt' }, two = [{ id: 'a', kind: 'bolt', el: 'fire' }, { id: 'b', kind: 'lash', el: 'water' }], same = minute(() => one), mixed = minute(n => two[n % 2]);
+    const row = n => { const f = { breath: 1, last: null }; let k; for (let i = 0; i <= n; i++) { k = takes(one, f, i * 0.6); f.last = made(one, f, i * 0.6); } return k.dear; };
+    check(row(0) === 1 && row(1) === T.TEMPO.again.cost && row(2) > row(1) && row(9) === T.TEMPO.again.most && takes(two[1], { last: made(two[0], {}, 0) }, 0.6).dear < 1 && takes(one, { last: made(one, {}, 0) }, 9).dear === 1, `the same move again costs more each time (${[0, 1, 2, 3, 9].map(row).join(', ')}), another element less, and it is forgotten after a while`);
     check(same < 1.4 && same < mixed, `nobody can spam: one light move over and over ${same.toFixed(2)} a second, two in turn ${mixed.toFixed(2)}`);
     for (const el of T.MIXES) for (const moving of [true, false]) {
         const L = lessons(el, moving), taught = new Set(L.filter(s => s.need[0] === 'move').map(s => s.need[1])), kinds = new Set(L.map(s => s.need[0]));

@@ -12,6 +12,7 @@
 //   9. the birds are beaten with Water alone, by touch
 //  10. every opponent turns up; everyone-for-themselves fights itself
 //  11. other scenes have none of it
+//  18. you are warned: a ring closes on whoever is about to strike, another on you when it is time; answering gives breath back, the same move again costs more; out of the ice by touch
 //  12. to 17: the lessons done by touch from first to last: all four elements; fire; earth; water; air; water without moving
 //
 // usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/training.js [checks, e.g. 3 4 6]   (none named: all of them)
@@ -338,6 +339,44 @@ const W = 852, H = 393;
         }
         const left = await ev(() => __EL.lab.coach.step?.title), hard = Object.entries(tries).filter(([, n]) => n > 1).map(([t, n]) => `${t} ×${n}`);
         check(!left && many > 18, `the lessons for ${element === 'all' ? 'all four' : element}${movement === 'off' ? ', without moving' : ''}: ${many} steps by touch${left ? `, stuck at ${left}` : ''}${hard.length ? ` (again: ${hard.join(', ')})` : ''}${left ? ` [${await ev(() => window.__log.slice(-14).join('; '))}]` : ''}`);
+    }
+
+    // ---- 18
+    if (want(18)) {
+        await setup({ opponent: 'duel', theirs: 'fire', skill: 'normal', element: 'all', lock: 'on', movement: 'on', hurt: 'off' }); await ev(() => __EL.lab.next());
+        // Every frame for a while: is the ring up exactly while a blow is being made, and does it close?
+        const rings = await ev(async () => {
+            const L = __EL.lab, f = L.fighters[1], t0 = __EL.particles.t, out = { missed: 0, idle: 0, up: 0, blows: 0, widest: 0, least: 9, due: 0 }; let was = false;
+            const now = document.querySelector('.tr-now'); let on = 0; new MutationObserver(() => { if (now.classList.contains('on')) on++; }).observe(now, { attributes: true, attributeFilter: ['class'] });
+            f.c.mind && (f.c.wait = 0.2);
+            while (__EL.particles.t - t0 < 14) {
+                await new Promise(r => requestAnimationFrame(r));
+                const g = L.panel.tags.get(f), up = g && g.tell.style.display !== 'none', w = f.tell, seen = !!L.screen(f);
+                if (w && w.k > 0.05 && seen && !up) out.missed++;
+                if (up && !w) out.idle++;
+                if (up) { out.up++; const k = +/scale\(([\d.]+)/.exec(g.tell.style.transform)[1]; out.widest = Math.max(out.widest, k); out.least = Math.min(out.least, k); if (!was) out.blows++; }
+                was = up;
+            }
+            out.due = on; return out;
+        });
+        check(rings.blows >= 2 && rings.missed <= 2 && rings.idle <= 2 && rings.widest > 1.8 && rings.least < 1.45, `a ring closes on whoever is about to strike, and only then (${JSON.stringify(rings)})`);
+        check(rings.due >= 1, `another closes on you when it is nearly there (${rings.due} times)`);
+        await ev(() => { __EL.lab.fighters[1].c.mind = () => {}; });
+        // Breath: back for answering, dearer for the same again.
+        const read = await ev(async () => { const L = __EL.lab, h = L.hero, f = L.target; L.moves.clear(); await __W(700); h.breath = 0.3; h.readAt = undefined; f.casting = { mv: { ...L.moveOf('fire', 'tap', 'still') }, target: h, t: 5, of: 5, rest: 1 }; const b0 = h.breath; L.moves.hit(h, f, 12, 'earth', {}); const broke = h.breath - b0; const b1 = h.breath; L.onBlock(h, 'x', null); return { broke, twice: h.breath - b1, lost: !f.casting }; });
+        check(read.lost && read.broke > 0.25 && read.twice === 0, `knocking a move out of their hands gives you breath, once for one blow (${JSON.stringify(read)})`);
+        const dear = await ev(async () => { const L = __EL.lab, h = L.hero, cost = async ms => { L.moves.clear(); h.last = null; const out = []; for (const m of ms) { h.breath = 1; h.winded = false; h.restT = 0; h.casting = null; L.motion(m); out.push(+(1 - h.breath).toFixed(2)); await __W(300); } return out; }; return { same: await cost(['tap', 'tap', 'tap', 'tap']), mixed: await cost(['tap', 'side', 'tap', 'side']) }; });
+        check(dear.same[3] > dear.same[0] * 2 && dear.mixed[3] < dear.mixed[1] * 1.05 && dear.mixed.every(c => c < 0.2), `the same move again takes more breath each time, changing it doesn't (${JSON.stringify(dear)})`);
+        // Out of the ice with the thumb, locked on and not.
+        for (const [m, lock] of [['tap', 'on'], ['side', 'on'], ['side', 'off']]) {
+            await setup({ opponent: 'partners', element: 'all', lock }); if (lock === 'on') await ev(() => __EL.lab.next());
+            await ev(() => { const L = __EL.lab, f = L.onFree; L.__was ||= f; window.__how = null; L.onFree = function (g, k, w) { if (g.hero) window.__how = [w, __EL.particles.t]; return L.__was.call(this, g, k, w); }; L.moves.states.hold(L.hero, 'frozen', 2.8); window.__at = __EL.particles.t; });
+            await ev(() => __W(250));
+            const said = await ev(() => document.querySelector('.tr-held span').textContent); if (m === 'side' && lock === 'on') await shot('way-out');
+            const at = await ev(() => __EL.particles.t); await draw(m, { quick: true }); await ev(async () => { for (let i = 0; i < 60 && __EL.lab.hero.held; i++) await __W(40); });
+            const how = await ev(() => __how);
+            check(how?.[0] === (m === 'tap' ? 'melted' : 'bent') && /melt/.test(said) && /throw/.test(said), `in the ice${lock === 'off' ? ', targeting off' : ''}, ${m}: ${how?.[0]}, ${(how?.[1] - at).toFixed(2)} s after the thumb went down ("${said}")`);
+        }
     }
 
     // ---- 11

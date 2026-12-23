@@ -3,6 +3,14 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-23 · Phase 1 of the fights: what the third playtest felt
+
+- **Did:** D-033, in the arena only. A ring closes on whoever is about to strike you, and one on you when it is time to answer. The same move again takes more breath each time; another element a little less; answering a blow gives breath back. In the ice, your own Fire motion melts it and your own Water motion bends it off and throws it at the nearest enemy, with targeting on or off, online too; bots do the same, as often as their skill allows.
+- **Verified:** `qa/training.js 18` (new: the ring is up exactly while a blow is being made; breath; out of the ice by simulated thumb), `qa/stories.js states`, unit. The arena's own work in a five-way fight: 1.47 ms a frame, 1.43 before, side by side on this machine.
+- **Checked and not so:** that the bots' old glow stayed lit for nothing. It never did; it was only small.
+- **Not verified:** a phone: `playtests/PLAYTEST_04.md`. How much weaker Freeze is now against Fire and Water (phase 4's tables).
+- **Left:** phase 2, the Cistern flock with these controls, after the playtest.
+
 ## 2026-12-23 · Duels online
 
 - **Did:** D-031. Two players by a room code or link, best of three, each with one to four elements (`Versus.js`, `Lobby.js`, `net/Link.js`). A small server for Cloudflare's free plan that stops opening rooms at 70% of the daily limits, and the same server on plain Node (`server/`). Any mix of elements also works in Setup, for the bots and in Lessons.

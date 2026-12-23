@@ -60,7 +60,9 @@ export const TEMPO = {
     kind: { bolt: 'light', lash: 'light', leap: 'light', rush: 'mid', cone: 'mid', pillar: 'mid', zone: 'mid', wall: 'mid', guard: 'mid', rain: 'mid', burst: 'heavy', wave: 'heavy', heal: 'heavy' },
     dive: 0.14, guard: 0.06,                                    // s: a dive's wind-up is the fall itself; a guard goes up at once, and is paid for after
     back: 0.2,                                                  // breath regained a second
-    again: { secs: 3, cost: 1.5 },                              // the same move again this soon costs that much more
+    again: { secs: 3, cost: 1.5, step: 0.5, most: 3 },          // the same move again this soon costs that much more, and `step` more each time after
+    mix: 0.85,                                                  // a move of another element than the last, this soon, costs this share
+    read: { back: 0.3, gap: 0.5 },                              // breath that comes back for answering a blow (blocked, met, returned, or knocked out of their hands); at most once in `gap` s
     winded: { slow: 1.7, until: 0.35, feeble: 0.45 },           // breath gone: wind-up and rest take this much longer until it is back to `until`; a throw or gust by hand has this share of its force
     hold: { cost: 0.3, rest: 0.5 },                             // held down, per s; rest after letting go
     hand: { throw: 0.16, gust: 0.2, steady: 0.26 },             // the game's own controls
@@ -268,6 +270,8 @@ export const STATE = {
     floored: { secs: 0.7, up: 0.4 }, tumble: { most: 1.3, spin: 7, after: 0.35 },
     clay: { secs: 1.5, shell: 0.6, ice: 18 }, blind: { off: 1.9 },
     soaked: { secs: 5, hot: 0.7, dry: 2.5 }, mud: { secs: 4 },
+    // Your own element's motion while in the ice: s it takes Fire to melt it, Water to bend it off, and the breath. What Water takes off flies at whoever is nearest, within `far` m.
+    out: { fire: 0.45, water: 0.4, breath: 0.12, far: 22, ice: { name: 'Thrown Ice', kind: 'bolt', el: 'water', ice: true, n: 3, spread: 0.05, speed: 24, r: 0.16, dmg: 3 } },
     rest: 2.6, struggle: 0.16, thaw: 0.5,                       // s a tap takes off · s before it ends that it starts to shake
 };
 
@@ -301,10 +305,12 @@ export const OPPONENTS = {
     beasts: { name: 'Beasts', sub: 'a bristleback and two thornhounds', creatures: [{ species: 'bristleback', count: 1, spread: 1 }, { species: 'thornhound', count: 2, spread: 5 }] },
     golem: { name: 'Golem', sub: 'slow, heavy, hits hard', creatures: [{ species: 'golem', count: 1, spread: 1 }] },
 };
+/** What warns you: a ring closing on whoever is about to strike (from `from` to 1 times its size), and one closing on you when it is time to answer. */
+export const WARN = { from: 2.6, least: 0.02, now: 0.5 };          // `now`: s between two of those
 export const SKILL = {
-    easy: { name: 'Easy', every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
-    normal: { name: 'Normal', every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
-    hard: { name: 'Hard', every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
+    easy: { name: 'Easy', out: 0.3, every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
+    normal: { name: 'Normal', out: 0.6, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
+    hard: { name: 'Hard', out: 0.9, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all sixteen: your list is theirs. */
 export const BOT = {

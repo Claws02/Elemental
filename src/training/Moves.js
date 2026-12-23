@@ -26,7 +26,7 @@ import { Matter, AIR, DUST, MIST } from './Matter.js';
 import { Stories } from './Stories.js';
 import { Clash } from './Clash.js';
 import { rankOf, scale } from './Power.js';
-import { breathe, takes } from './Tempo.js';
+import { breathe, made, takes } from './Tempo.js';
 import { Above } from './Above.js';
 import { States } from './States.js';
 import { lens } from '../engine/Post.js';
@@ -95,7 +95,7 @@ export class Moves {
         mv = { ...scale(mv, this.power(by, mv.el, src)), id: mv.id, tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
         this.tales.push(mv.tale); if (this.tales.length > 40) this.tales.shift();
         const T = takes(mv, by, this.M.t), w = wind ?? T.wind;
-        breathe(by, T.breath); by.last = { id: mv.id, at: this.M.t }; by.restT = 0;
+        breathe(by, T.breath); by.last = made(mv, by, this.M.t); by.restT = 0;
         if (mv.kind !== 'rush' || !dir) by.face(to);
         if (w > 0.05) by.posing = { t: w, el: mv.el, mode: 'holding' };
         this._answer(by, mv);
@@ -266,6 +266,18 @@ export class Moves {
             _b.copy(p).sub(s.p);
             const v2 = s.v.lengthSq(), t = _b.dot(s.v) / v2;
             if (t > 0 && t < (s.v.y < -6 ? 1 : 0.7) && _b.addScaledVector(s.v, -t).length() < 1.6) return s;
+        }
+        return null;
+    }
+    /** The element of whatever will reach `me` in a moment, a shot, a wave or something falling: it is time to answer. Or null. */
+    due(me) {
+        const s = this.incoming(me) || this.above.over(me)?.shot;
+        if (s) return s.look === 'ice' ? 'water' : s.mv.el;
+        const p = me.body.position;
+        for (const w of this.waves) {
+            if (!this.enemy(w.by, me)) continue;
+            const dx = p.x - w.x, dz = p.z - w.z, on = dx * w.d.x + dz * w.d.z;
+            if (on > 0 && on < Math.min(w.mv.speed * 0.6, w.mv.len - w.s) && Math.abs(dx * w.d.z - dz * w.d.x) < (w.mv.wide || 2) / 2 + 0.4) return w.mv.el;
         }
         return null;
     }
@@ -844,7 +856,7 @@ export class Moves {
         }
         if (!by.hero) dmg *= by.dmgK ?? 1;
         // Struck while making a move, or on the way down: it is lost.
-        if (!to.net && !o.quiet && !to.guard && dmg >= TEMPO.breaks && to.casting && !['guard', 'wall'].includes(to.casting.mv.kind)) this.lose(to);
+        if (!to.net && !o.quiet && !to.guard && dmg >= TEMPO.breaks && to.casting && !['guard', 'wall'].includes(to.casting.mv.kind)) { this.lose(to); this.arena.onRead?.(by, 'broke'); }
         const dive = !to.net && !o.quiet && this.dives.find(d => d.by === to);
         if (dive && (dmg >= TEMPO.breaks || el === 'air')) { this.dives.splice(this.dives.indexOf(dive), 1); this.tell(dive.mv, 'clash', 'knocked out of the air'); to.posing = null; this.arena.onBlock?.(by, o.name || 'A blow', dive.mv, true); }
         dmg = this.states.blow(to, dmg, el, o);

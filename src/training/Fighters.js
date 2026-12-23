@@ -86,6 +86,13 @@ export class CreatureFighter extends Fighter {
     get hp() { return Math.max(0, this.c.hp / this.c.maxHp); }
     get facing() { return this.c.facing; }
     get cloth() { return this.c.model.rig?.cloth; }
+    /** What they are about to do: { k: how near, 0..1, el, at: to whom (null: anybody) } or null. A guard going up is no threat. */
+    get tell() {
+        const c = this.c, q = c.next, mv = this.casting?.mv || (c.state === 'windup' && q ? MOVES[q.el][q.motion][q.stance] : null);
+        if (!this.alive || this.held || (mv && ['guard', 'wall', 'heal', 'leap'].includes(mv.kind))) return null;
+        const k = c.state === 'windup' ? Math.min(1, c.t / (c.sp.charge?.windup || 0.9)) : this.casting ? 1 - Math.max(0, this.casting.t) / this.casting.of : c.sp.behaviour === 'duelist' ? 0 : c.tell || 0;
+        return k > 0 ? { k, el: mv?.el || this.el, at: c.foe || null } : null;
+    }
     hand(out) { const p = this.at(out), f = this.c.facing; p.x += Math.sin(f) * 0.5; p.z += Math.cos(f) * 0.5; return p; }
     face(dir) { this.c.facing = Math.atan2(dir.x, dir.z); }
     act(big) { this.c.model.anim?.[big ? 'lift' : 'throw'](); }
@@ -142,8 +149,8 @@ export function think(arena, { passive = false } = {}) {
     };
     return (c, dt, move) => {
         const me = c.fighter, S = SKILL[arena.set.skill], b = c.body, foe = arena.nearest(me, true);
-        c.sp.charge.windup = S.windup;
-        if (me.held) return;
+        c.sp.charge.windup = S.windup; c.foe = foe;
+        if (me.held) { _getOut(arena, me, S); return; }
         if (!foe || arena.over) { b.velocity.x *= 0.85; b.velocity.z *= 0.85; return; }
         _v.set(foe.body.position.x - c.pos.x, 0, foe.body.position.z - c.pos.z);
         const d = Math.max(0.01, _v.length()), to = _v.clone().divideScalar(d);
@@ -184,6 +191,13 @@ export function think(arena, { passive = false } = {}) {
     };
 }
 
+// In the ice, with Fire or Water of their own: out of it, if they are good enough to think of it, after as long as anybody needs to.
+function _getOut(arena, me, S) {
+    const h = me.held, el = ['fire', 'water'].filter(e => Object.values(me.home).includes(e));
+    if (h.kind !== 'frozen' || !el.length) return;
+    h.plan ??= Math.random() < S.out ? 0.35 + S.windup + Math.random() * 0.4 : Infinity;
+    if (h.t > h.plan) arena.moves.states.escape(me, el[Math.random() * el.length | 0]);
+}
 // One of `list`, in the element that motion is for them: `home` (Motions.js), as yours is.
 function _pick(me, list) {
     const [motion, stance] = list[Math.random() * list.length | 0].split('.');
