@@ -25,9 +25,9 @@ Severity: **P0** breaks the game or hides everything else · **P1** a player fee
 | 6 | P1 | Hit feel | A blow on a creature showed only that missing flash; a hitstop only above 24 damage; a kill had no effect at all. **[verified, reading]** | `Juice.js` listened to `CREATURE_HIT` for the hitstop only, and not to a death | this pass | **fixed**: the element flares where it stands; a kill rings, puffs and lights |
 | 7 | P1 | Combat depth | Two fight systems. The arena's moves (matter, clashes, combinations, D-026 to D-030) aren't in any story fight; the story fights with the older verbs. D-027 decided one game. | `STATUS.md` Next up 0 | Other session | open |
 | 8 | P1 | Rules | D-030 gives the arena a **breath** ring and a **rest** after each move. D-003 is decided: "no cooldowns", no "resource bar". D-030 doesn't name D-003, so the decided rule was changed without a record that says so. **[verified, reading]** | `DESIGN_DECISIONS.md` D-003, D-030; `data/training.js` `TEMPO` | Caleb | needs your word |
-| 9 | P2 | Balance | Recovery outruns most fights. Health comes back at 22 a second after 3.5 s unhurt: one hound does 5.5 a second at most, so stepping back for eight seconds always heals you fully. Fights carry nothing from one wave to the next. **[verified, arithmetic]** | `Vitals.js` `VITALS.regen`, `regenAfter`; `data/creatures.js` | Caleb, by playing | proposal: 10 a second after 5 s. Not changed: it's feel |
-| 10 | P2 | Rules | Tuning outside `src/data/`: `VITALS` (`player/Vitals.js`), `JUICE` (`art/Juice.js`), `TRUCE` and `FLEE_GONE` (`Creatures.js`). | `CLAUDE.md` Rules | this pass, next PR | open |
-| 11 | P2 | Hit feel | An animal struck doesn't flinch: only a stone over 12 damage dazes it, and nothing moves its body but physics. | `Creature.react` | this pass, next PR | open |
+| 9 | P2 | Balance | Recovery outruns most fights. Health comes back at 22 a second after 3.5 s unhurt: one hound does 5.5 a second at most, so stepping back for eight seconds always heals you fully. Fights carry nothing from one wave to the next. **[verified, arithmetic]** | `Vitals.js` `VITALS.regen`, `regenAfter`; `data/creatures.js` | Caleb, by playing | `Vitals.js` says forgiving is on purpose (the brief: don't punish experimenting). Proposal: 10 a second after 5 s. Not changed: it's feel and the brief |
+| 10 | P2 | Rules | Tuning outside `src/data/`: `VITALS` (`player/Vitals.js`), `JUICE` (`art/Juice.js`), `TRUCE` and `FLEE_GONE` (`Creatures.js`). | `CLAUDE.md` Rules | this pass | **fixed**: `data/combat.js` (VITALS, fleeGone, truce), `data/juice.js` (JUICE). WADE and SWIM stay in `WaterBodies.js` |
+| 11 | P2 | Hit feel | An animal struck doesn't flinch: only a stone over 12 damage dazes it, and nothing moves its body but physics. | `Creature.react` | this pass | **fixed**: struck over 4 damage, it's pushed back by weight and rocks back 0.18 s |
 | 12 | P2 | Tests | `creatures.js` §4 (the last hound flees) failed once on 2026-12-13 and passed in its twin run; not yet made steady. | `LOG.md` 2026-12-13 | this pass | open |
 | 13 | info | Realism | Bodies, throws and hits are real physics (cannon-es); walking 3.2 m/s and running 6.8 m/s are a person's speeds. Gravity is 22 m/s², over twice the Earth's, so jumps land quickly. That reads as a game, on purpose. | `data/feel.js` | — | no change |
 
@@ -40,12 +40,14 @@ The story itself was rewritten to the credits in PR #7 (five acts) after the 202
 - **Attack tokens:** at most two creatures commit to a blow at the hero at once (a lunge, a charge, a dive at you). The rest keep circling, ready, and ask again after 0.35 to 0.8 s. A bird diving at a roof doesn't count.
 - A creature winding up off screen puts an orange chevron at the screen's edge, pointing at it, brighter as the blow nears.
 - A hit flares the element's colour where the creature stands (at most every 0.15 s, so a stream doesn't strobe); a kill rings the ground, puffs dust and lights it.
+- Struck over 4 damage, a creature is pushed back (less if it's heavy, an elite or steady) and rocks back for 0.18 s.
+- The hero's health numbers (`VITALS`) and the screen effects' (`JUICE`) moved into `src/data/`, as the tuning rule says.
 - Every number is in `src/data/combat.js`. `qa/battle.js` checks all of it, and prints how many struck at once with the tokens off, as the "before".
 
 ## 4. Next, in order **[rec]**
 
 1. Play `PLAYTEST_03.md` (about 15 minutes). It decides whether two tokens is right and whether the mark helps.
 2. Answer #8: does D-030's breath replace D-003's "no cooldowns" in the arena, or does breath go?
-3. This pass: an animal flinches when struck; the tuning in #10 moves into `src/data/`; `creatures.js` §4 made steady.
+3. This pass: `creatures.js` §4 made steady.
 4. This pass, after the playtest: a camera that eases toward an attacker winding up behind you, but only while your thumb isn't on the camera, and only if D-027's lock-on doesn't already cover it.
 5. The other session: CI back to green (#2), then the arena's controls in one story fight (#7).

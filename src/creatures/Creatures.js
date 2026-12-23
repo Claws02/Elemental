@@ -46,8 +46,7 @@ function personModel(look) {
 }
 
 const G = 22;                 // the world's gravity (Physics.init)
-const FLEE_GONE = 32;         // metres from the hero at which a fleeing creature is gone
-const TRUCE = { room: 12 };       // during a story task: how far wild creatures keep from the hero
+const { fleeGone: FLEE_GONE, truce: TRUCE } = COMBAT;
 const _v = new THREE.Vector3(), _d = new THREE.Vector3();
 
 export class Creatures {
@@ -285,8 +284,20 @@ class Creature {
         if (cause === 'player') { this.lastKind = kind; EventBus.emit(EV.CREATURE_HIT, { id: this.id, kind, dmg: Math.min(dmg, this.hp), pos: { x: this.pos.x, y: this.pos.y, z: this.pos.z } }); }
         this.hp -= dmg;
         this.flash = 0.15;
+        if (cause === 'player') this._flinch(dmg);
         if (kind === 'impact' && cause === 'player' && dmg > 12) this.daze(0.4);          // a stone in the chest
         if (this.hp <= 0) this._die();
+    }
+
+    /** Struck by the player: pushed back from the blow, and rocked back a moment (COMBAT.flinch). A charge isn't stopped. */
+    _flinch(dmg) {
+        const F = COMBAT.flinch;
+        if (dmg < F.min || this.state === 'charging' || this.frozen > 0) return;
+        const h = this.sys.player.position, b = this.body;
+        const k = Math.min(F.most, dmg * F.push) * Math.min(1, F.refMass / (this.sp.mass || F.refMass)) * (this.elite ? 0.5 : 1) * (this.sp.steady ?? 1);
+        _v.set(b.position.x - h.x, 0, b.position.z - h.z);
+        if (_v.lengthSq() > 1e-4) { _v.normalize(); b.velocity.x += _v.x * k; b.velocity.z += _v.z * k; }
+        this.recoil = F.recoil;
     }
 
     /** Locked in ice for `secs`: no moving, no attacking; a flyer drops; a hard hit does more (ICE.shatter). */
@@ -610,6 +621,7 @@ class Creature {
         if (this.state === 'windup') r.rotation.x = -0.12 + Math.sin(T * 30) * 0.03;      // pawing the ground: a readable tell
         if (this.sp.behaviour === 'pack' && this.state === 'circle' && (this.tell || 0) > 0) r.rotation.x = 0.16 * this.tell;   // head down, haunches up: about to spring
         if (this.state === 'stunned') r.rotation.z = Math.sin(T * 6) * 0.15;
+        if (this.recoil > 0) { this.recoil = Math.max(0, this.recoil - dt); r.rotation.x -= 0.28 * this.recoil / COMBAT.flinch.recoil; }   // rocked back by the blow
         const m = this.model.ownMaterials?.body;
         if (m) {
             this.flash = Math.max(0, (this.flash || 0) - dt);

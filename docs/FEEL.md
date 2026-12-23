@@ -337,10 +337,10 @@ What each thing the player does should feel like, what the build does today, and
 
 ### Landing a blow on a creature
 - **Intent:** I hit it, and I can see I did.
-- **First response:** the creature flashes white-hot for 0.15 s and the element's colour flares where it stands (once every 0.15 s at most). Over 24 damage, the world holds still 25 ms. A kill rings the ground and puffs dust.
+- **First response:** the creature flashes white-hot for 0.15 s and the element's colour flares where it stands (once every 0.15 s at most). Over 4 damage it's pushed back, less the heavier it is, and rocks back for 0.18 s. Over 24 damage, the world holds still 25 ms. A kill rings the ground and puffs dust.
 - **Tuning:** `data/combat.js` (`COMBAT.hit`, `kill`), `art/Juice.js` (`JUICE.stop.heavy`).
 - **Status:** [verified that it fires: `qa/battle.js`] · [unverified until played].
 
 ## Debt found
-- `world/WaterBodies.js` (WADE, SWIM), `art/Juice.js` (JUICE), `player/Vitals.js` (VITALS) and `creatures/Creatures.js` (TRUCE, FLEE_GONE) keep their tuning beside their code. Move them to `src/data/` in a later pass.
+- `world/WaterBodies.js` (WADE, SWIM) keeps its tuning beside its code. (JUICE, VITALS, TRUCE and FLEE_GONE moved into `src/data/` on 2026-12-23.) Move them to `src/data/` in a later pass.
 - No probe covers the yank-to-orb threshold, catching a thrown stone, a door tapped at range, turning the camera, or the throw's follow-through timing.

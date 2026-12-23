@@ -7,7 +7,7 @@
 //   3. attack tokens: no more than COMBAT.tokens.melee creatures strike at the
 //      hero at once, and they still strike (measured with the tokens off too)
 //   4. a creature winding up out of view puts a mark at the screen's edge
-//   5. a hit flares the element where the creature stands; a kill rings
+//   5. struck, it recoils; a hit flares the element where it stands; a kill rings
 //
 // usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/battle.js
 // ============================================================
@@ -123,8 +123,20 @@ const SHOTS = path.join(__dirname, 'shots');
     });
     check(mark.behind.shown >= 1 && mark.behind.on >= 1 && mark.ahead.shown === 0, `a creature winding up behind the camera marks the screen's edge; one in view doesn't (${JSON.stringify(mark)})`);
 
+    // Struck, a creature recoils: pushed away from the hero, and rocked back a moment.
+    const flinch = await ev(async () => {
+        const c = __EL.creatures.all.find(c => c.state !== 'dead' && !c.gone && c.sp.behaviour !== 'flyer'), h = __EL.player.position, b = c.body;
+        b.velocity.set(0, b.velocity.y, 0);
+        const away = { x: c.pos.x - h.x, z: c.pos.z - h.z }, n = Math.hypot(away.x, away.z) || 1;
+        c.react('impact', 10, 'player');
+        const v = (b.velocity.x * away.x + b.velocity.z * away.z) / n;
+        return { away: +v.toFixed(2), recoil: +(c.recoil || 0).toFixed(2) };
+    });
+    check(flinch.away > 0.4 && flinch.recoil > 0.1, `a creature struck recoils, pushed away from you (${JSON.stringify(flinch)})`);
+
     // A hit flares, a kill rings.
     const juice = await ev(async () => {
+        await __sleep(250);                            // past the last hit's 0.15 s
         const J = __EL.juice, n = { flare: 0, ring: 0 };
         const f = J.flare.bind(J), r = J.ring.bind(J);
         J.flare = (...a) => { n.flare++; return f(...a); };
