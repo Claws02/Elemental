@@ -9,6 +9,9 @@
 //   wall      your own wall and then another element: one move out of two; answering a shot in kind
 //   hands     the game's own controls against the same moves: catch, cut, blow back, put out
 //   power     an element grows in the hands of whoever lands it
+//   time      a move takes its time, for the hero, for bots, held down and by hand; breath runs out and comes back
+//   above     everything that falls, under every kind of cover, and met in the air
+//   states    what each element does to a body: ice, water, fire, mud, clay, stone, a fall; and how it ends
 //
 // usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/stories.js [parts]      (none named: all, three at a time)
 //        VERBOSE=1 prints what each move did
@@ -16,7 +19,7 @@
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
 const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace(/\?.*$/, '');
-const ALL = ['fire', 'earth', 'water', 'air', 'clash', 'wall', 'hands', 'power'], ELS = ALL.slice(0, 4);
+const ALL = ['fire', 'earth', 'water', 'air', 'clash', 'wall', 'hands', 'power', 'time', 'above', 'states'], ELS = ALL.slice(0, 4);
 const parts = process.argv.slice(2).filter(p => ALL.includes(p));
 
 (async () => {
@@ -27,13 +30,17 @@ const parts = process.argv.slice(2).filter(p => ALL.includes(p));
         const page = await browser.newPage({ viewport: { width: 400, height: 225 } }), errors = [];
         page.on('pageerror', e => errors.push(e.message));
         page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-        const ev = (fn, a) => page.evaluate(fn, a);
+        // An error in the frame loop stops the clock everything here waits on: give up on the part then, and say why.
+        const broke = new Promise((_, no) => page.once('pageerror', e => setTimeout(() => no(new Error(`the game threw: ${e.message}`)), 1500)));
+        broke.catch(() => {});
+        const ev = (fn, a) => Promise.race([page.evaluate(fn, a), broke]);
         await page.goto(`${BASE}?mute&scene=training`, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => window.__EL?.ready && window.__EL.lab, null, { timeout: 90000 });
         await ev(setup);
+        await ev(f => { window.__falls = f; }, _falls);
         try {
             if (ELS.includes(part)) await stories(part, page, ev, check);
-            else for (const [ok, msg] of await ev({ clash, wall, hands, power }[part])) check(ok, msg);
+            else for (const [ok, msg] of await ev({ clash, wall, hands, power, time, above, states }[part])) check(ok, msg);
         } catch (e) { check(false, `${part}: ${e.message.split('\n')[0]}`); }
         check(!errors.length, `${part}: no errors${errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''}`);
         await page.close();
@@ -152,7 +159,7 @@ async function clash() {
     // Waves, rushes, zones, guards.
     { const { h, f } = await fresh({ gap: 12, litter: false }), n = m.clashes.n; m.cast(h, mv('water', 'up', 'toward'), f); m.cast(f, mv('fire', 'side', 'toward'), h); ok(await until(() => m.clashes.n > n, 1.6), 'a tide and a wheel of fire meet in the middle'); }
     { const { h, f } = await fresh({ gap: 7, litter: false }), n = m.clashes.n; m.cast(h, mv('earth', 'side', 'toward'), f); m.cast(f, mv('water', 'side', 'toward'), h); ok(await until(() => m.clashes.n > n, 1), 'two people rushing each other collide'); }
-    { const { h, f } = await fresh({ gap: 7, litter: false }); m.cast(f, mv('fire', 'circle', 'still'), h); await W(0.4); const z = m.zones[0]; m.cast(h, { ...mv('water', 'circle', 'back'), freeze: 0, el: 'water', r: 4 }, f); await W(0.3); ok(z && (z.met || !m.zones.includes(z)), 'water puts a ring of fire out'); }
+    { const { h, f } = await fresh({ gap: 7, litter: false }); m.cast(f, mv('fire', 'circle', 'still'), h); await until(() => m.zones.length, 1); await W(0.2); const z = m.zones[0]; m.cast(h, { ...mv('water', 'circle', 'back'), freeze: 0, el: 'water', r: 4 }, f); await until(() => z.met || !m.zones.includes(z), 1); ok(z && (z.met || !m.zones.includes(z)), 'water puts a ring of fire out'); }
     { const { h, f } = await fresh({ gap: 7, litter: false }); m.zone(f, { ...mv('water', 'tap', 'back'), secs: 6 }, 0, 0); await W(0.3); const z = m.zones[0]; m.cast(h, mv('air', 'circle', 'still'), f); await until(() => z.met, 0.6); ok(z.met, 'wind clears a mist'); }
     { const { h, f } = await fresh({ gap: 6, litter: false }); m.cast(f, mv('earth', 'circle', 'back'), h); await W(0.4); const n = m.guards[0]?.n; m.cast(h, shots.fire, f); await W(0.7); ok(m.guards[0] && m.guards[0].n < n, `a blow knocks stones off stone armour (${n} → ${m.guards[0]?.n})`); }
     { const { h, f } = await fresh({ gap: 7, litter: false }); m.cast(h, mv('water', 'tap', 'still'), f); await until(() => m.M.pools.length, 1.2); const q = m.M.pools[0]; m.cast(h, shots.fire, f); await until(() => q.t > q.life * 0.7, 1.2); ok(q && q.t > q.life * 0.7, 'fire boils off the puddle water left'); }
@@ -170,7 +177,7 @@ async function wall() {
         m.cast(h, a, f); await W(0.5);
         const w = m.walls[0], H = w.H, hp = f.c.hp;
         m.cast(h, b, f); const q = m.tales[m.tales.length - 1], name = D.THROUGH[`${a.el}+${b.el}`].name;
-        const slab = m.shots.some(s => s.slab);
+        const slab = await until(() => m.shots.some(s => s.slab), 0.5);
         await W(1.4);
         const half = m.walls.includes(w) && w.H < H;
         const cut = a === stone && (b.el === 'water' || b.el === 'fire');
@@ -221,5 +228,84 @@ async function power() {
     L.set.power = 'three'; ok(m.power(L.hero, 'air') === P.worth[2], 'or set it: everyone at the third');
     L.set.power = 'one';
     { const { h, f } = await fresh({ litter: false }), p = h.body.position; m.M.pool(p.x, p.z - 1, 1); await W(0.2); const src = m.story.near(h, 'water'); ok(src && m.power(h, 'water', src) > 1, `water close by is what it's drawn from, and adds to it (${src?.what})`); }
+    return out;
+}
+
+// Everything that comes down on somebody: rain, and dives.
+var _falls = `Object.values(D.MOVES).flatMap(e => Object.values(e).flatMap(k => Object.values(k))).filter(q => q.kind === 'rain' || q.dive || q.then?.dive)`;
+
+async function time() {
+    const out = [], ok = (c, s) => out.push([!!c, s]), T_ = await import('/src/training/Tempo.js');
+    // As fast as a thumb can go, for five seconds.
+    const mash = async k => { const { h } = await fresh({ gap: 9, litter: false }); let n = 0, tries = 0; const cast = m.cast.bind(m); m.cast = (by, ...a) => { if (by === h) n++; return cast(by, ...a); }; const t = T(); while (T() - t < 5) { L.motion(k); tries++; await new Promise(r => setTimeout(r, 20)); } m.cast = cast; return { n, tries, breath: h.breath, winded: h.winded }; };
+    const tap = await mash('tap'), up = await mash('up');
+    ok(tap.n >= 4 && tap.n <= 9 && tap.tries > tap.n * 3, `tapping without stopping for 5 s: ${tap.tries} tries, ${tap.n} moves`);
+    ok(up.n < tap.n + 1, `heavier moves come slower (${up.n})`);
+    { const { h, f } = await fresh({ gap: 9, litter: false }); const mvv = mv('water', 'up', 'toward'); m.cast(h, mvv, f); const now = m.waves.length; const t = T(); await until(() => m.waves.length, 1); ok(!now && T() - t > 0.25, `a wave is gathered before it goes (${(T() - t).toFixed(2)} s)`); }
+    { const { h, f } = await fresh({ gap: 9, litter: false }); m.cast(h, mv('earth', 'up', 'toward'), f); await W(0.1); m.hit(f, h, 12, 'fire', {}); await W(0.6); ok(!h.casting && !m.waves.length, 'struck hard while making it, it is lost'); }
+    { const { h, f } = await fresh({ gap: 9, litter: false }); m.cast(h, mv('earth', 'up', 'toward'), f); await W(0.1); m.hit(f, h, 3, 'fire', {}); ok(await until(() => m.waves.length, 0.8), '…a light blow is not enough'); }
+    { const { h, f } = await fresh({ gap: 9, litter: false }); for (let i = 0; i < 9; i++) T_.breathe(h, 0.2); const w = h.winded, a = T_.takes(mv('fire', 'tap', 'still'), h), b = T_.takes(mv('fire', 'tap', 'still'), {}); ok(w && a.wind > b.wind && a.rest > b.rest, `out of breath, the same move takes longer (${(b.wind + b.rest).toFixed(2)} → ${(a.wind + a.rest).toFixed(2)} s)`); await W(2.2); ok(!h.winded && h.breath > 0.35, `…and it comes back (${h.breath.toFixed(2)} after 2 s)`); }
+    { const { h } = await fresh({ gap: 9, litter: false }); L.startHold('tap'); const on = !!L.holdOn, t = T(); await until(() => !L.holdOn, 6); ok(on && !L.holdOn && T() - t > 2 && T() - t < 5, `a held jet lasts as long as the breath (${(T() - t).toFixed(1)} s)`); }
+    { const { h, f } = await fresh({ gap: 9, litter: false }); L.target = null; const d = new E.THREE.Vector3(0, 0, -1); E.air.gust(d); const a = h.breath; for (let i = 0; i < 6; i++) E.air.gust(d); const r = { flick: true, vx: 0, vy: -1000 }; L.hands.feeble(r); ok(a < 1 && h.winded && r.vy > -600, `by hand too: a gust uses breath (${a.toFixed(2)} left), and without it a flick has half its force`); }
+    // Bots, by the same clock.
+    { Object.assign(L.set, { opponent: 'duel', skill: 'hard' }); L.start(); L.target = null; const f = L.fighters.find(q => !q.hero), at = []; const cast = m.cast.bind(m); m.cast = (by, q, ...a) => { if (by === f) at.push(T()); return cast(by, q, ...a); }; E.vitals.invulnerable = true; await W(9); m.cast = cast; E.vitals.invulnerable = false; L.set.opponent = 'partners'; const gap = Math.min(...at.slice(1).map((t, i) => t - at[i])); ok(at.length > 2 && gap > 0.4, `the hardest bot is held to it: ${at.length} moves in 9 s, never closer than ${gap.toFixed(2)} s`); }
+    return out;
+}
+
+async function above() {
+    const out = [], ok = (c, s) => out.push([!!c, s]), falls = eval(window.__falls);
+    const cover = { 'a stone wall': mv('earth', 'up', 'back'), 'a wall of fire': mv('fire', 'tap', 'back'), 'a crosswind': mv('air', 'side', 'back'), 'stone armour': mv('earth', 'circle', 'back'), 'a water shield': mv('water', 'side', 'back') };
+    const drop = async (what, under) => {
+        const { h, f } = await fresh({ gap: 8, litter: false, up: 0 });
+        if (what.dive || what.then?.dive) put(f, 0.3, 2.6, 4.2);
+        f.body.velocity.set(0, 0, 0);
+        const hp0 = E.vitals.health = 100; E.vitals.invulnerable = false; L.blocked = null;
+        if (under) { m.cast(h, under, f); await W(0.12); }
+        m.cast(f, what.then?.dive ? { ...what.then, dive: true } : what, h);
+        let low = hp0, roof = false; const t = T(); while (T() - t < 1.9) { low = Math.min(low, E.vitals.health); roof ||= m.walls.some(w => w.roof > 0.9); await new Promise(r => setTimeout(r, 5)); }
+        E.vitals.invulnerable = true; E.vitals.health = 100;
+        return { harm: hp0 - low, roof, blocked: L.blocked };
+    };
+    for (const what of falls) {
+        const bare = await drop(what, null), r = [];
+        for (const [n, under] of Object.entries(cover)) { const q = await drop(what, under); r.push([n, q]); }
+        const less = r.filter(([, q]) => q.harm < bare.harm * 0.75);
+        ok(bare.harm > 0 && r[0][1].harm === 0 && less.length >= 4, `${what.name} from above: ${bare.harm.toFixed(0)} harm in the open; under ${r.map(([n, q]) => `${n} ${q.harm.toFixed(0)}`).join(', ')}`);
+    }
+    // Late: they are already on the way down when the wall comes up.
+    { const { h, f } = await fresh({ gap: 8, litter: false }); put(f, 0.3, 2.6, 4.2); f.body.velocity.set(0, 0, 0); E.vitals.invulnerable = false; E.vitals.health = 100; m.cast(h, cover['a stone wall'], f); m.cast(f, falls.find(q => q.dive && q.el !== 'fire' && q.name === 'Earth Slam'), h); await W(1.2); const harm = 100 - E.vitals.health, down = h.held?.kind; E.vitals.invulnerable = true; E.vitals.health = 100; ok(!harm && !down, `a wall raised in the same moment as the dive still takes it (${harm.toFixed(0)} harm)`); }
+    // Up to meet it.
+    for (const [el, what] of [['fire', mv('water', 'tap', 'air')], ['earth', mv('fire', 'tap', 'air')], ['water', mv('fire', 'tap', 'air')], ['air', mv('fire', 'tap', 'air')]]) {
+        const { h, f } = await fresh({ gap: 8, litter: false }); let met = null; const on = L.onMeet; L.onMeet = (q, a, d) => { if (q === h) met = [a.name, d]; };
+        m.cast(f, what, h); await until(() => m.above.over(h), 1.5); m.cast(h, mv(el, 'tap', 'still'), f); await W(1); L.onMeet = on;
+        ok(met, `${what.name} falling on you, met in the air by ${mv(el, 'tap', 'still').name}: ${met ? (met[1] ? 'stopped' : 'weakened') : 'missed'}`);
+    }
+    { const { h, f } = await fresh({ gap: 8, litter: false }); put(f, 0, 2, 4.5); m.cast(f, mv('earth', 'circle', 'air').dive ? mv('earth', 'circle', 'air') : { ...mv('earth', 'circle', 'air'), dive: true }, h); await until(() => m.dives.length, 0.6); m.hit(h, f, 12, 'fire', {}); ok(!m.dives.length, 'struck on the way down, a diver falls'); }
+    return out;
+}
+
+async function states() {
+    const out = [], ok = (c, s) => out.push([!!c, s]), S = m.states, freeze = mv('water', 'circle', 'still'), ice = () => m.M.mesh.ice.count;
+    // You, in ice: by somebody else's move.
+    { const { h, f } = await fresh({ gap: 3, litter: false }), P = E.player; m.cast(f, { ...D.COMBOS['air+water'], kind: 'burst', el: 'water', r: 5, freeze: 2.2, dmg: 3 }, h); await until(() => h.held, 1); const p0 = { ...h.body.position }, t = T();
+      await W(0.45); const coat = ice(), rig = P.rig.shoulder[0].rotation.x; E.input.stick.x = 1; E.input.stick.y = 1; const c0 = m.casts, q = L.motion('tap'); await W(0.3); const moved = Math.hypot(h.body.position.x - p0.x, h.body.position.z - p0.z), still = P.rig.shoulder[0].rotation.x === rig, veil = document.querySelector('.tr-veil').dataset.of;
+      E.input.stick.x = E.input.stick.y = 0; const kind = h.held?.kind; await until(() => !h.held, 4); const secs = T() - t;
+      ok(kind === 'frozen' && coat >= 14 && moved < 0.15 && !q && m.casts === c0 && still && veil === 'ice', `frozen, you are covered (${coat} pieces of ice), cannot walk (${moved.toFixed(2)} m), cast or so much as move an arm`);
+      ok(secs > 1.6 && secs < 3, `…for ${secs.toFixed(1)} s`); ok(m.M.loose.some(c => c.ice), '…and it breaks off you in pieces'); ok(!S.hold(h, 'frozen', 2), '…and you cannot be frozen again at once'); E.input.stick.x = 1; const x = h.body.position.x; await W(0.5); E.input.stick.x = 0; ok(Math.hypot(h.body.position.x - x, h.body.position.z - p0.z) > 0.4, '…then you walk'); }
+    { const { h } = await fresh({ litter: false }); S.hold(h, 'frozen', 2.4); const t = T(); while (h.held && T() - t < 3) { L.motion('tap'); await W(0.14); } ok(T() - t < 1.6, `tapping gets you out sooner (${(T() - t).toFixed(1)} s)`); }
+    { const { h, f } = await fresh({ litter: false }); S.hold(f, 'frozen', 2.6); await W(0.3); m.hit(h, f, 6, 'fire', {}); ok(!f.held && f.wetT > 3, 'fire melts it, and leaves them soaked'); }
+    { const { h, f } = await fresh({ litter: false }); S.hold(f, 'frozen', 2.6); await W(0.3); const hp = f.c.hp; m.hit(h, f, 20, 'earth', {}); ok(!f.held && hp - f.c.hp > 20 && m.M.loose.filter(c => c.ice).length > 12, `a stone shatters it, and hurts more for it (${(hp - f.c.hp).toFixed(0)} of 20)`); }
+    { const { h, f } = await fresh({ litter: false }); S.hold(f, 'frozen', 2.6); await W(0.2); const z = f.body.position.z; f.shove = { x: 0, z: -9, t: 0.2 }; await W(0.8); ok(f.held && Math.abs(f.body.position.z - z) > 2, `pushed, a block of ice slides (${Math.abs(f.body.position.z - z).toFixed(1)} m)`); }
+    { const { h, f } = await fresh({ gap: 6, litter: false }); const sp = D.ELEMENTS.flatMap(e => Object.values(D.MOVES[e]).flatMap(k => Object.values(k))).find(q => q.chill); let n = 0; while (!f.held && n < 5) { m.hit(h, f, 5, 'water', { chill: sp.chill }); n++; await W(0.1); } ok(n >= 2 && f.held?.kind === 'frozen', `ice spears add up: frozen by the ${n}th, soaked ones sooner`); }
+    // Wet, alight, muddy, baked.
+    { const { h, f } = await fresh({ litter: false }); m.hit(h, f, 5, 'water', {}); await W(0.1); const film = ice(), hp = f.c.hp; m.hit(h, f, 10, 'fire', { burn: 3 }); ok(film >= 6 && hp - f.c.hp < 8 && !f.burn, `soaked, they shine with it, and fire takes badly (${(hp - f.c.hp).toFixed(0)} of 10)`); }
+    { const { h, f } = await fresh({ litter: false }); m.hit(h, f, 5, 'fire', { burn: 5 }); const on = !!f.burn; m.M.pool(f.body.position.x, f.body.position.z, 1.5); await W(0.1); ok(on && !f.burn, 'alight, a puddle puts them out'); }
+    { const { h, f } = await fresh({ litter: false }); f.mudT = 4; await W(0.1); const slow = f.slowT > 0; m.hit(h, f, 6, 'fire', {}); const k = f.held?.kind; ok(slow && k === 'clay', 'mud slows them; fire bakes it hard round them'); await until(() => !f.held, 3); ok(!f.held, '…and it cracks off'); f.heldT = 0; f.mudT = 4; m.hit(h, f, 3, 'water', {}); ok(!f.mudT, 'water washes mud off'); }
+    // Off their feet.
+    { const { h, f } = await fresh({ litter: false }), r = f.c.model.root; m.hit(h, f, 10, 'earth', { fells: 1, dir: { x: 0, y: 0, z: -1 } }); await W(0.35); const tilt = new E.THREE.Vector3(0, 1, 0).applyQuaternion(r.quaternion).y; await until(() => !f.held, 2); await W(0.1); const up = new E.THREE.Vector3(0, 1, 0).applyQuaternion(r.quaternion).y; ok(tilt < 0.3 && up > 0.98, `a boulder lays them on their back (${tilt.toFixed(2)}), and they get up (${up.toFixed(2)})`); }
+    { const { h, f } = await fresh({ gap: 5, litter: false }), P = E.player; m.cast(f, mv('air', 'up', 'still').lifts ? mv('air', 'up', 'still') : D.ELEMENTS.flatMap(e => Object.values(D.MOVES[e]).flatMap(k => Object.values(k))).find(q => q.lifts), h); let low = 1; await until(() => h.held?.kind === 'tumble', 1.6); const on = h.held?.kind; const t = T(); while (h.held && T() - t < 3) { low = Math.min(low, new E.THREE.Vector3(0, 1, 0).applyQuaternion(P.rig.root.quaternion).y); await new Promise(r => setTimeout(r, 5)); } ok(on === 'tumble' && low < 0 && !h.held, `thrown up, you go over (${low.toFixed(2)}) and land`); }
+    { const { h } = await fresh({ litter: false }); S.root(h, 2); const p = { ...h.body.position }; E.input.stick.x = 1; await W(0.5); const d = Math.hypot(h.body.position.x - p.x, h.body.position.z - p.z), can = h.ready; E.input.stick.x = 0; ok(d < 0.1 && can, `feet held in stone: you cannot walk (${d.toFixed(2)} m), but you can cast`); m.cast(h, mv('air', 'side', 'toward'), L.target); await W(0.4); ok(!h.rootT, '…and a dash tears them out'); }
+    { const { h, f } = await fresh({ gap: 10, litter: false }); S.blind(h, 2, 'water'); await W(0.1); ok(document.querySelector('.tr-veil').dataset.of === 'steam', 'steam is over your eyes'); let off = 0; for (let i = 0; i < 20; i++) off += m._astray(h, new E.THREE.Vector3()).length() / 20; ok(off > 0.5, `…and you aim wide (${off.toFixed(1)} m)`); }
+    { const { h, f } = await fresh({ litter: false }); S.hold(h, 'frozen', 2.5); S.hold(f, 'floored', 1); L.start(); await W(0.2); ok(L.fighters.every(q => !q.held) && !Object.hasOwn(E.player.anim, 'update'), 'a new round lets everybody go'); }
     return out;
 }

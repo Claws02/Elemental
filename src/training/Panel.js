@@ -9,7 +9,7 @@
 //   the setup        a drawer (the pause menu's look): what is on trial, and who against
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { ELEMENTS, MOTIONS, STANCES, MOVES, OPPONENTS, SKILL, HOME, HOLDS, COMBOS, STRING } from '../data/training.js';
+import { ELEMENTS, MOTIONS, STANCES, MOVES, OPPONENTS, SKILL, HOME, HOLDS, COMBOS, STRING, LESSON } from '../data/training.js';
 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const colour = el => el === 'combo' ? '#ffe08a' : el ? hex(ELEMENT[el].rune) : '#f4ecdc';
@@ -31,15 +31,17 @@ export class Panel {
         const root = this.root = el('div', 'tr');
         root.innerHTML = `
             <svg class="tr-trail" aria-hidden="true"><polyline/></svg>
+            <div class="tr-veil" aria-hidden="true"></div>
             <div class="tr-tags"></div>
             <div class="tr-list" aria-hidden="true"></div>
             <div class="tr-combo" role="status"><b></b><span></span></div>
-            <div class="tr-coach" role="status"><small></small><b></b><span></span></div>
+            <div class="tr-coach" role="status"><small></small><b></b><span></span><button type="button">Skip</button></div>
             <svg class="tr-show" viewBox="0 0 120 120" aria-hidden="true"></svg>
+            <div class="tr-held" role="status"><b></b><span></span><div><i></i></div></div>
             <div class="tr-hint"></div>
             <div class="tr-say" role="status"><b></b><span></span></div>
             <button class="tr-setup" type="button" aria-label="Training setup">Setup</button>
-            <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>
+            <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>
             <div class="hud-menu tr-menu"><div class="panel"><h2>Training</h2><div class="items"></div></div></div>`;
         document.getElementById('hud').append(root);
         document.getElementById('hud-hint').classList.add('gone');           // the game's own opening tips: not these controls
@@ -55,6 +57,7 @@ export class Panel {
         lock.onpointerup = e => up(true, e.timeStamp);
         lock.onpointercancel = lock.onpointerleave = () => up(false);
         $('.tr-setup').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); this.open(); };
+        $('.tr-coach button').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); t.coach?.skip(); };
         const menu = $('.tr-menu');
         menu.onpointerdown = e => { e.stopPropagation(); if (e.target === menu) this.close(); };
         this.acc = 0;
@@ -74,6 +77,8 @@ export class Panel {
         const names = ELEMENTS.map(k => [k, ELEMENT[k].name]);
         const opp = el('div', 'tr-opp');
         for (const [k, o] of Object.entries(OPPONENTS)) opp.append(btn(o.name, o.sub, () => { t.choose('opponent', k); this._render(); }, S.opponent === k ? 'primary' : ''));
+        const chapters = el('div', 'seg');
+        LESSON.chapters.forEach((name, i) => { if (t.coach?.steps.some(s => s.chapter === i)) chapters.append(btn(name, '', () => { t.coach.chapter(i); this.close(); }, t.coach.step?.chapter === i ? 'on' : '')); });
         const at = items.parentElement.scrollTop;
         items.replaceChildren(
             btn('Fight', 'close this', () => this.close(), 'primary'),
@@ -85,6 +90,7 @@ export class Panel {
             label('Your elements'), seg('element', [['all', 'All'], ...names]),
             note(S.element === 'all' ? 'The motion picks the element.' : `The motion picks the move: sixteen with ${ELEMENT[S.element].name} alone.`),
             label('Against'), opp,
+            ...(t.coach ? [label('Go to a lesson'), chapters] : []),
             ...(OPPONENTS[S.opponent].wielders ? [label('Their moves'), seg('theirs', [['same', 'Same as yours'], ['each', 'One each'], ...names])] : []),
             label('How good they are'), seg('skill', ['easy', 'normal', 'hard'].map(k => [k, SKILL[k].name])),
             label('Power'), seg('power', [['rising', 'Grows'], ['one', 'I'], ['two', 'II'], ['three', 'III']]),
@@ -139,12 +145,20 @@ export class Panel {
         c.classList.toggle('on', !!s); c.classList.remove('done');
         show.innerHTML = '';
         if (!s) return;
-        c.querySelector('small').textContent = `${s.n} of ${s.of}`; c.querySelector('b').textContent = s.title; c.querySelector('span').textContent = s.text;
-        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(HOME[m])}" d="${STROKE[m]}"/>`;
+        c.querySelector('small').textContent = `${s.part} · ${s.n} of ${s.of}`; c.querySelector('b').textContent = s.title; c.querySelector('span').textContent = s.text;
+        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(this.t._elementOf(m))}" d="${STROKE[m]}"/>`;
         if (s.draw) show.innerHTML = draw(s.draw, s.then ? 'first' : 'one') + (s.then ? draw(s.then, 'second') : '');
         document.getElementById('hud').dataset.trStick = s.stick || '';
     }
     coachDone() { this.$('.tr-coach').classList.add('done'); this.$('.tr-show').innerHTML = ''; }
+    /** The Lessons: now is the moment. */
+    cue(on) { if (this.now !== on) { this.now = on; this.$('.tr-coach').classList.toggle('now', on); } }
+    /** Taken hold of, or (null) let go: what has you, and how to get out. */
+    gripped(kind) {
+        const h = this.$('.tr-held'), T = { frozen: ['Frozen', 'Tap to crack the ice'], clay: ['Baked in clay', 'Tap to break it'] }[kind];
+        this.heldKind = kind; h.classList.toggle('on', !!T);
+        if (T) { h.querySelector('b').textContent = T[0]; h.querySelector('span').textContent = T[1]; h.style.setProperty('--rune', kind === 'frozen' ? '#bfeaff' : '#e0a070'); }
+    }
     /** A line at the foot of the screen, clear of the fight. */
     hint(text) { const h = this.$('.tr-hint'); h.textContent = text; h.classList.add('on'); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; this.hintT = setTimeout(() => h.classList.remove('on'), 5000); }
     trail(pts, el = null) {
@@ -152,6 +166,8 @@ export class Panel {
         this.line.setAttribute('points', pts.map(p => `${p.x | 0},${p.y | 0}`).join(' '));
         this.line.style.stroke = colour(el);
     }
+    /** A bot knocked out of what it was making. */
+    lost(f) { const g = this.tags.get(f); if (g) { g.el.classList.remove('lost'); void g.el.offsetWidth; g.el.classList.add('lost'); } }
     hurt(f) { const g = this.tags.get(f); if (g) { g.el.classList.remove('hit'); void g.el.offsetWidth; g.el.classList.add('hit'); } }
     refresh() {
         for (const g of this.tags.values()) { g.el.remove(); g.ring.remove(); }
@@ -168,7 +184,14 @@ export class Panel {
         this.listKey = null;
     }
     update(dt) {
-        const t = this.t;
+        const t = this.t, me = t.hero;
+        // Your breath, round the crosshair; what is over your eyes; how much longer you are held.
+        const lock = this.$('.tr-lock'), veil = me.held?.kind === 'frozen' ? 'ice' : me.blindT > 0 ? (me.blindOf === 'earth' ? 'sand' : 'steam') : '';
+        this.$('.breath circle').style.strokeDasharray = `${(me.breath * 100).toFixed(1)} 200`;
+        lock.classList.toggle('winded', me.winded);
+        if (this.veil !== veil) { this.veil = veil; this.$('.tr-veil').dataset.of = veil; }
+        this.$('.tr-list').classList.toggle('wait', !me.ready);
+        if (me.held && this.heldKind) this.$('.tr-held i').style.width = `${Math.max(0, 100 * (1 - me.held.t / me.held.secs)).toFixed(0)}%`;
         for (const [f, g] of this.tags) {
             const s = f.c && !f.c.gone && f.alive ? t.screen(f, f.c.sp.person ? 1.05 : f.radius + 0.5) : null, on = !!s && s.x > -20 && s.x < innerWidth + 20 && s.y < innerHeight;
             g.el.style.display = on ? '' : 'none';

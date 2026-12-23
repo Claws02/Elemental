@@ -43,10 +43,27 @@ export const MOTION = {
 };
 export const STANCE = { push: 0.45, lean: 1.15, height: 0.45 };      // stick pushed this far, and more to/from the target than across it; feet this high is "in the air"
 export const STRING = { gap: 1.3, order: ['still', 'toward', 'air'] };      // thumb-only: the same motion again within gap s goes on to the next
-export const CAST = { buffer: 0.35, wait: 0.42, pickPx: 58, switchPx: 40, lockRange: 45, flash: 1.1 };
+export const CAST = { buffer: 0.9, pickPx: 58, switchPx: 40, lockRange: 45, flash: 1.1 };
 export const CAM = { rate: 5, side: 0.16, pitch: 0.27, reach: 6, dist: 7.2 };
 export const MARK = 5;                // s an element stays in your hands after a move, for the next hit to combine with
 export const ROUND = { again: 3, heroHp: 100, from: 5 };
+
+/**
+ * What a move takes (Tempo.js), the same for everyone in the ring. `wind`: s from the thumb to the move, element gathering in the
+ * hand; struck hard then, it is lost. `rest`: s after it before the next. `breath`: the share of a full breath it uses.
+ * A move weighs what its `heft` says, or its kind.
+ */
+export const TEMPO = {
+    light: { wind: 0.12, rest: 0.5, breath: 0.17 }, mid: { wind: 0.22, rest: 0.68, breath: 0.23 }, heavy: { wind: 0.4, rest: 0.95, breath: 0.32 },
+    kind: { bolt: 'light', lash: 'light', leap: 'light', rush: 'mid', cone: 'mid', pillar: 'mid', zone: 'mid', wall: 'mid', guard: 'mid', rain: 'mid', burst: 'heavy', wave: 'heavy', heal: 'heavy' },
+    dive: 0.14, guard: 0.06,                                    // s: a dive's wind-up is the fall itself; a guard goes up at once, and is paid for after
+    back: 0.2,                                                  // breath regained a second
+    again: { secs: 3, cost: 1.5 },                              // the same move again this soon costs that much more
+    winded: { slow: 1.7, until: 0.35, feeble: 0.45 },           // breath gone: wind-up and rest take this much longer until it is back to `until`; a throw or gust by hand has this share of its force
+    hold: { cost: 0.3, rest: 0.5 },                             // held down, per s; rest after letting go
+    hand: { throw: 0.16, gust: 0.2, steady: 0.26 },             // the game's own controls
+    breaks: 9,                                                  // a blow this hard loses whoever takes it the move they were winding up
+};
 
 const M = {
     fire: {
@@ -60,11 +77,11 @@ const M = {
             { name: 'Flame Pillar', kind: 'pillar', delay: 0.4, r: 1.5, dmg: 15, up: 5, burn: 2 },
             { name: 'Rising Fist', kind: 'rush', speed: 14, secs: 0.35, hit: 1.6, dmg: 13, up: 7 },
             { name: 'Ember Burst', kind: 'burst', r: 3.6, dmg: 11, push: 8, burn: 2 },
-            { name: 'Meteor', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 24, big: 1, burn: 3, wait: 1 },
+            { name: 'Meteor', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 24, big: 1, burn: 3, fells: 1 },
         ],
         side: [
             { name: 'Flame Whip', kind: 'lash', reach: 17, dmg: 10, burn: 2 },
-            { name: 'Wheel of Fire', kind: 'wave', speed: 14, len: 15, wide: 0.9, dmg: 14, burn: 2 },
+            { name: 'Wheel of Fire', kind: 'wave', speed: 14, len: 15, wide: 0.9, dmg: 14, burn: 2, heft: 'mid' },
             { name: 'Backdraft', kind: 'leap', up: 4, go: -9, then: { kind: 'cone', len: 6, angle: 0.55, dmg: 11, push: 7, burn: 2 } },
             { name: 'Twin Crescents', kind: 'bolt', n: 2, spread: 0.16, speed: 22, r: 0.55, dmg: 9, burn: 2 },
         ],
@@ -72,7 +89,7 @@ const M = {
             { name: 'Ring of Fire', kind: 'zone', at: 'target', r: 2.2, secs: 3, dps: 8 },
             { name: 'Dragon Breath', kind: 'cone', len: 8, angle: 0.4, dmg: 15, push: 4, burn: 3 },
             { name: 'Flame Cloak', kind: 'guard', secs: 3, cut: 0.45, thorns: 9 },
-            { name: 'Inferno', kind: 'burst', r: 5, dmg: 17, push: 9, dive: true, burn: 3, wait: 0.9 },
+            { name: 'Inferno', kind: 'burst', r: 5, dmg: 17, push: 9, dive: true, burn: 3 },
         ],
     },
     earth: {
@@ -83,13 +100,13 @@ const M = {
             { name: 'Falling Stones', kind: 'rain', n: 5, over: 0.9, r: 1.4, dmg: 10 },
         ],
         up: [
-            { name: 'Boulder', kind: 'bolt', speed: 19, r: 0.55, dmg: 18, push: 8, arc: true },
-            { name: 'Rolling Boulder', kind: 'wave', speed: 14, len: 19, wide: 1.25, dmg: 18, push: 11, up: 3 },
+            { name: 'Boulder', kind: 'bolt', speed: 19, r: 0.55, dmg: 18, push: 8, arc: true, heft: 'mid' },
+            { name: 'Rolling Boulder', kind: 'wave', speed: 14, len: 19, wide: 1.25, dmg: 18, push: 11, up: 3, fells: 1 },
             { name: 'Stone Wall', kind: 'wall', secs: 6, wide: 4 },
-            { name: 'Earth Slam', kind: 'burst', r: 5, dmg: 18, push: 8, up: 5, dive: true, wait: 0.9 },
+            { name: 'Earth Slam', kind: 'burst', r: 5, dmg: 18, push: 8, up: 5, dive: true, fells: 1 },
         ],
         side: [
-            { name: 'Stone Ram', kind: 'rush', speed: 14, secs: 0.6, hit: 1.7, dmg: 18, push: 11, up: 3 },
+            { name: 'Stone Ram', kind: 'rush', speed: 14, secs: 0.6, hit: 1.7, dmg: 18, push: 11, up: 3, fells: 1 },
             { name: 'Stone Slide', kind: 'rush', speed: 16, secs: 0.55, hit: 1.5, dmg: 11, past: true },
             { name: 'Mud Pit', kind: 'zone', at: 'target', r: 2.8, secs: 4, dps: 2, slow: true },
             { name: 'Shard Fan', kind: 'bolt', n: 5, spread: 0.15, speed: 26, r: 0.18, dmg: 6 },
@@ -98,7 +115,7 @@ const M = {
             { name: 'Quake', kind: 'burst', r: 5.5, dmg: 12, push: 5, up: 4 },
             { name: 'Fissure', kind: 'wave', speed: 20, len: 18, wide: 1.4, dmg: 13, up: 6 },
             { name: 'Stone Armour', kind: 'guard', secs: 4, cut: 0.25 },
-            { name: 'Sinkhole', kind: 'zone', at: 'target', r: 3.4, secs: 2.2, dps: 6, pull: 13, slow: true, wait: 0.9 },
+            { name: 'Sinkhole', kind: 'zone', at: 'target', r: 3.4, secs: 2.2, dps: 6, pull: 13, slow: true, roots: 1.8, heft: 'heavy' },
         ],
     },
     water: {
@@ -109,22 +126,22 @@ const M = {
             { name: 'Downpour', kind: 'rain', n: 9, over: 1.2, r: 1.5, dmg: 4 },
         ],
         up: [
-            { name: 'Geyser', kind: 'pillar', delay: 0.4, r: 1.6, dmg: 12, up: 8 },
-            { name: 'Tidal Wave', kind: 'wave', speed: 13, len: 18, wide: 3.2, dmg: 13, push: 9, wait: 0.8 },
-            { name: 'Healing Spring', kind: 'heal', hp: 24, wait: 1.4 },
-            { name: 'Waterfall', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 18, big: 1, wait: 0.9 },
+            { name: 'Geyser', kind: 'pillar', delay: 0.4, r: 1.6, dmg: 12, up: 8, lifts: 1 },
+            { name: 'Tidal Wave', kind: 'wave', speed: 13, len: 18, wide: 3.2, dmg: 13, push: 9, fells: 1 },
+            { name: 'Healing Spring', kind: 'heal', hp: 24 },
+            { name: 'Waterfall', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 18, big: 1, fells: 1 },
         ],
         side: [
             { name: 'Water Whip', kind: 'lash', reach: 19, dmg: 11 },
             { name: 'Wave Ride', kind: 'rush', speed: 16, secs: 0.6, hit: 1.8, dmg: 14, push: 9 },
             { name: 'Water Shield', kind: 'guard', secs: 2.6, cut: 0.15 },
-            { name: 'Bursting Orb', kind: 'bolt', speed: 18, r: 0.5, dmg: 13, blast: 3 },
+            { name: 'Bursting Orb', kind: 'bolt', speed: 18, r: 0.5, dmg: 13, blast: 3, heft: 'mid' },
         ],
         circle: [
             { name: 'Whirlpool', kind: 'zone', at: 'target', r: 3.4, secs: 2.8, dps: 6, pull: 12 },
             { name: 'Water Drill', kind: 'rush', speed: 19, secs: 0.45, hit: 1.4, dmg: 13, past: true },
-            { name: 'Ice Ring', kind: 'burst', r: 3.8, dmg: 7, freeze: 1.6, wait: 0.9 },
-            { name: 'Ice Spears', kind: 'bolt', n: 3, spread: 0.1, speed: 30, r: 0.2, dmg: 7, freeze: 0.7, ice: true },
+            { name: 'Ice Ring', kind: 'burst', r: 3.8, dmg: 7, freeze: 2 },
+            { name: 'Ice Spears', kind: 'bolt', n: 3, spread: 0.1, speed: 30, r: 0.2, dmg: 7, chill: 0.36, ice: true },
         ],
     },
     air: {
@@ -135,10 +152,10 @@ const M = {
             { name: 'Falling Gale', kind: 'burst', r: 4.5, dmg: 12, push: 13, dive: true },
         ],
         up: [
-            { name: 'Lift', kind: 'pillar', delay: 0.25, r: 1.7, dmg: 8, up: 10 },
+            { name: 'Lift', kind: 'pillar', delay: 0.25, r: 1.7, dmg: 8, up: 10, lifts: 1 },
             { name: 'Leap Strike', kind: 'leap', up: 7, go: 11, then: { kind: 'burst', r: 3.6, dmg: 13, push: 8, dive: true } },
             { name: 'Wind Leap', kind: 'leap', up: 11, go: -3 },
-            { name: 'Downburst', kind: 'rain', n: 1, over: 0.1, r: 3.6, dmg: 13, big: 1, down: true },
+            { name: 'Downburst', kind: 'rain', n: 1, over: 0.1, r: 3.6, dmg: 13, big: 1, down: true, fells: 1 },
         ],
         side: [
             { name: 'Wind Blade', kind: 'bolt', speed: 25, r: 0.7, dmg: 10, pierce: true },
@@ -150,7 +167,7 @@ const M = {
             { name: 'Gust', kind: 'cone', len: 11, angle: 0.4, dmg: 8, push: 13 },
             { name: 'Rush Past', kind: 'rush', speed: 20, secs: 0.6, hit: 1.4, dmg: 9, past: true },
             { name: 'Deflect', kind: 'guard', secs: 1.4, cut: 0.1, turns: true },
-            { name: 'Updraft', kind: 'pillar', delay: 0.2, r: 2.4, dmg: 9, up: 12 },
+            { name: 'Updraft', kind: 'pillar', delay: 0.2, r: 2.4, dmg: 9, up: 12, lifts: 1 },
         ],
     },
 };
@@ -168,15 +185,12 @@ export const HOLDS = {
 /** A move of one element (landing or not), then a hit with another. Whichever came first; keyed by both names in alphabetical order. */
 export const COMBOS = {
     'air+water': { name: 'Freeze', dmg: 6, freeze: 2.2 },
-    'air+fire': { name: 'Firestorm', dmg: 14, r: 3.5, up: 5 },
+    'air+fire': { name: 'Firestorm', dmg: 14, r: 3.5, up: 6, lifts: 1 },
     'earth+fire': { name: 'Lava', dmg: 6, zone: { r: 2, secs: 3, dps: 11 } },
     'fire+water': { name: 'Steam', dmg: 7, daze: 1.4 },
     'earth+water': { name: 'Mud', dmg: 4, slow: 3 },
     'air+earth': { name: 'Sandstorm', dmg: 6, daze: 1, r: 3 },
 };
-
-/** s before the same fighter can be frozen or dazed by a combination again. */
-export const COMBO_REST = 4.5;
 
 /** A wall of wind, as seen: its body, its brightest. */
 export const LOOK = { air: [0xe6f2ee, 0xffffff] };
@@ -190,7 +204,7 @@ export const CLASH = {
     beats: { 'water>fire': 1.8, 'fire>ice': 1.8, 'earth>ice': 1.3, 'earth>water': 1.15, 'air>fire': 1.2 },
     even: 1.25, least: 0.4,                                     // the winner never keeps less than this
     kind: { wave: 1.7, big: 1.5, rush: 1.2, cone: 1.2, lash: 1, burst: 1.3 },
-    wall: { earth: 70, fire: 26, air: 30 },                     // what a wall takes before it falls
+    wall: { earth: 95, fire: 26, air: 30 },                     // what a wall takes before it falls
     column: 45,                                                 // …and a raised column
     heavy: 0.4,                                                 // m: a stone this big isn't turned by wind, only pushed aside
     aside: 0.6,                                                 // radians
@@ -208,7 +222,7 @@ export const POWER = {
  */
 export const THROUGH = {
     'earth+water': { name: 'Split Wall', dmg: 22, speed: 17 },          // water cuts it across: the top half goes, a wave behind it
-    'earth+earth': { name: 'Battering Wall', dmg: 24, speed: 13, len: 16 },     // the whole of it, along the ground
+    'earth+earth': { name: 'Battering Wall', dmg: 24, speed: 13, len: 16, fells: 1 },     // the whole of it, along the ground
     'earth+air': { name: 'Shard Storm', dmg: 5, n: 8, speed: 27, spread: 0.1 },  // blown to pieces, all of them at them
     'earth+fire': { name: 'Molten Wall', dmg: 20, speed: 16, burn: 3 },  // the top half, red hot
     'fire+air': { name: 'Walking Fire', dmg: 17, speed: 12, len: 16, burn: 3 },  // the wall of flame goes with the wind
@@ -232,21 +246,48 @@ export const POSES = {
     lash: 'stream', wave: 'raising', pillar: 'raising', rain: 'raising', zone: 'wind', wall: 'raising', guard: 'wind', heal: 'raising',
 };
 
-/** The lessons, in order. need: [what the arena reports, which]. `draw`: the stroke shown on screen; `stick`: which way the left thumb goes. */
-export const LESSONS = [
-    { title: 'Lock on', text: 'Tap your partner.', need: ['lock'] },
-    { title: 'Fire', text: 'Tap anywhere on the right.', draw: 'tap', need: ['move', 'tap.still'] },
-    { title: 'Earth', text: 'Swipe up.', draw: 'up', need: ['move', 'up.still'] },
-    { title: 'Water', text: 'Swipe sideways.', draw: 'side', need: ['move', 'side.still'] },
-    { title: 'Air', text: 'Draw a circle.', draw: 'circle', need: ['move', 'circle.still'] },
-    { title: 'Keep it going', text: 'Swipe sideways, and keep your thumb down.', draw: 'side', need: ['hold'] },
-    { title: 'Attack', text: 'Push the stick toward them and swipe up.', draw: 'up', stick: 'up', need: ['move', 'up.toward'] },
-    { title: 'Defend', text: 'Pull the stick back and draw a circle.', draw: 'circle', stick: 'down', need: ['move', 'circle.back'] },
-    { title: 'From above', text: 'Jump, and tap before you land.', draw: 'tap', need: ['move', 'tap.air'] },
-    { title: 'Combine: Freeze', text: 'Stick still. A circle, then a sideways swipe.', draw: 'circle', then: 'side', need: ['combo', 'Freeze'] },
-    { title: 'Combine: Firestorm', text: 'A circle, then a tap.', draw: 'circle', then: 'tap', need: ['combo', 'Firestorm'] },
-    { title: 'Combine: Lava', text: 'A swipe up, then a tap.', draw: 'up', then: 'tap', need: ['combo', 'Lava'] },
-];
+/**
+ * What falls (Moves._rain), and what stops it. A wall with something coming down on whoever stands behind it bends over them:
+ * `deep` m of cover, `most` if they have backed away; who raises a wall has their feet planted `plant` s. `from` m up, `speed` m/s: that is how long there is to answer.
+ */
+export const ABOVE = { from: 13, speed: 15, big: 13, deep: 3.6, most: 5.4, plant: 0.55, fold: 0.18, sees: 1.5, meets: 1.2 };
+
+/**
+ * What an element does to a body (States.js). Held is held: no moving, no casting. `rest`: s after any of them before the next can take hold.
+ *   frozen   ice over all of them. It takes `ice` harm before it cracks open; a blow that does it hurts `shatter` times as much. Fire melts it
+ *   floored  off their feet and on their back; tumble: thrown up, turning over, until they land
+ *   clay     mud on them, baked hard round them by fire
+ *   rooted   feet held in stone: they can cast, not walk; a dash or a leap tears them out
+ *   blind    steam or sand in the eyes: aims `off` m wide
+ *   chill    ice spears add up; at 1 they freeze. Soaked, twice as fast, and ice lasts longer on them
+ */
+export const STATE = {
+    frozen: { most: 2.8, ice: 24, shell: 0.5, shatter: 1.35, wet: 1.3, slide: 1.3, chill: 1.8 },
+    floored: { secs: 0.7, up: 0.4 }, tumble: { most: 1.3, spin: 7, after: 0.35 },
+    clay: { secs: 1.5, shell: 0.6, ice: 18 }, blind: { off: 1.9 },
+    soaked: { secs: 5, hot: 0.7, dry: 2.5 }, mud: { secs: 4 },
+    rest: 2.6, struggle: 0.16, thaw: 0.5,                       // s a tap takes off · s before it ends that it starts to shake
+};
+
+/**
+ * The lessons (Coach.js builds the rest from the lists above): one element's, or all four's.
+ * `block`: what stops what your partner drops on you, and what they drop. `meet`, `answer`: the same for a shot of your own.
+ */
+export const LESSON = {
+    chapters: ['Standing', 'Attacking', 'Defending', 'In the air', 'Being hit', 'Together'],
+    stroke: { tap: 'tap', up: 'swipe up', side: 'swipe sideways', circle: 'draw a circle' },
+    does: {
+        bolt: 'It flies at them.', lash: 'It strikes at once, and stops what it touches on the way.', rush: 'It carries you to them.', burst: 'All round you.', cone: 'Everything in front of you.',
+        wave: 'It runs along the ground.', pillar: 'It comes up under them.', rain: 'It falls on them out of the sky.', zone: 'It stays there a while.', wall: 'It stops what comes, and bends over you if something falls.',
+        guard: 'It takes the blows for you.', leap: 'It throws you clear.', heal: 'It mends you.',
+    },
+    block: { all: ['up', 'fire.up.air'], fire: ['tap', 'water.tap.air'], earth: ['up', 'fire.up.air'], water: ['side', 'fire.up.air'], air: ['side', 'earth.tap.air'] },
+    meet: { all: ['tap', 'water.tap.air'], fire: ['tap', 'water.tap.air'], earth: ['tap', 'fire.tap.air'], water: ['tap', 'fire.tap.air'], air: ['tap', 'fire.tap.air'] },
+    answer: { all: ['tap', 'fire.tap.still'], fire: ['tap', 'fire.tap.still'], earth: ['tap', 'earth.tap.still'], water: ['tap', 'water.tap.still'], air: ['tap', 'fire.tap.still'] },
+    combos: [['circle', 'side'], ['circle', 'tap'], ['up', 'tap'], ['side', 'tap'], ['side', 'up'], ['circle', 'up']],
+    walls: { all: [['up', 'side', 'earth+water'], ['up', 'circle', 'earth+air'], ['up', 'tap', 'earth+fire'], ['tap', 'circle', 'fire+air']], earth: [['up', 'tap', 'earth+earth']] },
+    every: 3.8, dmg: 0.15, slow: 6, fall: 0.48,                            // s between what your partner throws · its harm · its speed, m/s · how fast it falls, against a real one
+};
 
 export const OPPONENTS = {
     lessons: { name: 'Lessons', sub: 'the moves, one at a time', bots: 1, passive: true, lessons: true },

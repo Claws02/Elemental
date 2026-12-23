@@ -3,6 +3,14 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-23 · Time, cover, ice, and lessons for every element
+
+- **Did:** D-030, all in the Training Arena. Moves take wind-up, rest and breath, for bots too (`Tempo.js`). Whatever falls can be stopped: walls bend into roofs, shots go up to meet it, divers are caught (`Above.js`). Nine things an element does to a body, on the player as on everyone; Freeze really holds (`States.js`). Lessons for all four elements or the one chosen, built from the move lists (`Coach.js`).
+- **Verified:** `qa/stories.js` with three new parts (`time`, `above`: all ten falling moves under five kinds of cover, `states`); `qa/training.js`, with the lessons done from first to last by simulated touch six ways (all four, each alone, and without moving); unit; smoke, controls, abilities, movement, ui, creatures. Every new effect filmed. Arena logic 1.06 ms a frame (0.92 before) and 160 draw calls on average (174), side by side on this machine.
+- **Found by the probes and the films:** backing up to raise a wall took you out from under it; a falling stone wore a wall twice; a dive could burst in mid-air below 17 frames a second; being held with targeting switched off stopped the game; a dive landing on a wall still folding went through it.
+- **Not verified:** a phone: the pace, the length of the ice, frame rate. The story to the credits wasn't replayed: nothing outside `src/training/`, its data and its styles changed.
+- **Left:** finer characters.
+
 ## 2026-12-22 · The arena's moves are matter
 
 - **Did:** D-029. All 64 moves rebuilt as source, travel, impact and aftermath (`Matter.js`, `Stories.js`); moves block and change each other (`Clash.js`); your wall and then another element is a move, and a shot can be answered; the regular controls catch, cut and turn the same things (`Hands.js`); elements grow in a round (`Power.js`). Crosshair: tap for the next enemy, hold for targeting off and on. Also fixed, everywhere: smoke particles showed as torn squares here (the shader compared an interpolated number for equality).

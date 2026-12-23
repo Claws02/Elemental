@@ -16,7 +16,20 @@ A separate place to try new controls and moves before the game takes them. **Tit
 
 Swiping up on the left thumb jumps as well, so the right one stays free.
 
-**Lessons** (Setup → Lessons) teach all of it, one step at a time, with the stroke drawn on screen.
+**Lessons** (Setup → Lessons) teach whichever element is chosen, or all four: all sixteen moves on its list, the held one, how to stop what falls on you, how to meet it in the air, how to answer a shot, how to get out of ice, and what your own wall makes. They are built from the move lists, so a new move is taught as soon as it exists. Your partner throws what a step needs, slowly, and the card says *now!* Any step can be skipped, and Setup goes straight to a chapter.
+
+## A move takes time
+
+| | light (bolt, whip, leap) | middling (rush, cone, pillar, rain, wall, guard) | heavy (wave, burst, anything big) |
+|---|---|---|---|
+| Wind-up, the element gathering in the hand | 0.12 s | 0.22 s | 0.4 s |
+| Rest before the next | 0.5 s | 0.68 s | 0.95 s |
+| Breath | 17% | 23% | 32% |
+
+- **Breath** is the ring round the crosshair: about a fifth of it comes back each second. The same move again within 3 s uses half as much again. Out of it, everything is 1.7 times slower until a third is back. Nothing is ever refused.
+- A held motion lasts as long as the breath: a little over three seconds. By hand, a throw, a gust and a steady stream use it too.
+- Struck hard while winding up, you lose the move. So do they: the element in a bot's hand is your cue.
+- A motion made while resting is kept, up to 0.9 s, as you meant it: one begun in the air is still the air move.
 
 | Either order | Makes |
 |---|---|
@@ -27,7 +40,7 @@ Swiping up on the left thumb jumps as well, so the right one stays free.
 | Sideways + swipe up (Water, Earth) | Mud |
 | Circle + swipe up (Air, Earth) | Sandstorm |
 
-A guard or a wall can come first, but the second has to be an attack. Nobody can be frozen or dazed twice within 4.5 s.
+A guard or a wall can come first, but the second has to be an attack.
 
 ## What moves do to each other
 
@@ -53,6 +66,39 @@ Every move is a thing in the world, whoever made it, and meets every other (`Cla
 | | sideways: water | **Scalding Cloud** |
 
 **A shot nearly on you** (the last 0.8 s) is answered by the move you make: earth catches a stone and throws it back, water leads water round and returns it, fire takes a fire in and hits harder, air blows any of them back.
+
+## From above
+
+Ten moves come down on somebody. They fall for 0.9 s, with a ring where they will land.
+
+| Stopped by | |
+|---|---|
+| A **stone wall** | bends over whoever is behind it, a slab you could stand on. It takes any one of the ten. Somebody diving lands on it |
+| A **crosswind** | slants over you: light things are thrown back, heavy ones and divers aside |
+| A **wall of fire** | arches over: boils off water and ice. Stone and divers come through |
+| **Any guard** | takes most of it, all round the body |
+| **A shot, whip or breath** made while it falls | goes up to it instead: stopped or weakened |
+| A hard blow, or any wind | knocks a diver out of the air |
+
+Raising a wall plants your feet for half a second, and the roof reaches as far as you have backed away (5.4 m).
+
+## What an element does to a body
+
+The hero, the Wielders and, for ice, beasts: by one rule (`States.js`). What is on a body is fitted to its limbs and moves with them.
+
+| | From | What it does | How it ends |
+|---|---|---|---|
+| **Frozen** | Freeze, Ice Ring, three Ice Spears | Ice climbs from the feet over every limb, about 2 s. No moving, no casting. The block slides if pushed and falls if dropped | It thaws · tap to crack it sooner · fire melts it · a hard blow shatters it, and hurts more |
+| **Soaked** | any water, or standing in it | Drips; fire does less and won't catch; ice takes sooner and holds longer | dries in 5 s, sooner by fire |
+| **Alight** | most fire | flames on the limbs, streaming as they run | burns out · water, a puddle or the pond |
+| **Muddy** | Mud, Mud Pit | slow | washed off · fire bakes it to **clay**, held 1.5 s |
+| **Knocked down** | Rolling Boulder, Stone Ram, Earth Slam, Meteor, Tidal Wave, Waterfall, Downburst, Lava | on their back for about a second | up again |
+| **Thrown up** | Geyser, Lift, Updraft, Firestorm | turning over in the air, no control | they land |
+| **Held by the feet** | Sinkhole | can cast, can't walk | 1.8 s, or a dash or leap |
+| **Blind** | Steam, Sandstorm | a veil over the screen; aims wide | it clears |
+| **On ice** | a frozen puddle | feet go on where they were going | off the ice |
+
+Nobody can be taken hold of again for 2.6 s. A guard keeps all of it off but a fall.
 
 ## By hand (nobody locked on, or targeting off)
 
@@ -80,7 +126,13 @@ Source, travel, impact, aftermath: fire is lit at the hand, drags smoke, clings,
 | Every pebble a physics body would break the debris budget (`PERFORMANCE.md`) | Stones with their own small arithmetic: fall, bounce, roll, get blown |
 | A probe can prove a thing happened and was on screen, not that it looks real | Film every move, look, and play it |
 
-What would lift it next is the bodies: how a caster moves and how someone hit falls.
+| A wall can't stop what goes over it: it is a line on the ground | It bends over: the wall gets a second, flat piece when something is coming down, met by the same rules |
+| Fire can't hold up a stone | It doesn't have to: a fire shot breaks it in the air, and Flame Cloak takes the rest |
+| Holding the player can't be fair: their thumbs do nothing | Short, never twice running, and the thumbs do something: each tap cracks the ice |
+| The hero's material is shared with half the world, so it can't turn to ice | It doesn't: ice is a second body, a piece fitted to each limb, that cracks, flies off and lies there |
+| A player who pulls back to raise a wall runs out from under it (a probe found this) | The feet are planted, and the roof reaches after them |
+
+What would lift it next is the characters themselves: finer models, and a caster's whole body in each move.
 
 ## What is on trial (the **Setup** button)
 
@@ -104,6 +156,7 @@ Rounds won, attacks landed and damage taken are kept for each way, side by side.
 5. Which moves never get used?
 6. Do you see a shot in time to answer it? Can you tell why a move was stopped?
 7. Does growing within a round make it better, or only run away with whoever is ahead?
+8. Is the pace right: do you ever look at the breath ring, and is two seconds of ice too long?
 
 What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (D-025 is this trial).
 
@@ -120,13 +173,16 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/training/Clash.js` | one move meeting another; `meet()` is the arithmetic (pure, unit-tested) |
 | `src/training/Hands.js` | the game's own controls against the same moves |
 | `src/training/Power.js` | how a move grows (pure, unit-tested) |
-| `src/training/Coach.js` | the Lessons (steps in the data file) |
+| `src/training/Tempo.js` | what a move takes: wind-up, rest, breath (pure, unit-tested) |
+| `src/training/Above.js` | what falls, the roofs that stop it, and meeting it on the way |
+| `src/training/States.js` | what an element does to a body, and what is seen on it |
+| `src/training/Coach.js` | the Lessons, built from the move lists |
 | `src/training/Fighters.js` | the hero, creatures and computer Wielders behind one interface; how a bot thinks |
 | `src/training/Training.js` | the lock, the input, rounds, results |
 | `src/training/Panel.js` | the setup, health over heads, the list, the trail |
 | `scripts/scenes/training.mjs` | the place: a 48 m ring, a pond, a stone yard, things to break, ruins to climb |
-| `qa/training.js` | the probe (`node qa/training.js 5 9` runs only those checks; 12 is the Lessons) |
-| `qa/stories.js` | proof of the stories, the meetings, the wall moves, the hands and power (`node qa/stories.js fire wall`) |
+| `qa/training.js` | the probe (`node qa/training.js 5 9` runs only those checks; 12 to 17 are the Lessons) |
+| `qa/stories.js` | proof of the stories, the meetings, the wall moves, the hands, power, time, what falls and what holds (`node qa/stories.js fire above`) |
 
 The game's side is four small hooks: `lab` in `Game.js`, `Creatures.spawn`, `Vitals.soften`, and the scene's name in `main.js`.
 

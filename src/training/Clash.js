@@ -63,6 +63,7 @@ export class Clash {
             const A = { ...this._of(s.mv), el: _look(s) }, B = { ...this._of(q.mv), el: _look(q) }, r = meet(A, B);
             this._tell(A, B, _c.copy(s.p).add(q.p).multiplyScalar(0.5).clone(), 0.6 + s.r + q.r);
             this._left(s, r.a); this._left(q, r.b);
+            for (const [x, y] of [[s, q], [q, s]]) if (x.v.y < -6 && y.v.y >= -6) this.m.arena.onMeet?.(y.by, x.mv, !!x.dead);          // met on its way down
         }
         for (const w of waves) {
             if (w.dead) continue;
@@ -165,18 +166,19 @@ export class Clash {
     // ---- everything `inside` a blast, a breath, a rising pillar ----------------------------------------------------
 
     /** `mv` happens where `inside(p)` says: the shots, waves, walls and zones there meet it. `d`: which way it blows, if it does. */
-    area(by, mv, inside, d = null, kind = null) {
+    area(by, mv, inside, d = null, kind = null, met = null) {
         const A = this._of(mv, kind);
         for (const s of this.m.shots) {
             if (s.dead || s.t < 0 || !this.m.enemy(by, s.by) || !inside(s.p)) continue;
             const S = { ...this._of(s.mv), el: _look(s) }, r = meet(A, S);
             this._tell(A, S, s.p.clone(), 0.7);
+            if (s.v.y < -6) this.m.arena.onMeet?.(by, s.mv, !!r.a);
             if (!r.a) { this._left(s, r.b); continue; }
             if (A.el === 'air' && d && s.r < CLASH.heavy + 0.2) { s.by = by; s.t = 0; s.g = 0; s.hit.clear(); s.seen = null; s.v.copy(d).multiplyScalar(Math.max(16, s.v.length())); }       // blown back where it came from
             else s.dead = true;
         }
         for (const w of this.m.waves) if (!w.dead && this.m.enemy(by, w.by) && inside(_a.set(w.x, w.y + 0.6, w.z))) { const W = this._of(w.mv, 'wave'), r = meet(A, W); this._tell(A, W, _a.clone(), 1.2); if (r.b) this._weaken(w.mv, r.b); else w.dead = true; }
-        for (const w of this.m.walls) if (w.t < w.mv.secs && (this.m.enemy(by, w.by) || mv.el === 'water') && inside(_a.set(w.x, w.y + 0.8, w.z)) && !(w.mv.el === 'fire' && mv.el === 'fire')) this.wear(w, A, _a.clone());
+        for (const w of this.m.walls) if (w !== met && w.t < w.mv.secs && (this.m.enemy(by, w.by) || mv.el === 'water') && inside(_a.set(w.x, w.y + 0.8, w.z)) && !(w.mv.el === 'fire' && mv.el === 'fire')) this.wear(w, A, _a.clone());
         for (const z of this.m.zones) if (inside(_a.set(z.x, z.y + 0.2, z.z))) this.zone(mv, z);
         for (const q of this.m.M.pools) if (!q.turn && inside(_a.set(q.x, q.y + 0.1, q.z))) this.pool(A.el, q);
     }
@@ -202,7 +204,7 @@ export class Clash {
     /** Along a line (a whip, a stream): what it meets on the way. */
     line(by, mv, a, b, dt = 1) {
         const L = _b.copy(b).sub(a).length(), d = _b.normalize().clone(), near = p => { _c.set(p.x - a.x, p.y - a.y, p.z - a.z); const s = Math.max(0, Math.min(L, _c.dot(d))); return _c.addScaledVector(d, -s).length(); };
-        for (const s of this.m.shots) if (!s.dead && s.t >= 0 && this.m.enemy(by, s.by) && near(s.p) < s.r + 0.45) { const A = this._of(mv, 'lash'), S = { ...this._of(s.mv), el: _look(s) }, r = meet({ ...A, force: Math.max(A.force, 8) }, S); this._tell(A, S, s.p.clone(), 0.7); this._left(s, r.b); }
+        for (const s of this.m.shots) if (!s.dead && s.t >= 0 && this.m.enemy(by, s.by) && near(s.p) < s.r + 0.45) { const A = this._of(mv, 'lash'), S = { ...this._of(s.mv), el: _look(s) }, r = meet({ ...A, force: Math.max(A.force, 8) }, S); this._tell(A, S, s.p.clone(), 0.7); this._left(s, r.b); if (s.v.y < -6) this.m.arena.onMeet?.(by, s.mv, !!s.dead); }
         const far = new THREE.Vector3(b.x + d.x * 0.7, b.y, b.z + d.z * 0.7);          // it stops at a wall: that is meeting it
         for (const w of this.m.walls) if (w.mv.el !== 'air' && this.m._crosses(w, a, far) && w.mv.el !== mv.el && w.t < w.mv.secs) { if (dt === 1 || (w.metT = (w.metT || 0) + dt) > 0.3) { w.metT = 0; this.wear(w, this._of(mv, 'lash'), new THREE.Vector3(w.x, a.y, w.z)); } }
         const foot = { x: b.x, z: b.z };
