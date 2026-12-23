@@ -290,14 +290,22 @@ const W = 852, H = 393;
         check(ffa.filter(h => h < 0.95).length >= 2, `last one standing: they fight each other while you watch (${ffa})`);
         const theirs = await ev(async () => {
             const L = __EL.lab; Object.assign(L.set, { opponent: 'ffa', element: 'all', theirs: 'same', skill: 'hard' }); L.start();
-            const { MOVES, HOME, MOTIONS, STANCES, BOT } = await import('/src/data/training.js'.replace(/^/, location.pathname.replace(/\/[^/]*$/, '')));
+            const { MOVES, HOME, MOTIONS, STANCES, BOT, RIDES, ELEMENTS } = await import('/src/data/training.js'.replace(/^/, location.pathname.replace(/\/[^/]*$/, '')));
             const mine = new Set(MOTIONS.flatMap(m => STANCES.map(s => MOVES[HOME[m]][m][s].name))), seen = new Set(), c = L.moves.cast;
-            L.moves.cast = (by, mv, ...a) => { if (!by.hero) seen.add(mv.name); return c(by, mv, ...a); };
+            // The way a ride ends (D-034) is theirs as it is yours: only off one they took, and never for the easy ones.
+            const rode = new Set(), ends = [], R = L.moves.rides, go = R.start, who = by => L.fighters.indexOf(by);
+            R.start = function (by, el, ...a) { const ok = go.call(this, by, el, ...a); if (by.ride) rode.add(`${who(by)} ${RIDES[by.ride.el].end.name}`); return ok; };
+            L.moves.cast = (by, mv, ...a) => { if (!by.hero) { if (rode.has(`${who(by)} ${mv.name}`)) ends.push(mv.name); else seen.add(mv.name); } return c(by, mv, ...a); };
             for (let i = 0; i < 40 && seen.size < 10; i++) await __W(300);
-            L.moves.cast = c;
-            return { can: new Set([...BOT.near, ...BOT.far, ...BOT.guard]).size, seen: seen.size, other: [...seen].filter(n => !mine.has(n)) };
+            // One of them, made to, in a new round with nobody at them.
+            L.start(); for (const q of L.fighters) if (!q.hero) q.c.mind = () => {};
+            const f = L.fighters[1]; for (let i = 0; i < 30 && !f.ready; i++) await __W(60);
+            R.start(f, 'earth', L.fighters[2]); if (f.ride) f.ride.lift = 1; await __W(700); if (f.ride) R.off(f, 'let'); await __W(100);
+            L.moves.cast = c; delete R.start;
+            L.set.skill = 'easy'; const easy = ELEMENTS.some(e => L.open(f, `ride.${e}`)); L.set.skill = 'hard';
+            return { ends: [...new Set(ends)], easy, can: new Set([...BOT.near, ...BOT.far, ...BOT.guard]).size, seen: seen.size, other: [...seen].filter(n => !mine.has(n)) };
         });
-        check(theirs.can === 16 && theirs.seen >= 8 && !theirs.other.length, `the bots fight with your sixteen moves, and no others (${JSON.stringify(theirs)})`);
+        check(theirs.can === 16 && theirs.seen >= 8 && !theirs.other.length && theirs.ends.length && !theirs.easy, `the bots fight with your sixteen moves and the ends of the rides they take, and no others (${JSON.stringify(theirs)})`);
         const setupBox = await page.locator('.tr-setup').boundingBox();
         await put(2, setupBox.x + 20, setupBox.y + 20); await lift(2); await page.waitForTimeout(500);
         await shot('setup');

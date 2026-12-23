@@ -9,6 +9,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Changed on purpose:** holding a swipe up no longer throws stone after stone; with Earth alone, holding any other motion still does.
 - **Verified:** `qa/stories.js ride`, `qa/training.js 19` (simulated thumbs), `qa/online.js`, unit, and every other arena probe.
 - **Not verified:** a phone: `playtests/PLAYTEST_05.md`. Balance of the rides against each other.
+- **Bots and the ends of rides:** CI found that `qa/training.js 10` still knew only the sixteen moves. It now asks that a ride's ending comes only from a bot that took that ride, and never from an easy one.
 - **Left:** attacks you steer after throwing them; phase 2.
 ## 2026-12-23 · Two probes that failed in CI
 
