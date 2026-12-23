@@ -100,16 +100,20 @@ const W = 852, H = 393;
         await setup({ opponent: 'duel', theirs: 'earth', skill: 'easy', lock: 'off' }); await names();
         let held = 0;
         for (; held < 40 && await ev(() => !__EL.lab.over); held++) {
-            const s = await ev(() => { const f = __EL.lab.fighters[1], p = f.body.position, h = __EL.player.body.position, d = Math.hypot(p.x - h.x, p.z - h.z); __EL.cam.yaw = Math.atan2(h.x - p.x, h.z - p.z); return { ...(__EL.lab.screen(f) || { x: 426, y: 180 }), d }; });
-            await stick(0, s.d > 6 ? 0.8 : 0);
+            // Turn to them, then look, then touch at once: looked for before the camera has come round, they are somewhere else on the screen, or off it.
+            const d = await ev(() => { const p = __EL.lab.fighters[1].body.position, h = __EL.player.body.position; __EL.cam.yaw = Math.atan2(h.x - p.x, h.z - p.z); return Math.hypot(p.x - h.x, p.z - h.z); });
+            await stick(0, d > 6 ? 0.8 : 0); await ev(() => __W(40));
+            const s = await ev(() => __EL.lab.screen(__EL.lab.fighters[1]));
+            if (!s) continue;
             await put(2, s.x, s.y);
-            for (let i = 0; i < 6 && await ev(() => !__EL.lab.over); i++) { await ev(() => __W(150)); const q = await ev(() => __EL.lab.screen(__EL.lab.fighters[1])); if (q) await put(2, q.x, q.y); }
+            // Missed: up again and another go, not a second of turning the camera.
+            for (let i = 0; i < 6 && await ev(() => !__EL.lab.over && __EL.lab.g.intent.state !== 'idle'); i++) { await ev(() => __W(150)); const q = await ev(() => __EL.lab.screen(__EL.lab.fighters[1])); if (q) await put(2, q.x, q.y); }
             if (held === 1) await shot('targeting-off');
             await lift(2);
         }
         await stick(null);
-        const free = await ev(() => ({ locked: __EL.lab.on, moves: __cast.length, results: __EL.lab.results.free }));
-        check(!off.on && off.set === 'off' && off.kept === 'off' && !off.face && !free.locked && !free.moves && free.results.won === 1 && held >= 1,
+        const free = await ev(() => ({ locked: __EL.lab.on, moves: __cast.length, results: __EL.lab.results.free, left: Math.round(__EL.lab.fighters[1].c.hp) }));
+        check(!off.on && off.set === 'off' && off.kept === 'off' && !off.face && !free.locked && !free.moves && free.results?.won === 1 && held >= 1,
             `held, targeting is off and stays so; a duel is won with the regular controls alone, in ${held} touches (${JSON.stringify({ off, free })})`);
         await setup({ lock: 'off' }); await tapLock();
         check(await ev(() => !__EL.lab.on && __EL.lab.set.lock === 'off'), 'off, a tap on it changes nothing');
