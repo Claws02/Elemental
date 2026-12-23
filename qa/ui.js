@@ -71,8 +71,10 @@ const SHOTS = path.join(__dirname, 'shots');
         E.EventBus.emit('Impact', { x: 0, y: 0, z: 0, speed: 30, mass: 5, element: 'earth', cause: 'player' });
         E.EventBus.emit('Splash', { x: 0, y: 0, z: 0, strength: 1 }); E.EventBus.emit('Ice', { x: 0, z: 0 }); E.EventBus.emit('Wind', { kind: 'gust' });
         E.EventBus.emit('SurgeComing', { el: 'fire', secs: 1.2, x: 0, z: 0 }); E.hud.say('Bram', 'There you are.');
+        // Heard over two thirds of a second at a time: a machine that stops for a quarter of one mustn't miss the thump.
+        const fft = x.meter.fftSize; x.meter.fftSize = 32768;
         let l = 0; for (let i = 0; i < 20; i++) { await W(50); l = Math.max(l, x.level()); }
-        E.hud.say(null);
+        E.hud.say(null); x.meter.fftSize = fft;
         E.EventBus.emit('Mood', { name: 'embernight' }); await W(100); const bed = x.bed, embers = x.loops.embers.v;
         return { l: +l.toFixed(3), new: ['thump', 'splash', 'freeze', 'gust', 'heart', 'tick'].filter(k => (x.count[k] || 0) > (n0[k] || 0)), bed, embers };
     });
