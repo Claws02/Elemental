@@ -1,4 +1,4 @@
-# Playtest 03: fights you can read (D-031)
+# Playtest 03: fights you can read (D-032)
 
 **For:** Caleb, on the iPhone 15. **About 15 minutes.** The findings behind it are in `docs/AUDIT_BATTLE_2026-12.md`.
 

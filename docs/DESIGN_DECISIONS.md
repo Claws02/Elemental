@@ -69,7 +69,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-028 | A finished picture: colour, glow and detail drawn by shaders, not by files | proposed (asked for 2026-12-22; the look awaits a phone) | 2026-12-22 |
 | D-029 | Moves are matter: they come from somewhere, meet each other, and grow | proposed (built in the arena) | 2026-12-22 |
 | D-030 | A move takes time, everything can be stopped, and elements take hold of bodies | proposed (built in the arena) | 2026-12-23 |
-| D-031 | Story creatures warn before they strike, take turns, and show a blow | proposed (built; unverified under a thumb) | 2026-12-23 |
+| D-032 | Story creatures warn before they strike, take turns, and show a blow | proposed (built; unverified under a thumb) | 2026-12-23 |
 
 ---
 
@@ -403,7 +403,7 @@ Mobile fit:  no new gestures. A motion made too early is kept up to 0.9 s, and k
 Decision:    (b), (e), (g), for everybody alike (`TEMPO`, `ABOVE`, `STATE`). Flips: breath goes if the ring is never looked at; holds shorten if two seconds without control feels long.
 Verify by:   `qa/stories.js time above states`, `qa/training.js 12` to `17` · a playtest [unverified]
 
-### D-031 Story creatures warn before they strike, take turns, and show a blow            Status: proposed (asked for 2026-12-23: "a fun battle"; built, unverified under a thumb)
+### D-032 Story creatures warn before they strike, take turns, and show a blow            Status: proposed (asked for 2026-12-23: "a fun battle"; built, unverified under a thumb)
 Question:    Can a player on a phone see a creature's blow coming, and answer it, when several are at them?
 Player fantasy served:   mastery: I got hit because I missed the sign, not because there was none
 Loop level:  moment → encounter

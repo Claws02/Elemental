@@ -1,8 +1,8 @@
 // ============================================================
-// BATTLE — a fight with the world's creatures reads and paces (D-031)
+// BATTLE — a fight with the world's creatures reads and paces (D-032)
 //
 //   1. every animal has its own body material, so its tell and a blow light it
-//      (before D-031 only Wielders had one: an animal's glow never showed)
+//      (before D-032 only Wielders had one: an animal's glow never showed)
 //   2. a hound about to lunge glows and crouches
 //   3. attack tokens: no more than COMBAT.tokens.melee creatures strike at the
 //      hero at once, and they still strike (measured with the tokens off too)
@@ -104,11 +104,11 @@ const SHOTS = path.join(__dirname, 'shots');
         return { off, on, alive: __EL.creatures.all.filter(c => c.state !== 'dead' && !c.gone).length };
     });
     check(tokens.on.most <= 2 && tokens.on.starts >= 4, `with tokens, no more than two strike at the hero at once, and they keep striking (${JSON.stringify(tokens)})`);
-    console.log('  info tokens off (as before D-031): at most', tokens.off.most, 'at once,', tokens.off.starts, 'blows in 14 s; on:', tokens.on.most, 'at once,', tokens.on.starts, 'blows');
+    console.log('  info tokens off (as before D-032): at most', tokens.off.most, 'at once,', tokens.off.starts, 'blows in 14 s; on:', tokens.on.most, 'at once,', tokens.on.starts, 'blows');
 
     // Off screen: a hound winding up behind the camera puts a mark at the edge; in view, none.
     const mark = await ev(async () => {
-        // The Bristleback, alone in its group (a hound left alone flees, D-031 or not).
+        // The Bristleback, alone in its group (a hound left alone flees, D-032 or not).
         const C = __EL.creatures, cam = __EL.cam, h = C.all.find(c => c.group.item.species === 'bristleback' && c.state !== 'dead' && !c.gone);
         for (const c of C.all) if (c !== h) c.gone = true;            // the rest leave: only this one can mark the edge
         await __sleep(60);

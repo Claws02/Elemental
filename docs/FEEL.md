@@ -325,7 +325,7 @@ What each thing the player does should feel like, what the build does today, and
 - **Tuning:** `feel.TOUCH.ringAfter/movePx`, `data/cues.js`, `sound.loops.hold`.
 - **Status:** [verified that the shape differs: `qa/unit.mjs`, `qa/elementfx.js` §6] · readability [unverified until played].
 
-## Fighting creatures (D-031)
+## Fighting creatures (D-032)
 
 ### Seeing a blow coming
 - **Intent:** I can tell which creature is about to strike, and when.

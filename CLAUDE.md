@@ -51,7 +51,7 @@ CI runs all of the above except the playthrough and ?bench, the probes in seven 
 | Task | Read |
 |---|---|
 | How a verb should feel, its tuning keys | `docs/FEEL.md` (a card per verb); numbers in `src/data/feel.js`, `elements.js`, `sound.js`, `cues.js` |
-| Story fights: tells, attack tokens, hit feedback | `docs/FEEL.md` (Fighting creatures), numbers in `src/data/combat.js`; D-031 |
+| Story fights: tells, attack tokens, hit feedback | `docs/FEEL.md` (Fighting creatures), numbers in `src/data/combat.js`; D-032 |
 | Controls / touch meaning | `docs/CONTEXT_CONTROLS.md` (+ `CONTROLS_WORKSHOP.md` for the 11-02 decisions) |
 | New fight controls on trial, the Training Arena | `docs/TRAINING.md`; numbers in `src/data/training.js` |
 | How each element is bent (proposed, on hold) | `docs/ELEMENT_CONTROLS.md` |

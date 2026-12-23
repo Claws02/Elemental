@@ -5,7 +5,7 @@
 // The arena's moves have their own numbers (data/training.js). These are for
 // the creatures of the story (creatures/Creatures.js), the HUD's warning of
 // a blow from off screen (ui/Hud.js), and what a hit and a kill look like
-// (art/Juice.js). Decision: D-031.
+// (art/Juice.js). Decision: D-032.
 // ============================================================
 
 export const COMBAT = {
