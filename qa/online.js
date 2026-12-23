@@ -1,0 +1,168 @@
+// ============================================================
+// ONLINE — two browsers, one duel, through a real server (server/node.mjs, started here)
+//
+//   a room is made, a link goes in; picks are hidden until both are ready; each fights with what they chose
+//   where one stands, the other sees; what one casts, the other sees; harm, ice, and what was turned agree on both
+//   a wall that stops it on your screen has stopped it; the line drops and comes back
+//   best of three, again, and leaving puts the arena back
+//
+// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/online.js        (SHOTS=1: pictures in qa/shots; LAG=100: a line that slow)
+// ============================================================
+const { spawn } = require('child_process'), fs = require('fs'), path = require('path');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
+const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace(/\?.*$/, ''), PORT = 8160 + process.pid % 300, SERVER = `http://127.0.0.1:${PORT}`;
+
+(async () => {
+    const server = spawn(process.execPath, [path.join(__dirname, '../server/node.mjs')], { env: { ...process.env, PORT, ORIGINS: new URL(BASE).origin }, stdio: ['ignore', 'pipe', 'inherit'] });
+    process.on('exit', () => server.kill());
+    await new Promise(r => server.stdout.once('data', r));
+    // A browser each, as on two phones: in one, all pages draw through the same process, and on a small machine one page can starve another.
+    const people = globalThis.__people = [], launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
+    let bad = 0;
+    const check = (ok, msg) => { if (!ok) bad++; console.log((ok ? '  ok   ' : '  FAIL ') + msg); };
+    const errors = [];
+    const person = async (name, query) => {
+        const browser = await launch(), ctx = await browser.newContext({ viewport: { width: 560, height: 280 }, hasTouch: true, isMobile: true }), page = await ctx.newPage();
+        page.on('pageerror', e => { console.log(`  FAIL ${name}'s game threw: ${(e.stack || e.message).slice(0, 400)}`); setTimeout(() => process.exit(1), 200); });
+        page.on('console', m => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
+        // LAG=100: every word leaves up to that many ms late, unevenly but in order. And how many there are.
+        await page.addInitScript(lag => { window.__sent = 0; const send = WebSocket.prototype.send; let last = 0; WebSocket.prototype.send = function (d) { window.__sent++; if (!lag) return send.call(this, d); const at = Math.max(last, performance.now() + lag * (0.6 + 0.4 * Math.random())); last = at; setTimeout(() => { if (this.readyState === 1) send.call(this, d); }, at - performance.now()); }; const close = WebSocket.prototype.close; WebSocket.prototype.close = function (...x) { if (!lag || this.readyState !== 1) return close.call(this, ...x); setTimeout(() => close.call(this, ...x), Math.max(0, last - performance.now()) + 5); }; }, +process.env.LAG || 0);
+        await page.goto(`${BASE}?mute&server=${encodeURIComponent(SERVER)}${query}`, { waitUntil: 'domcontentloaded' });
+        const who = { name, page, browser, ev: (f, a) => page.evaluate(f, a), until: (f, a, t = 40000) => page.waitForFunction(f, a, { timeout: t, polling: 50 }).then(() => true, () => false), press: t => page.click(`.tr-lobby button:has-text("${t}")`),
+            shot: n => { if (process.env.SHOTS) { fs.mkdirSync('qa/shots', { recursive: true }); return page.screenshot({ path: `qa/shots/online-${n}.png` }); } } };
+        people.push(who); return who;
+    };
+    const arena = '&scene=training';
+
+    // ---- the room
+    const a = await person('A', '');
+    await a.page.click('#title-menu button:has-text("Online Duel")');
+    await a.page.waitForSelector('.tr-lobby button:has-text("Make a room")', { timeout: 90000 });
+    await a.shot('home'); await a.press('Make a room');
+    await a.page.waitForSelector('.tr-lobby .big'); const code = await a.page.textContent('.tr-lobby .big');
+    await a.shot('code');
+    const b = await person('B', `${arena}&join=${code}`);
+    const met = await a.until(() => __EL.lab.versus.phase === 'pick') && await b.until(() => window.__EL?.lab?.versus?.phase === 'pick', null, 90000);
+    check(/^[A-Z2-9]{5}$/.test(code) && met, `a room is made (${code}), and its link brings the other straight in`);
+    const c = await person('C', `${arena}&join=${code}`);
+    check(await c.until(() => window.__EL?.lab?.versus?.lobby.view === 'gone' && document.querySelector('.tr-lobby .note').textContent.includes('two in that room'), null, 90000), 'a third is told that it is full');
+    people.splice(people.indexOf(c), 1); await c.browser.close();
+
+    // ---- the picks
+    const choose = async (p, els) => { await p.press('All four'); for (const e of els) await p.press(e); await p.press('Ready'); };
+    await choose(a, ['Fire', 'Air']);
+    const hidden = await b.until(() => __EL.lab.versus.theirs) && await b.ev(() => !JSON.stringify([__EL.lab.versus.els, document.querySelector('.tr-lobby').textContent.includes('They are ready')]).includes('fire'));
+    await a.shot('pick');
+    await b.press('Ready');
+    const go = async () => (await Promise.all([a, b].map(p => p.until(() => __EL.lab.versus.fighting && !__EL.lab.versus.waiting && __EL.lab.on && !__EL.lab.over)))).every(Boolean);
+    const on = await go(), who = await Promise.all([a, b].map(p => p.ev(() => ({ mix: __EL.lab.set.element, z: __EL.player.position.z, rz: __EL.lab.versus.rival.body.position.z, list: __EL.lab.list().map(q => q.el), name: __EL.lab.versus.rival.name }))));
+    check(on && hidden && who[0].mix === 'fire+air' && who[1].mix === 'all' && who[0].list.join() === 'fire,fire,air,air' && who[1].list.join() === 'fire,earth,water,air' && who[1].name === 'Rival: Fire, Air', `each picks without the other knowing, and fights with that (${JSON.stringify(who)})`);
+    check(Math.sign(who[0].z) === -Math.sign(who[1].z) && [0, 1].every(i => Math.abs(who[i].rz - who[1 - i].z) < 0.7), 'they stand facing each other, in the same places on both screens');
+    check(await a.ev(() => { __EL.pause(true); return !__EL.isPaused(); }), 'a duel can\u2019t be paused');
+
+    // Slowed machines: nobody loses these by accident. Both whole again, everything cleared, in their places.
+    const fresh = async () => { for (const p of [a, b]) await p.ev(() => { const L = __EL.lab, V = L.versus; L.moves.clear(); if (L.hero.held) L.moves.states.free(L.hero, 'up'); __EL.vitals.health = 100; Object.assign(L.hero, { heldT: 0, breath: 1, winded: false, restT: 0, casting: null, wetT: 0, burn: null, guard: null, rush: null }); V.t0 = performance.now() / 1000; __EL.player.body.position.set(0, __EL.player.body.position.y, V.seat ? -4 : 4); __EL.player.body.velocity.set(0, 0, 0); }); await a.page.waitForTimeout(700); };
+    const cast = (p, id) => p.ev(id => { const L = __EL.lab, [el, m, s] = id.split('.'); L.cast(L.hero, el, m, s, L.target); }, id);
+    const state = p => p.ev(() => ({ me: __EL.vitals.health, them: __EL.lab.versus.rival.c.hp, held: __EL.lab.hero.held?.kind || null, theirs: __EL.lab.versus.rival.held?.kind || null, z: +__EL.player.position.z.toFixed(1), rz: +__EL.lab.versus.rival.body.position.z.toFixed(1) }));
+
+    // Both screens have come to the same: at once on a phone, a moment later on a slow machine; never is a failure.
+    const settle = async same => { for (let i = 0; i < 30; i++) { if (await same()) return true; await a.page.waitForTimeout(200); } return false; };
+    // ---- the fight
+    await fresh();
+    const n0 = await a.ev(() => [window.__sent, performance.now()]);
+    await a.page.keyboard.down('KeyD'); await a.page.waitForTimeout(1200); const n1 = await a.ev(() => [window.__sent, performance.now()]); await a.page.keyboard.up('KeyD'); let at, seen;
+    await settle(async () => { at = await a.ev(() => [__EL.player.position.x, __EL.player.position.z]); seen = await b.ev(() => { const p = __EL.lab.versus.rival.body.position; return [p.x, p.z]; }); return Math.hypot(at[0] - seen[0], at[1] - seen[1]) < 0.6; });
+    check((n1[0] - n0[0]) / (n1[1] - n0[1]) * 1000 < 13, `no more than a dozen words a second on the move (${((n1[0] - n0[0]) / (n1[1] - n0[1]) * 1000).toFixed(1)})`);
+    check(Math.hypot(at[0], at[1] - 4) > 1 && Math.hypot(at[0] - seen[0], at[1] - seen[1]) < 0.6, `one walks, and the other sees them there (${at.map(n => n.toFixed(1))} · ${seen.map(n => n.toFixed(1))})`);
+
+    await fresh(); await cast(a, 'fire.tap.still');
+    const hurt = await b.until(() => __EL.vitals.health < 99, null, 8000); let A, B;
+    await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(A.them - B.me) < 2; });
+    check(hurt && A.me === 100 && Math.abs(A.them - B.me) < 2 && await a.ev(() => __EL.lab.hero.landed.fire > 1), `a fireball hurts the one it hits, and both screens agree (${A.them.toFixed(0)} · ${B.me.toFixed(0)})`);
+
+    await fresh(); await cast(b, 'earth.up.back');
+    const wall = await a.until(() => __EL.lab.moves.walls.some(w => w.by.net), null, 6000);
+    await a.page.waitForTimeout(300); await cast(a, 'fire.tap.still'); await a.shot('wall'); await a.page.waitForTimeout(2000);
+    B = await state(b);
+    check(wall && B.me > 99, `their stone wall stands on your screen too, and stops it (${B.me.toFixed(0)} left)`);
+
+    await fresh();
+    await b.ev(() => { const L = __EL.lab; L.moves.states.hold(L.hero, 'frozen', 2.6, { by: L.versus.rival }); });
+    const ice = await a.until(() => __EL.lab.versus.rival.held?.kind === 'frozen', null, 4000);
+    await a.shot('frozen');
+    await b.ev(async () => { const L = __EL.lab; for (let i = 0; i < 40 && L.hero.held; i++) { L.press(400, 160); await new Promise(r => setTimeout(r, 120)); } });
+    const thaw = await a.until(() => !__EL.lab.versus.rival.held, null, 4000);
+    check(ice && thaw, 'frozen on one screen is frozen on the other, and so is getting out');
+
+    await fresh();
+    await a.ev(() => { const L = __EL.lab, h = L.moves.states; h.hold(L.versus.rival, 'frozen', 2); L.versus.rival.hurt(80, 'fire', L.hero); });
+    A = await state(a);
+    check(!A.theirs && A.them > 99, 'nothing on your screen alone can hold or hurt them');
+
+    // Turned: B sends A's fire back, just as it arrives.
+    await fresh();
+    await b.ev(() => { const L = __EL.lab, u = L.moves.update; L.moves.update = function (dt) { u.call(this, dt); const s = this.shots.find(s => s.by.net && s.t > 0 && s.p.distanceTo(L.hero.at(s.p.clone())) < 5); if (s) { L.moves.update = u; window.__turned = true; this._turn(s, L.hero); } }; });
+    // What each saw of it, said only if it fails.
+    for (const p of [a, b]) await p.ev(() => { const V = __EL.lab.versus, t = () => (Date.now() % 1e6 / 1000).toFixed(2), log = window.__tale = [], d = V._do, w = V.turned; V._do = function (x) { if (x[0] !== 's') log.push(`${t()} hears ${x.join(' ')} (in the air ${__EL.lab.moves.shots.length}, just gone ${(this.gone || []).map(s => s.mv.name)})`); return d.call(this, x); }; V.turned = function (s) { log.push(`${t()} turns ${s.mv.name}`); return w.call(this, s); }; const h = __EL.lab.hero.hurt; __EL.lab.hero.hurt = function (n, ...r) { log.push(`${t()} is hurt ${n.toFixed(1)}`); return h.call(this, n, ...r); }; });
+    await cast(a, 'fire.tap.still');
+    const back = await a.until(() => __EL.vitals.health < 99, null, 8000); await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(B.them - A.me) < 2; });
+    check(back && await b.ev(() => window.__turned) && B.me > 99 && Math.abs(B.them - A.me) < 2, `a shot sent back comes back on the screen of whoever threw it (${A.me.toFixed(0)} · ${B.them.toFixed(0)})${back ? '' : ` [thrower: ${await a.ev(() => __tale.join('; '))}] [other: ${await b.ev(() => __tale.join('; '))}]`}`);
+
+    // The same word come before the shot has left the hand here: a slow phone against a quick one.
+    await fresh();
+    const soon = await a.ev(() => { const L = __EL.lab, V = L.versus, h = L.hero.at(L.hero.body.position.clone ? L.hero.body.position.clone() : { ...L.hero.body.position }); V.gone = []; L.cast(L.hero, 'fire', 'tap', 'still', L.target); const n = L.moves.shots.length; V._do(['t', 'Fireball', h.x, h.y, h.z > 0 ? h.z - 5 : h.z + 5, 0, 0, h.z > 0 ? 24 : -24]); return n; });
+    check(soon === 0 && await a.until(() => __EL.vitals.health < 99, null, 8000), 'and it comes back even if word of it is there before the shot is');
+
+    // A held flame, felt while it lasts and no longer.
+    await fresh();
+    await a.ev(() => __EL.lab.startHold('tap'));
+    const burnt = await b.until(() => __EL.lab.versus.rival.holding && __EL.vitals.health < 92, null, 8000);
+    await a.ev(() => __EL.lab.letGo());
+    check(burnt && await b.until(() => !__EL.lab.versus.rival.holding, null, 4000), 'a flame held on them burns until it is let go');
+
+    // Every move there is, thrown at once from both sides: nothing breaks.
+    await fresh();
+    for (const p of [a, b]) await p.ev(() => { __EL.vitals.invulnerable = true; });
+    await Promise.all([a, b].map(p => p.ev(async () => { const L = __EL.lab, D = await import('/src/data/training.js'.replace(/^\//, new URL('.', location.href).pathname)); for (const el of D.ELEMENTS) for (const m of D.MOTIONS) for (const s of D.STANCES) { L.hero.restT = 0; L.hero.casting = null; L.hero.breath = 1; if (!L.hero.held) L.cast(L.hero, el, m, s, L.target); await new Promise(r => setTimeout(r, 110)); } })));
+    await a.page.waitForTimeout(1500);
+    for (const p of [a, b]) await p.ev(() => { __EL.vitals.invulnerable = false; });
+    [A, B] = [await state(a), await state(b)];
+    check(!errors.length && await a.ev(() => __EL.lab.versus.fighting) && await b.ev(() => __EL.lab.versus.fighting), `all 64 moves cross the line both ways${errors.length ? ': ' + errors[0] : ''}`);
+
+    // ---- the line drops
+    await fresh();
+    await b.ev(() => __EL.lab.versus.link.ws.close());
+    const told = await a.until(() => document.querySelector('.tr-line').classList.contains('on'), null, 4000), again = await b.until(() => __EL.lab.versus.link?.up && __EL.lab.versus.other, null, 10000);
+    await fresh(); await cast(a, 'fire.tap.still');
+    const goes = await b.until(() => __EL.vitals.health < 99, null, 8000), quiet = await a.ev(() => !document.querySelector('.tr-line').classList.contains('on'));
+    check(told && again && goes && quiet, `the line drops, the other is told, and the round goes on when it is back (${JSON.stringify({ told, again, goes, quiet, a: await state(a), b: await state(b), over: await a.ev(() => __EL.lab.over), link: await b.ev(() => ({ up: __EL.lab.versus.link?.up, why: __EL.lab.versus.lobby.why, tries: __EL.lab.versus.link?.tries, walls: __EL.lab.moves.walls.length })) })})`);
+
+    // A page reloaded in the middle of it comes back to its seat (what a phone does to a tab it has put away).
+    await b.page.reload({ waitUntil: 'domcontentloaded' });
+    const seat = await b.until(() => window.__EL?.lab?.versus?.fighting && !__EL.lab.versus.waiting && __EL.lab.set.element === 'all', null, 90000);
+    check(seat && await a.until(() => __EL.lab.versus.other, null, 4000), 'a page reloaded mid-round is back in its seat, with its elements');
+
+    // ---- best of three
+    const lose = async p => { await p.ev(() => { __EL.lab.hero.hurt(500, 'fire', __EL.lab.versus.rival); }); return (await Promise.all([a, b].map(q => q.until(() => ['pick', 'over'].includes(__EL.lab.versus.lobby.view), null, 15000)))).every(Boolean); };
+    const one = await lose(b), after = await a.ev(() => document.querySelector('.tr-lobby .big')?.textContent);
+    await a.shot('between');
+    await b.press('Earth'); await b.press('Ready'); await a.press('Ready'); await go();
+    const swap = await b.ev(() => __EL.lab.set.element), two = await lose(a), even = await b.ev(() => __EL.lab.versus.score.join());
+    await a.press('Ready'); await b.press('Ready'); await go(); const three = await lose(b);
+    await a.shot('over');
+    const end = await Promise.all([a, b].map(p => p.ev(() => ({ view: __EL.lab.versus.lobby.view, score: __EL.lab.versus.score.join(), won: __EL.lab.versus.last.won }))));
+    check(one && after === '1 : 0' && swap === 'earth' && two && even === '1,1' && three && end.every(e => e.view === 'over' && e.score === '2,1') && end[0].won && !end[1].won, `best of three, with new elements between rounds (${JSON.stringify(end)})`);
+    await a.press('Again');
+    check(await b.until(() => __EL.lab.versus.phase === 'pick' && __EL.lab.versus.score.join() === '0,0', null, 5000), 'another match starts from nothing');
+    await b.press('Leave');
+    const left = await a.until(() => __EL.lab.versus.phase === 'over' && !__EL.lab.versus.other, null, 5000);
+    await a.press('Leave');
+    check(left && (await Promise.all([a, b].map(p => p.ev(() => !__EL.lab.live && !__EL.lab.versus.link && !__EL.lab.fighters.some(f => f.net) && __EL.lab.fighters.length === 2 && __EL.lab.set.hurt === 'on' && __EL.lab.coach !== null)))).every(Boolean), 'leaving gives the other the match, and the arena is as it was');
+    check(!errors.length, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+    console.log(bad ? `ONLINE FAIL (${bad})` : 'ONLINE OK');
+    await Promise.all(people.map(p => p.browser.close()));
+    process.exit(bad ? 1 : 0);
+})().catch(async e => {
+    for (const p of globalThis.__people || []) console.log(`  ${p.name}: ${await Promise.race([p.ev(async () => { let n = 0, on = true; const f = () => { n++; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); await new Promise(r => setTimeout(r, 3000)); on = false; const V = window.__EL?.lab?.versus; return JSON.stringify({ fps: +(n / 3).toFixed(1), view: V?.lobby.view, phase: V?.phase, visible: document.visibilityState }); }).catch(x => x.message), new Promise(r => setTimeout(r, 9000, 'no answer'))])}`);
+    console.log('  FAIL ' + (e.stack || e.message).split('\n').slice(0, 4).join(' ')); process.exit(1); });

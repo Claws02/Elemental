@@ -259,7 +259,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     const minute = pick => { const f = { breath: 1, winded: false, last: null }; let t = 0, n = 0; while (t < 60) { const mv = pick(n++), k = takes(mv, f, t), d = k.wind + k.rest; breathe(f, k.breath); f.last = { id: mv.id, at: t }; breathe(f, -T.TEMPO.back * d); t += d; } return n / 60; };
     const one = { id: 'a', kind: 'bolt' }, two = [{ id: 'a', kind: 'bolt' }, { id: 'b', kind: 'lash' }], same = minute(() => one), mixed = minute(n => two[n % 2]);
     check(same < 1.4 && same < mixed, `nobody can spam: one light move over and over ${same.toFixed(2)} a second, two in turn ${mixed.toFixed(2)}`);
-    for (const el of ['all', ...T.ELEMENTS]) for (const moving of [true, false]) {
+    for (const el of T.MIXES) for (const moving of [true, false]) {
         const L = lessons(el, moving), taught = new Set(L.filter(s => s.need[0] === 'move').map(s => s.need[1])), kinds = new Set(L.map(s => s.need[0]));
         check(taught.size === 16 && ['lock', 'hold', 'block', 'meet', 'answer', 'free'].every(k => kinds.has(k)) && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)) && (moving || !L.some(s => s.stick)), `the lessons for ${el}${moving ? '' : ', without moving'}: all sixteen moves, and what to do when hit (${L.length} steps)`);
     }
@@ -284,6 +284,34 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check([0, at[1] - 1, at[1], at[2], 1e4].map(rankOf).join() === '0,0,1,2,2', `an element's rank follows the damage it has landed (${at})`);
     const mv = T.MOVES.fire.tap.still, was = JSON.stringify(mv), up = scale(mv, 1.5);
     check(up.dmg === mv.dmg * 1.5 && up.r > mv.r && up.r < mv.r * 1.5 && JSON.stringify(mv) === was && scale(mv, 1) !== mv, 'a stronger move hurts by its power and grows by the root of it; the list itself never changes');
+}
+
+// ---- mixing elements, and the online duel's referee ---------------------------------------
+{
+    const T = await import('../src/data/training.js'), { elementsOf, homes, mixOf } = await import('../src/training/Motions.js');
+    const { DUEL, NET } = await import('../src/data/net.js'), { RULES, isCode, newCode } = await import('../server/src/rules.js'), { Room, Meter } = await import('../server/src/room.js');
+    check(T.MIXES.length === 15 && new Set(T.MIXES).size === 15 && T.MIXES.every(m => mixOf(elementsOf(m)) === m), 'all four elements, or any of them: fifteen choices');
+    check(JSON.stringify(homes('all')) === JSON.stringify(T.HOME) && T.MIXES.every(m => { const h = homes(m), els = elementsOf(m); return T.MOTIONS.every(k => els.includes(h[k]) && (!els.includes(T.HOME[k]) || h[k] === T.HOME[k])) && els.every(e => Object.values(h).filter(x => x === e).length >= Math.floor(4 / els.length)); }), 'each element keeps its own motion, and those left over are shared out evenly');
+    check(NET.v === RULES.v && ['wins', 'round', 'silent', 'gone', 'pick'].every(k => DUEL[k] === RULES[k]) && Array.from({ length: 200 }, () => newCode()).every(c => isCode(c) && NET.code.test(c)), 'the game and the server have the same rules and the same codes');
+
+    // A room, by a clock we move.
+    const room = () => { const sent = [[], []], r = new Room((s, m) => sent[s].push(m)); r.join('', 1000, 'a'); r.join('', 1000, 'b'); return { r, sent, last: (s, k) => sent[s].filter(m => m.k === k).pop(), start: now => { r.message(0, { k: 'pick', els: ['fire'], ready: true }, now); r.message(1, { k: 'pick', els: ['air', 'water', 'plasma'], ready: true }, now); } }; };
+    const q = room();
+    q.r.message(0, { k: 'pick', els: ['fire'], ready: true }, 2000);
+    const hidden = !JSON.stringify(q.sent[1]).includes('fire'); q.start(2000);
+    check(q.r.join('', 2000, 'c') === -1 && hidden && q.last(0, 'round').els[1].join() === 'water,air', 'two to a room; picks are hidden until both are ready, and only real elements count');
+    q.r.message(0, { k: 'down', round: 1 }, 3000); q.r.message(0, { k: 'down', round: 1 }, 3001); q.start(4000);
+    q.r.message(1, { k: 'time', round: 2, hp: 50 }, 5000); const early = q.r.phase; q.r.message(1, { k: 'time', round: 2, hp: 50 }, 4000 + RULES.round * 1000); q.r.message(0, { k: 'time', round: 2, hp: 50 }, 4000 + RULES.round * 1000);
+    check(early === 'fight' && q.r.score.join() === '0,1' && q.last(0, 'score').won === null && q.last(0, 'score').why === 'time', 'a defeat counts once; time can\u2019t be called early; level on health is a draw, played again');
+    const g = room(); g.start(2000);
+    g.r.message(0, { k: 'claim' }, 5000); const soon = g.r.phase; g.r.message(1, { x: ['l'] }, 9000); g.r.message(0, { k: 'claim' }, 11000); const alive = g.r.phase; g.r.message(0, { k: 'claim' }, 9000 + RULES.silent * 1000);
+    check(soon === 'fight' && alive === 'fight' && g.r.score.join() === '1,0' && g.last(1, 'score').why === 'silent', 'a round can be claimed only once the other has truly gone quiet');
+    g.r.leave(1, 30000); g.r.message(0, { k: 'claim' }, 31000); const waits = g.r.phase, home = g.r.join('b', 32000, 'x'); g.r.leave(1, 40000); g.r.message(0, { k: 'claim' }, 40000 + RULES.gone * 1000);
+    check(waits === 'pick' && home === 1 && g.r.phase === 'over' && g.last(0, 'score').why === 'gone', 'a dropped line is waited for, and its owner gets the same seat; after that the match is over');
+    const kept = new Room(() => {}, JSON.parse(JSON.stringify(q.r.keep())));
+    check(kept.score.join() === '0,1' && kept.join('a', 1, 'z') === 0, 'a room that slept goes on where it was');
+    const mt = new Meter({ perSec: 40, burst: 90 }); let n = 0; while (mt.take(1000)) n++;
+    check(n === 90 && mt.take(1100) && !new Meter({ perSec: 1, burst: 0 }).take(1), 'whoever floods the line is cut off');
 }
 
 console.log(pass.map(p => '  ok   ' + p).join('\n'));

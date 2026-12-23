@@ -30,6 +30,8 @@ export const MOTIONS = ['tap', 'up', 'side', 'circle'];
 export const STANCES = ['still', 'toward', 'back', 'air'];
 /** With all four elements, the motion that is each one's. */
 export const HOME = { tap: 'fire', up: 'earth', side: 'water', circle: 'air' };
+/** What can be chosen: all four, or any of them: 'fire', 'earth+air', 'fire+earth+water' … (Motions.js reads them) */
+export const MIXES = ['all', ...Array.from({ length: 14 }, (_, i) => ELEMENTS.filter((e, k) => i + 1 & 1 << k).join('+'))];
 
 export const MOTION = {
     tapPx: 20,            // moved less than this: a tap
@@ -315,7 +317,7 @@ export const BOT = {
 };
 /** What the panel can set; the first is what you get. */
 export const CHOICES = {
-    element: ['all', 'fire', 'earth', 'water', 'air'],
+    element: MIXES,
     lock: ['on', 'off'],
     movement: ['on', 'off'],
     opponent: Object.keys(OPPONENTS),

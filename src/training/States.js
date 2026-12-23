@@ -47,14 +47,18 @@ export class States {
 
     // ---- taken hold of ----------------------------------------------------------------------------------------
 
-    /** Hold `f`: 'frozen' | 'clay' | 'floored' | 'tumble', for `secs`. → true if it took */
-    hold(f, kind, secs, { dir = null, by = null } = {}) {
+    /**
+     * Hold `f`: 'frozen' | 'clay' | 'floored' | 'tumble', for `secs`. → true if it took. Somebody on another phone (`net`) is
+     * held, and let go, when that phone says so (`told`): here, nothing else can.
+     */
+    hold(f, kind, secs, { dir = null, by = null, told = false } = {}) {
+        if (f.net) { if (!told) return false; if (f.held) this.free(f, 'up', null, true); f.guard = null; f.heldT = 0; }
         const person = f.hero || f.c.sp.person, was = f.held;
         if (!f.alive || (f.guard && kind !== 'floored') || (!person && kind !== 'frozen') || f.c?.sp.behaviour === 'freezer') return false;
         if (was ? !(kind === 'frozen' && ['tumble', 'floored'].includes(was.kind)) : f.heldT > 0) return false;
         if (was) this._up(f);
         const S = STATE[kind];
-        if (kind === 'frozen') { if (soaked(f)) secs *= S.wet; secs = Math.min(S.most, secs); f.burn = null; f.wetT = 0; f.chill = 0; f.rootT = 0; }
+        if (kind === 'frozen') { if (soaked(f) && !told) secs *= S.wet; secs = Math.min(S.most, secs); f.burn = null; f.wetT = 0; f.chill = 0; f.rootT = 0; }
         const v = f.body.velocity;
         f.held = { kind, t: 0, secs, hp: S.ice || 0, full: S.ice || 1, crack: 0, vx: v.x, vz: v.z, vy: v.y, by, seed: Math.random() * 6, axis: new THREE.Vector3() };
         // Over backward, away from what struck them.
@@ -77,9 +81,9 @@ export class States {
         return true;
     }
     /** Let go: 'thawed' | 'shattered' | 'melted' | 'broke free' | 'up'. */
-    free(f, how, dir = null) {
+    free(f, how, dir = null, told = false) {
         const h = f.held;
-        if (!h) return;
+        if (!h || (f.net && !told)) return;
         f.held = null; f.heldT = STATE.rest;
         this._still(f, false); this._up(f);
         if (f.c && h.kind === 'frozen') { f.c.frozen = 0; if (f.c.ice) f.c.ice.visible = false; }
@@ -105,9 +109,9 @@ export class States {
         this.m.M.chunk({ x: p.x + rnd(0.3), y: p.y + rnd(0.6), z: p.z + rnd(0.3) }, _b.set(rnd(2), 1.5, rnd(2)), 0.05, h.kind === 'frozen' ? { ice: true, rest: 2 } : { tint: CLAY, rest: 2 });
         this.m.sound('crack', 0.35, p);
     }
-    root(f, secs) { if (f.guard || f.held || f.heldT > 0 || !(f.hero || f.c.sp.person)) return; f.rootT = secs; this.m.story._dust(this.m._foot(f.body.position), 6, 1.2); }
+    root(f, secs) { if (f.net || f.guard || f.held || f.heldT > 0 || !(f.hero || f.c.sp.person)) return; f.rootT = secs; this.m.story._dust(this.m._foot(f.body.position), 6, 1.2); }
     tearOut(f) { if (!(f.rootT > 0)) return; f.rootT = 0; const p = this.m._foot(f.body.position); this.m.M.shatter({ x: p.x, y: p.y + 0.2, z: p.z }, 9, 0.35, 3.5); }
-    blind(f, secs, el) { if (f.guard) return; f.blindT = Math.max(f.blindT || 0, secs); f.blindOf = el; if (f.c) f.c.daze(secs); }
+    blind(f, secs, el) { if (f.net || f.guard) return; f.blindT = Math.max(f.blindT || 0, secs); f.blindOf = el; if (f.c) f.c.daze(secs); }
 
     // ---- struck -------------------------------------------------------------------------------------------------
 

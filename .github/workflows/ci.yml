@@ -23,7 +23,7 @@ jobs:
       - name: Web build for Capacitor
         run: node scripts/build-web.js
 
-  # Every browser probe, in seven groups side by side; one failing hides none of the others (qa/run.sh).
+  # Every browser probe, in nine groups side by side; one failing hides none of the others (qa/run.sh).
   probes:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -39,10 +39,14 @@ jobs:
             probes: prologue
           - group: story-1
             probes: gate talk thornwick ruin yard
+          - group: arena-controls     # one probe in two halves: together they outlast the time limit
+            probes: training:1,2,3,4,5,6,7,8,9,10,11
           - group: arena-lessons
-            probes: training
+            probes: training:12,13,14,15,16,17
           - group: arena
             probes: stories
+          - group: online            # two browsers and the duel's server
+            probes: online
           - group: story-2
             probes: cistern saltmere forge emberwall skyreach halcyra glass ending
     steps:

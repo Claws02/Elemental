@@ -214,7 +214,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     const hud = new Hud(hudEl);
     hud.onLink = onLink;
     // The settings button: pause, save here and now, aim assist, and back to the title.
-    hud.menu?.({ assist, knows: a => prog.can(a), pause: v => { paused = v; audio.duck(v); }, save: () => { if (vitals.dead) return false; checkpoint(); return session.persist !== false; }, quit: onQuit || null });
+    hud.menu?.({ assist, knows: a => prog.can(a), pause: v => { paused = v && !lab?.live; audio.duck(v); }, save: () => { if (vitals.dead) return false; checkpoint(); return session.persist !== false; }, quit: onQuit || null });
     if (data.script) EventBus.on(EV.LESSON, e => { if (e.step === 'done') session.setState(toldKey, 'done'); });
     const stage = new Stage({ cam, hero: player, world });
     // The end: the world holds still behind the epilogue (ui/Ending.js), and what's done is kept.
@@ -455,7 +455,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         ready: true,
         THREE, Physics, EventBus, scene, world, room: world, player, channel, assist, earth, fire, water, air, fx, intent, interactables, cam, input, prog, story, hud, data, juice, sound: audio, haptics, particles, elementFx,
         session, ledger, talk, stage, vitals, creatures, surges, works, ice, lava, storm, mud, glide, jet, moves, combos, wearCharm, checkpoint, travel,
-        pause: v => { paused = !!v; },
+        pause: v => { paused = !!v && !lab?.live; },
         isPaused: () => paused,          // a function: main.js copies the api, which would freeze a getter
         renderInfo: () => ({ ...Renderer.info(), pixelRatio: Renderer.quality.pixelRatio, level: Renderer.quality.level }),
         perf,

@@ -7,6 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
+- **Online duels are built and wait for a server address** (D-031, [`TRAINING.md`](TRAINING.md)). Until `server/` is deployed and its address is in `src/data/net.js`, the menu says online isn't set up. Then: two phones on mobile data.
 - **Story fights you can read** (D-032, battle PR): creatures warn before they strike, take turns, and show a blow. Waiting on a phone: `playtests/PLAYTEST_03.md`. The audit behind it: `AUDIT_BATTLE_2026-12.md`.
 - **Fight controls are on trial in the Training Arena** ([`TRAINING.md`](TRAINING.md)). First phone playtest: moving changes the move, yes (D-026). Combinations, the bots' moves, the looks and the Lessons were redone after it and wait for a second. The game's own controls are unchanged; Water still can't hit flyers there.
 - **The arena's moves were rebuilt as matter** (D-029): each has a source, a flight, a hit and what it leaves; moves block and change each other; your wall and then another element is a move; the regular controls catch, cut and turn the same things; elements grow in a round. Waiting on a phone.
@@ -28,10 +29,11 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 ## Later / ideas
 
 - `docs/GROWTH_AND_COMBAT.md` is a proposal, not a decision.
-- One element alone for player against player, then battle royale. The arena's moves already take any caster; networking isn't started.
+- After duels online: quick match (needs a server that checks), then battle royale.
 
 ## Waiting on Caleb
 
+- Put the duel server online: [`server/README.md`](../server/README.md), five steps, works from a phone. Then the address goes in `src/data/net.js`.
 - Play `playtests/PLAYTEST_03.md` (15 min): the creature arena and one story fight.
 - D-030's breath ring is a cooldown in all but name; D-003 is decided against cooldowns. Keep breath in the arena, or take it out (`AUDIT_BATTLE_2026-12.md` #8).
 - Training Arena, third look: Setup → an element → Lessons, then a Duel. Is the pace right, and two seconds of ice? Then hold the crosshair and fight with targeting off. `TRAINING.md` has eight questions.

@@ -28,9 +28,10 @@ export class Hands {
     constructor(arena) {
         Object.assign(this, { arena, g: arena.g, m: arena.moves });
         this.met = new WeakMap();                                  // thrown thing → what it has already met on this throw
+        this.went = new WeakMap();                                 // thrown thing → where it was at the last look, and how fast
         this.wallT = null; this.caught = 0;
         this.off = EventBus.on(EV.WIND, e => { if (e.kind === 'gust' && e.dir) this._gust(e.dir); });
-        this.off2 = EventBus.on(EV.OBJECT_THROWN, e => { if (e.cause === 'player') this._spend(TEMPO.hand.throw); });
+        this.off2 = EventBus.on(EV.OBJECT_THROWN, e => { if (e.cause !== 'player') return; this._spend(TEMPO.hand.throw); const q = this.g.channel.lastThrown; if (q) this._mark(q); });
     }
     get hero() { return this.arena.hero; }
     _spend(k) { breathe(this.hero, k); }
@@ -112,8 +113,24 @@ export class Hands {
         }
         if (s) C.line(this.hero, this._mv('water', HANDS.stream, 'Stream'), s.source.surface, s.cur, dt);
         if (j.on) { const e = j.end(); if (e) C.line(this.hero, this._mv('fire', HANDS.jet, 'Flame Jet'), this.hero.hand(new THREE.Vector3()), e.clone(), dt); }
-        for (const e of Physics.all()) this._thrown(e, dt);
+        for (const e of Physics.all()) this._flying(e, dt);
         // A raised column stands in the way of what rolls and runs along the ground: it is worn down by it.
+    }
+    _mark(e) { const p = e.body.position, v = e.body.velocity; this.went.set(e, { p: { x: p.x, y: p.y, z: p.z }, v: { x: v.x, y: v.y, z: v.z } }); }
+    // What struck something since the last look has lost its speed by now, or been thrown back: it counts as it was before.
+    _flying(e, dt) {
+        const was = this.went.get(e), v = e.body.velocity, p = e.body.position;
+        if (was) {
+            const w = was.v, l2 = w.x * w.x + w.y * w.y + w.z * w.z;
+            if (l2 > 25 && v.x * w.x + v.y * w.y + v.z * w.z < l2 / 2) {
+                const p1 = { x: p.x, y: p.y, z: p.z }, v1 = { x: v.x, y: v.y, z: v.z };
+                p.set(was.p.x, was.p.y, was.p.z); v.set(w.x, w.y, w.z);
+                this._thrown(e, dt);
+                p.set(p1.x, p1.y, p1.z); v.set(v1.x, v1.y, v1.z);
+            }
+        }
+        this._thrown(e, dt);
+        if (e.data.thrownBy === 'player' && v.x * v.x + v.y * v.y + v.z * v.z > 25) this._mark(e); else if (was) this.went.delete(e);
     }
     // Anything of the game's own flying: a stone, a fireball, an orb.
     _thrown(e, dt) {

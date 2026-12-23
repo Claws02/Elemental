@@ -5,7 +5,21 @@
 // Pure (no DOM, no three.js), so qa/unit.mjs can draw at it. Always answers:
 // a scrappy stroke is whatever it is nearest to, never nothing.
 // ============================================================
-import { MOTION, STRING, STANCE } from '../data/training.js';
+import { ELEMENTS, HOME, MOTION, MOTIONS, STRING, STANCE } from '../data/training.js';
+
+/** 'all' or 'fire+air' → its elements, always in the same order. */
+export const elementsOf = mix => mix === 'all' ? ELEMENTS.slice() : ELEMENTS.filter(e => mix.split('+').includes(e));
+export const mixOf = els => els.length === ELEMENTS.length ? 'all' : ELEMENTS.filter(e => els.includes(e)).join('+');
+/**
+ * Which element each motion casts, with these: { tap, up, side, circle }. Each keeps its own motion; a motion whose element
+ * you left out goes to whichever of yours has the fewest. So one element has all four, two have two each.
+ */
+export function homes(mix) {
+    const els = elementsOf(mix), out = {}, n = e => MOTIONS.filter(m => out[m] === e).length;
+    for (const m of MOTIONS) if (els.includes(HOME[m])) out[m] = HOME[m];
+    for (const m of MOTIONS) out[m] ||= els.reduce((a, b) => n(b) < n(a) ? b : a);
+    return out;
+}
 
 /** @param {{x:number,y:number}[]} pts  screen px, y down. → 'tap' | 'up' | 'down' | 'side' | 'circle' */
 export function readMotion(pts) {
