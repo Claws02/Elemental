@@ -20,13 +20,13 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ELEMENT } from '../art/Palette.js';
-import { ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
+import { FLASK, ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
 import { Spectacle } from './Spectacle.js';
 import { Matter, AIR, DUST, MIST } from './Matter.js';
 import { Stories } from './Stories.js';
 import { Clash } from './Clash.js';
 import { rankOf, scale } from './Power.js';
-import { breathe, takes } from './Tempo.js';
+import { breathe, made, takes } from './Tempo.js';
 import { Above } from './Above.js';
 import { States } from './States.js';
 import { lens } from '../engine/Post.js';
@@ -95,7 +95,7 @@ export class Moves {
         mv = { ...scale(mv, this.power(by, mv.el, src)), id: mv.id, tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
         this.tales.push(mv.tale); if (this.tales.length > 40) this.tales.shift();
         const T = takes(mv, by, this.M.t), w = wind ?? T.wind;
-        breathe(by, T.breath); by.last = { id: mv.id, at: this.M.t }; by.restT = 0;
+        breathe(by, T.breath); by.last = made(mv, by, this.M.t); by.restT = 0;
         if (mv.kind !== 'rush' || !dir) by.face(to);
         if (w > 0.05) by.posing = { t: w, el: mv.el, mode: 'holding' };
         this._answer(by, mv);
@@ -269,6 +269,18 @@ export class Moves {
         }
         return null;
     }
+    /** The element of whatever will reach `me` in a moment, a shot, a wave or something falling: it is time to answer. Or null. */
+    due(me) {
+        const s = this.incoming(me) || this.above.over(me)?.shot;
+        if (s) return s.look === 'ice' ? 'water' : s.mv.el;
+        const p = me.body.position;
+        for (const w of this.waves) {
+            if (!this.enemy(w.by, me)) continue;
+            const dx = p.x - w.x, dz = p.z - w.z, on = dx * w.d.x + dz * w.d.z;
+            if (on > 0 && on < Math.min(w.mv.speed * 0.6, w.mv.len - w.s) && Math.abs(dx * w.d.z - dz * w.d.x) < (w.mv.wide || 2) / 2 + 0.4) return w.mv.el;
+        }
+        return null;
+    }
     _shots(dt) {
         const skip = (e, s) => !e || (s?.wall && e.data?.slab === s.wall) || e.tier === TIER.PLAYER || !!e.data?.creature || e.tier === TIER.DEBRIS;
         for (const s of this.shots.slice()) {
@@ -365,9 +377,13 @@ export class Moves {
         const a = by.hand(new THREE.Vector3()), b = target.at(new THREE.Vector3()), d = b.clone().sub(a), L = d.length();
         d.normalize();
         if (by.blindT > 0) d.add(_s.set(rnd(0.3), rnd(0.1), rnd(0.3))).normalize();
-        const end = this._reach(by, a, d, Math.min(L, mv.reach), mv.el), D = end.clone().sub(a), side = new THREE.Vector3().crossVectors(D, Y).normalize(), s = Math.random() < 0.5 ? 1 : -1, k0 = Math.sqrt(mv.power || 1), H = new THREE.Vector3();
+        const end = this._reach(by, a, d, Math.min(L, mv.reach), mv.el), D = end.clone().sub(a), side = new THREE.Vector3().crossVectors(D, Y).normalize(), s = Math.random() < 0.5 ? 1 : -1, k0 = Math.sqrt(mv.power || 1), H = new THREE.Vector3(), S = new THREE.Vector3();
+        // Water runs from the pond it was drawn from, or the gourd, through the hand: one rope, never out of the body.
+        const pond = this.story.near(by, 'water')?.p, pour = mv.el === 'water' && (pond || by.flask(S)) ? FLASK.pour : 0;
         // Thrown out in a curl from the hand, cracked straight, let fall.
         const at = (u, k, out) => {
+            if (u < pour) { const q = u / pour; by.hand(H); if (pond) S.copy(pond); else by.flask(S); return out.copy(S).lerp(H, q).addScaledVector(side, s * Math.sin(q * Math.PI) * 0.16).addScaledVector(Y, -Math.sin(q * Math.PI) * 0.1); }
+            u = (u - pour) / (1 - pour);
             const v = u * Math.min(1, k * 3.4 + 0.15), curl = Math.max(0, 1 - k * 2.6) * 1.9 + 0.12;
             by.hand(H);
             return out.copy(H).addScaledVector(D, v).addScaledVector(side, s * Math.sin(u * 5 - k * 14) * curl * u).addScaledVector(Y, Math.sin(u * Math.PI) * curl * 0.7 - Math.max(0, k - 0.45) ** 2 * u * 4.5);
@@ -844,7 +860,7 @@ export class Moves {
         }
         if (!by.hero) dmg *= by.dmgK ?? 1;
         // Struck while making a move, or on the way down: it is lost.
-        if (!to.net && !o.quiet && !to.guard && dmg >= TEMPO.breaks && to.casting && !['guard', 'wall'].includes(to.casting.mv.kind)) this.lose(to);
+        if (!to.net && !o.quiet && !to.guard && dmg >= TEMPO.breaks && to.casting && !['guard', 'wall'].includes(to.casting.mv.kind)) { this.lose(to); this.arena.onRead?.(by, 'broke'); }
         const dive = !to.net && !o.quiet && this.dives.find(d => d.by === to);
         if (dive && (dmg >= TEMPO.breaks || el === 'air')) { this.dives.splice(this.dives.indexOf(dive), 1); this.tell(dive.mv, 'clash', 'knocked out of the air'); to.posing = null; this.arena.onBlock?.(by, o.name || 'A blow', dive.mv, true); }
         dmg = this.states.blow(to, dmg, el, o);

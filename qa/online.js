@@ -29,6 +29,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         // LAG=100: every word leaves up to that many ms late, unevenly but in order. And how many there are.
         await page.addInitScript(lag => { window.__sent = 0; const send = WebSocket.prototype.send; let last = 0; WebSocket.prototype.send = function (d) { window.__sent++; if (!lag) return send.call(this, d); const at = Math.max(last, performance.now() + lag * (0.6 + 0.4 * Math.random())); last = at; setTimeout(() => { if (this.readyState === 1) send.call(this, d); }, at - performance.now()); }; const close = WebSocket.prototype.close; WebSocket.prototype.close = function (...x) { if (!lag || this.readyState !== 1) return close.call(this, ...x); setTimeout(() => close.call(this, ...x), Math.max(0, last - performance.now()) + 5); }; }, +process.env.LAG || 0);
         await page.goto(`${BASE}?mute&server=${encodeURIComponent(SERVER)}${query}`, { waitUntil: 'domcontentloaded' });
+        if (process.env.SLOW) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW });      // SLOW=4: as on a poor phone, or a busy CI machine
         const who = { name, page, browser, ev: (f, a) => page.evaluate(f, a), until: (f, a, t = 40000) => page.waitForFunction(f, a, { timeout: t, polling: 50 }).then(() => true, () => false), press: t => page.click(`.tr-lobby button:has-text("${t}")`),
             shot: n => { if (process.env.SHOTS) { fs.mkdirSync('qa/shots', { recursive: true }); return page.screenshot({ path: `qa/shots/online-${n}.png` }); } } };
         people.push(who); return who;
@@ -67,14 +68,19 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const state = p => p.ev(() => ({ me: __EL.vitals.health, them: __EL.lab.versus.rival.c.hp, held: __EL.lab.hero.held?.kind || null, theirs: __EL.lab.versus.rival.held?.kind || null, z: +__EL.player.position.z.toFixed(1), rz: +__EL.lab.versus.rival.body.position.z.toFixed(1) }));
 
     // Both screens have come to the same: at once on a phone, a moment later on a slow machine; never is a failure.
-    const settle = async same => { for (let i = 0; i < 30; i++) { if (await same()) return true; await a.page.waitForTimeout(200); } return false; };
+    // Counted in what both games have drawn, not by the clock: a machine that draws nothing for some seconds says nothing either.
+    const drawn = p => p.ev(async () => { const t = __EL.particles.t, w = performance.now(); while (__EL.particles.t - t < 0.15 && performance.now() - w < 10000) await new Promise(r => setTimeout(r, 30)); });
+    const settle = async same => { for (let i = 0; i < 30; i++) { if (await same()) return true; await Promise.all([drawn(a), drawn(b)]); } return false; };
     // ---- the fight
     await fresh();
     const n0 = await a.ev(() => [window.__sent, performance.now()]);
-    await a.page.keyboard.down('KeyD'); await a.page.waitForTimeout(1200); const n1 = await a.ev(() => [window.__sent, performance.now()]); await a.page.keyboard.up('KeyD'); let at, seen;
+    await a.page.keyboard.down('KeyD'); await a.page.waitForTimeout(1200);
+    // As far as a second's walk, not for a second: at three frames a second the game goes slower than the clock.
+    await a.until(() => Math.abs(__EL.player.position.x) > 2.5, null, 15000); const n1 = await a.ev(() => [window.__sent, performance.now()]); await a.page.keyboard.up('KeyD'); let at, seen;
     await settle(async () => { at = await a.ev(() => [__EL.player.position.x, __EL.player.position.z]); seen = await b.ev(() => { const p = __EL.lab.versus.rival.body.position; return [p.x, p.z]; }); return Math.hypot(at[0] - seen[0], at[1] - seen[1]) < 0.6; });
     check((n1[0] - n0[0]) / (n1[1] - n0[1]) * 1000 < 13, `no more than a dozen words a second on the move (${((n1[0] - n0[0]) / (n1[1] - n0[1]) * 1000).toFixed(1)})`);
-    check(Math.hypot(at[0], at[1] - 4) > 1 && Math.hypot(at[0] - seen[0], at[1] - seen[1]) < 0.6, `one walks, and the other sees them there (${at.map(n => n.toFixed(1))} · ${seen.map(n => n.toFixed(1))})`);
+    const heard = await b.ev(() => { const r = __EL.lab.versus.rival, q = r.path.at(-1); return q && `last heard at ${q.x.toFixed(1)}, going ${q.vx.toFixed(1)} m/s, ${(performance.now() / 1000 - r.lag - q.t).toFixed(1)} s ago`; });
+    check(Math.hypot(at[0], at[1] - 4) > 1 && Math.hypot(at[0] - seen[0], at[1] - seen[1]) < 0.6, `one walks, and the other sees them there (${at.map(n => n.toFixed(1))} · ${seen.map(n => n.toFixed(1))}; ${heard})`);
 
     await fresh(); await cast(a, 'fire.tap.still');
     const hurt = await b.until(() => __EL.vitals.health < 99, null, 8000); let A, B;

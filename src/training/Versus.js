@@ -247,7 +247,7 @@ export class Versus {
                 break;
             }
             case 'g': if (HOLDING.includes(x[1])) { this._drop(); m.states.hold(f, x[1], Math.max(0.1, Math.min(4, num(x[2]))), { dir: { x: num(x[3], 1), z: num(x[4], 1) }, by: hero, told: true }); } break;
-            case 'f': m.states.free(f, ['thawed', 'shattered', 'melted', 'broke free', 'up'].includes(x[1]) ? x[1] : 'up', null, true); break;
+            case 'f': m.states.free(f, ['thawed', 'shattered', 'melted', 'bent', 'broke free', 'up'].includes(x[1]) ? x[1] : 'up', null, true); break;
             case 'l': m.lose(f); break;
             case 't': {
                 // Ours, sent back by them: the nearest of that name, from where they had it.

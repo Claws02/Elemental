@@ -313,10 +313,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-veil[data-of="ice"] { opacity: 1; background: radial-gradient(ellipse at 50% 48%, transparent 38%, rgba(190,232,255,.4) 72%, rgba(232,247,255,.92) 100%); }
 .tr-veil[data-of="steam"] { opacity: 1; background: radial-gradient(ellipse at 50% 50%, rgba(238,244,246,.62), rgba(228,236,240,.9)); }
 .tr-veil[data-of="sand"] { opacity: 1; background: radial-gradient(ellipse at 50% 50%, rgba(190,160,112,.6), rgba(160,130,86,.92)); }
-.tr-held { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); width: 190px; text-align: center; opacity: 0; transition: opacity .15s; text-shadow: 0 1px 8px #06202c, 0 0 3px #06202c; }
+.tr-tell { position: absolute; left: 0; top: 0; width: 62px; height: 62px; border-radius: 50%; border: 3px solid var(--rune, #ff9a5a); box-shadow: 0 0 0 1px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.45); will-change: transform, opacity; }
+.tr-now { position: absolute; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; border: 4px solid var(--rune, #fff); box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 14px var(--rune, #fff); opacity: 0; }
+.tr-now.on { animation: tr-now .55s ease-in; }
+@keyframes tr-now { 0% { transform: scale(2); opacity: .2; } 70% { transform: scale(.8); opacity: 1; } 100% { transform: scale(.7); opacity: 0; } }
+.tr-lock.dear .breath circle { animation: tr-dear .4s; }
+.tr-lock.read .breath circle { animation: tr-read .6s; }
+@keyframes tr-dear { from { stroke: #ff7a5a; stroke-width: 7; } }
+@keyframes tr-read { from { stroke: #b8ffcf; stroke-width: 8; } }
+.tr-held { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); width: 230px; text-align: center; opacity: 0; transition: opacity .15s; text-shadow: 0 1px 8px #06202c, 0 0 3px #06202c; }
 .tr-held.on { opacity: 1; }
 .tr-held b { display: block; font-size: 24px; font-weight: 900; color: var(--rune); }
-.tr-held span { font-size: 14px; font-weight: 800; }
+.tr-held span { font-size: 14px; font-weight: 800; white-space: pre-line; }
 .tr-held div { height: 7px; margin-top: 5px; border-radius: 4px; background: rgba(0,0,0,.5); overflow: hidden; }
 .tr-held i { display: block; height: 100%; background: var(--rune); }
 .tr-tag.lost span { animation: tr-lost .5s; }

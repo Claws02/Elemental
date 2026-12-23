@@ -20,6 +20,12 @@ import { elementsOf, homes } from './Motions.js';
 const up1 = s => s[0].toUpperCase() + s.slice(1);
 
 /** Every step for `element` ('all', one, or a few: 'fire+air'). `moving`: does how you move change the move? Pure: qa/unit.mjs reads it. */
+/** How to get out of the ice with these elements, in a few words, and the motion to show. */
+export function wayOut(mix) {
+    const els = elementsOf(mix), h = homes(mix), of = e => els.includes(e) ? MOTIONS.filter(m => h[m] === e) : [], S = LESSON.stroke;
+    const say = (e, does) => { const m = of(e); return !m.length ? '' : m.length === 4 ? `Any motion ${does}s it off` : `${up1(S[m[0]])} to ${does} it off`; };
+    return { text: [say('fire', 'melt'), say('water', 'throw')].filter(Boolean).join(' \u00b7 ') || 'Tap, tap, tap: it cracks sooner', draw: of('fire')[0] || of('water')[0] };
+}
 export function lessons(element = 'all', moving = true) {
     const els = elementsOf(element), many = els.length > 1, home = homes(element), of = m => home[m], S = LESSON.stroke, steps = [], say = m => ELEMENT[of(m)].name;
     const add = (chapter, o) => steps.push({ chapter, ...o });
@@ -44,7 +50,7 @@ export function lessons(element = 'all', moving = true) {
     add(4, { title: 'From above', el: of(bm), draw: bm, stick: moving ? 'down' : null, foe: foe(bf), text: `${foe(bf).name} is coming. ${how(bm, 'back').text} ${B.kind === 'wall' ? `${B.name} bends over you.` : `${B.name} takes it.`}`, need: ['block'] });
     add(4, { title: 'Meet it', el: of(mm), draw: mm, foe: foe(mf), text: `Something is falling on you: ${S[mm]} while it falls, and yours goes up to it.`, need: ['meet'] });
     add(4, { title: of(am) === 'air' ? 'Blow it back' : { fire: 'Take the fire in', earth: 'Catch it', water: 'Lead it round' }[of(am)], el: of(am), draw: am, foe: foe(af), text: `As it reaches you, ${S[am]}.`, need: ['answer'] });
-    add(4, { title: 'Frozen', el: 'water', ice: true, text: 'Held in ice. Tap, tap, tap: the ice cracks sooner.', need: ['free'] });
+    add(4, { title: 'Frozen', el: 'water', ice: true, draw: wayOut(element).draw, text: `Held in ice. ${wayOut(element).text}.`, need: ['free'] });
     // Two things made into one.
     for (const [a, b, k] of Object.values(LESSON.walls).flat().filter(([a, b, k]) => `${of(a)}+${of(b)}` === k)) add(5, { title: THROUGH[k].name, el: of(b), draw: a, then: b, stick: moving ? 'down' : null, text: moving ? `Stick back: ${S[a]}, and a wall stands. Let go of the stick, face it, and ${S[b]}.` : `${up1(S[a])}, swipe down, and a wall stands. Now ${S[b]}.`, need: ['combo', THROUGH[k].name] });
     const made = new Set();

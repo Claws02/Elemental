@@ -17,6 +17,7 @@ import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { BOT, ELEMENTS, MARK, MOVES, POSES, SKILL, TEMPO } from '../data/training.js';
 import { breathe, takes } from './Tempo.js';
+import { mouth, palm, wear } from './Flask.js';
 
 const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -28,6 +29,8 @@ class Fighter {
     get ready() { return !this.casting && !this.rush && !this.held && this.restT <= 0; }
     /** The chest: what moves aim at. */
     at(out = new THREE.Vector3()) { const p = this.body.position; return out.set(p.x, p.y + this.chest, p.z); }
+    /** Their own water, at the hip; null for a beast. */
+    flask(out) { return mouth(this.rig, out); }
     get height() { return Ground.above(this.body.position) - this.radius; }
     push(dir, k, up = 0) {
         const b = this.body, m = Math.min(1, 80 / b.mass);
@@ -62,12 +65,14 @@ export class HeroFighter extends Fighter {
     constructor(player, vitals) {
         super('hero', 'You', 'hero');
         Object.assign(this, { player, vitals, body: player.body, radius: player.radius, chest: 0.85, hero: true });
+        wear(this.rig);
     }
     get alive() { return !this.vitals.dead && !this.out; }
     get hp() { return this.vitals.health / 100; }
     get facing() { return this.player.facing; }
-    get cloth() { return this.player.rig.cloth; }
-    hand(out) { return this.player.handPoint(out); }
+    get rig() { return this.player.rig; }
+    get cloth() { return this.rig.cloth; }
+    hand(out) { return palm(this.rig, out) || this.player.handPoint(out); }
     face(dir) { this.player.facing = Math.atan2(dir.x, dir.z); }
     act(big) { this.player.anim[big ? 'lift' : 'throw'](); }
     hurt(amount, el, by) { this.vitals.hurt(amount, el, by?.id); }
@@ -80,13 +85,22 @@ export class CreatureFighter extends Fighter {
         super(c.id, name, side);
         Object.assign(this, { c, body: c.body, radius: c.entry.data.radius, chest: c.sp.person ? 0.85 : 0.1 });
         c.fighter = this;
+        wear(this.rig);
         c._flee = () => {};                         // nobody runs from practice (a soaked bird stays to be hit)
     }
     get alive() { return !this.c.gone && this.c.state !== 'dead' && this.c.state !== 'yield'; }
     get hp() { return Math.max(0, this.c.hp / this.c.maxHp); }
     get facing() { return this.c.facing; }
-    get cloth() { return this.c.model.rig?.cloth; }
-    hand(out) { const p = this.at(out), f = this.c.facing; p.x += Math.sin(f) * 0.5; p.z += Math.cos(f) * 0.5; return p; }
+    get rig() { return this.c.model.rig; }
+    get cloth() { return this.rig?.cloth; }
+    /** What they are about to do: { k: how near, 0..1, el, at: to whom (null: anybody) } or null. A guard going up is no threat. */
+    get tell() {
+        const c = this.c, q = c.next, mv = this.casting?.mv || (c.state === 'windup' && q ? MOVES[q.el][q.motion][q.stance] : null);
+        if (!this.alive || this.held || (mv && ['guard', 'wall', 'heal', 'leap'].includes(mv.kind))) return null;
+        const k = c.state === 'windup' ? Math.min(1, c.t / (c.sp.charge?.windup || 0.9)) : this.casting ? 1 - Math.max(0, this.casting.t) / this.casting.of : c.sp.behaviour === 'duelist' ? 0 : c.tell || 0;
+        return k > 0 ? { k, el: mv?.el || this.el, at: c.foe || null } : null;
+    }
+    hand(out) { if (palm(this.rig, out)) return out; const p = this.at(out), f = this.c.facing; p.x += Math.sin(f) * 0.5; p.z += Math.cos(f) * 0.5; return p; }
     face(dir) { this.c.facing = Math.atan2(dir.x, dir.z); }
     act(big) { this.c.model.anim?.[big ? 'lift' : 'throw'](); }
     hurt(amount, el, by) { this.byMove = true; this.c.react(KIND[el], amount, by?.hero ? 'player' : 'environment'); this.byMove = false; }
@@ -142,8 +156,8 @@ export function think(arena, { passive = false } = {}) {
     };
     return (c, dt, move) => {
         const me = c.fighter, S = SKILL[arena.set.skill], b = c.body, foe = arena.nearest(me, true);
-        c.sp.charge.windup = S.windup;
-        if (me.held) return;
+        c.sp.charge.windup = S.windup; c.foe = foe;
+        if (me.held) { _getOut(arena, me, S); return; }
         if (!foe || arena.over) { b.velocity.x *= 0.85; b.velocity.z *= 0.85; return; }
         _v.set(foe.body.position.x - c.pos.x, 0, foe.body.position.z - c.pos.z);
         const d = Math.max(0.01, _v.length()), to = _v.clone().divideScalar(d);
@@ -184,6 +198,13 @@ export function think(arena, { passive = false } = {}) {
     };
 }
 
+// In the ice, with Fire or Water of their own: out of it, if they are good enough to think of it, after as long as anybody needs to.
+function _getOut(arena, me, S) {
+    const h = me.held, el = ['fire', 'water'].filter(e => Object.values(me.home).includes(e));
+    if (h.kind !== 'frozen' || !el.length) return;
+    h.plan ??= Math.random() < S.out ? 0.35 + S.windup + Math.random() * 0.4 : Infinity;
+    if (h.t > h.plan) arena.moves.states.escape(me, el[Math.random() * el.length | 0]);
+}
 // One of `list`, in the element that motion is for them: `home` (Motions.js), as yours is.
 function _pick(me, list) {
     const [motion, stance] = list[Math.random() * list.length | 0].split('.');

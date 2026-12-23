@@ -71,6 +71,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-030 | A move takes time, everything can be stopped, and elements take hold of bodies | proposed (built in the arena) | 2026-12-23 |
 | D-031 | Duels online: a friend's code, best of three, one to four elements | proposed | 2026-12-23 |
 | D-032 | Story creatures warn before they strike, take turns, and show a blow | proposed (built; unverified under a thumb) | 2026-12-23 |
+| D-033 | In the arena: breath stays and punishes repetition; blows are announced; Fire and Water have their own way out of the ice | decided | 2026-12-23 |
 
 ---
 
@@ -425,3 +426,14 @@ Tradeoffs:   (b) one material per animal: no new draw calls, one more uniform se
 Mobile fit:  no new input. The mark sits inside the edge, clear of the thumbs' corners.
 Decision:    (b), (d) with two at once, (f). A hit flares the element where the creature stands (once every 0.15 s at most, so a stream doesn't strobe), a creature struck hard recoils, and a kill rings. Numbers: `data/combat.js` (`COMBAT`). Flips: tokens to three if fights feel thin; the mark goes if it's never looked at.
 Verify by:   `qa/battle.js` · a playtest (`playtests/PLAYTEST_03.md`) [unverified]
+
+### D-033 The arena: spam costs more, blows are announced, and Fire and Water get out of the ice            Status: decided (breath and the way out chosen when asked, 2026-12-23; the numbers unplayed)
+Question:    After the third phone playtest: how do fights stop being a matter of spamming, and how does being frozen stop being a wait?
+Player fantasy served:   I saw it coming, and my own element got me out
+Loop level:  moment → encounter
+Options:     spam: (a) take breath out, as D-003 says · (b) keep it in the arena, dearer for the same move again, given back for answering a blow. Warnings: (c) the glow alone · (d) a ring that closes on whoever is about to strike, and one on you when it is time. Ice: (e) shorter for all · (f) faster taps with Fire or Water · (g) your own motion: Fire melts it, Water bends it off and throws it · (h) a way for every element
+Evidence:    the playtest: the pace is all right; "kinda, mostly end up spamming the moves"; the ice should have a way out for Fire and for Water. The glow before a bot's blow was honest (never lit without a blow being made, measured) but small.
+Tradeoffs:   (b) is a resource bar, which D-003 rules out: **this entry is a scoped exception to D-003, for the arena's motions only.** The story's own controls have none. (d) is more on the screen, only while a blow is coming. (g) makes Freeze weaker against Fire and Water than against Earth and Air; the bot tables will show by how much.
+Mobile fit:  no new gestures. The rings are shapes that close, not only colours.
+Decision:    (b), (d), (g), for everybody alike, bots too (`TEMPO.again`, `mix`, `read`, `WARN`, `STATE.out`, `SKILL.out`). Flips: breath goes if spamming still wins; the way out costs more breath if Freeze stops being worth casting.
+Verify by:   `qa/unit.mjs`, `qa/stories.js states`, `qa/training.js 18` · `playtests/PLAYTEST_04.md` [unverified]

@@ -213,6 +213,13 @@ async function hands() {
     { const { h, f } = await fresh({ gap: 9, litter: false }); cam(); m.cast(f, mv('earth', 'up', 'back'), h); await W(0.5); const w = m.walls[0], hp = w.hp, s = G.works.pull({ x: 0, z: 1 }), b = s.entry.body, side = Math.sign((h.body.position.x - w.x) * w.d.x + (h.body.position.z - w.z) * w.d.z), d = new G.THREE.Vector3(-w.d.x * side, 0, -w.d.z * side);
       b.position.set(w.x - d.x * 1.3, w.y + 1, w.z - d.z * 1.3); G.channel.throwEntry(s.entry, d, 24, 'earth'); b.velocity.set(-d.x, 0, -d.z); H.update(0.1); ok(w.hp < hp, `\u2026and does so when all of it happens between two frames (${hp.toFixed(0)} \u2192 ${w.hp.toFixed(0)})`); }
     { const { f, s } = await come('earth'), k = G.works.pull({ x: 0, z: 4 }), b = k.entry.body; b.position.set(s.p.x, s.p.y, s.p.z + 2.5); G.channel.throwEntry(k.entry, new G.THREE.Vector3(0, 0.02, -1), 18, 'earth'); await W(0.25); ok(s.dead || !m.shots.includes(s) || s.mv.dmg < mv('earth', 'tap', 'still').dmg, 'a stone you throw meets one of theirs in the air'); }
+    {   // Water comes from the gourd at the hip, through the hand: never out of the chest.
+        const { h, f } = await fresh({ gap: 6, litter: false }), V = () => new E.THREE.Vector3(), tube = L.moves.M.tube;
+        let rope = null; L.moves.M.tube = function (k, s, at, w) { if (k.description === 'whip') rope = at; return tube.call(this, k, s, at, w); };
+        const pond = L.moves.story.near(h, 'water'); L.moves._lash(h, { ...mv('water', 'side', 'still'), el: 'water', tale: null }, f); L.moves.M.tube = tube;
+        const from = rope(0, 0.3, V()).distanceTo(pond ? pond.p : h.flask(V())), palm = Math.min(...[0.17, 0.19, 0.2, 0.21, 0.23].map(u => rope(u, 0.3, V()).distanceTo(h.hand(V())))), chest = rope(0, 0.3, V()).distanceTo(h.at(V()));
+        ok(!pond && from < 0.02 && palm < 0.12 && chest > 0.25, `the whip pours from the gourd at the hip (${from.toFixed(2)} m off it), through the hand (${palm.toFixed(2)} m)`);
+    }
     return out;
 }
 
@@ -303,11 +310,19 @@ async function states() {
     const out = [], ok = (c, s) => out.push([!!c, s]), S = m.states, freeze = mv('water', 'circle', 'still'), ice = () => m.M.mesh.ice.count;
     // You, in ice: by somebody else's move.
     { const { h, f } = await fresh({ gap: 3, litter: false }), P = E.player; m.cast(f, { ...D.COMBOS['air+water'], kind: 'burst', el: 'water', r: 5, freeze: 2.2, dmg: 3 }, h); await until(() => h.held, 1); const p0 = { ...h.body.position }, t = T();
-      await W(0.45); const coat = ice(), rig = P.rig.shoulder[0].rotation.x; E.input.stick.x = 1; E.input.stick.y = 1; const c0 = m.casts, q = L.motion('tap'); await W(0.3); const moved = Math.hypot(h.body.position.x - p0.x, h.body.position.z - p0.z), still = P.rig.shoulder[0].rotation.x === rig, veil = document.querySelector('.tr-veil').dataset.of;
+      await W(0.45); const coat = ice(), rig = P.rig.shoulder[0].rotation.x; E.input.stick.x = 1; E.input.stick.y = 1; const c0 = m.casts, q = L.motion('circle'); await W(0.3); const moved = Math.hypot(h.body.position.x - p0.x, h.body.position.z - p0.z), still = P.rig.shoulder[0].rotation.x === rig, veil = document.querySelector('.tr-veil').dataset.of;
       E.input.stick.x = E.input.stick.y = 0; const kind = h.held?.kind; await until(() => !h.held, 4); const secs = T() - t;
       ok(kind === 'frozen' && coat >= 14 && moved < 0.15 && !q && m.casts === c0 && still && veil === 'ice', `frozen, you are covered (${coat} pieces of ice), cannot walk (${moved.toFixed(2)} m), cast or so much as move an arm`);
       ok(secs > 1.6 && secs < 3, `…for ${secs.toFixed(1)} s`); ok(m.M.loose.some(c => c.ice), '…and it breaks off you in pieces'); ok(!S.hold(h, 'frozen', 2), '…and you cannot be frozen again at once'); E.input.stick.x = 1; const x = h.body.position.x; await W(0.5); E.input.stick.x = 0; ok(Math.hypot(h.body.position.x - x, h.body.position.z - p0.z) > 0.4, '…then you walk'); }
-    { const { h } = await fresh({ litter: false }); S.hold(h, 'frozen', 2.4); const t = T(); while (h.held && T() - t < 3) { L.motion('tap'); await W(0.14); } ok(T() - t < 1.6, `tapping gets you out sooner (${(T() - t).toFixed(1)} s)`); }
+    { const { h } = await fresh({ litter: false }); S.hold(h, 'frozen', 2.4); const t = T(); while (h.held && T() - t < 3) { L.motion('up'); await W(0.14); } ok(T() - t < 1.6, `without fire or water, fighting it gets you out sooner (${(T() - t).toFixed(1)} s)`); }
+    // Out by your own element: Fire's motion melts it, Water's bends it off and throws it; Air's does neither.
+    for (const [m0, how] of [['tap', 'melted'], ['side', 'bent'], ['circle', null]]) {
+        const { h, f } = await fresh({ gap: how === 'bent' ? 16 : 6, litter: false }), said = []; const free = L.onFree; L.onFree = (g, k, w) => { if (g === h) said.push(w); return free.call(L, g, k, w); };
+        S.hold(h, 'frozen', 2.4); await W(0.3); const t = T(), hp = f.c.hp; L.motion(m0); await until(() => !h.held, 3); const secs = T() - t; await W(1.2); L.onFree = free;
+        if (how) ok(said[0] === how && secs < 0.75, `${m0} in the ice: ${said[0]} in ${secs.toFixed(2)} s`); else ok(secs > 1.2, `${m0} in the ice only cracks it (${secs.toFixed(1)} s)`);
+        if (how === 'bent') ok(hp - f.c.hp > 2, `what you bend off flies at them (${(hp - f.c.hp).toFixed(1)})`); else if (how) ok(h.wetT > 2, 'melted, you are left dripping');
+    }
+    { const { h } = await fresh({ litter: false }); h.breath = 0; h.winded = true; S.hold(h, 'frozen', 2.4); await W(0.1); h.winded = true; const t = T(); L.motion('tap'); await until(() => !h.held, 3); ok(T() - t > 0.6 && T() - t < 1.3, `out of breath, it takes longer (${(T() - t).toFixed(2)} s)`); }
     { const { h, f } = await fresh({ litter: false }); S.hold(f, 'frozen', 2.6); await W(0.3); m.hit(h, f, 6, 'fire', {}); ok(!f.held && f.wetT > 3, 'fire melts it, and leaves them soaked'); }
     { const { h, f } = await fresh({ litter: false }); S.hold(f, 'frozen', 2.6); await W(0.3); const hp = f.c.hp; m.hit(h, f, 20, 'earth', {}); ok(!f.held && hp - f.c.hp > 20 && m.M.loose.filter(c => c.ice).length > 12, `a stone shatters it, and hurts more for it (${(hp - f.c.hp).toFixed(0)} of 20)`); }
     { const { h, f } = await fresh({ litter: false }); S.hold(f, 'frozen', 2.6); await W(0.2); const z = f.body.position.z; f.shove = { x: 0, z: -9, t: 0.2 }; await W(0.8); ok(f.held && Math.abs(f.body.position.z - z) > 2, `pushed, a block of ice slides (${Math.abs(f.body.position.z - z).toFixed(1)} m)`); }

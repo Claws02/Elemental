@@ -9,7 +9,8 @@
 //   the setup        a drawer (the pause menu's look): what is on trial, and who against
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { ELEMENTS, MOTIONS, STANCES, MOVES, OPPONENTS, SKILL, HOLDS, COMBOS, STRING, LESSON } from '../data/training.js';
+import { ELEMENTS, MOTIONS, STANCES, MOVES, OPPONENTS, SKILL, HOLDS, COMBOS, STRING, LESSON, WARN } from '../data/training.js';
+import { wayOut } from './Coach.js';
 import { elementsOf, homes, mixOf } from './Motions.js';
 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
@@ -47,6 +48,7 @@ export class Panel {
             <svg class="tr-trail" aria-hidden="true"><polyline/></svg>
             <div class="tr-veil" aria-hidden="true"></div>
             <div class="tr-tags"></div>
+            <div class="tr-now" aria-hidden="true"></div>
             <div class="tr-list" aria-hidden="true"></div>
             <div class="tr-combo" role="status"><b></b><span></span></div>
             <div class="tr-coach" role="status"><small></small><b></b><span></span><button type="button">Skip</button></div>
@@ -171,10 +173,21 @@ export class Panel {
     cue(on) { if (this.now !== on) { this.now = on; this.$('.tr-coach').classList.toggle('now', on); } }
     /** Taken hold of, or (null) let go: what has you, and how to get out. */
     gripped(kind) {
-        const h = this.$('.tr-held'), T = { frozen: ['Frozen', 'Tap to crack the ice'], clay: ['Baked in clay', 'Tap to break it'] }[kind];
+        const h = this.$('.tr-held'), T = { frozen: ['Frozen', wayOut(this.t.set.element).text.replace(' \u00b7 ', '\n')], clay: ['Baked in clay', 'Tap to break it'] }[kind];
         this.heldKind = kind; h.classList.toggle('on', !!T);
         if (T) { h.querySelector('b').textContent = T[0]; h.querySelector('span').textContent = T[1]; h.style.setProperty('--rune', kind === 'frozen' ? '#bfeaff' : '#e0a070'); }
     }
+    /** Time to answer: a ring of what is coming, closing on you. */
+    due(el) {
+        const s = this.t.screen(this.t.hero), n = this.$('.tr-now');
+        if (!s) return;
+        n.style.left = `${s.x.toFixed(0)}px`; n.style.top = `${s.y.toFixed(0)}px`; n.style.setProperty('--rune', colour(el));
+        n.classList.remove('on'); void n.offsetWidth; n.classList.add('on');
+    }
+    /** The breath ring: more of it gone than usual, or some come back. */
+    dear() { this._ring('dear'); }
+    read() { this._ring('read'); }
+    _ring(k) { const l = this.$('.tr-lock'); l.classList.remove('dear', 'read'); void l.offsetWidth; l.classList.add(k); }
     /** A line at the foot of the screen, clear of the fight. */
     hint(text) { const h = this.$('.tr-hint'); h.textContent = text; h.classList.add('on'); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; this.hintT = setTimeout(() => h.classList.remove('on'), 5000); }
     trail(pts, el = null) {
@@ -186,7 +199,7 @@ export class Panel {
     lost(f) { const g = this.tags.get(f); if (g) { g.el.classList.remove('lost'); void g.el.offsetWidth; g.el.classList.add('lost'); } }
     hurt(f) { const g = this.tags.get(f); if (g) { g.el.classList.remove('hit'); void g.el.offsetWidth; g.el.classList.add('hit'); } }
     refresh() {
-        for (const g of this.tags.values()) { g.el.remove(); g.ring.remove(); }
+        for (const g of this.tags.values()) { g.el.remove(); g.ring.remove(); g.tell.remove(); }
         this.tags.clear();
         for (const f of this.t.fighters) {
             if (f.hero) continue;
@@ -194,8 +207,9 @@ export class Panel {
             if (f.el) e.style.setProperty('--rune', colour(f.el));
             wrap.append(bar); e.append(name, wrap);
             const ring = el('div', 'tr-ring');
-            this.$('.tr-tags').append(e, ring);
-            this.tags.set(f, { el: e, bar, ring, hp: -1 });
+            const tell = el('div', 'tr-tell');
+            this.$('.tr-tags').append(e, ring, tell);
+            this.tags.set(f, { el: e, bar, ring, tell, hp: -1 });
         }
         this.listKey = null;
     }
@@ -215,6 +229,10 @@ export class Panel {
                 g.el.style.transform = `translate(${s.x.toFixed(1)}px, ${Math.max(18, s.y).toFixed(1)}px) translate(-50%, -100%)`;
                 if (Math.abs(f.hp - g.hp) > 0.004) { g.hp = f.hp; g.bar.style.width = (f.hp * 100).toFixed(0) + '%'; }
             }
+            // About to strike you: a ring of their element closes on them, and it is shut when the blow leaves.
+            const w = f.tell, q = w && w.k > WARN.least && (!w.at || w.at === me) ? t.screen(f) : null;
+            g.tell.style.display = q ? '' : 'none';
+            if (q) { g.tell.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -50%) scale(${(WARN.from + (1 - WARN.from) * w.k).toFixed(2)})`; g.tell.style.opacity = (0.4 + 0.6 * w.k).toFixed(2); if (g.of !== w.el) { g.of = w.el; g.tell.style.setProperty('--rune', w.el ? colour(w.el) : '#ff9a5a'); } }
             const c = f === t.target && f.alive ? t.screen(f) : null;
             g.ring.style.display = c ? '' : 'none';
             if (c) g.ring.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, -50%)`;

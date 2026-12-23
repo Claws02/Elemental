@@ -18,7 +18,7 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { MOVES, HOLDS, MOTION, MOTIONS, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO } from '../data/training.js';
+import { MOVES, HOLDS, MOTION, MOTIONS, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN } from '../data/training.js';
 import { elementsOf, homes, readMotion, readStance, nextInString } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
 import { Moves } from './Moves.js';
@@ -48,7 +48,7 @@ class Training {
         this.hands = new Hands(this);
         this.moves.show();
         Renderer.warm(this.moves.warm);
-        this.target = null; this.touch = null; this.holdOn = null; this.last = null; this.queued = null;
+        this.target = null; this.touch = null; this.holdOn = null; this.last = null; this.queued = null; this.told = false;
         this.over = null; this.round = 0;
         g.vitals.floor = 1;                                   // beaten here is a new round, not a death
         g.vitals.soften = (a, cause, from) => from && !ELEMENTS.includes(cause) && this.hero.guard ? a * this.hero.guard.cut : a;
@@ -135,7 +135,7 @@ class Training {
         if (!CHOICES[key].includes(value)) return;
         this.set[key] = value;
         _write(this);
-        this.last = null;
+        this.last = null; this.told = false; this.due = null;
         if (key === 'lock' && value === 'off') this.unlock();
         if (key === 'power') this.hero.landed = {};
         if (key === 'hurt') this.g.vitals.invulnerable = value === 'off';
@@ -209,8 +209,8 @@ class Training {
     press(x, y) {
         if (this.versus?.waiting) return true;
         if (this.over) return this.on;
-        // Held in ice, a touch is a struggle.
-        if (this.hero.held) { this.moves.states.struggle(this.hero); this.touch = { spent: true }; return true; }
+        // Held, a touch is a struggle; and in ice, the motion it makes may be the way out (release).
+        if (this.hero.held) { this.moves.states.struggle(this.hero); this.touch = { grip: true, pts: [{ x, y }], far: 0, still: 0 }; return true; }
         // What is flying at you, under the finger: caught, and from here on the game's own (Hands.js).
         if (!this.live && this.hands.press(x, y)) { this.letGo(); this.touch = null; this.passing = true; return true; }
         if (!this.target) {
@@ -255,6 +255,7 @@ class Training {
         if (this.holdOn) { this.letGo(); return true; }
         if (r.x !== undefined) t.pts.push({ x: r.x, y: r.y });
         const m = readMotion(t.pts);
+        if (t.grip) { this._getOut(m); return true; }
         // A tap right on somebody else: them, instead.
         if (m === 'tap') { const f = this._under(r.x ?? t.pts[0].x, r.y ?? t.pts[0].y, CAST.switchPx, this.target); if (f) { this.lock(f); return true; } }
         this.motion(m, t.air ? 'air' : this.stance, t.at);          // begun in the air, it is meant for the air, though the jump may end first
@@ -267,7 +268,7 @@ class Training {
     /** The motion `m` was made: what it casts now. (Probes and keys come in here too.) */
     motion(m, meant = this.stance, at = this.t) {
         if (!this.target || this.over || this.versus?.waiting) return null;
-        if (this.hero.held) { this.moves.states.struggle(this.hero); return null; }
+        if (this.hero.held) { this.moves.states.struggle(this.hero); this._getOut(m); return null; }
         if (!this.hero.ready) { this.queued = { m, meant, at, t: CAST.buffer }; return null; }
         let stance;
         if (m === 'down') {
@@ -289,10 +290,14 @@ class Training {
         this.panel.say(mv.name, el);                     // before the cast: what that sets off has the last word
         const T = takes(mv, this.hero, this.moves.M.t);
         this.cast(this.hero, el, m, stance, this.target, { dir });
+        if (T.dear > 1) this.panel.dear();
+        if (T.dear >= 2 && !this.told && !this.coach) { this.told = true; this.panel.hint('The same move again takes more breath each time. Change it.'); }
         if (this.last.t !== undefined) this.last.t = this.t + T.wind + T.rest;             // the string's gap is counted from when the next could be made
         this.coach?.did('move', `${m}.${stance}`);
         return mv;
     }
+    // A motion made in the ice: Fire's melts it, Water's bends it off. The others only crack it.
+    _getOut(m) { if (m !== 'down') this.moves.states.escape(this.hero, this._elementOf(m)); }
     /** Anyone casts (Fighters.js: the computer Wielders come in here). */
     moveOf(el, motion, stance) { return MOVES[el][motion][stance]; }
     cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(`${el}.${motion}.${stance}`, o.dir); return mv; }
@@ -334,14 +339,21 @@ class Training {
     onRank(by, el, rank) { if (by.hero && this.set.power === 'rising' && !this.coach) { this.panel.grown(el, rank); this.sound('chime'); } }
     onCombo(name, by, to, els) { this.combo = name; if (by.hero) { this.panel.combo(name, els); this.coach?.did('combo', name); } }
     /** What `what` was coming down on, or at, `f` was stopped by `name`. */
-    onBlock(f, name, what, above) { if (f.hero) { this.blocked = { name, what: what?.name, above }; if (above) { this.panel.say('Blocked!', what?.el, what?.name); this.coach?.did('block', name); } } }
-    onMeet(f, mv, done) { if (f.hero) { this.panel.say(done ? 'Stopped in the air!' : 'Weakened', mv.el, mv.name); this.coach?.did('meet'); } }
+    onBlock(f, name, what, above) { this.onRead(f); if (f.hero) { this.blocked = { name, what: what?.name, above }; if (above) { this.panel.say('Blocked!', what?.el, what?.name); this.coach?.did('block', name); } } }
+    onMeet(f, mv, done) { this.onRead(f); if (f.hero) { this.panel.say(done ? 'Stopped in the air!' : 'Weakened', mv.el, mv.name); this.coach?.did('meet'); } }
     onHeld(f, kind) { if (f.hero) { this.panel.gripped(kind); if (this.live) this.versus.gripped(f.held); } }
     onFree(f, kind, how) { if (f.hero) { this.panel.gripped(null); if (this.live) this.versus.freed(how); if (kind === 'frozen') this.coach?.did('free', how); } }
+    /** A blow was answered, or knocked out of the hands that were making it: breath comes back to whoever did it. */
+    onRead(f, how) {
+        if (f.net || this.t - (f.readAt ?? -9) < TEMPO.read.gap) return;
+        f.readAt = this.t;
+        breathe(f, -TEMPO.read.back);
+        if (f.hero) { this.panel.read(); if (how === 'broke') this.sound('chime'); }
+    }
     onLost(f, mv) { if (f.hero && this.live) this.versus.lost(); this.panel[f.hero ? 'say' : 'lost']?.(f.hero ? 'Knocked out of it' : f, mv.el, mv.name); }
     onTurn(f, s) { if (f.hero) { this.panel.say('Sent back!', 'air'); if (this.live) this.versus.turned(s); } }
     /** An enemy's shot answered: `how` in words. */
-    onAnswer(f, how, el) { if (f.hero) { this.coach?.did('answer', how); this.panel.say(how[0].toUpperCase() + how.slice(1) + '!', el); this.sound('chime'); } }
+    onAnswer(f, how, el) { this.onRead(f); if (f.hero) { this.coach?.did('answer', how); this.panel.say(how[0].toUpperCase() + how.slice(1) + '!', el); this.sound('chime'); } }
     sound(name) { EventBus.emit(EV.SOUND, { name, k: 1 }); }
 
     // ---- per frame ---------------------------------------------------------------------------------------------
@@ -375,7 +387,7 @@ class Training {
         this.moves.update(dt);
         // The thumb resting: a hold. Over a few frames too: one long frame is not a rest.
         const t = this.touch, now = performance.now();
-        if (t && !t.spent && !this.holdOn && this.target && this.hero.ready && ++t.still > 3) {
+        if (t && !t.spent && !t.grip && !this.holdOn && this.target && this.hero.ready && ++t.still > 3) {
             if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs : now - t.moved > MOTION.restMs) this.startHold(readMotion(t.pts));
         }
         if (this.holdOn) { breathe(this.hero, (TEMPO.hold.cost + TEMPO.back) * dt); this.moves.holding(this.holdOn, dt); if (this.hero.breath <= 0) { this.letGo(); if (this.touch) this.touch.spent = true; this.spent(); } }
@@ -393,6 +405,9 @@ class Training {
             if (!O.passive) g.vitals.since = 0;                      // no healing by waiting, mid-fight
         } else if ((this.over.t += dt) > ROUND.again && !O.online) this.start();
         this._camera(dt);
+        const due = this.over || this.hero.held ? null : this.moves.due(this.hero);
+        if (due && !this.due && this.t - (this.dueAt ?? -9) > WARN.now) { this.dueAt = this.t; this.panel.due(due); this.sound('menu'); }
+        this.due = due;
         this.panel.update(dt);
     }
     _camera(dt) {

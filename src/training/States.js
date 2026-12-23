@@ -4,7 +4,7 @@
 //
 //   frozen    held in ice from the feet up, in the pose they had. The ice is a thing: it slides
 //             when pushed, cracks when struck, breaks off in pieces that lie there and melt; fire
-//             frees them at once, dripping
+//             frees them at once, dripping. Whoever has Fire can melt out of it, whoever has Water bend it off (escape)
 //   soaked    dripping: fire takes them badly, ice takes them faster and holds longer
 //   burning   until it burns out, or water, mud or a pool puts it out
 //   muddy     heavy legs; washed off by water, and baked hard by fire: clay, held until it cracks
@@ -20,7 +20,8 @@
 // ============================================================
 import { THREE } from '../engine/lib.js';
 import { Ground } from '../world/Ground.js';
-import { CLASH, STATE } from '../data/training.js';
+import { CLASH, STATE, TEMPO } from '../data/training.js';
+import { breathe } from './Tempo.js';
 import { DUST, MIST } from './Matter.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4();
@@ -80,7 +81,21 @@ export class States {
         this.m.arena.onHeld?.(f, kind, secs);
         return true;
     }
-    /** Let go: 'thawed' | 'shattered' | 'melted' | 'broke free' | 'up'. */
+    /** Held in ice, somebody makes a motion of their own `el`: Fire melts it from inside, Water bends it off and throws it. → true if it began */
+    escape(f, el) {
+        const h = f.held, O = STATE.out;
+        if (h?.kind !== 'frozen' || h.out || !['fire', 'water'].includes(el)) return false;
+        h.out = { el, t: 0, of: O[el] * (f.winded ? TEMPO.winded.slow : 1) };
+        breathe(f, O.breath);
+        this.m.sound(el === 'fire' ? 'whoosh' : 'splash', 0.6, f.at(_a));
+        return true;
+    }
+    // What Water took off them, at whoever is nearest.
+    _throwIce(f) {
+        const p = f.at(new THREE.Vector3()), near = this.m.foes(f).map(q => ({ q, d: q.at(_c).distanceTo(p) })).filter(o => o.d < STATE.out.far).sort((a, b) => a.d - b.d)[0];
+        if (near) this.m._bolt(f, { ...STATE.out.ice, from: p }, near.q);
+    }
+    /** Let go: 'thawed' | 'shattered' | 'melted' | 'bent' | 'broke free' | 'up'. */
     free(f, how, dir = null, told = false) {
         const h = f.held;
         if (!h || (f.net && !told)) return;
@@ -90,6 +105,7 @@ export class States {
         const p = f.at(new THREE.Vector3()), M = this.m.M;
         if (h.kind === 'frozen') {
             const hard = how === 'shattered', soft = how === 'melted';
+            if (how === 'bent') this._throwIce(f);
             if (!soft) for (let i = 0, n = hard ? 20 : 12; i < n; i++) { const a = i * 2.4, s = (hard ? 5 : 1.8) * (0.5 + Math.random()); M.chunk({ x: p.x + Math.cos(a) * 0.3, y: p.y - 0.8 + i / n * 1.6, z: p.z + Math.sin(a) * 0.3 }, _b.set(Math.cos(a) * s + (dir?.x || 0) * 3, hard ? 2 + Math.random() * 3 : 0.8, Math.sin(a) * s + (dir?.z || 0) * 3), 0.06 + Math.random() * 0.1, { ice: true, rest: 3 + Math.random() * 2 }); }
             else { M.crown({ x: p.x, y: p.y - 0.95, z: p.z }, 0.9, 0.5, 0.5); this.m.story.steam(p, 8); M.pool(p.x, p.z, 1); }
             f.wetT = soft ? STATE.soaked.secs : 1.4;
@@ -187,6 +203,7 @@ export class States {
             if (landed && h.t > 0.1) { h.hp -= (hard - 5) * 4; h.crack = Math.max(h.crack, 1 - h.hp / h.full); }        // dropped
             const shake = Math.max(h.kick, h.secs - h.t < STATE.thaw ? 0.6 : 0);
             if (shake) r.quaternion.premultiply(_q.setFromAxisAngle(_a.set(Math.sin(h.seed), 0, Math.cos(h.seed)), Math.sin(h.t * 70) * 0.03 * shake));
+            if (h.out) { h.out.t += dt; h.kick = Math.max(h.kick, 0.5); h.crack = Math.max(h.crack, Math.min(1, h.out.t / h.out.of)); if (h.out.t >= h.out.of) return this.free(f, h.out.el === 'fire' ? 'melted' : 'bent'); }
             if (h.hp <= 0) return this.free(f, 'shattered');
             if (h.t >= h.secs) this.free(f, h.tries > 2 ? 'broke free' : 'thawed');
             return;
@@ -209,6 +226,17 @@ export class States {
 
     // ---- as seen -----------------------------------------------------------------------------------------------------
 
+    // The way out, as seen: fire glowing through the ice and running off it; water drawn off them in a turning ring, with the ice in it.
+    _leaving(f, o, k, p, dt) {
+        const M = this.m.M;
+        if (o.el === 'fire') {
+            for (let i = 0; i < 2; i++) if (Math.random() < dt * 60) M.lick({ x: p.x + rnd(0.3), y: p.y + rnd(0.7), z: p.z + rnd(0.3) }, _d.set(rnd(0.6), 1.4 + Math.random(), rnd(0.6)), 0.16 + k * 0.2, 0.3, 1);
+            if (Math.random() < dt * 40) this.m.story.steam(p, 1);
+            return;
+        }
+        for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + o.t * 14, r = 0.45 + k * 0.55; M.orb(_d.set(p.x + Math.sin(a) * r, p.y - 0.5 + k * 0.8 + (i % 2) * 0.25, p.z + Math.cos(a) * r), 0.07 + k * 0.06); }
+    }
+
     // Each limb's place: fn(matrix of a unit ball over it, how high up the body, i).
     _limbs(f, fn, thick = 1, skirt = false) {
         const R = this._rig(f);
@@ -225,8 +253,10 @@ export class States {
         if (h?.kind === 'frozen') {
             // It climbs them, then stands: a rough coat on every limb, and clear ice filling in between.
             const up = Math.min(1, h.t / 0.26);
-            this._limbs(f, (m, y) => { const k = Math.max(0, Math.min(1, up * 1.9 - y * 0.95)); if (k > 0) M.ice(m, k, h.crack); }, 1.32, true);
-            const k = Math.max(0, Math.min(1, h.t / 0.4 - 0.4));
+            const o = h.out, gone = o ? Math.min(1, o.t / o.of) : 0;                       // melting from inside, or lifting off
+            this._limbs(f, (m, y) => { const k = Math.max(0, Math.min(1, up * 1.9 - y * 0.95)) * (1 - gone * 0.6); if (k > 0) M.ice(m, k, h.crack); }, 1.32 - (o?.el === 'fire' ? gone * 0.2 : -gone * 0.25), true);
+            if (o) this._leaving(f, o, gone, p, dt);
+            const k = Math.max(0, Math.min(1, h.t / 0.4 - 0.4)) * (1 - gone);
             if (k > 0 && this._rig(f)) { const r = this._root(f); r.updateWorldMatrix(true, false); for (const [x, y, z, sx, sy, sz] of [[0, 0.62, 0, 0.44, 0.72, 0.4], [0.03, 1.16, 0, 0.42, 0.56, 0.36], [-0.12, 0.22, 0.08, 0.42, 0.3, 0.42]]) M.ice(_m.multiplyMatrices(r.matrixWorld, _n.makeScale(sx * k, sy * k, sz * k).setPosition(x, y, z)), k * 0.8, h.crack, 2); }
             if (Math.random() < dt * 9) this.m.P.mist?.spawn({ x: p.x + rnd(0.4), y: p.y + rnd(0.8), z: p.z + rnd(0.4), vx: rnd(0.2), vy: -0.5, vz: rnd(0.2), max: 1.2, s0: 0.15, s1: 0.7, c0: 0xdff6ff });
             if (h.secs - h.t < STATE.thaw * 1.4 && Math.random() < dt * 30) this.m.P.drop?.spawn({ x: p.x + rnd(0.3), y: p.y + rnd(0.7), z: p.z + rnd(0.3), vx: 0, vy: 0, vz: 0, max: 0.5, s0: 0.09, s1: 0.05 });

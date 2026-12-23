@@ -26,9 +26,9 @@ Swiping up on the left thumb jumps as well, so the right one stays free.
 | Rest before the next | 0.5 s | 0.68 s | 0.95 s |
 | Breath | 17% | 23% | 32% |
 
-- **Breath** is the ring round the crosshair: about a fifth of it comes back each second. The same move again within 3 s uses half as much again. Out of it, everything is 1.7 times slower until a third is back. Nothing is ever refused.
+- **Breath** is the ring round the crosshair: about a fifth of it comes back each second. The same move again within 3 s uses half as much again, and more each time after (up to three times); a move of another element uses a little less. Answering a blow (blocked, met, returned, or knocked out of their hands) gives back 30%. Out of it, everything is 1.7 times slower until a third is back. Nothing is ever refused.
 - A held motion lasts as long as the breath: a little over three seconds. By hand, a throw, a gust and a steady stream use it too.
-- Struck hard while winding up, you lose the move. So do they: the element in a bot's hand is your cue.
+- Struck hard while winding up, you lose the move. So do they. A ring of their element **closes on whoever is about to strike you**, and is shut when the blow leaves. A second ring closes on **you** when something is about to land: now is the time to answer.
 - A motion made while resting is kept, up to 0.9 s, as you meant it: one begun in the air is still the air move.
 
 | Either order | Makes |
@@ -88,7 +88,7 @@ The hero, the Wielders and, for ice, beasts: by one rule (`States.js`). What is 
 
 | | From | What it does | How it ends |
 |---|---|---|---|
-| **Frozen** | Freeze, Ice Ring, three Ice Spears | Ice climbs from the feet over every limb, about 2 s. No moving, no casting. The block slides if pushed and falls if dropped | It thaws · tap to crack it sooner · fire melts it · a hard blow shatters it, and hurts more |
+| **Frozen** | Freeze, Ice Ring, three Ice Spears | Ice climbs from the feet over every limb, about 2 s. No moving, no casting. The block slides if pushed and falls if dropped | It thaws · tap to crack it sooner · **your own Fire motion melts it, your own Water motion bends it off and throws it at them** (about half a second, bots too) · fire from anyone melts it · a hard blow shatters it, and hurts more |
 | **Soaked** | any water, or standing in it | Drips; fire does less and won't catch; ice takes sooner and holds longer | dries in 5 s, sooner by fire |
 | **Alight** | most fire | flames on the limbs, streaming as they run | burns out · water, a puddle or the pond |
 | **Muddy** | Mud, Mud Pit | slow | washed off · fire bakes it to **clay**, held 1.5 s |
