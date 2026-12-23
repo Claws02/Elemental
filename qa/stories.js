@@ -158,6 +158,18 @@ async function clash() {
         const r = await at(WALL.earth, move, { gap: 8 });
         ok(r.hurt === 0 && r.wore > 0, `a stone wall stops ${n} (${r.q.name}): ${r.hurt.toFixed(0)} harm, the wall ${r.wore.toFixed(0)} the worse`);
     }
+    // The same at a phone's frame rates, which this machine can't draw: a wall is worn by every shot it stops, wherever in the stone the frame ends.
+    for (const hz of [60, 120]) {
+        let worn = 0, harm = 0; const u = m.update, all = 6;
+        for (let i = 0; i < all; i++) {
+            const { h, f } = await fresh({ gap: 8 + i * 0.07, litter: false }); m.cast(f, WALL.earth, h); await W(0.35);
+            const w = m.walls[0], full = w.hp, hp = f.c.hp;
+            m.update = function (dt) { const k = Math.max(1, Math.round(dt * hz)); for (let q = 0; q < k; q++) u.call(m, dt / k); };
+            m.cast(h, { ...[shots.earth, shots.fire, shots.water][i % 3], n: 1 }, f); await until(() => w.hp < full, 1.2); m.update = u;
+            if (w.hp < full) worn++; harm += hp - f.c.hp;
+        }
+        ok(worn === all && !harm, `at ${hz} frames a second a stone wall is worn by every shot it stops (${worn} of ${all}, ${harm.toFixed(0)} harm)`);
+    }
     { const r = await at(WALL.earth, { ...mv('earth', 'up', 'toward'), dmg: 60 }); ok(!r.stands || r.w.broken, 'enough of it, and a stone wall breaks'); }
     { const r = await at(WALL.fire, shots.earth); ok(r.hot && r.hurt > 0, `a stone through a wall of fire comes out red hot (${r.hurt.toFixed(0)} harm)`); }
     { const r = await at(WALL.fire, shots.water); ok(r.wore > 0 && r.q.clash?.includes('steam'), 'water on a wall of fire: steam, and less of a wall'); }
@@ -320,7 +332,8 @@ async function states() {
       E.input.stick.x = E.input.stick.y = 0; const kind = h.held?.kind; await until(() => !h.held, 4); const secs = T() - t;
       ok(kind === 'frozen' && coat >= 14 && moved < 0.15 && !q && m.casts === c0 && still && veil === 'ice', `frozen, you are covered (${coat} pieces of ice), cannot walk (${moved.toFixed(2)} m), cast or so much as move an arm`);
       ok(secs > 1.6 && secs < 3, `…for ${secs.toFixed(1)} s`); ok(m.M.loose.some(c => c.ice), '…and it breaks off you in pieces'); ok(!S.hold(h, 'frozen', 2), '…and you cannot be frozen again at once'); E.input.stick.x = 1; const x = h.body.position.x; await W(0.5); E.input.stick.x = 0; ok(Math.hypot(h.body.position.x - x, h.body.position.z - p0.z) > 0.4, '…then you walk'); }
-    { const { h } = await fresh({ litter: false }); S.hold(h, 'frozen', 2.4); const t = T(); while (h.held && T() - t < 3) { L.motion('up'); await W(0.14); } ok(T() - t < 1.6, `without fire or water, fighting it gets you out sooner (${(T() - t).toFixed(1)} s)`); }
+    { const { h } = await fresh({ litter: false }); S.hold(h, 'frozen', 2.4); const t = T(), u = m.update; let at = -1, taps = 0; m.update = dt => { u.call(m, dt); if (h.held && T() - at >= 0.14) { at = T(); taps++; L.motion('up'); } };          // from the frames themselves: a busy machine's timers come late, and then nobody is tapping
+      await until(() => !h.held, 3); m.update = u; ok(T() - t < 1.6, `without fire or water, fighting it gets you out sooner (${(T() - t).toFixed(1)} s, ${taps} taps)`); }
     // Out by your own element: Fire's motion melts it, Water's bends it off and throws it; Air's does neither.
     for (const [m0, how] of [['tap', 'melted'], ['side', 'bent'], ['circle', null]]) {
         const { h, f } = await fresh({ gap: how === 'bent' ? 16 : 6, litter: false }), said = []; const free = L.onFree; L.onFree = (g, k, w) => { if (g === h) said.push(w); return free.call(L, g, k, w); };

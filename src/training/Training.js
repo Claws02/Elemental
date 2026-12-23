@@ -101,7 +101,6 @@ class Training {
                 const f = new CreatureFighter(c, O.passive ? 'Partner' : own ? c.sp.name : BOT.names.all, O.ffa ? c.id : 'bots');
                 f.lead = S.lead; f.dmgK = S.dmg; f.home = homes(mix);
                 c.hp = c.maxHp = S.hp;
-                c.sp.charge.windup = S.windup;
                 c.mind = think(this, { passive: O.passive });
                 this.fighters.push(f);
             }
@@ -465,7 +464,7 @@ class Training {
             if (!O.passive) g.vitals.since = 0;                      // no healing by waiting, mid-fight
         } else if ((this.over.t += dt) > ROUND.again && !O.online) this.start();
         this._camera(dt);
-        const due = this.over || this.hero.held ? null : this.moves.due(this.hero);
+        const due = this.set.rings !== 'on' || this.over || this.hero.held ? null : this.moves.due(this.hero);
         if (due && !this.due && this.t - (this.dueAt ?? -9) > WARN.now) { this.dueAt = this.t; this.panel.due(due); this.sound('menu'); }
         this.due = due;
         this.panel.update(dt);

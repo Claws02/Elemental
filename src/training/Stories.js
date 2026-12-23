@@ -26,9 +26,10 @@ import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ripple } from '../world/WaterBodies.js';
 import { lens } from '../engine/Post.js';
-import { MATTER, POWER } from '../data/training.js';
+import { GATHER, MATTER, POWER } from '../data/training.js';
+import { takes } from './Tempo.js';
 
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 const rnd = k => (Math.random() - 0.5) * 2 * k;
 const each = (n, fn) => { for (let i = 0; i < n; i++) { const a = (i + Math.random() * 0.5) / n * 6.283; fn(Math.cos(a), Math.sin(a), i); } };
 const foot = p => ({ x: p.x, y: Ground.height(p.x, p.z), z: p.z });
@@ -287,13 +288,27 @@ export class Stories {
             if (f.shove && f.height < 0.25 && v > 4 && Math.random() < dt * 45) this.P.dust?.spawn({ x: p.x, y: low.y + 0.12, z: p.z, vx: b.x * 0.25, vy: 0.7, vz: b.z * 0.25, max: 0.8, s0: 0.25, s1: 0.9 });
         }
     }
-    // A move being made: the element grows in the hand, as big as the move will be heavy. This is what there is to see coming.
+    // A move being made: the element grows in the hand, as big as the move will be heavy, and where the move will come from
+    // (WINDUP): at the heels, in the ground, overhead, all round. With the body's own shape, this is what there is to see coming.
     _gathering(f, dt) {
-        const c = f.casting, el = c.mv.freeze || c.mv.ice ? 'ice' : c.mv.el, k = 1 - Math.max(0, c.t) / c.of, big = Math.min(1.7, 0.55 + c.of * 2.6), h = f.hand(_d), T = this.M.t, r = (0.1 + 0.15 * k) * big;
-        if (el === 'fire') { this.M.fire(_b.set(h.x, h.y - r, h.z), _a.set(0, r * 3.4, 0), r * 3, 1.25, k, 0.3); this.M.fire(_b.set(h.x, h.y - r * 0.6, h.z), _a.set(Math.sin(T * 12) * 0.1, r * 2.2, Math.cos(T * 12) * 0.1), r * 2, 1.4, k, 0.7); Lights.hold(f, h, 0xff7a34, 12 * k * big, 6); }
-        else if (el === 'water' || el === 'ice') { this.M.orb(h, r * 1.2); if (el === 'ice') this.P.mist?.spawn({ x: h.x + rnd(r), y: h.y, z: h.z + rnd(r), vx: 0, vy: -0.4, vz: 0, max: 0.6, s0: 0.1, s1: 0.4, c0: 0xdff6ff }); }
+        const c = f.casting, el = c.mv.freeze || c.mv.ice ? 'ice' : c.mv.el, k = 1 - Math.max(0, c.t) / c.of, big = Math.min(1.7, 0.55 + takes(c.mv).wind * 2.6), h = f.hand(_d), r = (GATHER.from + GATHER.grow * k) * big, T = this.M.t;
+        this._grow(el, h, r, k, dt);
+        if (el === 'fire') Lights.hold(f, h, 0xff7a34, 14 * k * big, 7);
+        const at = GATHER.at[f.posing?.mode], p = f.body.position;
+        if (!at) return;
+        const y = at.up !== undefined ? p.y + at.up : foot(p).y + 0.12;
+        for (let i = 0; i < at.n; i++) {
+            const a = f.facing + (at.spin ? T * at.spin : 0) + (i + 0.5) / at.n * 6.283 + (at.back ? Math.PI : 0), q = at.r * (at.n > 1 ? 1.25 - 0.25 * k : 1);
+            this._grow(el, _p.set(p.x + Math.sin(a) * q, y + (at.rise || 0) * k, p.z + Math.cos(a) * q), r * at.size, k, dt);
+        }
+    }
+    // `el` at `h`, `r` m across the middle, `k` of the way there.
+    _grow(el, h, r, k, dt) {
+        const T = this.M.t;
+        if (el === 'fire') { this.M.fire(_b.set(h.x, h.y - r, h.z), _a.set(0, r * 3.4, 0), r * 3, 1.25, 0.4 + 0.6 * k, 0.3); this.M.fire(_b.set(h.x, h.y - r * 0.6, h.z), _a.set(Math.sin(T * 12) * 0.1, r * 2.2, Math.cos(T * 12) * 0.1), r * 2, 1.4, 0.4 + 0.6 * k, 0.7); }
+        else if (el === 'water' || el === 'ice') { this.M.orb(h, r * 1.2); if (el === 'ice' && Math.random() < dt * 40) this.P.mist?.spawn({ x: h.x + rnd(r), y: h.y, z: h.z + rnd(r), vx: 0, vy: -0.4, vz: 0, max: 0.6, s0: 0.1, s1: 0.4, c0: 0xdff6ff }); }
         else if (el === 'earth') for (let i = 0; i < 4; i++) { const a = T * 6 + i * 1.57, q = r * (1.6 - k); this.M.stone(_b.set(h.x + Math.cos(a) * q, h.y + Math.sin(a * 1.3) * q * 0.5, h.z + Math.sin(a) * q), _q.setFromAxisAngle(UP, a), r * (i ? 0.6 : 0.95)); }
-        else { this.M.whirl(h.x, h.y - 0.35, h.z, 0.3 + r, 0.7, k, dt, { wide: 0.4, n: 7, lift: 0 }); lens(h, 0.5 + r, 0.02 * k); }
+        else { this.M.whirl(h.x, h.y - 0.35, h.z, 0.3 + r, 0.7, 0.35 + 0.65 * k, dt, { wide: 0.4, n: 7, lift: 0 }); lens(h, 0.5 + r, 0.03 * k); }
     }
     clear() { this.cols.length = 0; }
 }

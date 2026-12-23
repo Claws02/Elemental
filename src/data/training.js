@@ -339,7 +339,23 @@ export const OPPONENTS = {
     beasts: { name: 'Beasts', sub: 'a bristleback and two thornhounds', creatures: [{ species: 'bristleback', count: 1, spread: 1 }, { species: 'thornhound', count: 2, spread: 5 }] },
     golem: { name: 'Golem', sub: 'slow, heavy, hits hard', creatures: [{ species: 'golem', count: 1, spread: 1 }] },
 };
-/** What warns you: a ring closing on whoever is about to strike (from `from` to 1 times its size), and one closing on you when it is time to answer. */
+/**
+ * How the whole body winds up, by what is coming: the same for everybody, so it can be learned (HeroModel.WINDS draws them).
+ * Straight at you · a charge · along or out of the ground · all round them · out of the sky · a breath · something that stays · a defence.
+ */
+export const WINDUP = {
+    bolt: 'cocked', lash: 'cocked', volley: 'cocked', beam: 'cocked', rush: 'coiled', leap: 'coiled', pillar: 'rooted', wave: 'rooted', burst: 'curled',
+    rain: 'skyward', dive: 'skyward', cone: 'drawn', zone: 'sweeping', vortex: 'sweeping', wall: 'braced', guard: 'braced', heal: 'braced',
+};
+/**
+ * The element while a move is made: m from the middle out at first, and how much more by the end (Stories._gathering). `at`: besides the hand,
+ * where that kind of move comes from: `n` of them, `r` m off, `up` m over the middle of the body (else on the ground), `size` against the hand's.
+ */
+export const GATHER = { from: 0.15, grow: 0.2, at: {
+    coiled: { n: 2, r: 0.4, size: 0.8, back: true }, rooted: { n: 5, r: 1.15, size: 0.65, rise: 0.35 }, skyward: { n: 1, r: 0, up: 1.75, size: 1.7 },
+    sweeping: { n: 4, r: 1.1, up: 0.1, size: 0.75, spin: 5 }, curled: { n: 3, r: 0.6, up: 0.1, size: 0.8, spin: 8 },
+} };
+/** The beginner's warnings (CHOICES.rings, off unless asked for): a ring closing on whoever is about to strike (from `from` to 1 times its size), and one closing on you when it is time to answer. */
 export const WARN = { from: 2.6, least: 0.02, now: 0.5, rider: 0.55 };          // `now`: s between two of those; `rider`: s before somebody riding at you is there
 /** Computer Wielders. `ride`: how often, a second, one takes to its element; `opens`: which of MASTERY they have. */
 export const SKILL = {
@@ -349,7 +365,7 @@ export const SKILL = {
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all sixteen: your list is theirs. */
 export const BOT = {
-    range: [6, 10], leash: 21, partner: 9, regular: 0.25, speed: 4.4, dodgeSpeed: 8, hop: 6.8, careful: 0.12,
+    range: [6, 10], leash: 21, partner: 9, regular: 0.25, speed: 4.4, dodgeSpeed: 8, hop: 6.8, rise: 0.3, careful: 0.12,
     near: ['tap.toward', 'side.toward', 'up.toward', 'circle.toward', 'circle.still', 'tap.air', 'up.air', 'tap.still', 'side.still'],
     far: ['tap.still', 'up.still', 'side.still', 'circle.still', 'up.toward', 'side.toward', 'side.air', 'tap.air', 'circle.air', 'up.air'],
     guard: ['tap.back', 'up.back', 'side.back', 'circle.back'],
@@ -367,4 +383,5 @@ export const CHOICES = {
     power: ['rising', 'one', 'two', 'three'],
     hurt: ['on', 'off'],
     list: ['on', 'off'],
+    rings: ['off', 'on'],                                       // for beginners: WARN's two rings
 };

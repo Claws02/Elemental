@@ -193,6 +193,7 @@ export class Creatures {
     _remove(c) {
         Physics.remove(c.entry);
         c.model.root.parent?.remove(c.model.root);
+        c.model.root.traverse(o => o.geometry?.dispose());          // its shapes leave the graphics chip with it (one that is shared is sent again when next drawn)
         this.all.splice(this.all.indexOf(c), 1);
     }
 

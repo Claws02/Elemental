@@ -20,7 +20,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ELEMENT } from '../art/Palette.js';
-import { FLASK, MASTERY, RIDE, RIDES, WARN, ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
+import { WINDUP, FLASK, MASTERY, RIDE, RIDES, WARN, ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
 import { Spectacle } from './Spectacle.js';
 import { Matter, AIR, DUST, MIST } from './Matter.js';
 import { Stories } from './Stories.js';
@@ -96,12 +96,12 @@ export class Moves {
         const src = this.story.near(by, mv.el);
         mv = { ...scale(mv, this.power(by, mv.el, src)), id: mv.id, tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
         this.tales.push(mv.tale); if (this.tales.length > 40) this.tales.shift();
-        const T = takes(mv, by, this.M.t), w = by.quickT > 0 ? 0 : wind ?? T.wind;
+        const T = takes(mv, by, this.M.t), w = wind ?? (by.quickT > 0 ? 0 : T.wind);
         if (by.quickT > 0) { by.quickT = 0; this.arena.onEdge?.(by, 'answer'); }
         if (by.counterT > 0 && mv.dmg) { by.counterT = 0; mv.dmg *= MASTERY.block.worth; mv.power = (mv.power || 1) * MASTERY.block.worth; this.arena.onEdge?.(by, 'block'); }
         breathe(by, T.breath); by.last = made(mv, by, this.M.t); by.restT = 0;
         if (mv.kind !== 'rush' || !dir) by.face(to);
-        if (w > 0.05) by.posing = { t: w, el: mv.el, mode: 'holding' };
+        if (w > 0.05) by.posing = { t: w, el: mv.el, mode: WINDUP[mv.dive || mv.then?.dive ? 'dive' : mv.kind] || 'holding' };
         this._answer(by, mv);
         mv.from = this.story.source(by, mv, src, to.clone());
         by.casting = { mv, target, dir, t: w, of: Math.max(0.01, w), rest: T.rest };
@@ -339,8 +339,11 @@ export class Moves {
             if (!gone && L > 0) {
                 const hit = Physics.rayFirst(from, { x: s.p.x, y: s.p.y, z: s.p.z }, e => skip(e, s));
                 if (hit) {
+                    const at = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z), q = hit.entry?.data?.slab, stood = q && q.t < q.mv.secs && this.enemy(s.by, q.by) ? q : null;
                     this._touch(hit.entry, s.mv.el, s.mv.dmg || 6, s.by, s.v);
-                    this._land(s, new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z), null); gone = true;
+                    // A stone wall is thicker than the line down its middle: a frame that ends inside its face has met it all the same.
+                    if (stood) { s.p.copy(at); this.clashes.shotWall(s, stood); this.arena.onBlock?.(stood.by, stood.mv.name, s.mv, s.v.y < -6); }
+                    this._land(s, at, null, stood); gone = true;
                 } else if (s.p.y < Math.max(Ground.height(s.p.x, s.p.z), Ground.water(s.p.x, s.p.z)?.level ?? -99) + s.r * 0.4) { this._land(s, s.p, null); gone = true; }
             }
             if (gone) this.shots.splice(this.shots.indexOf(s), 1);

@@ -78,10 +78,13 @@ const SHOTS = process.env.QA_SHOTS || path.join(__dirname, 'shots');
         const to = new __EL.THREE.Vector3(__hound.body.position.x - r.body.position.x, 0, __hound.body.position.z - r.body.position.z).normalize();
         const a = offDeg * Math.PI / 180, d = new __EL.THREE.Vector3(to.x * Math.cos(a) - to.z * Math.sin(a), 0, to.x * Math.sin(a) + to.z * Math.cos(a));
         const vx = d.dot(rt) * 3200, vy = -d.dot(f) * 3200;
-        let closest = 99;
+        // Measured at every step of the physics, not at every picture: a stone at 30 m/s passes a hound between two pictures of a slow machine.
+        const world = (await import(location.pathname.replace(/\/[^/]*$/, '') + '/src/engine/Physics.js')).getWorld();
+        let closest = 99; const near = () => { closest = Math.min(closest, r.body.position.distanceTo(__hound.body.position)); };
+        world.addEventListener('postStep', near);
         __EL.channel.release({ flick: true, vx, vy });
-        const t = performance.now();
-        while (performance.now() - t < 1600) { closest = Math.min(closest, r.body.position.distanceTo(__hound.body.position)); await __W(20); }
+        await __W(1600);
+        world.removeEventListener('postStep', near);
         return { mode, offDeg, closest: +closest.toFixed(2), lockRing };
     }, { mode, offDeg });
     const off10 = await shot('off', 8), assist10 = await shot('assist', 8), assist30 = await shot('assist', 30), lock30 = await shot('lock', 30);

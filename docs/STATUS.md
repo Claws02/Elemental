@@ -8,6 +8,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 ## In flight
 
 - **Four phases on the fights, one PR each, the next only after the last is played** (asked for 2026-12-23): 1 what the playtest felt (D-033, built; waiting on `playtests/PLAYTEST_04.md`), 1b the four rides and what skill opens (D-034, built ahead of 2 because it was asked for; waiting on `playtests/PLAYTEST_05.md`), 2 the arena's controls in the Cistern flock, 3 bodies and weight, 4 balance by bots and three proposals to come back for.
+- **No warning rings, and 60 fps held** (D-035, `engine/Pace.js`, branch `claude/pensive-euler-ww8kl8`): waiting on `playtests/PLAYTEST_06.md`. Also fixes a rare fight where every computer Wielder stopped dead (since D-034).
 - **Online duels have a live server** (D-031, [`TRAINING.md`](TRAINING.md)): `server/` is on Caleb's Cloudflare since Dec 23 at `https://elemental-online.calebtlawson.workers.dev`, and `src/data/net.js` points at it (branch `claude/duels-server-live`). Next: two phones, one on Wi-Fi and one on mobile data.
 - **Story fights you can read** (D-032, battle PR): creatures warn before they strike, take turns, and show a blow. Waiting on a phone: `playtests/PLAYTEST_03.md`. The audit behind it: `AUDIT_BATTLE_2026-12.md`.
 - **Fight controls are on trial in the Training Arena** ([`TRAINING.md`](TRAINING.md)). First phone playtest: moving changes the move, yes (D-026). Combinations, the bots' moves, the looks and the Lessons were redone after it and wait for a second. The game's own controls are unchanged; Water still can't hit flyers there.
@@ -34,7 +35,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
-- Put the duel server online: [`server/README.md`](../server/README.md), five steps, works from a phone. Then the address goes in `src/data/net.js`.
+- Play `playtests/PLAYTEST_06.md` (5 min): reading the opponent without rings, and the frame rate.
 - Play `playtests/PLAYTEST_03.md` (15 min): the creature arena and one story fight.
 - Play `playtests/PLAYTEST_04.md` (5 min): warnings, spam, the ice.
 - Play `playtests/PLAYTEST_05.md` (5 min): the four rides.

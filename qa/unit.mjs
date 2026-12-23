@@ -327,6 +327,32 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(n === 90 && mt.take(1100) && !new Meter({ perSec: 1, burst: 0 }).take(1), 'whoever floods the line is cut off');
 }
 
+// ---- the picture a phone can hold (src/engine/Pace.js), on phones made up for it: `gpu` ms to draw at 1.5x, shown on a 60 Hz screen's beat
+{
+    const { Pace } = await import('../src/engine/Pace.js'), FX = [1, 0.94, 0.9, 0.8], B = 1 / 60;
+    const phone = (gpu, { snap = false, lock = false, secs = 120, P = new Pace({ ratio: 1.5, min: 0.85, max: 2 }) } = {}) => {
+        const b = lock ? 1 / 30 : B, out = { P, sharp: 0, changes: 0 }; let t = 0, n = 0, late = 0, debt = 0;
+        while (t < secs) {
+            const w = 0.004 + (typeof gpu === 'function' ? gpu(t) : gpu) / 1000 * (P.ratio / 1.5) ** 2 * FX[P.level]; let f;
+            if (snap) f = Math.ceil(w / b - 1e-6) * b; else { debt += Math.max(b, w); f = Math.max(1, Math.round(debt / b)) * b; debt -= f; }
+            const changed = P.frame(f);
+            if (t > 20) { n++; late += f; out.sharp += P.ratio; if (changed) out.changes++; }
+            t += f;
+        }
+        return Object.assign(out, { fps: n / late, sharp: out.sharp / n });
+    };
+    const all = [false, true].flatMap(snap => [6, 9, 12, 15, 20, 28, 38].map(g => ({ g, snap, ...phone(g, { snap }) })));
+    const said = all.map(q => `${q.g}${q.snap ? 's' : ''}: ${q.fps.toFixed(0)} at ${q.sharp.toFixed(2)}`).join(', ');
+    check(all.every(q => q.fps > 58), `strong phone or weak, it settles at 60, not somewhere under it (ms to draw: fps at sharpness; ${said})`);
+    check(all[0].sharp > 1.95 && all.every((q, i) => !i || q.snap !== all[i - 1].snap || q.sharp <= all[i - 1].sharp + 0.05) && all.every(q => q.changes < 25), `as sharp as each can hold, without hunting for it (changes in 100 s: ${all.map(q => q.changes).join(' ')})`);
+    const low = phone(8, { lock: true, secs: 50 });
+    check(low.P.ratio >= 1.5 && low.P.level === 0, `held at 30 by Low Power Mode, it keeps the good picture (${low.P.ratio}, rung ${low.P.level})`);
+    const P = new Pace({ ratio: 1.5, min: 0.85, max: 2 }), calm = phone(9, { P, secs: 40 }).P.ratio; phone(30, { P, secs: 15 }); const busy = P.ratio; phone(9, { P, secs: 60 });
+    check(busy < 1.3 && P.ratio >= calm - 0.1 && P.level === 0, `a heavy fight makes it plainer, and a calm minute gives it back (${calm}, ${busy}, ${P.ratio})`);
+    const H = new Pace({ ratio: 1.5, min: 0.85, max: 2 }); for (let i = 0; i < 200; i++) H.frame(i === 50 ? 1.2 : B);
+    check(H.ratio >= 1.5 && H.level === 0, 'one long stop, loading, is no reason to draw less');
+}
+
 console.log(pass.map(p => '  ok   ' + p).join('\n'));
 if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('UNIT FAIL'); process.exit(1); }
 console.log('UNIT PASS');
