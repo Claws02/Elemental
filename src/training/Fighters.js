@@ -96,9 +96,9 @@ export class CreatureFighter extends Fighter {
     get cloth() { return this.rig?.cloth; }
     /** What they are about to do: { k: how near, 0..1, el, at: to whom (null: anybody) } or null. A guard going up is no threat. */
     get tell() {
-        const c = this.c, q = c.next, mv = this.casting?.mv || (c.state === 'windup' && q ? MOVES[q.el][q.motion][q.stance] : null);
+        const c = this.c, mv = this.casting?.mv;
         if (!this.alive || this.held || (mv && ['guard', 'wall', 'heal', 'leap'].includes(mv.kind))) return null;
-        const k = c.state === 'windup' ? Math.min(1, c.t / (c.sp.charge?.windup || 0.9)) : this.casting ? 1 - Math.max(0, this.casting.t) / this.casting.of : c.sp.behaviour === 'duelist' ? 0 : c.tell || 0;
+        const k = this.casting ? 1 - Math.max(0, this.casting.t) / this.casting.of : c.sp.behaviour === 'duelist' ? 0 : c.tell || 0;
         return k > 0 ? { k, el: mv?.el || this.el, at: c.foe || null } : null;
     }
     hand(out) { if (palm(this.rig, out)) return out; const p = this.at(out), f = this.c.facing; p.x += Math.sin(f) * 0.5; p.z += Math.cos(f) * 0.5; return p; }
@@ -115,7 +115,7 @@ export function addDuelists() {
     for (const el of ELEMENTS) SPECIES[`duelist_${el}`] = {
         tier: 1, young: false, person: BOT.looks[el], name: BOT.names[el], behaviour: 'duelist', element: el,
         hp: 100, radius: 0.42, mass: 70, speed: BOT.speed, sense: 60, reach: 1.2,
-        attack: { damage: 0, every: 2 }, charge: { windup: SKILL.normal.windup }, weak: { impact: 1, fire: 1, water: 1, wind: 1 }, fears: [], fleeAt: 0, look: {},
+        attack: { damage: 0, every: 2 }, weak: { impact: 1, fire: 1, water: 1, wind: 1 }, fears: [], fleeAt: 0, look: {},
     };
     BEHAVIOURS.duelist = {
         own: true,
@@ -137,7 +137,7 @@ export function addDuelists() {
             if (c.hp <= 0) { c.hp = 0; c.frozen = 0; if (c.ice) c.ice.visible = false; c._to('yield'); EventBus.emit(EV.CREATURE, { id: c.id, species: 'duelist', to: 'yielded', cause }); }
             return null;
         },
-        channel: c => c.state === 'windup' ? { pitch: 0.2, yaw: 0, element: c.next?.el || c.sp.element, mode: 'holding' } : c.fighter?.posing?.mode ? { pitch: 0, yaw: 0, element: c.fighter.posing.el, mode: c.fighter.posing.mode } : null,
+        channel: c => c.fighter?.posing?.mode ? { pitch: 0, yaw: 0, element: c.fighter.posing.el, mode: c.fighter.posing.mode } : null,
         stance: c => c.fighter?.posing?.stance || null,
         pose: c => { if (c.state === 'yield') { c.model.root.position.y -= 0.32; c.model.root.rotation.x = 0.25; } },
     };
@@ -157,7 +157,7 @@ export function think(arena, { passive = false } = {}) {
     };
     return (c, dt, move) => {
         const me = c.fighter, S = SKILL[arena.set.skill], b = c.body, foe = arena.nearest(me, true);
-        c.sp.charge.windup = S.windup; c.foe = foe;
+        c.foe = foe;
         if (me.held) { _getOut(arena, me, S); return; }
         if (!foe || arena.over) { b.velocity.x *= 0.85; b.velocity.z *= 0.85; return; }
         _v.set(foe.body.position.x - c.pos.x, 0, foe.body.position.z - c.pos.z);
@@ -166,7 +166,7 @@ export function think(arena, { passive = false } = {}) {
         if (me.casting) { c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
         if (me.ride) { _steer(arena, me, foe, to, d, dt); return; }
         // Now and then, up on their element: the one in their hands, or their own (as yours is).
-        if (c.state !== 'windup' && me.ready && me.breath > 0.75 && c.wait > 0.2 && d < 16 && Math.random() < S.ride * dt) { if (arena.moves.rides.start(me, arena.rideOf(me), foe)) { c.rideT = 1.4 + Math.random() * 2; c.turnT = 0; return; } }
+        if (me.ready && me.breath > 0.75 && c.wait > 0.2 && d < 16 && Math.random() < S.ride * dt) { if (arena.moves.rides.start(me, arena.rideOf(me), foe)) { c.rideT = 1.4 + Math.random() * 2; c.turnT = 0; return; } }
         // Under their own roof while something falls.
         if (c.cover > 0) { c.cover -= dt; b.velocity.x *= 0.7; b.velocity.z *= 0.7; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
         // Something coming at them: step out of its way, or guard, if they are good enough to.
@@ -185,20 +185,13 @@ export function think(arena, { passive = false } = {}) {
         if (c.dodge && (c.dodge.t -= dt) > 0) { b.velocity.x = c.dodge.x * BOT.dodgeSpeed; b.velocity.z = c.dodge.z * BOT.dodgeSpeed; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
         // Round the target, at a distance that suits, never out of the ring.
         if ((c.turnT -= dt) <= 0) { c.turnT = 1.2 + Math.random() * 2; c.orbitDir = Math.random() < 0.5 ? 1 : -1; c.like = BOT.range[0] + Math.random() * (BOT.range[1] - BOT.range[0]); }
-        if (c.state !== 'windup') {
-            _w.set(-to.z * c.orbitDir * 0.7 + to.x * Math.max(-1, Math.min(1, (d - c.like) * 0.4)), 0, to.x * c.orbitDir * 0.7 + to.z * Math.max(-1, Math.min(1, (d - c.like) * 0.4)));
-            const o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz);
-            if (out > BOT.leash) { _w.x -= ox / out * 1.5; _w.z -= oz / out * 1.5; }
-            move(_w.normalize(), BOT.speed);
-        } else { b.velocity.x *= 0.85; b.velocity.z *= 0.85; }
+        _w.set(-to.z * c.orbitDir * 0.7 + to.x * Math.max(-1, Math.min(1, (d - c.like) * 0.4)), 0, to.x * c.orbitDir * 0.7 + to.z * Math.max(-1, Math.min(1, (d - c.like) * 0.4)));
+        const o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz);
+        if (out > BOT.leash) { _w.x -= ox / out * 1.5; _w.z -= oz / out * 1.5; }
+        move(_w.normalize(), BOT.speed);
         c._face(Math.atan2(to.x, to.z), 8 * dt);
         c.wait -= dt;
-        if (c.state !== 'windup' && c.wait <= 0 && me.ready && !me.winded && d < 20) { c.next = _pick(me, Math.random() < BOT.careful ? BOT.guard : d < 5 ? BOT.near : BOT.far); c._to('windup'); }
-        if (c.state === 'windup' && c.t >= S.windup) {
-            _cast(arena, me, null, foe, c.next, S.windup);
-            c.wait = S.every * (0.75 + Math.random() * 0.5);
-            c._to('circle');
-        }
+        if (c.wait <= 0 && me.ready && !me.winded && d < 20 && _cast(arena, me, Math.random() < BOT.careful ? BOT.guard : d < 5 ? BOT.near : BOT.far, foe, undefined, S.windup)) c.wait = S.every * (0.75 + Math.random() * 0.5);
     };
 }
 
@@ -225,13 +218,13 @@ function _pick(me, list) {
     const [motion, stance] = list[Math.random() * list.length | 0].split('.');
     return { motion, stance, el: me.home[motion] };
 }
-function _cast(arena, me, list, foe, q = _pick(me, list), shown = 0) {
-    // What they have shown already counts toward the move's own wind-up: no less than yours, no more than twice.
-    const mv = MOVES[q.el][q.motion][q.stance], wind = Math.max(0, takes({ ...mv }, me).wind - shown);
-    const go = () => me.alive && foe.alive && me.ready && arena.cast(me, q.el, q.motion, q.stance, foe, { wind });
-    if (q.stance !== 'air' || me.height > 0.5) return go();
-    me.body.velocity.y = BOT.hop;                            // up first, as you would
-    arena.moves.after(0.3, go);
+function _cast(arena, me, list, foe, q = _pick(me, list), least = 0) {
+    // Made as yours is, in plain sight from the start, and never quicker than `least` s: what you see is the move itself, and it can be knocked out of their hands.
+    const up = q.stance === 'air' && me.height <= 0.5, wind = Math.max(least, takes(MOVES[q.el][q.motion][q.stance], me).wind, up ? BOT.rise : 0);
+    if (!me.alive || !foe.alive || !me.ready) return false;
+    arena.cast(me, q.el, q.motion, q.stance, foe, { wind });
+    const made = me.casting;
+    if (up) arena.moves.after(wind - BOT.rise, () => { if (made && me.casting === made) me.body.velocity.y = BOT.hop; });       // up as it is ready to go
     return true;
 }
 const rnd = () => Math.random() - 0.5;

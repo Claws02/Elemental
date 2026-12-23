@@ -17,8 +17,9 @@ The target is a steady 60 fps on an iPhone 15/16 Pro, through the heaviest momen
 | The finishing passes (glow, sun shafts, grade: `engine/Post.js`) work at a quarter size and under, on a copy of the frame; off at the ladder's last rung, on 'battery', and with no graphics chip | `Renderer.render` | One full-size pass, about nine more draw calls |
 | Ground, bark and leaves get their detail from one 64-pixel tile read at several sizes | `engine/Kit.js` | No textures to download; more reads per ground pixel (measure with `?bench`) |
 | Cheap lighting: Lambert for the world, Phong where something shines (metal, glass, water, ice) | `engine/Kit.js`, effects | The art is flat colour; physically based shading cost several times as much per pixel for the same look |
-| Phones start at 1.5× resolution (not 2×), and adapt | `engine/Renderer.js` `adapt()` | A third fewer pixels; sharpness climbs back to 2× when there's room |
-| A quality ladder under the resolution: shadows every 2nd, 3rd, 4th frame, a smaller shadow map, fewer flames | `Renderer.LEVELS` | Holds 60 in the heaviest moments; climbs back first when calm |
+| Phones start at 1.5× resolution (not 2×), and it follows what they can hold at 60 | `engine/Pace.js` | Anything under about 57 fps gives up sharpness past 1.2× first, then fresh shadows, then visible sharpness, then the glow; a step up that fails is taken back and remembered. (Until 2026-12-23 it acted only under 34 fps and climbed until 52, so many phones sat between the two.) |
+| A quality ladder taken in turn with it: shadows every 2nd, 3rd, 4th frame, a smaller shadow map, fewer flames | `Renderer.LEVELS` | Holds 60 in the heaviest moments |
+| The sky is drawn after everything solid | `Renderer._sky` | Its clouds and mountains are worked out only where they show: about a tenth of an arena frame, headless |
 | Shadows: a tight box round the hero; terrain and debris cast none | `Renderer`, `Physics.toDebris` | The shadow pass draws what matters |
 | Every building one mesh, burning or not (`world/Skin.js`) | `Structure`, `Building` | A burning village costs what a quiet one does in draw calls |
 | Scenery batched into 40 m cells, culled by distance | `world/Batcher.js`, `Game.js` | Hundreds of trees in a handful of draw calls |
@@ -45,7 +46,7 @@ The target is a steady 60 fps on an iPhone 15/16 Pro, through the heaviest momen
 
 ## The phone itself
 
-- **Low Power Mode** holds every web page and web app at 30 fps. The game notices a steady 30 with little work to do and says so, once.
+- **Low Power Mode** holds every web page and web app at 30 fps. `Pace` tries the plainest picture once, sees it is no quicker, and gives the good one back. The game notices a steady 30 with little work to do and says so, once.
 - **ProMotion (120 Hz):** the game runs at 60, which is what it is tuned for; running at 120 would double the work per second for little gain in this kind of game.
 - **Heat:** a phone that has been working hard slows itself down. Benchmark from cool.
 

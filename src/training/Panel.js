@@ -97,7 +97,7 @@ export class Panel {
         LESSON.chapters.forEach((name, i) => { if (t.coach?.steps.some(s => s.chapter === i)) chapters.append(btn(name, '', () => { t.coach.chapter(i); this.close(); }, t.coach.step?.chapter === i ? 'on' : '')); });
         const at = items.parentElement.scrollTop;
         // Online: only what is yours alone to change, and the way out.
-        if (t.live) { items.replaceChildren(btn('Back to the duel', 'it goes on meanwhile', () => this.close(), 'primary'), label('Does moving change the move?'), seg('movement', onOff), label('Show the moves on screen?'), seg('list', onOff), btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); }), label('Your moves'), this._moves()); return; }
+        if (t.live) { items.replaceChildren(btn('Back to the duel', 'it goes on meanwhile', () => this.close(), 'primary'), label('Does moving change the move?'), seg('movement', onOff), label('Show the moves on screen?'), seg('list', onOff), label('Warning rings, for beginners'), seg('rings', [['off', 'Off'], ['on', 'On']]), btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); }), label('Your moves'), this._moves()); return; }
         items.replaceChildren(
             btn('Fight', 'close this', () => this.close(), 'primary'),
             btn('Start the round again', '', () => { t.start(); this.close(); }),
@@ -114,6 +114,8 @@ export class Panel {
             label('Power'), seg('power', [['rising', 'Grows'], ['one', 'I'], ['two', 'II'], ['three', 'III']]),
             label('Can you be hurt?'), seg('hurt', onOff),
             label('Show the moves on screen?'), seg('list', onOff),
+            label('Warning rings, for beginners'), seg('rings', [['off', 'Off'], ['on', 'On']]),
+            note(S.rings === 'on' ? 'A ring closes on whoever is about to strike, and one on you when it is time to answer.' : 'Read their body, and the element in their hands: each kind of move has a wind-up of its own.'),
             label('What you have learned'), this._learned(),
             label('How each way is going'), note(`Moving changes the move: ${pct(t.results.on)}`), note(`Moving never does: ${pct(t.results.off)}`), note(`Targeting off: ${pct(t.results.free)}`),
             btn('Clear these', '', () => { t.forget(); this._render(); }),
@@ -238,7 +240,7 @@ export class Panel {
                 if (Math.abs(f.hp - g.hp) > 0.004) { g.hp = f.hp; g.bar.style.width = (f.hp * 100).toFixed(0) + '%'; }
             }
             // About to strike you: a ring of their element closes on them, and it is shut when the blow leaves.
-            const w = f.tell, q = w && w.k > WARN.least && (!w.at || w.at === me) ? t.screen(f) : null;
+            const w = t.set.rings === 'on' ? f.tell : null, q = w && w.k > WARN.least && (!w.at || w.at === me) ? t.screen(f) : null;
             g.tell.style.display = q ? '' : 'none';
             if (q) { g.tell.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -50%) scale(${(WARN.from + (1 - WARN.from) * w.k).toFixed(2)})`; g.tell.style.opacity = (0.4 + 0.6 * w.k).toFixed(2); if (g.of !== w.el) { g.of = w.el; g.tell.style.setProperty('--rune', w.el ? colour(w.el) : '#ff9a5a'); } }
             const c = f === t.target && f.alive ? t.screen(f) : null;

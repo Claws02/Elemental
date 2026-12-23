@@ -3,6 +3,14 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-23 · Read the opponent, and 60 frames a second
+
+- **Did, the rings (D-035):** off unless asked for (Setup, "Warning rings, for beginners"). Computer Wielders used to hold one pose and then make the move; they now make it in the open from the start, as a player does. Eight wind-ups by what is coming, with the element gathering bigger and where the move will come from. Same for the player and whoever they duel online.
+- **Did, the frame rate** (a phone playtest: "fps took a major hit"): (1) the quality control acted only under 34 fps and climbed until 52, so a phone could sit between; on made-up phones it held 35 to 55. `src/engine/Pace.js` holds them at 59 to 60, remembers a step that failed, and keeps the good picture in Low Power Mode. (2) Every round of the arena left its people's shapes on the graphics chip: 159 to 693 in 24 rounds, now level at 114. (3) The sky is drawn last, so only where it shows.
+- **Measured, headless, a still arena:** the four merges since online duels added about 6% to a frame; the visuals of D-028 about 30%. Drawing the sky last takes back about 10%, with the same picture (52 pixels of 334,836 differ, on moving leaves). Being online costs 0.06 to 0.15 ms a frame.
+- **Not verified:** a phone. That the old control is why the playtest's phone slowed is an inference from the simulation. `playtests/PLAYTEST_06.md`.
+- **Left:** the ground is about half of what an arena frame costs to draw; next if `?bench` says it is still too much.
+
 ## 2026-12-23 · Online duels point at the live server (`claude/duels-server-live`)
 
 - **Did:** Caleb asked (Dec 23) to set ELEMENTAL up on Cloudflare like CLAWGames. `server/` (this branch's copy, unchanged) was uploaded through the Cloudflare connector as Worker `elemental-online` in his account, with the Durable Objects `DuelRoom` and `Count` and `ORIGINS` from `wrangler.toml`. `src/data/net.js` `url` is now `https://elemental-online.calebtlawson.workers.dev`. `server/README.md` says what is live and how to upload a change (it isn't linked to GitHub).

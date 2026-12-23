@@ -28,7 +28,7 @@ Swiping up on the left thumb jumps as well, so the right one stays free.
 
 - **Breath** is the ring round the crosshair: about a fifth of it comes back each second. The same move again within 3 s uses half as much again, and more each time after (up to three times); a move of another element uses a little less. Answering a blow (blocked, met, returned, or knocked out of their hands) gives back 30%. Out of it, everything is 1.7 times slower until a third is back. Nothing is ever refused.
 - A held motion lasts as long as the breath: a little over three seconds. By hand, a throw, a gust and a steady stream use it too.
-- Struck hard while winding up, you lose the move. So do they. A ring of their element **closes on whoever is about to strike you**, and is shut when the blow leaves. A second ring closes on **you** when something is about to land: now is the time to answer.
+- Struck hard while winding up, you lose the move. So do they. **What is coming shows in the body, and in where the element gathers** (`WINDUP`, `GATHER`): one arm out and full, something straight at you; crouched with it at the heels, a charge; squatting, the ground stirring, along or out of the ground; arms up and it overhead, out of the sky; arms wide and it circling, something that stays; curled up round it, all round them; both hands at the hip, a breath; forearms crossed, a guard. For beginners, Setup has **warning rings** (off): one closes on whoever is about to strike you, one on you when it is time to answer.
 - A motion made while resting is kept, up to 0.9 s, as you meant it: one begun in the air is still the air move.
 
 | Either order | Makes |

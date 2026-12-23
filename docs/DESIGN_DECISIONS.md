@@ -449,3 +449,14 @@ Tradeoffs:   (a) leaves no hand to attack with while carried: what carries you i
 Mobile fit:  the left thumb steers as it always does; the right one, already down, goes up, down, and aside for a burst. Which element: the one last used, still in the hands; else the one a swipe up is.
 Decision:    (a) and (d). Earth is heavy and runs away downhill on its own ramp; Water stops and turns at once; Fire is fastest, sinks, and is dear; Air bounces. All cost breath and a hard blow knocks you off (`RIDES`, `RIDE`). Six deeds open six things (`MASTERY`): an ending for each ride, Counter, Quick Hands. Online, everything is open to both. Bots ride too. Flips: attacks from the air join if players only ever ride to run away; the holds move if Stone after Stone is missed.
 Verify by:   `qa/stories.js ride`, `qa/training.js 19`, `qa/online.js`, `qa/unit.mjs` · `playtests/PLAYTEST_05.md` [unverified]
+
+### D-035 The arena: you read the opponent, not a ring            Status: decided (asked for 2026-12-23 after playing; the numbers unplayed)
+Question:    How do you know a blow is coming, and which?
+Player fantasy served:   I read them, and answered
+Loop level:  moment → encounter → long term
+Options:     (a) D-033's two rings, always · (b) no rings, nothing in their place · (c) no rings; the body and the element say it, and the rings are a beginner's setting, off
+Evidence:    a phone playtest: "I actually don't like that … visual cues of their movements / the elements moving … the player must get better at recognizing things". Looked at without the rings, there was little to read: a computer Wielder held one pose for every move, and its element showed only as the move left.
+Tradeoffs:   (c) is harder at first, on purpose. A computer Wielder now makes its move in the open from the start, as you do, so a hard blow takes it out of their hands: a little easier for whoever reads it.
+Mobile fit:  outlines first, colour second: a phone shows a figure about 80 px tall. The element gathers in the hand and where the move will come from.
+Decision:    (c). **Replaces D-033's rings as the default**; breath and the ways out of ice stand. Eight wind-ups by what is coming (`WINDUP`, `GATHER`), the same for you, the bots and whoever you duel online. Flips: longer wind-ups or bigger shapes if people can't tell a charge from a throw; the rings on by themselves in the Lessons if beginners quit.
+Verify by:   `qa/training.js 18` · `playtests/PLAYTEST_06.md` [unverified]

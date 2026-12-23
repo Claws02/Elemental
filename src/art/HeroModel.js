@@ -317,6 +317,17 @@ export function buildHero(look = null) {
 // ============================================================
 
 const DAMP = 14;
+// The wind-ups, left and right: shoulders (-1.57 level ahead, -3 overhead, above 0 behind), elbows, spine [lean, twist], how far the hips sink.
+const _WINDS = {
+    cocked: { shX: [-1.45, -0.5], shZ: [-0.1, 1.75], elX: [-0.05, -0.75], spine: [-0.15, 0.35], neck: 0, sink: 0.05, thigh: [-0.55, 0.4], knee: [0.4, 0.35] },          // one arm at you, the other far back
+    coiled: { shX: [0.95, 0.95], shZ: [-0.35, 0.35], elX: [-0.15, -0.15], spine: [0.75, 0], neck: -0.6, sink: 0.24, thigh: [-1.25, 0.25], knee: [1.45, 1.05] },         // a runner's start
+    rooted: { shX: [-0.75, -0.75], shZ: [-0.55, 0.55], elX: [-0.1, -0.1], spine: [0.6, 0], neck: -0.45, sink: 0.3, thigh: [-1.15, -1.15], knee: [1.7, 1.7] },             // squatting, both hands to the ground
+    curled: { shX: [-0.95, -0.95], shZ: [0.35, -0.35], elX: [-1.9, -1.9], spine: [0.5, 0], neck: 0.35, sink: 0.14, thigh: [-0.65, -0.65], knee: [0.95, 0.95] },         // closed up round it
+    skyward: { shX: [-2.85, -2.85], shZ: [-0.35, 0.35], elX: [-0.1, -0.1], spine: [-0.25, 0], neck: -0.45, sink: 0, thigh: [-0.15, 0.2], knee: [0.15, 0.1] },            // both arms straight up
+    drawn: { shX: [-0.35, 0.45], shZ: [0.45, 0.2], elX: [-1.5, -1.25], spine: [0.1, 0.8], neck: 0, sink: 0.14, thigh: [-0.7, 0.4], knee: [0.8, 0.6] },                  // both hands at one hip
+    sweeping: { shX: [-0.9, -0.9], shZ: [-1.3, 1.3], elX: [-0.1, -0.1], spine: [0, 0], neck: 0, sink: 0.08, thigh: [-0.3, 0.25], knee: [0.4, 0.35], turn: 7 },         // arms wide, going round
+    braced: { shX: [-1.35, -1.35], shZ: [0.4, -0.4], elX: [-1.3, -1.3], spine: [-0.12, 0], neck: 0.1, sink: 0.12, thigh: [-0.4, 0.4], knee: [0.6, 0.45] },               // forearms crossed in front
+};
 const _lerp = (a, b, k) => a + (b - a) * k;
 
 export class HeroAnimator {
@@ -407,7 +418,7 @@ export class HeroAnimator {
 
         // Channelling: the lead arm reaches toward the held object, the other
         // braces. Pitch 0 is level; positive pitch is up. Each element has its own stance.
-        if (channel && this._stance(T, channel, run)) { T.spineY += channel.yaw * 0.35; snap = channel.mode === 'jet' ? 2.6 : 1.3; }
+        if (channel && this._stance(T, channel, run)) { T.spineY += channel.yaw * 0.35; snap = channel.mode === 'jet' ? 2.6 : _WINDS[channel.mode] ? 2.2 : 1.3; }
         else if (channel) {
             const reach = -(Math.PI / 2) - channel.pitch;
             T.shX[1] = reach;
@@ -624,10 +635,19 @@ export class HeroAnimator {
      * targets T; returns false to leave it to the plain reach. `mode` is Intent's state:
      * holding · stream · jet · wind · raising · ground (the hold before a stone comes up).
      */
+    // Winding up a move (data/training.js WINDUP): held big and still enough to be known by its outline, straining as it fills.
+    _windup(T, mode, low) {
+        const W = _WINDS[mode], w = this.clock, q = Math.sin(w * 24) * 0.03, turn = W.turn ? w * W.turn : 0;
+        T.shX = [W.shX[0] + q + Math.sin(turn) * (W.turn ? 0.5 : 0), W.shX[1] + q + Math.sin(turn + Math.PI) * (W.turn ? 0.5 : 0)]; T.shZ = [...W.shZ]; T.elX = [...W.elX];
+        T.spineX = W.spine[0]; T.spineY += W.spine[1]; T.neckX = W.neck; T.hipsY -= W.sink * low;
+        T.thighX = T.thighX.map((v, i) => _lerp(v, W.thigh[i], low)); T.kneeX = T.kneeX.map((v, i) => _lerp(v, W.knee[i], low));
+        return true;
+    }
     _stance(T, ch, run) {
         const reach = -(Math.PI / 2) - ch.pitch, t = this.modeT, w = this.clock, low = 1 - run;
         const ease = Math.min(1, t / 0.2);
         const brace = (front, back, knee) => { T.thighX = [_lerp(T.thighX[0], front, low), _lerp(T.thighX[1], back, low)]; T.kneeX = T.kneeX.map(v => Math.max(v, knee * low)); };
+        if (_WINDS[ch.mode]) return this._windup(T, ch.mode, low);
         switch (ch.mode) {
         case 'ground': {                                 // bent to the ground, the lead hand down on it
             T.shX[1] = _lerp(T.shX[1], -0.55, ease); T.elX[1] = -0.1; T.shZ[1] = 0.1;

@@ -12,7 +12,7 @@
 //   9. the birds are beaten with Water alone, by touch
 //  10. every opponent turns up; everyone-for-themselves fights itself
 //  11. other scenes have none of it
-//  18. you are warned: a ring closes on whoever is about to strike, another on you when it is time; answering gives breath back, the same move again costs more; out of the ice by touch
+//  18. you can see it coming: nothing on the screen unless asked for, a body and an element that say what it is, for as long as they should; with the beginner's setting on, a ring closes on whoever is about to strike, another on you when it is time; answering gives breath back, the same move again costs more; out of the ice by touch
 //  12. to 17: the lessons done by touch from first to last: all four elements; fire; earth; water; air; water without moving
 //
 // usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/training.js [checks, e.g. 3 4 6]   (none named: all of them)
@@ -53,7 +53,7 @@ const W = 852, H = 393;
     const ready = () => page.waitForFunction(() => window.__EL?.lab && window.__EL.ready, null, { timeout: 90000 });
     const setup = async o => { await ev(async o => {
         const L = __EL.lab;
-        Object.assign(L.set, { element: 'all', lock: 'on', movement: 'on', opponent: 'partners', theirs: 'same', skill: 'normal', hurt: 'off', list: 'on' }, o);
+        Object.assign(L.set, { element: 'all', lock: 'on', movement: 'on', opponent: 'partners', theirs: 'same', skill: 'normal', hurt: 'off', list: 'on', rings: 'off' }, o);
         L.results = {}; L.start();
         window.__cast = []; if (!L.__on) { L.__on = true; const c = L.moves.cast.bind(L.moves); L.moves.cast = (by, mv, t, q) => { if (by.hero) window.__cast.push(mv.name); return c(by, mv, t, q); }; }
         await __W(250);
@@ -354,7 +354,32 @@ const W = 852, H = 393;
 
     // ---- 18
     if (want(18)) {
-        await setup({ opponent: 'duel', theirs: 'fire', skill: 'normal', element: 'all', lock: 'on', movement: 'on', hurt: 'off' }); await ev(() => __EL.lab.next());
+        // As it comes: no rings, and every blow is made in plain sight. Two rounds' worth, whatever they choose to do.
+        const T18 = await ev(async () => { const m = await import('./src/data/training.js'); window.__T = m; return { fresh: m.CHOICES.rings[0], least: m.SKILL.normal.windup }; });
+        await setup({ opponent: 'duel', theirs: 'same', skill: 'normal', element: 'all', lock: 'on', movement: 'on', hurt: 'off' }); await ev(() => __EL.lab.next());
+        const plain = await ev(async () => {
+            const L = __EL.lab, t0 = __EL.particles.t, out = { blows: 0, rings: 0, shapes: {}, wrong: [], quick: [], hidden: 0 }, f = L.fighters[1]; let was = null;
+            const now = document.querySelector('.tr-now'); new MutationObserver(() => { if (now.classList.contains('on')) out.rings++; }).observe(now, { attributes: true, attributeFilter: ['class'] });
+            f.breath = 1; f.c.wait = 0.2;
+            while (__EL.particles.t - t0 < 20) {
+                await new Promise(r => requestAnimationFrame(r));
+                const c = f.casting, g = L.panel.tags.get(f); if (g && g.tell.style.display !== 'none') out.rings++;
+                if (c && c !== was) {
+                    const mv = c.mv, guard = __T.WINDUP[mv.kind] === 'braced', shape = __T.WINDUP[mv.dive || mv.then?.dive ? 'dive' : mv.kind];
+                    out.blows++; out.shapes[f.posing?.mode] = (out.shapes[f.posing?.mode] || 0) + 1;
+                    if (shape && f.posing?.mode !== shape && c.of > 0.05) out.wrong.push([mv.name, f.posing?.mode]);
+                    if (!guard && c.of < __T.SKILL.normal.windup - 0.01 && L.over === null) out.quick.push([mv.name, +c.of.toFixed(2)]);
+                }
+                was = c; f.breath = 1; f.winded = false;
+            }
+            return out;
+        });
+        check(T18.fresh === 'off' && plain.rings === 0 && plain.blows >= 4, `no ring unless you ask for it (${plain.blows} moves made, ${plain.rings} rings)`);
+        check(!plain.wrong.length && !plain.quick.filter(q => q[1] < 0.2).length && Object.keys(plain.shapes).length >= 2, `the body says what kind of move is coming (${JSON.stringify(plain)})`);
+        // Struck while making one, a bot loses it, as you do.
+        const lost = await ev(async () => { const L = __EL.lab; L.start(); await __W(100); L.next(); const f = L.fighters[1]; f.c.mind = () => {}; await __W(500); L.moves.clear(); f.breath = 1; f.restT = 0; const mv = L.cast(f, 'fire', 'tap', 'still', L.hero, { wind: 0.55 }); await __W(150); const was = !!f.casting; L.moves.hit(L.hero, f, 12, 'earth', {}); return { was, now: !!f.casting }; });
+        check(lost.was && !lost.now, `hit them while they wind up, and the move is gone (${JSON.stringify(lost)})`);
+        await setup({ opponent: 'duel', theirs: 'fire', skill: 'normal', element: 'all', lock: 'on', movement: 'on', hurt: 'off', rings: 'on' }); await ev(() => __EL.lab.next());
         // Every frame for a while: is the ring up exactly while a blow is being made, and does it close?
         const rings = await ev(async () => {
             const L = __EL.lab, f = L.fighters[1], t0 = __EL.particles.t, out = { missed: 0, idle: 0, up: 0, blows: 0, widest: 0, least: 9, due: 0 }; let was = false;
@@ -372,7 +397,7 @@ const W = 852, H = 393;
             L.start(); await __W(100); L.next(); { const h = L.hero, f = L.fighters[1], a = h.body.position; f.c.mind = () => {}; await __W(900); on = 0; f.body.position.set(a.x, a.y, a.z - 9); await __W(100); L.moves.cast(f, L.moveOf('fire', 'tap', 'still'), h); await __W(1200); }
             out.due = on; return out;
         });
-        check(rings.blows >= 2 && rings.missed <= 2 && rings.idle <= 2 && rings.widest > 1.8 && rings.least < 1.45, `a ring closes on whoever is about to strike, and only then (${JSON.stringify(rings)})`);
+        check(rings.blows >= 2 && rings.missed <= 2 && rings.idle <= 2 && rings.widest > 1.8 && rings.least < 1.45, `the beginner's setting: a ring closes on whoever is about to strike, and only then (${JSON.stringify(rings)})`);
         check(rings.due >= 1, `another closes on you when it is nearly there (${rings.due} times)`);
         await ev(() => { __EL.lab.fighters[1].c.mind = () => {}; });
         // Breath: back for answering, dearer for the same again.
@@ -380,6 +405,9 @@ const W = 852, H = 393;
         check(read.lost && read.broke > 0.25 && read.twice === 0, `knocking a move out of their hands gives you breath, once for one blow (${JSON.stringify(read)})`);
         const dear = await ev(async () => { const L = __EL.lab, h = L.hero, cost = async ms => { L.moves.clear(); h.last = null; const out = []; for (const m of ms) { h.breath = 1; h.winded = false; h.restT = 0; h.casting = null; L.motion(m); out.push(+(1 - h.breath).toFixed(2)); await __W(300); } return out; }; return { same: await cost(['tap', 'tap', 'tap', 'tap']), mixed: await cost(['tap', 'side', 'tap', 'side']) }; });
         check(dear.same[3] > dear.same[0] * 2 && dear.mixed[3] < dear.mixed[1] * 1.05 && dear.mixed.every(c => c < 0.2), `the same move again takes more breath each time, changing it doesn't (${JSON.stringify(dear)})`);
+        // Round after round, those who left take their shapes off the graphics chip with them.
+        const kept = await ev(async () => { const L = __EL.lab, R = (await import('./src/engine/Renderer.js')).get().renderer, n = []; for (let i = 0; i < 9; i++) { L.start(); await __W(250); n.push(R.info.memory.geometries); } return n; });
+        check(Math.max(...kept.slice(5)) <= Math.max(...kept.slice(1, 5)) + 12, `nothing piles up from round to round (${kept.join(' ')} shapes)`);
         // Out of the ice with the thumb, locked on and not.
         for (const [m, lock] of [['tap', 'on'], ['side', 'on'], ['side', 'off']]) {
             await setup({ opponent: 'partners', element: 'all', lock }); if (lock === 'on') await ev(() => __EL.lab.next());

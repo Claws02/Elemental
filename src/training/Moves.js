@@ -20,7 +20,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ELEMENT } from '../art/Palette.js';
-import { FLASK, MASTERY, RIDE, RIDES, WARN, ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
+import { WINDUP, FLASK, MASTERY, RIDE, RIDES, WARN, ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
 import { Spectacle } from './Spectacle.js';
 import { Matter, AIR, DUST, MIST } from './Matter.js';
 import { Stories } from './Stories.js';
@@ -96,12 +96,12 @@ export class Moves {
         const src = this.story.near(by, mv.el);
         mv = { ...scale(mv, this.power(by, mv.el, src)), id: mv.id, tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
         this.tales.push(mv.tale); if (this.tales.length > 40) this.tales.shift();
-        const T = takes(mv, by, this.M.t), w = by.quickT > 0 ? 0 : wind ?? T.wind;
+        const T = takes(mv, by, this.M.t), w = wind ?? (by.quickT > 0 ? 0 : T.wind);
         if (by.quickT > 0) { by.quickT = 0; this.arena.onEdge?.(by, 'answer'); }
         if (by.counterT > 0 && mv.dmg) { by.counterT = 0; mv.dmg *= MASTERY.block.worth; mv.power = (mv.power || 1) * MASTERY.block.worth; this.arena.onEdge?.(by, 'block'); }
         breathe(by, T.breath); by.last = made(mv, by, this.M.t); by.restT = 0;
         if (mv.kind !== 'rush' || !dir) by.face(to);
-        if (w > 0.05) by.posing = { t: w, el: mv.el, mode: 'holding' };
+        if (w > 0.05) by.posing = { t: w, el: mv.el, mode: WINDUP[mv.dive || mv.then?.dive ? 'dive' : mv.kind] || 'holding' };
         this._answer(by, mv);
         mv.from = this.story.source(by, mv, src, to.clone());
         by.casting = { mv, target, dir, t: w, of: Math.max(0.01, w), rest: T.rest };
