@@ -2,27 +2,81 @@
 // COACH — learning the moves by doing them, one at a time
 // ============================================================
 //
-// The Lessons in the Training Arena: each step (data/training.js LESSONS) says
-// what to do and draws the stroke on screen; doing it goes on to the next.
-// The arena tells it what happened: did('lock'|'move'|'hold'|'combo', what).
+// The Lessons in the Training Arena, for whichever element is chosen, or all
+// four: every move on its list, then what it is to be hit and how to stop it.
+// Built from the lists themselves (data/training.js MOVES, HOLDS, COMBOS,
+// THROUGH, LESSON), so a new move is taught as soon as it exists.
+//
+// A step says what to do and draws the stroke on screen; doing it goes on to
+// the next. What needs something coming at you, your partner throws. The arena
+// tells it what happened: did('lock'|'move'|'hold'|'combo'|'block'|'meet'|
+// 'answer'|'free', what). Any step can be skipped.
 // ============================================================
-import { LESSONS } from '../data/training.js';
+import { ELEMENT } from '../art/Palette.js';
+import { COMBOS, HOLDS, HOME, LESSON, MOTIONS, MOVES, STATE, STRING, THROUGH } from '../data/training.js';
+
+const up1 = s => s[0].toUpperCase() + s.slice(1);
+
+/** Every step for `element` ('all' or one of them). `moving`: does how you move change the move? Pure: qa/unit.mjs reads it. */
+export function lessons(element = 'all', moving = true) {
+    const of = m => element === 'all' ? HOME[m] : element, S = LESSON.stroke, steps = [], say = m => ELEMENT[of(m)].name;
+    const add = (chapter, o) => steps.push({ chapter, ...o });
+    // How a move of each stance is asked for: with the left thumb, or without it.
+    const how = (m, stance) => {
+        const s = S[m];
+        if (stance === 'still') return { text: moving ? `Stand, or go sideways: ${s}.` : `${up1(s)}.` };
+        if (!moving) return stance === 'back' ? { text: `${up1(s)}, then swipe down.` } : { text: `${up1(s)}, ${STRING.order.indexOf(stance) + 1} times running.` };
+        return { toward: { text: `Push the stick toward them and ${s}.`, stick: 'up' }, back: { text: `Pull the stick back and ${s}.`, stick: 'down' }, air: { text: `Jump, and ${s} before you land.`, jump: true } }[stance];
+    };
+    add(0, { title: 'Lock on', text: 'Tap your partner.', need: ['lock'] });
+    for (const [i, stance] of ['still', 'toward', 'back', 'air'].entries()) {
+        for (const m of MOTIONS) {
+            const mv = MOVES[of(m)][m][stance], h = how(m, stance);
+            add(i, { title: element === 'all' ? `${say(m)}: ${mv.name}` : mv.name, el: of(m), draw: m, stick: h.stick, jump: h.jump, text: `${h.text} ${mv.hide ? 'Nobody sees you in it.' : LESSON.does[mv.kind]}`, need: ['move', `${m}.${stance}`] });
+        }
+        if (!i) add(0, { title: `Keep it going: ${HOLDS[element === 'all' ? 'water' : element].name}`, el: element === 'all' ? 'water' : element, draw: element === 'all' ? 'side' : 'tap', hold: true, text: `${up1(S[element === 'all' ? 'side' : 'tap'])}, and keep your thumb down. It uses your breath: the ring round the crosshair.`, need: ['hold'] });
+    }
+    // What comes at you.
+    const [bm, bf] = LESSON.block[element], [mm, mf] = LESSON.meet[element], [am, af] = LESSON.answer[element], B = MOVES[of(bm)][bm].back, foe = id => { const [e, m, s] = id.split('.'); return { ...MOVES[e][m][s] }; };
+    add(4, { title: 'From above', el: of(bm), draw: bm, stick: moving ? 'down' : null, foe: foe(bf), text: `${foe(bf).name} is coming. ${how(bm, 'back').text} ${B.kind === 'wall' ? `${B.name} bends over you.` : `${B.name} takes it.`}`, need: ['block'] });
+    add(4, { title: 'Meet it', el: of(mm), draw: mm, foe: foe(mf), text: `Something is falling on you: ${S[mm]} while it falls, and yours goes up to it.`, need: ['meet'] });
+    add(4, { title: element === 'air' ? 'Blow it back' : { fire: 'Take the fire in', earth: 'Catch it', water: 'Lead it round' }[of(am)], el: of(am), draw: am, foe: foe(af), text: `As it reaches you, ${S[am]}.`, need: ['answer'] });
+    add(4, { title: 'Frozen', el: 'water', ice: true, text: 'Held in ice. Tap, tap, tap: the ice cracks sooner.', need: ['free'] });
+    // Two things made into one.
+    for (const [a, b, k] of LESSON.walls[element] || []) add(5, { title: THROUGH[k].name, el: of(b), draw: a, then: b, stick: moving ? 'down' : null, text: moving ? `Stick back: ${S[a]}, and a wall stands. Let go of the stick, face it, and ${S[b]}.` : `${up1(S[a])}, swipe down, and a wall stands. Now ${S[b]}.`, need: ['combo', THROUGH[k].name] });
+    if (element === 'all') for (const [a, b] of LESSON.combos) { const c = COMBOS[[HOME[a], HOME[b]].sort().join('+')]; add(5, { title: `${say(a)} and ${say(b)}: ${c.name}`, draw: a, then: b, text: `${up1(S[a])}, then ${S[b]}.`, need: ['combo', c.name] }); }
+    return steps;
+}
 
 export class Coach {
-    constructor(arena) { this.arena = arena; this.i = 0; this.rest = 0; this.show(); }
-    get step() { return LESSONS[this.i]; }
-    show() { const s = this.step; this.arena.panel.coach(s ? { ...s, n: this.i + 1, of: LESSONS.length } : null); }
+    constructor(arena) { this.arena = arena; this.i = 0; this.rest = 0; this.foeT = 1.2; this.steps = lessons(arena.set.element, arena.set.movement === 'on'); this.show(); }
+    get step() { return this.steps[this.i]; }
+    show() { const s = this.step; this.foeT = 1.4; this.arena.panel.coach(s ? { ...s, n: this.i + 1, of: this.steps.length, part: LESSON.chapters[s.chapter] } : null); }
     did(kind, what) {
         const s = this.step;
+        // Without moving, the way to a guard is through a blow, which may meet the thing first: as good.
+        if (kind === 'meet' && s?.need[0] === 'block' && this.arena.set.movement === 'off') kind = 'block';
         if (!s || this.rest > 0 || s.need[0] !== kind || (s.need[1] && s.need[1] !== what)) return;
         this.rest = 0.9;
         this.arena.panel.coachDone();
         this.arena.sound('chime');
     }
+    /** On to the next without doing it; or to the first of a chapter. */
+    skip() { this.rest = 0; this._to(this.i + 1); }
+    chapter(n) { const i = this.steps.findIndex(s => s.chapter === n); this.rest = 0; this._to(this.arena.target ? Math.max(1, i) : i); }
+    _to(i) { this.i = Math.max(0, i); this.arena.together(14); this.show(); if (!this.step) this.arena.panel.say('That\u2019s all of them', null, 'Setup \u2192 Duel, when you\u2019re ready', 4); }
     update(dt) {
-        if (this.rest <= 0 || (this.rest -= dt) > 0) return;
-        this.i++;
-        this.show();
-        if (!this.step) { this.arena.panel.say('That\u2019s all of them', null, 'Setup \u2192 Duel, when you\u2019re ready', 4); }
+        const A = this.arena, s = this.step;
+        A.g.vitals.health = Math.max(A.g.vitals.health, 60);                 // nobody is beaten in a lesson
+        if (this.rest > 0) { A.panel.cue(false); if ((this.rest -= dt) <= 0) this._to(this.i + 1); return; }
+        const you = A.hero, p = A.fighters[1];
+        A.together(22);
+        // The moment to do it.
+        A.panel.cue(!!s?.foe && !!(s.need[0] === 'answer' ? A.moves.incoming(you) : A.moves.above.over(you)));
+        if (!s || !p?.alive || !(s.foe || s.ice) || (this.foeT -= dt) > 0 || you.held) return;
+        this.foeT = LESSON.every;
+        if (s.ice) { you.heldT = 0; A.moves.states.hold(you, 'frozen', STATE.frozen.most, { by: p }); return; }
+        p.dmgK = LESSON.dmg; p.casting = null; p.restT = 0; p.breath = 1; p.heldT = 1;
+        if (!p.held) A.moves.cast(p, { ...s.foe, fells: 0, speed: Math.min(s.foe.speed || 99, LESSON.slow), fall: LESSON.fall, follow: you }, you);
     }
 }

@@ -15,13 +15,17 @@ import { SPECIES } from '../data/creatures.js';
 import { BEHAVIOURS } from '../creatures/Behaviours.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { BOT, ELEMENTS, HOME, MARK, POSES, SKILL } from '../data/training.js';
+import { BOT, ELEMENTS, HOME, MARK, MOVES, POSES, SKILL, TEMPO } from '../data/training.js';
+import { breathe, takes } from './Tempo.js';
 
 const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 class Fighter {
-    constructor(id, name, side) { Object.assign(this, { id, name, side, charge: null, posing: null, guard: null, slowT: 0, heldT: 0, hiddenT: 0, rush: null }); }
+    constructor(id, name, side) { Object.assign(this, { id, name, side, charge: null, posing: null, guard: null, slowT: 0, heldT: 0, hiddenT: 0, rush: null,
+        held: null, casting: null, restT: 0, breath: 1, winded: false, last: null, wetT: 0, mudT: 0, chill: 0, rootT: 0, blindT: 0 }); }
+    /** Can a move be made now? Not while another is, nor right after it, nor held (States.js). */
+    get ready() { return !this.casting && !this.rush && !this.held && this.restT <= 0; }
     /** The chest: what moves aim at. */
     at(out = new THREE.Vector3()) { const p = this.body.position; return out.set(p.x, p.y + this.chest, p.z); }
     get height() { return Ground.above(this.body.position) - this.radius; }
@@ -34,7 +38,9 @@ class Fighter {
     tick(dt) {
         this.slowT = Math.max(0, this.slowT - dt);
         this.hiddenT = Math.max(0, this.hiddenT - dt);
-        this.heldT = Math.max(0, this.heldT - dt);
+        if (!this.held) this.heldT = Math.max(0, this.heldT - dt);
+        this.restT = Math.max(0, this.restT - dt);
+        breathe(this, -TEMPO.back * dt);
         if (this.charge && (this.charge.t -= dt) <= 0) this.charge = null;
         if (this.posing && (this.posing.t -= dt) <= 0) this.posing = null;
         if (this.guard && (this.guard.t -= dt) <= 0) this.guard = null;
@@ -66,8 +72,6 @@ export class HeroFighter extends Fighter {
     act(big) { this.player.anim[big ? 'lift' : 'throw'](); }
     hurt(amount, el, by) { this.vitals.hurt(amount, el, by?.id); }
     heal(k) { this.vitals.heal(k); }
-    daze(s) { this.slowT = Math.max(this.slowT, s); }
-    freeze(s) { this.slowT = Math.max(this.slowT, s); }
     tick(dt) { super.tick(dt); if (this.slowT > 0) this.player.mired = Math.max(this.player.mired || 0, 0.1); }
 }
 
@@ -87,8 +91,6 @@ export class CreatureFighter extends Fighter {
     act(big) { this.c.model.anim?.[big ? 'lift' : 'throw'](); }
     hurt(amount, el, by) { this.byMove = true; this.c.react(KIND[el], amount, by?.hero ? 'player' : 'environment'); this.byMove = false; }
     heal(k) { this.c.hp = Math.min(this.c.maxHp, this.c.hp + k); }
-    daze(s) { this.c.daze(s); }
-    freeze(s) { this.c.freeze(s, 'player'); }
     tick(dt) { super.tick(dt); if (this.slowT > 0) this.c.mired = 0.1; }
 }
 
@@ -129,6 +131,7 @@ export function addDuelists() {
 /** Give Wielder `c` a mind: `arena` is Training.js (its fighters, moves and settings). */
 export function think(arena, { passive = false } = {}) {
     if (passive) return (c, dt, move) => {
+        if (c.fighter.held) return;
         const h = arena.hero.body.position, far = Math.hypot(h.x - c.pos.x, h.z - c.pos.z);
         // Knocked away, they walk back to where you can reach them.
         if (far > BOT.partner) c.back = true; else if (far < BOT.partner - 2) c.back = false;
@@ -140,16 +143,21 @@ export function think(arena, { passive = false } = {}) {
     return (c, dt, move) => {
         const me = c.fighter, S = SKILL[arena.set.skill], b = c.body, foe = arena.nearest(me, true);
         c.sp.charge.windup = S.windup;
+        if (me.held) return;
         if (!foe || arena.over) { b.velocity.x *= 0.85; b.velocity.z *= 0.85; return; }
         _v.set(foe.body.position.x - c.pos.x, 0, foe.body.position.z - c.pos.z);
         const d = Math.max(0.01, _v.length()), to = _v.clone().divideScalar(d);
         if (me.rush) { c._face(Math.atan2(to.x, to.z), 12 * dt); return; }
+        if (me.casting) { c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        // Under their own roof while something falls.
+        if (c.cover > 0) { c.cover -= dt; b.velocity.x *= 0.7; b.velocity.z *= 0.7; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
         // Something coming at them: step out of its way, or guard, if they are good enough to.
         const shot = arena.moves.incoming(me);
         if (shot && shot.seen !== c.id) {
             shot.seen = c.id;
-            const r = Math.random();
-            if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: -shot.v.z * s, z: shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
+            const r = Math.random(), falls = shot.v.y < -6;
+            if (falls && me.ready && r < S.guard * 1.6) { if (_cast(arena, me, _covers(me), foe)) c.cover = 1.1; }       // out from under it, or under cover
+            else if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: falls ? (c.pos.x - shot.p.x || rnd()) : -shot.v.z * s, z: falls ? (c.pos.z - shot.p.z || rnd()) : shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
             else if (r < S.dodge + S.guard) {
                 // In kind, if they have that element, timed as you would have to; or behind a guard.
                 const el = shot.look === 'ice' ? 'water' : shot.mv.el, motion = Object.keys(HOME).find(m => HOME[m] === el);
@@ -167,9 +175,9 @@ export function think(arena, { passive = false } = {}) {
         } else { b.velocity.x *= 0.85; b.velocity.z *= 0.85; }
         c._face(Math.atan2(to.x, to.z), 8 * dt);
         c.wait -= dt;
-        if (c.state !== 'windup' && c.wait <= 0 && d < 20) { c.next = _pick(me, Math.random() < BOT.careful ? BOT.guard : d < 5 ? BOT.near : BOT.far); c._to('windup'); }
+        if (c.state !== 'windup' && c.wait <= 0 && me.ready && !me.winded && d < 20) { c.next = _pick(me, Math.random() < BOT.careful ? BOT.guard : d < 5 ? BOT.near : BOT.far); c._to('windup'); }
         if (c.state === 'windup' && c.t >= S.windup) {
-            _cast(arena, me, null, foe, c.next);
+            _cast(arena, me, null, foe, c.next, S.windup);
             c.wait = S.every * (0.75 + Math.random() * 0.5);
             c._to('circle');
         }
@@ -181,9 +189,15 @@ function _pick(me, list) {
     const [motion, stance] = list[Math.random() * list.length | 0].split('.');
     return { motion, stance, el: me.el || HOME[motion] };
 }
-function _cast(arena, me, list, foe, q = _pick(me, list)) {
-    const go = () => me.alive && foe.alive && arena.cast(me, q.el, q.motion, q.stance, foe);
+function _cast(arena, me, list, foe, q = _pick(me, list), shown = 0) {
+    // What they have shown already counts toward the move's own wind-up: no less than yours, no more than twice.
+    const mv = MOVES[q.el][q.motion][q.stance], wind = Math.max(0, takes({ ...mv }, me).wind - shown);
+    const go = () => me.alive && foe.alive && me.ready && arena.cast(me, q.el, q.motion, q.stance, foe, { wind });
     if (q.stance !== 'air' || me.height > 0.5) return go();
     me.body.velocity.y = BOT.hop;                            // up first, as you would
     arena.moves.after(0.3, go);
+    return true;
 }
+const rnd = () => Math.random() - 0.5;
+// Of its guards, those that stop what falls.
+const _covers = me => BOT.guard.filter(id => { const [m, s] = id.split('.'), mv = MOVES[me.el || HOME[m]][m][s]; return ['wall', 'guard'].includes(mv.kind); });

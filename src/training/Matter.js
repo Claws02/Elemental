@@ -26,7 +26,7 @@ import { Ground } from '../world/Ground.js';
 import { quality } from '../engine/Renderer.js';
 import { MATTER } from '../data/training.js';
 
-const N = { stone: 200, slab: 24, flame: 170, veil: 120, leaf: 70, orb: 40, crown: 8, pool: 20 };
+const N = { stone: 200, slab: 44, flame: 170, veil: 120, leaf: 70, orb: 40, crown: 8, pool: 20, ice: 150 };
 const DUST = 0, MIST = 1, AIR = 2;                              // what a veil is made of
 const HOSES = 8, RINGS = 18, SIDES = 7, V = (RINGS + 1) * SIDES;
 const UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -112,6 +112,40 @@ const VEIL = /* glsl */`
             al *= vD.z;
             gl_FragColor = vec4(c * lit * al, al);
         }`;
+// Ice: knocked into facets, no two limbs of it alike. instanceColor = (how much of it is there, how cracked, what: 0 ice · 1 only wet · 2 the clear block).
+function _shard() {
+    const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i); const k = 0.95 + 0.22 * hash(Math.round(_v.x * 9) * 7 + Math.round(_v.y * 9) * 13 + Math.round(_v.z * 9) * 31); p.setXYZ(i, _v.x * k, _v.y * (0.94 + k * 0.06), _v.z * k); }
+    return g;
+}
+const _ice = () => new THREE.ShaderMaterial({
+    uniforms: { uTile: { value: surfaceTile() }, uTime: wind.time, uHigh: sky.high, uLow: sky.low, uSun: sky.sun, uDir: sky.dir },
+    vertexShader: /* glsl */`
+        varying vec3 vW, vP, vK;
+        void main() { vec4 w = instanceMatrix * vec4(position, 1.0); vW = w.xyz; vK = instanceColor;
+            vP = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) + instanceMatrix[0].x; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D uTile; uniform float uTime; uniform vec3 uHigh, uLow, uSun, uDir;
+        varying vec3 vW, vP, vK;
+        void main() {
+            vec3 V = normalize(cameraPosition - vW), n = normalize(cross(dFdx(vW), dFdy(vW)));
+            if (dot(n, V) < 0.0) n = -n;
+            bool wet = vK.z > 0.5 && vK.z < 1.5;
+            vec3 t = texture2D(uTile, vP.xy * 1.7 + vP.z).rgb - 0.5, t2 = texture2D(uTile, wet ? vec2(vP.x * 3.0 + vP.z * 2.0, vP.y * 0.7 + uTime * 0.35) : vP.zy * 2.9).rgb - 0.5;
+            n = normalize(n + (wet ? vec3(t2.r, 0.0, t2.g) * 1.3 : vec3(t.r, t2.r, t.g) * 0.5));
+            float f = pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 2.0), sun = pow(max(0.0, dot(reflect(-V, n), normalize(uDir))), wet ? 26.0 : 34.0);
+            vec3 S = mix(uLow, uHigh, clamp(reflect(-V, n).y * 1.2, 0.0, 1.0)); vec3 col; float a;
+            if (wet) { col = S + uSun * sun; a = (0.1 + f * 0.3 + sun * 0.8 + smoothstep(0.1, 0.25, t2.b) * 0.22) * vK.x; }
+            else {
+                float line = min(abs(t.b), abs(t2.b)), w = 0.004 + vK.y * 0.035, cr = smoothstep(w, w * 0.35, line) * (0.1 + vK.y * 1.1), milk = smoothstep(-0.12, 0.3, t.b + t2.g * 0.6);
+                float lit = 0.5 + 0.5 * dot(n, normalize(uDir)); col = mix(vec3(0.2, 0.55, 0.8), vec3(0.78, 0.93, 1.0), clamp(0.1 + milk * 0.45 + f * 0.6, 0.0, 1.0)) * (0.5 + 0.6 * lit) + S * (0.08 + f * 0.25) + uSun * sun * 0.9 + cr;
+                a = vK.z > 1.5 ? 0.34 + f * 0.5 + sun + cr * 0.6 + milk * 0.16 : 0.58 + milk * 0.24 + f * 0.35 + sun + cr * 0.5;
+                a *= min(1.0, vK.x * 1.6);
+            }
+            gl_FragColor = vec4(min(col, vec3(1.25)), clamp(a, 0.0, 0.96));
+        }`,
+    transparent: true, depthWrite: false,
+});
 // Water: clear in the middle, the sky at its edges, the sun on it. Colours as the screen shows them, like the sky's.
 const _water = hose => new THREE.ShaderMaterial({
     uniforms: { uTile: { value: surfaceTile() }, uTime: wind.time, uHigh: sky.high, uLow: sky.low, uSun: sky.sun, uDir: sky.dir },
@@ -200,6 +234,7 @@ export class Matter {
         this.mesh = {
             stone: inst(_rock(1, 3), stone, N.stone, { castShadow: true, receiveShadow: true }),
             slab: inst(_slab(), stone, N.slab, { castShadow: true, receiveShadow: true }),
+            ice: inst(_shard(), _ice(), N.ice, { renderOrder: 2 }),
             pool: inst(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), _ground(), N.pool, { renderOrder: 1 }),
             orb: inst(new THREE.SphereGeometry(1, 16, 12), _water(false), N.orb, { renderOrder: 2 }),
         };
@@ -209,7 +244,7 @@ export class Matter {
         this.mesh.leaf = inst(leaf, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), N.leaf);
         this.mesh.crown = inst(crown, this.mesh.orb.material, N.crown, { renderOrder: 2 });
         this.flame = this._streams(N.flame, FLAME.f, 3); this.veils = this._streams(N.veil, VEIL, 2); this._hoses();
-        this.loose = []; this.fires = []; this.pools = []; this.crowns = []; this.licks = []; this.gusts = []; this.drifts = []; this.leaves = []; this.hoses = new Map();
+        this.loose = []; this.fires = []; this.pools = []; this.crowns = []; this.licks = []; this.gusts = []; this.drifts = []; this.leaves = []; this.roofs = []; this.hoses = new Map();
     }
     get materials() { return [this.flame.material, this.veils.material, this.hose.material]; }
     /** The instanced ones compile only as they are: Moves.warm shows each once. */
@@ -225,6 +260,10 @@ export class Matter {
     /** A stone of radius `r`, `hot` 0..1. */
     stone(p, q, r, hot = 0) { this._put(this.mesh.stone, p, q, _s.set(r, r, r), hot ? _c.copy(COLD).lerp(HOT, Math.min(1, hot)) : COLD); }
     slab(p, q, w, h, d, hot = 0) { this._put(this.mesh.slab, p, q, _s.set(w, h, d), hot ? _c.copy(COLD).lerp(HOT, hot * 0.6) : COLD); }
+    // Whole matrices, for what is fitted to a limb: earth on it, or ice (`cracked` 0..1; kind 1 only wet, 2 the clear block round it all).
+    _fit(m, x, r, g, b) { if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, x); m.instanceColor.setXYZ(m.count++, r, g, b); }
+    clod(x, c) { this._fit(this.mesh.stone, x, c.r / 0.2, c.g / 0.17, c.b / 0.13); }
+    ice(x, k = 1, cracked = 0, kind = 0) { this._fit(this.mesh.ice, x, k, cracked, kind); }
     /** A body of water, drawn out along its flight `v`. */
     orb(p, r, v = null, fade = 1, foam = 0) {
         const L = v ? Math.min(1.9, 1 + v.length() * 0.028) : 1;
@@ -267,8 +306,8 @@ export class Matter {
         return c;
     }
     /** `n` pieces of something broken at `p`, thrown up to `sp` m/s, more along `dir`. */
-    shatter(p, n, r, sp, dir = null, hot = 0) {
-        for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = 0.35 + Math.random() * 0.65; this.chunk({ x: p.x + rnd(r), y: p.y + rnd(r * 0.5), z: p.z + rnd(r) }, { x: Math.cos(a) * sp * u + (dir ? dir.x * sp * 0.6 : 0), y: sp * (0.4 + Math.random() * 0.7), z: Math.sin(a) * sp * u + (dir ? dir.z * sp * 0.6 : 0) }, r * (0.3 + Math.random() * 0.45), { hot }); }
+    shatter(p, n, r, sp, dir = null, hot = 0, o = {}) {
+        for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = 0.35 + Math.random() * 0.65; this.chunk({ x: p.x + rnd(r), y: p.y + rnd(r * 0.5), z: p.z + rnd(r) }, { x: Math.cos(a) * sp * u + (dir ? dir.x * sp * 0.6 : 0), y: sp * (0.4 + Math.random() * 0.7), z: Math.sin(a) * sp * u + (dir ? dir.z * sp * 0.6 : 0) }, r * (0.3 + Math.random() * 0.45), { hot, ...o }); }
     }
     /** Fire left burning on the ground, `r` across. On water it only hisses. → false if it went out at once */
     burn(x, z, r, secs = MATTER.ember, k = 1) {
@@ -419,18 +458,19 @@ export class Matter {
     _stones(dt, feet) {
         for (const c of this.loose) {
             c.t += dt;
+            if (c.down && c.p.y > Ground.height(c.p.x, c.p.z) + c.r + 0.5 && !this.floor?.(this.roofs, c.p)) { c.down = false; c.v.set(0, 0, 0); }
             if (c.to) {                                          // pulled by someone: up out of the ground and into the hand
                 const k = Math.min(1, c.t / c.pull), to = c.to();
                 c.p.set(c.from.x + (to.x - c.from.x) * k * k, c.from.y + (to.y - c.from.y) * k + Math.sin(k * Math.PI) * 0.35, c.from.z + (to.z - c.from.z) * k * k);
                 c.q.multiply(_q.setFromAxisAngle(c.ax, c.w * dt));
-                this.stone(c.p, c.q, c.r * Math.min(1, 0.5 + k), c.hot);
+                this._loose(c, c.p, c.r * Math.min(1, 0.5 + k));
                 continue;
             }
             if (!c.down) {
                 c.v.y -= MATTER.gravity * dt;
                 c.p.addScaledVector(c.v, dt);
                 c.q.multiply(_q.setFromAxisAngle(c.ax, c.w * dt));
-                const y = Ground.height(c.p.x, c.p.z) + c.r * 0.55;
+                const y = (this.roofs.length && this.floor(this.roofs, c.p) || Ground.height(c.p.x, c.p.z)) + c.r * 0.55;
                 if (c.p.y < y) {
                     c.p.y = y;
                     const wet = this.poolAt(c.p.x, c.p.z);
@@ -441,10 +481,13 @@ export class Matter {
             } else for (const f of feet) { const dx = c.p.x - f.x, dz = c.p.z - f.z, d = dx * dx + dz * dz; if (d < 0.25 && f.v > 1.5) { const l = Math.sqrt(d) || 1; c.v.set(dx / l * f.v * 0.5, 1.2, dz / l * f.v * 0.5); c.down = false; } }       // walked into: kicked
             c.hot = Math.max(0, c.hot - dt * 0.45);
             const out = Math.max(0, (c.t - c.rest) / 0.7);
-            this.stone(_v.copy(c.p).setY(c.p.y - out * c.r * 1.8), c.q, c.r, c.hot);
+            this._loose(c, _w.copy(c.p).setY(c.p.y - out * c.r * 1.8), c.r * (c.ice ? 1 - 0.5 * Math.min(1, c.t / c.rest) : 1));
+            if (c.ice && out >= 1) this.pool(c.p.x, c.p.z, 0.22, { secs: 4 });
         }
         this.loose = this.loose.filter(c => c.to ? c.t < c.pull : c.t < c.rest + 0.7);
     }
+    // What a loose piece is made of: stone, stone with a colour (clay), or ice, which melts as it lies.
+    _loose(c, p, r) { if (c.ice) this.ice(_m.compose(p, c.q, _s.set(r * 0.55, r * 1.7, r * 0.5)), 1, 0.2); else if (c.tint) this.clod(_m.compose(p, c.q, _s.set(r, r * 0.6, r)), c.tint); else this.stone(p, c.q, r, c.hot); }
     _fires(dt) {
         for (const q of this.fires) {
             q.t += dt;

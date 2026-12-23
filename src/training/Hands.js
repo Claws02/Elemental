@@ -18,7 +18,8 @@
 import { THREE, CANNON } from '../engine/lib.js';
 import * as Physics from '../engine/Physics.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { CLASH, HANDS } from '../data/training.js';
+import { CLASH, HANDS, TEMPO } from '../data/training.js';
+import { breathe } from './Tempo.js';
 import { meet } from './Clash.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -29,8 +30,12 @@ export class Hands {
         this.met = new WeakMap();                                  // thrown thing → what it has already met on this throw
         this.wallT = null; this.caught = 0;
         this.off = EventBus.on(EV.WIND, e => { if (e.kind === 'gust' && e.dir) this._gust(e.dir); });
+        this.off2 = EventBus.on(EV.OBJECT_THROWN, e => { if (e.cause === 'player') this._spend(TEMPO.hand.throw); });
     }
     get hero() { return this.arena.hero; }
+    _spend(k) { breathe(this.hero, k); }
+    /** Out of breath, a throw or a gust has little behind it. */
+    feeble(r) { if (this.hero.winded && r?.flick) { r.vx *= TEMPO.winded.feeble; r.vy *= TEMPO.winded.feeble; } }
 
     // ---- the finger ----------------------------------------------------------------------------------------
 
@@ -89,11 +94,17 @@ export class Hands {
     _gust(dir) {
         const o = this.g.air.origin(new THREE.Vector3()), d = new THREE.Vector3(dir.x, dir.y, dir.z).normalize(), mv = this._mv('air', HANDS.gust, 'Gust');
         const inside = q => { const v = _b.set(q.x - o.x, q.y - o.y, q.z - o.z), s = v.dot(d); return s > 0 && s < HANDS.gustLen && v.addScaledVector(d, -s).length() < s * 0.55 + 1; };
+        // What is falling on you, the same breath takes from under.
+        const o_ = this.m.above.over(this.hero)?.shot;
+        if (o_ && o_.r < CLASH.heavy) { this.m._turn(o_, this.hero); this.arena.onMeet?.(this.hero, o_.mv, true); } else if (o_) { o_.v.x += d.x * 9; o_.v.z += d.z * 9; this.arena.onMeet?.(this.hero, o_.mv, true); }
+        this._spend(TEMPO.hand.gust);
         this.m.clashes.area(this.hero, mv, inside, d, 'cone');
         for (const k of [0.25, 0.7]) this.m.M.gust({ x: o.x + d.x * HANDS.gustLen * k, y: 0, z: o.z + d.z * HANDS.gustLen * k }, 1.5 + k * 3, 8, d, this.arena.fighters);
     }
     update(dt) {
         const g = this.g, C = this.m.clashes, w = g.air.wind, s = g.water.stream, j = g.jet;
+        // Kept up, they use breath as a held motion does; out of it, they stop.
+        if (w || s || j.on) { this._spend((TEMPO.hand.steady + TEMPO.back) * dt); if (this.hero.breath <= 0) { g.intent.release({ flick: false, vx: 0, vy: 0, x: 0, y: 0 }); this.arena.spent(); return; } }
         if (w) {                                                    // a steady wind leans on what flies through it
             const o = g.air.origin(new THREE.Vector3()), d = w.dir;
             for (const q of this.m.shots) { _b.copy(q.p).sub(o); const u = _b.dot(d); if (q.t < 0 || !this.m.enemy(q.by, this.hero) || u < 0 || u > HANDS.gustLen || _b.addScaledVector(d, -u).length() > u * 0.5 + 0.8) continue; q.v.addScaledVector(d, HANDS.wind * dt / (q.look === 'earth' ? 1 + q.r * 4 : 1)); }
@@ -148,5 +159,5 @@ export class Hands {
             for (const f of this.arena.fighters) if (!f.hero && f.alive && f.at(_b).distanceTo(p) < r + 0.7) { f.burn = { by: this.hero, t: 2, tick: 0.3 }; D.lit = 0; }
         }
     }
-    dispose() { this.off?.(); }
+    dispose() { this.off?.(); this.off2?.(); }
 }

@@ -43,13 +43,14 @@ export class Stories {
         const c = by.body.position, R = POWER.reach, M = this.M;
         let best = null, bd = R;
         const try_ = (x, y, z, what, o) => { const d = Math.hypot(x - c.x, z - c.z); if (d < bd) { bd = d; best = { p: new THREE.Vector3(x, y, z), what, o }; } };
-        if (el === 'earth') for (const s of M.loose) { if (!s.to && s.t > 0.8 && s.r > 0.07) try_(s.p.x, s.p.y, s.p.z, 'a stone lying there', s); }
+        if (el === 'earth') for (const s of M.loose) { if (!s.to && !s.ice && s.t > 0.8 && s.r > 0.07) try_(s.p.x, s.p.y, s.p.z, 'a stone lying there', s); }
         if (el === 'fire') {
             for (const f of M.fires) try_(f.x, f.y + 0.3, f.z, 'a fire still burning', f);
             for (const q of [...this.m.zones, ...this.m.walls]) if (q.mv.el === 'fire') try_(q.x, q.y + 0.4, q.z, 'a fire still burning', q);
             for (const t of [...this.g.fire.flammables.keys(), ...this.g.fire.sources.map(s => s.thing)]) if (this.g.fire.flammables.has(t) ? this.g.fire.isBurning(t) : true) { const p = t.pos(); try_(p.x, p.y + 0.5, p.z, 'something alight', t); }
         }
         if (el === 'water') {
+            for (const c of M.loose) if (c.ice && !c.to) try_(c.p.x, c.p.y, c.p.z, 'a piece of ice', null);
             for (const q of M.pools) if (q.kind === 'water' || q.kind === 'ice') try_(q.x, q.y + 0.05, q.z, 'a puddle', q);
             const W = this.g.world.waters;
             for (const b of W?.bodies || []) if (!b.lava) { const p = W.nearest(b, c); try_(p.x, p.y, p.z, 'the pond', null); }
@@ -181,7 +182,7 @@ export class Stories {
             if (p.y - f.y < 2.5) this._dust(f, 7 + r * 5, 2 + r * 1.3);
             this.m.tell(mv, 'impact', `shoves everything loose (${n})`); this.m.tell(mv, 'aftermath', 'dust settles');
         }
-        if (on) { if (el === 'water') on.wetT = 2.2; if (el === 'earth') this._dust(on.at(_c), 4, 1.2); }
+        if (on) { if (el === 'earth') this._dust(on.at(_c), 4, 1.2); }
     }
     /** Two elements where they met (Clash.js). */
     clash(what, a, b, p, k = 1) {
@@ -280,12 +281,19 @@ export class Stories {
                 else if (c === 'earth') M.stone(_b.set(x, y, z), _q.setFromAxisAngle(_a.set(1, 0.4, 0.2).normalize(), T * 4 + k), 0.085 * s);
                 else if (Math.random() < dt * 26) this.P.streak?.spawn({ x, y, z, vx: -Math.sin(a) * 3.5, vy: 0, vz: Math.cos(a) * 3.5, max: 0.22, s0: 0.17, s1: 0.05 });
             }
-            if (f.burn) for (let i = 0; i < 3; i++) M.stand(p.x + Math.cos(i * 2.1 + f.facing) * 0.2, p.y - 0.75 + i * 0.36, p.z + Math.sin(i * 2.1 + f.facing) * 0.2, 0.62, 0.46, 1, Math.min(1, f.burn.t * 2), i * 0.31);
-            if ((f.wetT || 0) > 0) { f.wetT -= dt; if (Math.random() < dt * 24) this.P.drop?.spawn({ x: p.x + rnd(0.28), y: p.y - 0.4 + rnd(0.5), z: p.z + rnd(0.28), vx: 0, vy: -0.4, vz: 0, max: 0.5, s0: 0.09, s1: 0.05 }); }
+            if (f.casting) this._gathering(f, dt);
             // Knocked back along the ground, or stopping hard: heels drag.
             const b = f.body.velocity, v = Math.hypot(b.x, b.z);
             if (f.shove && f.height < 0.25 && v > 4 && Math.random() < dt * 45) this.P.dust?.spawn({ x: p.x, y: low.y + 0.12, z: p.z, vx: b.x * 0.25, vy: 0.7, vz: b.z * 0.25, max: 0.8, s0: 0.25, s1: 0.9 });
         }
+    }
+    // A move being made: the element grows in the hand, as big as the move will be heavy. This is what there is to see coming.
+    _gathering(f, dt) {
+        const c = f.casting, el = c.mv.freeze || c.mv.ice ? 'ice' : c.mv.el, k = 1 - Math.max(0, c.t) / c.of, big = Math.min(1.7, 0.55 + c.of * 2.6), h = f.hand(_d), T = this.M.t, r = (0.1 + 0.15 * k) * big;
+        if (el === 'fire') { this.M.fire(_b.set(h.x, h.y - r, h.z), _a.set(0, r * 3.4, 0), r * 3, 1.25, k, 0.3); this.M.fire(_b.set(h.x, h.y - r * 0.6, h.z), _a.set(Math.sin(T * 12) * 0.1, r * 2.2, Math.cos(T * 12) * 0.1), r * 2, 1.4, k, 0.7); Lights.hold(f, h, 0xff7a34, 12 * k * big, 6); }
+        else if (el === 'water' || el === 'ice') { this.M.orb(h, r * 1.2); if (el === 'ice') this.P.mist?.spawn({ x: h.x + rnd(r), y: h.y, z: h.z + rnd(r), vx: 0, vy: -0.4, vz: 0, max: 0.6, s0: 0.1, s1: 0.4, c0: 0xdff6ff }); }
+        else if (el === 'earth') for (let i = 0; i < 4; i++) { const a = T * 6 + i * 1.57, q = r * (1.6 - k); this.M.stone(_b.set(h.x + Math.cos(a) * q, h.y + Math.sin(a * 1.3) * q * 0.5, h.z + Math.sin(a) * q), _q.setFromAxisAngle(UP, a), r * (i ? 0.6 : 0.95)); }
+        else { this.M.whirl(h.x, h.y - 0.35, h.z, 0.3 + r, 0.7, k, dt, { wide: 0.4, n: 7, lift: 0 }); lens(h, 0.5 + r, 0.02 * k); }
     }
     clear() { this.cols.length = 0; }
 }

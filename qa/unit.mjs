@@ -249,6 +249,24 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(all.length === 64 && all.every(m => m?.name && m.kind) && new Set(all.map(m => m.name)).size === 64 && Object.keys(T.COMBOS).length === 6, `sixty-four moves, no two the same name, and six combinations (${new Set(all.map(m => m.name)).size})`);
 }
 
+// ---- the arena: what a move takes, and what the lessons teach ----------------------------
+{
+    const T = await import('../src/data/training.js'), { takes, breathe, heft } = await import('../src/training/Tempo.js'), { lessons } = await import('../src/training/Coach.js');
+    const all = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => T.STANCES.map(k => ({ ...T.MOVES[e][m][k], el: e }))));
+    const slow = all.every(m => { const t = takes(m); return t.wind > 0 && t.rest >= 0.4 && t.breath > 0; }), bolt = takes(all.find(m => m.kind === 'bolt')), wave = takes(all.find(m => m.kind === 'wave' && !m.heft));
+    check(slow && wave.wind > bolt.wind && wave.rest > bolt.rest && wave.breath > bolt.breath && all.every(m => T.TEMPO[heft(m)]), 'every one of the sixty-four moves takes time and breath, and heavy ones more');
+    // The same move as fast as it goes, for a minute; then different ones.
+    const minute = pick => { const f = { breath: 1, winded: false, last: null }; let t = 0, n = 0; while (t < 60) { const mv = pick(n++), k = takes(mv, f, t), d = k.wind + k.rest; breathe(f, k.breath); f.last = { id: mv.id, at: t }; breathe(f, -T.TEMPO.back * d); t += d; } return n / 60; };
+    const one = { id: 'a', kind: 'bolt' }, two = [{ id: 'a', kind: 'bolt' }, { id: 'b', kind: 'lash' }], same = minute(() => one), mixed = minute(n => two[n % 2]);
+    check(same < 1.4 && same < mixed, `nobody can spam: one light move over and over ${same.toFixed(2)} a second, two in turn ${mixed.toFixed(2)}`);
+    for (const el of ['all', ...T.ELEMENTS]) for (const moving of [true, false]) {
+        const L = lessons(el, moving), taught = new Set(L.filter(s => s.need[0] === 'move').map(s => s.need[1])), kinds = new Set(L.map(s => s.need[0]));
+        check(taught.size === 16 && ['lock', 'hold', 'block', 'meet', 'answer', 'free'].every(k => kinds.has(k)) && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)) && (moving || !L.some(s => s.stick)), `the lessons for ${el}${moving ? '' : ', without moving'}: all sixteen moves, and what to do when hit (${L.length} steps)`);
+    }
+    const falls = all.filter(m => m.kind === 'rain' || m.dive || m.then?.dive), up = T.ABOVE.from / T.ABOVE.speed;
+    check(falls.length === 10 && up > T.TEMPO.mid.wind + T.TEMPO.light.rest, `ten moves come from above, and there is time to answer (${up.toFixed(2)} s in the air)`);
+}
+
 // ---- the arena: one move against another, and how a move grows -------------------------
 {
     const T = await import('../src/data/training.js'), { meet, makes } = await import('../src/training/Clash.js'), { rankOf, scale } = await import('../src/training/Power.js');

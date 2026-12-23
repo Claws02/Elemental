@@ -12,6 +12,7 @@
 //   9. the birds are beaten with Water alone, by touch
 //  10. every opponent turns up; everyone-for-themselves fights itself
 //  11. other scenes have none of it
+//  12. to 17: the lessons done by touch from first to last: all four elements; fire; earth; water; air; water without moving
 //
 // usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/training.js [checks, e.g. 3 4 6]   (none named: all of them)
 // ============================================================
@@ -26,7 +27,8 @@ const W = 852, H = 393;
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page), errors = [];
     if (process.env.SLOW) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW });      // SLOW=6: as on a poor phone, or a busy CI machine
-    page.on('pageerror', e => errors.push(e.message));
+    // An error in the frame loop stops the clock everything here waits on: say so and stop, rather than wait it out.
+    page.on('pageerror', e => { console.log(`  FAIL the game threw: ${(e.stack || e.message).slice(0, 400)}`); setTimeout(() => process.exit(1), 200); });
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     let bad = 0;
     const check = (ok, msg) => { if (!ok) bad++; console.log((ok ? '  ok   ' : '  FAIL ') + msg); };
@@ -97,7 +99,7 @@ const W = 852, H = 393;
             const s = await ev(() => { const f = __EL.lab.fighters[1], p = f.body.position, h = __EL.player.body.position, d = Math.hypot(p.x - h.x, p.z - h.z); __EL.cam.yaw = Math.atan2(h.x - p.x, h.z - p.z); return { ...(__EL.lab.screen(f) || { x: 426, y: 180 }), d }; });
             await stick(0, s.d > 6 ? 0.8 : 0);
             await put(2, s.x, s.y);
-            for (let i = 0; i < 6; i++) { await ev(() => __W(150)); const q = await ev(() => __EL.lab.screen(__EL.lab.fighters[1])); if (q) await put(2, q.x, q.y); }
+            for (let i = 0; i < 6 && await ev(() => !__EL.lab.over); i++) { await ev(() => __W(150)); const q = await ev(() => __EL.lab.screen(__EL.lab.fighters[1])); if (q) await put(2, q.x, q.y); }
             if (held === 1) await shot('targeting-off');
             await lift(2);
         }
@@ -161,12 +163,12 @@ const W = 852, H = 393;
         const off = [];
         for (const [x, y] of [[0, 1], [0, -1], [1, 0]]) { await idle(); await stick(x, y); await ev(() => __W(100)); await draw('tap'); await ev(() => __W(80)); off.push((await names())[0]); await stick(null); }
         await idle();
-        const string = await ev(async () => { const L = __EL.lab, out = []; for (let i = 0; i < 4; i++) { out.push(L.motion('side')?.name); L.wait = 0; L.hero.rush = null; await __W(150); } return out; });
+        const string = await ev(async () => { const L = __EL.lab, out = []; for (let i = 0; i < 4; i++) { out.push(L.motion('side')?.name); L.wait = 0; for (let k = 0; k < 40 && L.hero.casting; k++) await __W(30); L.hero.rush = null; await __W(60); } return out; });
         await idle(); await names(); await draw('up'); await idle0(); await draw('down'); await ev(() => __W(150));
         const guard = await names();
         const dodge = await ev(async () => {          // a rush while the stick is held sideways goes sideways
             const L = __EL.lab, b = __EL.player.body; L.moves.clear(); L.last = null; L.wait = 0; b.position.x = 0; b.position.z = 7; await __W(400);
-            const stick = __EL.input.stick; stick.x = 1; L.motion('side'); L.wait = 0; L.motion('side'); const x0 = b.position.x, z0 = b.position.z; await __W(250); stick.x = 0;
+            const stick = __EL.input.stick; stick.x = 1; L.motion('side'); L.wait = 0; for (let k = 0; k < 40 && L.hero.casting; k++) await __W(30); L.wait = 0; L.motion('side'); for (let k = 0; k < 40 && !L.hero.rush; k++) await __W(20); const x0 = b.position.x, z0 = b.position.z; await __W(250); stick.x = 0;
             return { side: +Math.abs(b.position.x - x0).toFixed(1), toward: +Math.abs(b.position.z - z0).toFixed(1) };
         });
         check(off.every(n => n === 'Fireball') && string.join() === 'Water Whip,Wave Ride,Bursting Orb,Water Whip' && guard.join() === 'Boulder,Stone Wall' && dodge.side > 1.2 && dodge.side > dodge.toward,
@@ -188,7 +190,7 @@ const W = 852, H = 393;
                     if (s === 'air') { h.velocity.y = 7; await __W(250); }
                     done = 0; const mv = L.cast(L.hero, el, m, s, L.target);
                     seen.add(mv.name);
-                    await __W(1100);
+                    await __W(mv.kind === 'rain' ? 2000 : 1300);
                     if (!['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !(mv.kind === 'leap' && !mv.then) && !(done > 1.5)) idle.push(mv.name);
                 }
                 delete L.onHit;
@@ -221,7 +223,7 @@ const W = 852, H = 393;
                 out[k] = 0;
                 for (let i = 0; i < 4; i++) {
                     L.start(); await __W(300); L.next(); await __W(700); L.combo = null; document.querySelector('.tr-combo').classList.remove('on');
-                    st.x = x; st.y = y; await __W(120); L.motion('circle'); await __W(550); if (k === 'back') { st.x = st.y = 0; await __W(120); } L.motion('side'); await __W(450); st.x = st.y = 0;
+                    st.x = x; st.y = y; await __W(120); L.motion('circle'); await __W(550); if (k === 'back') { st.x = st.y = 0; await __W(120); } L.motion('side'); for (let j = 0; j < 40 && !L.combo; j++) await __W(50); st.x = st.y = 0;
                     if (L.combo === 'Freeze' && document.querySelector('.tr-combo.on')?.textContent.startsWith('Freeze!')) out[k]++;
                 }
             }
@@ -288,23 +290,35 @@ const W = 852, H = 393;
         check(await ev(() => !__EL.isPaused() && __EL.lab.set.element === 'air' && JSON.parse(localStorage.getItem('elemental.training')).set.element === 'air'), 'one element is a touch away, and it is remembered');
     }
 
-    // ---- 12
-    if (want(12)) {
-        await setup({ opponent: 'lessons' });
-        const f = await ev(() => __EL.lab.screen(__EL.lab.fighters[1])); await put(2, f.x, f.y); await lift(2);
-        const done = [];
-        for (let n = 0; n < 24; n++) {
-            const s = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 60 && (L.coach.rest > 0 || L.wait > 0 || L.hero.rush || !__EL.player.grounded); i++) await __W(60); return L.coach.step; });
+    // ---- 12 to 17: the lessons, for all four, for each on its own, and without moving
+    for (const [i, [element, movement]] of [['all', 'on'], ['fire', 'on'], ['earth', 'on'], ['water', 'on'], ['air', 'on'], ['water', 'off']].entries()) if (want(12 + i)) {
+        await setup({ opponent: 'lessons', element, movement });
+        const f = await ev(() => __EL.lab.screen(__EL.lab.fighters[1])), many = await ev(() => __EL.lab.coach.steps.length), tries = {};
+        for (let n = 0; n < many + 12; n++) {
+            const s = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 90 && (L.coach.rest > 0 || (L.wait > 0 && !L.coach.step?.ice) || L.hero.rush || !__EL.player.grounded); i++) await __W(50); if (!L.coach.step?.foe) L.last = null; return L.coach.step; });
             if (!s) break;
-            if (n === 4 || s.then && !done.includes('shot')) { await ev(() => __W(700)); await shot('lesson-' + n); if (s.then) done.push('shot'); }
+            tries[s.title] = (tries[s.title] || 0) + 1;
+            if (s.need[0] === 'lock') { await put(2, f.x, f.y); await lift(2); continue; }
+            if (process.env.SHOTS && tries[s.title] === 1 && (s.foe || s.ice || s.then || n < 3)) await shot(`lesson-${element}-${n}`);
+            // What comes at you: wait for it.
+            if (s.ice) { await ev(async () => { for (let i = 0; i < 100 && !__EL.lab.hero.held; i++) await __W(40); await __W(300); }); await shot('frozen'); for (let i = 0; i < 20 && await ev(() => !!__EL.lab.hero.held); i++) await draw('tap'); continue; }
+            if (s.foe) await ev(async kind => { const L = __EL.lab, m = L.moves, h = L.hero; const t0 = __EL.particles.t; while (__EL.particles.t - t0 < 6) { if (kind === 'answer' ? m.shots.some(q => q.t > 0 && q.p.distanceTo(h.at(q.p.clone())) < 6) : kind === 'meet' ? m.above.over(h) : m.shots.some(q => q.by !== h && q.v.y < -6)) break; await new Promise(r => setTimeout(r, 8)); } }, s.need[0]);
             if (s.stick) await stick(0, s.stick === 'up' ? 1 : -1);
-            if (s.need[1] === 'tap.air') { await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); }); }
-            await ev(() => __W(100));
-            if (s.need[0] === 'hold') { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.holdOn; i++) await __W(50); }); await lift(2); }
-            else { await draw(s.draw); if (s.then) { await idle0(); await draw(s.then); await ev(() => __W(300)); if (s.need[1] === 'Freeze') await shot('freeze'); } }
+            if (s.jump) await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); });
+            if (!s.foe) await ev(() => __W(100));
+            if (s.hold) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.holdOn; i++) await __W(50); }); await lift(2); }
+            else {
+                // Without moving, a string is the same motion over again, and a guard is a swipe down after it.
+                const back = movement === 'off' && (s.need[1]?.endsWith('.back') || s.need[0] === 'block'), times = movement === 'off' ? { toward: 2, air: 3 }[s.need[1]?.split('.')[1]] || 1 : 1;
+                for (let i = 0; i < times; i++) { if (i) await idle0(); await draw(s.draw); }
+                if (back) { await idle0(); await draw('down'); }
+                if (s.then) { await stick(null); await idle0(); await ev(() => __W(80)); await draw(s.then); await ev(() => __W(600)); }
+            }
+            await ev(s => __W(s ? 500 : 60), s.foe);
             await stick(null);
         }
-        check(await ev(() => !__EL.lab.coach.step), `the lessons, done by touch from first to last (${await ev(() => __EL.lab.coach.step?.title || 'all')})`);
+        const left = await ev(() => __EL.lab.coach.step?.title), hard = Object.entries(tries).filter(([, n]) => n > 1).map(([t, n]) => `${t} ×${n}`);
+        check(!left && many > 18, `the lessons for ${element === 'all' ? 'all four' : element}${movement === 'off' ? ', without moving' : ''}: ${many} steps by touch${left ? `, stuck at ${left}` : ''}${hard.length ? ` (again: ${hard.join(', ')})` : ''}`);
     }
 
     // ---- 11

@@ -20,7 +20,7 @@ node qa/<area>.js             # look, lesson, core, creatures, prologue, abiliti
 ?debug  ?mute  ?nohaptics     # fps readout · no sound · no buzz
 ```
 
-CI runs all of the above except the playthrough and ?bench, the probes in six parallel groups (`qa/run.sh`). A gameplay change gets a probe in `qa/`.
+CI runs all of the above except the playthrough and ?bench, the probes in seven parallel groups (`qa/run.sh`). A gameplay change gets a probe in `qa/`.
 
 ## Map
 

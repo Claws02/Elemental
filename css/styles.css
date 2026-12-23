@@ -271,7 +271,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-combo b { display: block; font-size: 40px; font-weight: 900; line-height: 1.05; color: #ffe08a; }
 .tr-combo span { font-size: 15px; font-weight: 800; }
 .tr-combo i { font-style: normal; }
-.tr-coach { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); width: max-content; max-width: min(380px, 46vw); padding: 8px 18px 10px; border-radius: 14px; background: rgba(14,12,18,.78); border: 1px solid rgba(255,224,138,.35); text-align: center; opacity: 0; transition: opacity .3s, border-color .15s, background .15s; }
+.tr-coach { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); width: max-content; max-width: min(470px, 56vw); display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: center; padding: 7px 9px 9px 16px; border-radius: 14px; background: rgba(14,12,18,.78); border: 1px solid rgba(255,224,138,.35); opacity: 0; transition: opacity .3s, border-color .15s, background .15s; }
 .tr-coach.on { opacity: 1; }
 .tr-coach.done { border-color: #8ff0b0; background: rgba(24,70,44,.85); }
 .tr-coach small { display: block; font-size: 12px; font-weight: 700; color: var(--ink-dim); }
@@ -300,6 +300,27 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-lock.off svg { opacity: .65; }
 .tr-lock.off .no { display: block; }
 .tr-lock.down { transform: scale(.94); }
+.tr-lock .breath { position: absolute; inset: -5px; width: 68px; height: 68px; transform: rotate(-90deg); }
+.tr-lock .breath circle { stroke: #ffe08a; stroke-width: 3.4; opacity: .9; }
+.tr-lock.winded .breath circle { stroke: #ff7a5a; }
+.tr-list.wait { opacity: .45; }
+.tr-coach small, .tr-coach b, .tr-coach span { grid-column: 1; }
+.tr-coach span { line-height: 1.25; }
+.tr-coach button { grid-column: 2; grid-row: 1 / 4; min-height: 44px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; }
+.tr-coach.now { box-shadow: 0 0 0 3px #ffe08a, 0 0 26px rgba(255,224,138,.7); }
+.tr-coach.now b::after { content: ' \2014  now!'; color: #ffe08a; }
+.tr-veil { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; }
+.tr-veil[data-of="ice"] { opacity: 1; background: radial-gradient(ellipse at 50% 48%, transparent 38%, rgba(190,232,255,.4) 72%, rgba(232,247,255,.92) 100%); }
+.tr-veil[data-of="steam"] { opacity: 1; background: radial-gradient(ellipse at 50% 50%, rgba(238,244,246,.62), rgba(228,236,240,.9)); }
+.tr-veil[data-of="sand"] { opacity: 1; background: radial-gradient(ellipse at 50% 50%, rgba(190,160,112,.6), rgba(160,130,86,.92)); }
+.tr-held { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); width: 190px; text-align: center; opacity: 0; transition: opacity .15s; text-shadow: 0 1px 8px #06202c, 0 0 3px #06202c; }
+.tr-held.on { opacity: 1; }
+.tr-held b { display: block; font-size: 24px; font-weight: 900; color: var(--rune); }
+.tr-held span { font-size: 14px; font-weight: 800; }
+.tr-held div { height: 7px; margin-top: 5px; border-radius: 4px; background: rgba(0,0,0,.5); overflow: hidden; }
+.tr-held i { display: block; height: 100%; background: var(--rune); }
+.tr-tag.lost span { animation: tr-lost .5s; }
+@keyframes tr-lost { from { color: #ff7a5a; letter-spacing: 3px; } }
 .tr-setup { position: absolute; right: calc(var(--right) + 50px); top: var(--top); height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.22); background: var(--glass); color: var(--ink); font-size: 14px; font-weight: 800; cursor: pointer; pointer-events: auto; touch-action: none; }
 .tr-list { position: absolute; right: var(--right); top: calc(var(--top) + 50px); display: grid; gap: 3px; justify-items: end; }
 .tr-list p { margin: 0; padding: 2px 6px 2px 10px; display: flex; align-items: center; gap: 7px; border-radius: 10px; background: var(--glass); font-size: 13px; font-weight: 700; }

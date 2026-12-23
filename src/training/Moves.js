@@ -20,18 +20,22 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ELEMENT } from '../art/Palette.js';
-import { ANSWER, CLASH, COMBOS, COMBO_REST, MATTER, POWER, THROUGH } from '../data/training.js';
+import { ABOVE, ANSWER, CLASH, COMBOS, MATTER, POWER, STATE, TEMPO, THROUGH } from '../data/training.js';
 import { Spectacle } from './Spectacle.js';
 import { Matter, AIR, DUST, MIST } from './Matter.js';
 import { Stories } from './Stories.js';
 import { Clash } from './Clash.js';
 import { rankOf, scale } from './Power.js';
+import { breathe, takes } from './Tempo.js';
+import { Above } from './Above.js';
+import { States } from './States.js';
 import { lens } from '../engine/Post.js';
 
 const G = 16;                         // how fast an arcing shot falls (gentler than the world's 22)
 const CAP = 48;                       // shots of one look at once
 const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0);
-const _from = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _w = new THREE.Vector3(), _qy = new THREE.Quaternion();
+const _from = new THREE.Vector3(), _lo = new THREE.Vector3(), _hi = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _w = new THREE.Vector3(), _qy = new THREE.Quaternion();
+const name_ = c => c.name === 'Steam' ? 'water' : 'earth';
 const rnd = k => (Math.random() - 0.5) * 2 * k;
 const LIT = { fire: 0xff7a34, water: 0x8fdcf4, earth: 0xc8a878, air: 0xe6f2ee };
 
@@ -56,6 +60,8 @@ export class Moves {
         this.M = new Matter(this.root);
         this.story = new Stories(this);
         this.clashes = new Clash(this);
+        this.above = new Above(this); this.M.floor = Above.floor;
+        this.states = new States(this);
         this.tales = [];                                           // the last few moves, beat by beat (qa/stories.js)
         this.shots = []; this.waves = []; this.zones = []; this.walls = []; this.later = []; this.dives = []; this.guards = []; this.ropes = [];
         this.casts = 0;
@@ -76,23 +82,55 @@ export class Moves {
     after(t, fn) { this.later.push({ t, fn }); }
     sound(name, k, p) { EventBus.emit(EV.SOUND, { name, k, x: p.x, z: p.z }); }
 
-    /** Do it. `dir`: which way a rush goes, if not at the target. */
-    cast(by, mv, target, { dir = null } = {}) {
+    /**
+     * Do it: the element gathers in the hand for as long as the move takes (Tempo.js), then it goes. `dir`: which way a rush
+     * goes, if not at the target. `wind`: that long instead (a bot that has already shown it).
+     */
+    cast(by, mv, target, { dir = null, wind = null } = {}) {
         this.casts++;
         const to = target.at(_a).sub(by.at(_b)).setY(0);
         if (to.lengthSq() < 1e-4) to.set(Math.sin(by.facing), 0, Math.cos(by.facing));
         to.normalize();
         const src = this.story.near(by, mv.el);
-        mv = { ...scale(mv, this.power(by, mv.el, src)), tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
+        mv = { ...scale(mv, this.power(by, mv.el, src)), id: mv.id, tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
         this.tales.push(mv.tale); if (this.tales.length > 40) this.tales.shift();
+        const T = takes(mv, by, this.M.t), w = wind ?? T.wind;
+        breathe(by, T.breath); by.last = { id: mv.id, at: this.M.t }; by.restT = 0;
+        if (mv.kind !== 'rush' || !dir) by.face(to);
+        if (w > 0.05) by.posing = { t: w, el: mv.el, mode: 'holding' };
+        this._answer(by, mv);
+        mv.from = this.story.source(by, mv, src, to.clone());
+        by.casting = { mv, target, dir, t: w, of: Math.max(0.01, w), rest: T.rest };
+        if (w <= 0) this._release(by);
+    }
+    // It goes.
+    _release(by) {
+        const { mv, dir, rest } = by.casting;
+        let target = by.casting.target;
+        by.casting = null; by.restT = rest;
+        if (!by.alive) return;
+        // Something is coming down on them, and this can reach it: that first.
+        if (['bolt', 'lash', 'cone'].includes(mv.kind)) { const t = this.above.target(by, mv.kind === 'bolt' ? mv.speed : 60); if (t) { target = t; mv.meets = true; } }
+        const to = target.at(_a).sub(by.at(_b)).setY(0);
+        if (to.lengthSq() < 0.04) to.set(Math.sin(by.facing), 0, Math.cos(by.facing));
+        to.normalize();
         if (mv.kind !== 'rush' || !dir) by.face(to);
         by.act(['pillar', 'wall', 'burst', 'wave', 'zone', 'rain'].includes(mv.kind));
         by.pose(mv.kind, mv.el, mv.kind === 'rush' ? mv.secs : undefined);
+        if (['rush', 'leap'].includes(mv.kind)) this.states.tearOut(by);
         const dirTo = to.clone();
-        this._answer(by, mv);
-        mv.from = this.story.source(by, mv, src, dirTo);
         if (this._through(by, mv, target, dirTo)) return;
         this['_' + mv.kind](by, mv, target, dirTo, dir);
+    }
+    /** Struck before it was made: it falls apart in the hand. */
+    lose(by) {
+        const c = by.casting;
+        if (!c) return;
+        by.casting = null; by.posing = null; by.restT = TEMPO.light.rest; by.charge = null;
+        const p = by.hand(new THREE.Vector3());
+        for (let i = 0; i < 7; i++) this.puff(c.mv.el, p, _b.set(rnd(2), rnd(1), rnd(2)), 0.8);
+        this.tell(c.mv, 'clash', 'lost: struck while making it');
+        this.arena.onLost?.(by, c.mv);
     }
     /** Made just as an enemy's shot arrives, a move of the same element takes hold of it; air turns whatever is light. */
     _answer(by, mv) {
@@ -123,7 +161,7 @@ export class Moves {
     }
     // Your own wall standing between you and them, and now another element: one move out of two (THROUGH).
     _through(by, mv, target, to) {
-        if (['guard', 'heal', 'leap', 'wall', 'rush'].includes(mv.kind) || mv.hide || mv.dive) return false;
+        if (['guard', 'heal', 'leap', 'wall', 'rush'].includes(mv.kind) || mv.hide || mv.dive || mv.meets) return false;
         const p = by.body.position, w = this.walls.find(w => { const dx = w.x - p.x, dz = w.z - p.z, s = dx * to.x + dz * to.z; return w.by === by && w.t > THROUGH.needs && w.t < w.mv.secs && s > 0.3 && s < THROUGH.reach && Math.abs(dx * to.z - dz * to.x) < w.mv.wide / 2 + 0.5; }), T = w && THROUGH[`${w.mv.el}+${mv.el}`];
         if (!T) return false;
         const q = mv.power || 1, tale = mv.tale, n = { ...T, dmg: T.dmg * q, el: w.mv.el, tag: mv.tag, chain: mv.chain, tale, power: q };
@@ -152,7 +190,7 @@ export class Moves {
         } else {
             for (let i = 0; i < 5; i++) this.after(i * 0.05, () => { this.g.fx.steam({ x: w.x + to.x * i * 1.6, y: w.y + 1, z: w.z + to.z * i * 1.6 }, 6); for (let j = 0; j < 9; j++) { const u = rnd(T.angle), s = 9 + Math.random() * 7; this.M.drift({ x: w.x + w.d.z * rnd(1.4), y: w.y + 0.3 + Math.random() * 1.4, z: w.z - w.d.x * rnd(1.4) }, _b.set(to.x * s + to.z * u * s, 0.6 + Math.random(), to.z * s - to.x * u * s), 1 + Math.random() * 0.7, 0.8 + Math.random() * 0.6, MIST, 0.95); } });
             lens(at.clone().addScaledVector(to, 3), 3, 0.03, { secs: 0.8 });
-            for (const f of this.foes(by)) { _a.copy(f.at(_s)).sub(at); const s = _a.dot(to); if (s > -0.5 && s < T.len && _a.addScaledVector(to, -s).length() < s * Math.tan(T.angle) + 1.2) { this.hit(by, f, n.dmg, 'water', { tag: mv.tag, chain: mv.chain, dir: to, push: 4 }); if (!(f.heldT > 0)) { f.daze(T.daze); f.heldT = COMBO_REST; } } }
+            for (const f of this.foes(by)) { _a.copy(f.at(_s)).sub(at); const s = _a.dot(to); if (s > -0.5 && s < T.len && _a.addScaledVector(to, -s).length() < s * Math.tan(T.angle) + 1.2) { this.hit(by, f, n.dmg, 'water', { tag: mv.tag, chain: mv.chain, dir: to, push: 4 }); if (!(f.heldT > 0)) { this.states.blind(f, T.daze, 'water'); } } }
             drop();
         }
         for (const [b, t] of [['travel', 'the wall itself goes'], ['impact', 'hits with what the wall was made of'], ['aftermath', 'what is left of the wall lies there']]) this.tell(mv, b, t);
@@ -170,6 +208,7 @@ export class Moves {
         this.arena.onCut?.(by, w);
         if (half) {
             w.H /= 2; w.hp = Math.min(w.hp, w.full * 0.5); w.full *= 0.5;
+            this.above.drop(w); w.bent = false;
             if (w.entry) { Physics.remove(w.entry); w.entry = this._block(w); }
         } else { w.gone = true; w.t = w.mv.secs; }
         this.sound('crack', 1, w);
@@ -192,6 +231,10 @@ export class Moves {
         if (target.height > 1) p.y += v.y * t * lead * 0.5;
         return p;
     }
+    // A falling thing meets a roof with its underside. → how far along its way this frame, or -1
+    _under(w, s, from) { const k = s.r + 0.2; return s.v.y < -6 ? this.above.through(w, _hi.copy(from).setY(from.y - k), _lo.copy(s.p).setY(s.p.y - k)) : -1; }
+    // Somebody who can't see aims wide.
+    _astray(by, p) { if (by.blindT > 0) { const k = STATE.blind.off; p.x += rnd(k); p.z += rnd(k); p.y += Math.random() * 0.8; } return p; }
     _bolt(by, mv, target) {
         const n = mv.n || 1, look = mv.ice ? 'ice' : mv.el;
         for (let i = 0; i < n; i++) this.after((mv.every || 0) * i, () => {
@@ -200,7 +243,7 @@ export class Moves {
             const p = by.hand(new THREE.Vector3()), from = mv.el === 'fire' || mv.el === 'air' || !mv.from ? p.clone() : mv.from.clone();
             const loose = s => {
                 by.hand(s.p); s.was.copy(s.p);
-                const d = this._aim(s.p, target, mv.speed, by.lead ?? 1).sub(s.p), far = d.length();
+                const d = this._astray(by, this._aim(s.p, target, mv.speed, by.lead ?? 1)).sub(s.p), far = d.length();
                 s.v.copy(d.normalize().multiplyScalar(mv.speed)).applyAxisAngle(Y, (mv.spread || 0) * (i - (n - 1) / 2) * (by.hero ? 1 : 1.2));
                 if (mv.arc) s.v.y += G * far / mv.speed / 2;
                 this.sound({ fire: 'whoosh', water: 'splash', earth: 'throw', air: 'gust' }[mv.el], 0.5, s.p);
@@ -221,13 +264,14 @@ export class Moves {
             if (s.t < 0 || !this.enemy(s.by, me)) continue;
             _b.copy(p).sub(s.p);
             const v2 = s.v.lengthSq(), t = _b.dot(s.v) / v2;
-            if (t > 0 && t < 0.7 && _b.addScaledVector(s.v, -t).length() < 1.6) return s;
+            if (t > 0 && t < (s.v.y < -6 ? 1 : 0.7) && _b.addScaledVector(s.v, -t).length() < 1.6) return s;
         }
         return null;
     }
     _shots(dt) {
         const skip = (e, s) => !e || (s?.wall && e.data?.slab === s.wall) || e.tier === TIER.PLAYER || !!e.data?.creature || e.tier === TIER.DEBRIS;
         for (const s of this.shots.slice()) {
+            if (s.mv.follow && s.v.y < -6 && !s.dead) { const q = s.mv.follow.body.position; s.v.x = (q.x - s.p.x) * 3; s.v.z = (q.z - s.p.z) * 3; }        // a lesson's rain finds you
             const held = s.t < 0;
             s.t += dt;
             if (held) {
@@ -242,27 +286,31 @@ export class Moves {
             this.story.shot(s, dt);
             let gone = s.t > s.life;
             // Walls somebody put up, before the people behind them.
-            const w = s.dead ? null : this.walls.find(w => w !== s.wall && w.t < w.mv.secs && this._crosses(w, from, s.p));
+            const w = s.dead ? null : this.walls.find(w => w !== s.wall && w.t < w.mv.secs && (this._crosses(w, from, s.p) || this._under(w, s, from) >= 0)), top = w ? this._under(w, s, from) : -1;
             if (w && (w.mv.el !== 'earth' || this.enemy(s.by, w.by))) {
                 const k = (w.x - from.x) * w.d.x + (w.z - from.z) * w.d.z, along = s.v.x * w.d.x + s.v.z * w.d.z;
-                if (along) s.p.copy(from).addScaledVector(s.v, Math.max(0, Math.min(dt, k / along)));      // where it met the wall, not a frame past it
+                if (top >= 0) s.p.copy(from).addScaledVector(s.v, dt * top).setY(w.y + w.H + 0.3 + s.r);
+                else if (along) s.p.copy(from).addScaledVector(s.v, Math.max(0, Math.min(dt, k / along)));      // where it met the wall, not a frame past it
                 s.wall = w;
                 const does = this.clashes.shotWall(s, w);
-                if (does === 'turn') this._turn(s, w.by); else if (does === 'stop') { this._land(s, s.p, null); gone = true; }
+                if (this.enemy(s.by, w.by)) this.arena.onBlock?.(w.by, w.mv.name, s.mv, top >= 0);
+                if (does === 'turn') this._turn(s, w.by); else if (does === 'stop') { this._land(s, s.p, null, w); gone = true; }
             }
             if (s.dead) { this.story.impact(s.mv, s.look === 'ice' ? 'ice' : s.mv.el, s.p, s.r * 0.8, { d: _b.copy(s.v).normalize().clone() }); gone = true; }
             if (!gone) for (const f of this.foes(s.by)) {
                 if (s.hit.has(f)) continue;
                 const c = f.at(_b), u = L > 0 ? Math.max(0, Math.min(1, c.clone().sub(from).dot(s.v) / (s.v.length() * L))) : 0;
-                const near = c.distanceTo(from.clone().addScaledVector(s.v, u * dt)), foot = Math.max(0.45, f.radius);
-                if (near > foot + s.r + 0.1) continue;
+                const near = c.distanceTo(from.clone().addScaledVector(s.v, u * dt)), foot = Math.max(0.45, f.radius), g = f.guard || f.held?.kind === 'frozen' ? 0.4 : 0;      // a guard is round them, not on them
+                if (near > foot + s.r + 0.1 + g) continue;
                 if (f.guard?.turns) {
                     // Wind can't turn a boulder: it slows it.
+                    this.arena.onBlock?.(f, f.guard.name, s.mv, s.v.y < -6);
                     if (s.look === 'earth' && s.r >= CLASH.heavy) { s.mv.dmg *= 0.6; f.guard.t = 0.05; } else { this._turn(s, f); break; }
                 }
                 if (f.rush && this.clashes.through(f, s)) { s.dead = true; break; }
                 s.hit.add(f);
-                this._land(s, c.clone(), f);
+                if (f.guard) this.arena.onBlock?.(f, f.guard.name, s.mv, s.v.y < -6);
+                this._land(s, g ? c.clone().addScaledVector(_a.copy(s.v).normalize(), -0.75) : c.clone(), f);
                 if (!s.mv.pierce) { gone = true; break; }
             }
             if (!gone && L > 0) {
@@ -294,13 +342,14 @@ export class Moves {
         this.sound('gust', 1, s.p);
         this.arena.onTurn?.(f);
     }
-    _land(s, p, f) {
+    // `met`: the wall it was stopped by. That has had the blow already, and keeps its blast off whoever is behind, even as it falls.
+    _land(s, p, f, met = null) {
         const mv = s.mv, dir = _b.copy(s.v).setY(0).normalize().clone(), el = s.look === 'ice' ? 'ice' : mv.el;
         if (f) this.hit(s.by, f, mv.dmg, mv.el, { ...mv, dir });
         const r = mv.blast || s.blast;
-        if (r) for (const q of this.foes(s.by)) if (q !== f && q.at(_a).distanceTo(p) < r + 0.4 && !this._shielded(q, p, q.at(_s))) this.hit(s.by, q, mv.dmg * (s.blast ? 1 : 0.7), mv.el, { ...mv, dir });
+        if (r) for (const q of this.foes(s.by)) if (q !== f && q.at(_a).distanceTo(p) < r + 0.4 && !this._shielded(q, p, q.at(_s)) && !(met?.by.side === q.side && this._crosses(met, p, q.at(_s)))) this.hit(s.by, q, mv.dmg * (s.blast ? 1 : 0.7), mv.el, { ...mv, dir });
         this.splash(el, p, r || 0.6 + s.r, f ? 0.7 : 0.45, mv, { d: dir, on: f, hot: s.hot || 0 });
-        if (r) this._area(s.by, mv, q => Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < 2.5, p);
+        if (r) this._area(s.by, mv, q => Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < 2.5, p, null, null, met);
         const R = Math.max(r || 0, 0.5 + s.r);
         for (const z of this.zones) if (Math.hypot(z.x - p.x, z.z - p.z) < z.mv.r + R * 0.5 && p.y - z.y < 1.6) this.clashes.zone(mv, z);
         if (p.y - Ground.height(p.x, p.z) < 1.6) for (const q of this.M.pools) if (!q.turn && q.t > 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < q.r + R * 0.4) this.clashes.pool(el, q);
@@ -313,6 +362,7 @@ export class Moves {
     _lash(by, mv, target) {
         const a = by.hand(new THREE.Vector3()), b = target.at(new THREE.Vector3()), d = b.clone().sub(a), L = d.length();
         d.normalize();
+        if (by.blindT > 0) d.add(_s.set(rnd(0.3), rnd(0.1), rnd(0.3))).normalize();
         const end = this._reach(by, a, d, Math.min(L, mv.reach), mv.el), D = end.clone().sub(a), side = new THREE.Vector3().crossVectors(D, Y).normalize(), s = Math.random() < 0.5 ? 1 : -1, k0 = Math.sqrt(mv.power || 1), H = new THREE.Vector3();
         // Thrown out in a curl from the hand, cracked straight, let fall.
         const at = (u, k, out) => {
@@ -326,7 +376,7 @@ export class Moves {
         for (let i = 0; i < 12; i++) this.after(0.05 + i * 0.012, () => this.puff(mv.el, at(Math.random(), 0.25, new THREE.Vector3()), _b.set(rnd(1.5), rnd(1.5), rnd(1.5)), 0.7));
         this.sound(mv.el === 'water' ? 'splash' : 'whoosh', 0.9, a);
         this.clashes.line(by, mv, a, end);
-        const on = L <= mv.reach + 0.5 && end.distanceTo(b) < 0.8;
+        const on = !target.falling && L <= mv.reach + 0.5 && end.distanceTo(b) < 0.8;
         if (on) this.hit(by, target, mv.dmg, mv.el, { ...mv, dir: d.setY(0).normalize() });
         this.splash(mv.el, end, 0.7, 0.6, mv, { on: on ? target : null });
     }
@@ -418,7 +468,7 @@ export class Moves {
         // Two ropes of it climb round them from the ground, and what's left runs down into a pool.
         for (const s of [0, Math.PI]) this.M.tube(Symbol('heal'), 1.05, (u, k, out) => { const v = Math.max(0, Math.min(1, k * 1.7 - 0.6 + u * 0.6)), a = s + v * 9, q = by.body.position; return v < 0.02 ? out.set(A.x, A.y + 0.05, A.z) : out.set(q.x + Math.cos(a) * 0.62, y + v * 2, q.z + Math.sin(a) * 0.62); }, u => 0.09 * Math.sin(Math.min(1, u + 0.1) * Math.PI) + 0.015);
         this.tell(mv, 'travel', 'two ropes of water climb round them');
-        this.after(0.5, () => { const q = by.at(new THREE.Vector3()); for (let i = 0; i < 20; i++) this.P.drop?.spawn({ x: q.x + rnd(0.5), y: q.y + 0.6 + rnd(0.3), z: q.z + rnd(0.5), vx: rnd(0.6), vy: 0.5, vz: rnd(0.6), max: 0.8, s0: 0.12, s1: 0.05 }); this.M.pool(q.x, q.z, 0.9); by.wetT = 1.4; if (by.burn) { by.burn = null; this.story.steam(q, 3); } Lights.flash(q, 0x9adcf0, 18, 6, 0.5); this.tell(mv, 'impact', 'sinks in, and mends'); this.tell(mv, 'aftermath', 'runs off into a pool'); });
+        this.after(0.5, () => { const q = by.at(new THREE.Vector3()); for (let i = 0; i < 20; i++) this.P.drop?.spawn({ x: q.x + rnd(0.5), y: q.y + 0.6 + rnd(0.3), z: q.z + rnd(0.5), vx: rnd(0.6), vy: 0.5, vz: rnd(0.6), max: 0.8, s0: 0.12, s1: 0.05 }); this.M.pool(q.x, q.z, 0.9); by.wetT = 5; if (by.burn) { by.burn = null; this.story.steam(q, 3); } Lights.flash(q, 0x9adcf0, 18, 6, 0.5); this.tell(mv, 'impact', 'sinks in, and mends'); this.tell(mv, 'aftermath', 'runs off into a pool'); });
         this.sound('chime', 1, p);
     }
 
@@ -426,11 +476,13 @@ export class Moves {
 
     _burst(by, mv) {
         if (mv.dive && by.height > 0.5) { by.posing = { t: 1, el: mv.el, stance: 'slam' }; this.dives.push({ by, mv, t: 0, y: by.body.position.y }); return; }
-        const p = by.body.position, y = p.y - by.radius, at = new THREE.Vector3(p.x, y, p.z);
+        const p = by.body.position, y = p.y - by.radius, at = new THREE.Vector3(p.x, y, p.z), roof = mv.fell ? this.above.lid(by) : null;
+        // Come down on a roof of stone: the roof has it.
+        if (roof) { const k = this.clashes._of(mv); this.clashes.wear(roof, k, new THREE.Vector3(p.x, y, p.z)); this.arena.onBlock?.(roof.by, roof.mv.name, mv, true); }
         for (const f of this.foes(by)) {
             const q = f.body.position, d = Math.hypot(q.x - p.x, q.z - p.z);
             // A wall between keeps it off, unless it comes through the ground.
-            if (d < mv.r + f.radius && Math.abs(q.y - p.y) < 3 && (mv.el === 'earth' || !this._shielded(f, by.at(_a), f.at(_s)))) this.hit(by, f, mv.dmg * (1 - 0.35 * d / mv.r), mv.el, { ...mv, dir: _b.set(q.x - p.x, 0, q.z - p.z).normalize().clone() });
+            if (d < mv.r + f.radius && Math.abs(q.y - p.y) < 3 && ((mv.el === 'earth' && !roof) || !this._shielded(f, by.at(_a), f.at(_s)))) this.hit(by, f, mv.dmg * (1 - 0.35 * d / mv.r), mv.el, { ...mv, dir: _b.set(q.x - p.x, 0, q.z - p.z).normalize().clone() });
         }
         this._area(by, mv, q => Math.hypot(q.x - p.x, q.z - p.z) < mv.r && Math.abs(q.y - p.y) < 2.5, at);
         by.posing = null;
@@ -542,9 +594,10 @@ export class Moves {
         this.tell(mv, 'travel', { fire: 'thrown up burning, and falls', water: 'gathers overhead, and falls', earth: 'torn up into the sky, and falls', air: 'pressed together overhead, and falls' }[mv.el]);
         for (let i = 0; i < mv.n; i++) this.after(mv.over * i / mv.n, () => {
             if (!target.alive) return;
-            const q = target.body.position, off = mv.n > 1 ? 1.4 : 0, x = q.x + rnd(off), z = q.z + rnd(off), y = q.y + 9;
-            this.g.juice.ring({ x, y: Ground.height(x, z), z }, LIT[mv.el], mv.r, 0.6);
-            this.shot({ by, look: mv.el, blast: mv.r, mv: { ...mv, up: mv.down ? 0 : mv.up }, p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(target.body.velocity.x * 0.4, mv.big ? -17 : -20, target.body.velocity.z * 0.4), g: 0, r: (mv.big ? 0.85 : 0.26) * Math.sqrt(mv.power || 1), life: 2 });
+            const q = target.body.position, off = mv.n > 1 ? 1.4 : 0, fall = (mv.big ? ABOVE.big : ABOVE.speed) * (mv.fall ?? 1), secs = ABOVE.from / fall, lead = 0.35 * (by.lead ?? 1), x = q.x + rnd(off) + target.body.velocity.x * secs * lead, z = q.z + rnd(off) + target.body.velocity.z * secs * lead, y = q.y + ABOVE.from;
+            // Its mark on the ground, for as long as it falls: walk out of it, get under something, or go up and meet it.
+            this.g.juice.ring({ x, y: Ground.height(x, z), z }, LIT[mv.el], mv.r, secs);
+            this.shot({ by, look: mv.el, blast: mv.r, mv: { ...mv, up: mv.down ? 0 : mv.up }, p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(0, -fall, 0), g: 0, r: (mv.big ? 0.85 : 0.26) * Math.sqrt(mv.power || 1), life: 2 });
         });
         this.sound('whoosh', 0.7, target.body.position);
     }
@@ -591,7 +644,7 @@ export class Moves {
                 if (mv.hide) { if (f === q.by) f.hiddenT = 0.2; continue; }
                 if (!this.enemy(q.by, f)) continue;
                 if (mv.pull) { f.body.velocity.x += (dx / (d || 1) - dz / (d || 1) * 0.6) * mv.pull * dt; f.body.velocity.z += (dz / (d || 1) + dx / (d || 1) * 0.6) * mv.pull * dt; }
-                if (mv.slow) f.slowT = Math.max(f.slowT, 0.3);
+                if (mv.slow) { f.slowT = Math.max(f.slowT, 0.3); if (!mv.pull) f.mudT = Math.max(f.mudT || 0, STATE.mud.secs * 0.6); }
                 if (beat && mv.dps) this.hit(q.by, f, mv.dps * 0.4, mv.el, { tag: mv.tag, chain: mv.chain, quiet: q.t > 0.5, dir: _b.set(0, 0, 0).clone() });
             }
             // Mist: slow banks of it, turning over each other.
@@ -602,6 +655,7 @@ export class Moves {
     // A zone ends: burnt out, drained, set, or put out by another move.
     _closing(q) {
         const mv = q.mv, M = this.M;
+        if (mv.roots && !q.met) for (const f of this.foes(q.by)) { const p = f.body.position; if (Math.hypot(p.x - q.x, p.z - q.z) < mv.r * 0.8 && f.height < 0.4) this.states.root(f, mv.roots); }       // the hole closes on their feet
         if (mv.lava) { M.pool(q.x, q.z, mv.r * 0.8, { kind: 'mud', secs: 3 }); M.shatter({ x: q.x, y: q.y + 0.1, z: q.z }, 7, 0.35, 1.5, null, 0.5); }
         else if (mv.el === 'fire') { if (q.met !== 'out') for (let i = 0; i < 4; i++) M.burn(q.x + Math.cos(i * 1.6) * mv.r * 0.8, q.z + Math.sin(i * 1.6) * mv.r * 0.8, 0.4, 1.6); }
         else if (mv.el === 'water') { if (q.met !== 'ice') M.pool(q.x, q.z, mv.r * 0.55); }
@@ -611,6 +665,7 @@ export class Moves {
     _wall(by, mv, target, to) {
         const p = by.body.position, x = p.x + to.x * 1.7, z = p.z + to.z * 1.7, y = Ground.height(x, z), H = 2.3;
         const w = { by, mv, x, y, z, d: to.clone(), t: 0, tick: 0, H, mesh: null, entry: null, hp: CLASH.wall[mv.el] * (mv.power || 1), full: CLASH.wall[mv.el] * (mv.power || 1), seed: Math.random() * 9 };
+        by.slowT = Math.max(by.slowT, ABOVE.plant);            // feet planted: who runs back out from under it has no roof
         const old = this.walls.filter(q => q.by === by);
         if (old.length > 1) old[0].t = 99;
         if (mv.el === 'air') { w.mesh = this.look.airWall(); w.mesh.scale.set(mv.wide, H, 1); w.mesh.rotation.y = Math.atan2(to.x, to.z); }
@@ -627,6 +682,7 @@ export class Moves {
     }
     // Does the way from a to b go through wall w?
     _crosses(w, a, b) {
+        if (this.above.through(w, a, b) >= 0) return true;
         const s0 = (a.x - w.x) * w.d.x + (a.z - w.z) * w.d.z, s1 = (b.x - w.x) * w.d.x + (b.z - w.z) * w.d.z;
         if (s0 * s1 > 0) return false;
         const k = s0 / ((s0 - s1) || 1), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k;
@@ -639,6 +695,7 @@ export class Moves {
             if (w.mesh) w.mesh.position.set(w.x, w.y - w.H / 2 + w.H * k, w.z);
             if (w.t >= w.mv.secs) {
                 this._falling(w);
+                this.above.drop(w);
                 if (w.mesh) this.root.remove(w.mesh); if (w.entry) Physics.remove(w.entry); this.walls.splice(this.walls.indexOf(w), 1); continue;
             }
             const left = Math.max(0, w.hp / w.full), M = this.M, W = w.mv.wide;
@@ -668,7 +725,7 @@ export class Moves {
     _falling(w) {
         if (w.gone) return;                                         // it went as part of a move: nothing is left to fall
         const M = this.M, at = u => ({ x: w.x + w.d.z * u, y: w.y + 0.9, z: w.z - w.d.x * u });
-        if (w.mv.el === 'earth') { for (const u of [-1.5, -0.7, 0, 0.7, 1.5]) { if (w.broken) M.shatter(at(u), 5, 0.42, 3.2); else M.shatter({ ...at(u), y: w.y + 0.15 }, 2, 0.2, 1.4); } this.story._dust(w, w.broken ? 14 : 8, 2); if (w.broken) { this.sound('crack', 1, w); this.g.juice.shake(0.3, w); } }
+        if (w.mv.el === 'earth') { for (const u of [-1.5, -0.7, 0, 0.7, 1.5]) { if (w.broken) { M.shatter(at(u), 5, 0.42, 3.2); if (w.bent) M.shatter({ x: at(u).x - w.d.x * 1.6, y: w.y + w.H, z: at(u).z - w.d.z * 1.6 }, 3, 0.4, 1.5); } else M.shatter({ ...at(u), y: w.y + 0.15 }, 2, 0.2, 1.4); } this.story._dust(w, w.broken ? 14 : 8, 2); if (w.broken) { this.sound('crack', 1, w); this.g.juice.shake(0.3, w); } }
         else if (w.mv.el === 'fire') { if (w.hp > 0) for (const u of [-1.4, 0, 1.4]) M.burn(at(u).x, at(u).z, 0.45, 1.8); else this.story.steam(w, 8); }
         else this.story._dust(w, 6, 1.6);
         this.tell(w.mv, 'aftermath', w.mv.el === 'earth' ? (w.broken ? 'broken: rubble where it stood' : 'sinks back, and leaves loose stones') : w.mv.el === 'fire' ? (w.hp > 0 ? 'burns down to embers' : 'put out, in steam') : 'drops, and dust settles');
@@ -676,7 +733,7 @@ export class Moves {
     _guard(by, mv) {
         const old = this.guards.find(g => g.by === by);
         if (old) old.t = 0;
-        by.guard = { t: mv.secs, cut: mv.cut, turns: mv.turns, thorns: mv.thorns, el: mv.el };
+        by.guard = { name: mv.name, t: mv.secs, cut: mv.cut, turns: mv.turns, thorns: mv.thorns, el: mv.el };
         const g = { by, mv, t: mv.secs, seed: Math.random() * 6, n: 13, hp: null };
         this.guards.push(g);
         by.guard.lose = () => { if (mv.el === 'earth' && g.n > 4) { g.n -= 2; const p = by.at(new THREE.Vector3()); this.M.shatter(p, 2, 0.3, 4); } if (mv.el === 'water') { this.M.crown(by.at(new THREE.Vector3()).add(_b.set(0, -0.5, 0)), 1, 0.7, 0.35); } if (mv.el === 'fire') { const p = by.at(new THREE.Vector3()); for (let i = 0; i < 6; i++) this.M.lick(p, _b.set(rnd(5), 1.5, rnd(5)), 0.45, 0.35); } };
@@ -759,7 +816,7 @@ export class Moves {
         this.clashes.line(by, h, p, end, dt);
         if (o.tick <= 0) {
             o.tick = h.tick;
-            if (on) { this.hit(by, target, h.dps * h.tick, el, { chain: o.chain, quiet: o.t > 0.6, dir: d.clone().setY(0) }); if (el === 'water') target.wetT = 1.6; }
+            if (on) { this.hit(by, target, h.dps * h.tick, el, { chain: o.chain, quiet: o.t > 0.6, dir: d.clone().setY(0) });  }
             this.tell(h, 'impact', el === 'water' ? 'breaks on them, and splashes' : 'clings, and burns');
             if ((o.drip += h.tick) >= 0.4) { o.drip = 0; if (el === 'water') this.splash('water', end, 0.5, 0.2, h); else { const f = this._foot(end); this.M.burn(f.x + rnd(0.4), f.z + rnd(0.4), 0.4, 2); this.story.stain(f, 'scorch', 1); } this.tell(h, 'aftermath', el === 'water' ? 'a puddle grows under them' : 'the ground under them burns'); }
         }
@@ -784,13 +841,18 @@ export class Moves {
             this._combine(by, to, combo, el, from);
         }
         if (!by.hero) dmg *= by.dmgK ?? 1;
+        // Struck while making a move, or on the way down: it is lost.
+        if (!o.quiet && !to.guard && dmg >= TEMPO.breaks && to.casting && !['guard', 'wall'].includes(to.casting.mv.kind)) this.lose(to);
+        const dive = !o.quiet && this.dives.find(d => d.by === to);
+        if (dive && (dmg >= TEMPO.breaks || el === 'air')) { this.dives.splice(this.dives.indexOf(dive), 1); this.tell(dive.mv, 'clash', 'knocked out of the air'); to.posing = null; this.arena.onBlock?.(by, o.name || 'A blow', dive.mv, true); }
+        dmg = this.states.blow(to, dmg, el, o);
         const was = to.hp;
         to.hurt(dmg, el, by);
         this._grow(by, el, dmg);
         if (o.dir && (o.push || o.up)) { if (o.push && !to.guard) to.shove = { x: o.dir.x * o.push * Math.min(1, 90 / to.body.mass), z: o.dir.z * o.push * Math.min(1, 90 / to.body.mass), t: 0.18 }; if (o.up) to.push(o.dir, 0, o.up); }
-        if (o.freeze && !to.guard) { to.freeze(o.freeze); this.g.juice.crystals(to.at(_a), 8); }
-        if (o.burn && !(to.guard?.el === 'water')) to.burn = { by, t: o.burn, tick: 0.5 };
-        if (el === 'water') { if (to.burn) this.story.steam(to.at(_a), 3); to.burn = null; to.wetT = Math.max(to.wetT || 0, 1.2); }
+        this.states.after(to, by, el, o);
+        if (o.burn && !(to.guard?.el === 'water') && !(to.wetT > 0.5) && !to.held) to.burn = { by, t: o.burn, tick: 0.5 };
+        if (el === 'water') { if (to.burn) this.story.steam(to.at(_a), 3); to.burn = null; }
         if (!o.quiet) { this.g.juice.flare(to.at(_a), LIT[el], 0.4 + dmg * 0.025); if (by.hero && dmg > 10) this.g.juice.stop('light', to.at(_a)); }
         this.arena.onHit?.(by, to, dmg, { quiet: !!o.quiet, was });
     }
@@ -805,14 +867,14 @@ export class Moves {
         this.arena.onCombo?.(c.name, by, to, [from, el]);
         to.hurt(c.dmg * (by.hero ? 1 : by.dmgK ?? 1), el, by);
         // Held once, they can't be held again at once: two elements in turn would never let go.
-        const held = to.heldT > 0;
-        if (c.freeze || c.daze) to.heldT = held ? to.heldT : COMBO_REST;
-        if (c.freeze && !held) { to.freeze(c.freeze); this.g.juice.crystals(p, 18); this.sound('freeze', 1, p); }
-        if (c.daze && !held) to.daze(c.daze);
-        if (c.slow) to.slowT = c.slow;
+        const S_ = this.states;
+        if (c.freeze && S_.hold(to, 'frozen', c.freeze, { by })) this.g.juice.crystals(p, 18);
+        if (c.daze) S_.blind(to, c.daze, name_(c));
+        if (c.slow) { to.slowT = c.slow; to.mudT = STATE.mud.secs; to.wetT = 0; }
         if (c.up) to.push(_b.set(0, 0, 0), 0, c.up);
+        if (c.lifts) S_.hold(to, 'tumble', STATE.tumble.most, { by });
         if (c.zone) this.zone(by, { ...c.zone, el: 'fire', lava: c.name === 'Lava', name: c.name }, p.x, p.z);
-        if (c.r) for (const f of this.foes(by)) if (f !== to && f.at(_a).distanceTo(p) < c.r) { f.hurt(c.dmg * 0.6, el, by); if (c.daze) f.daze(c.daze); }
+        if (c.r) for (const f of this.foes(by)) if (f !== to && f.at(_a).distanceTo(p) < c.r) { f.hurt(c.dmg * 0.6, el, by); if (c.daze) S_.blind(f, c.daze, name_(c)); }
         const L = this.look, S = this.story, M = this.M;
         if (c.freeze) { L.crown('ice', p.x, p.z, 0.55, 7, 1.5, { hold: c.freeze }); L.crown('ice', p.x, p.z, 1.3, 11, 1, { wait: 0.07, hold: c.freeze }); M.pool(p.x, p.z, 2.2, { kind: 'ice', secs: MATTER.frost }); M.gust(p, 2.5, 4); }
         if (c.name === 'Firestorm') { S.column('fire', foot.x, foot.y, foot.z, 1.7, 7, 1.1); S.column('air', foot.x, foot.y, foot.z, 2.6, 5, 1.1); S.impact({}, 'fire', p, 2.4); this.sound('boom', 1, p); }
@@ -851,8 +913,8 @@ export class Moves {
         if (piece && !piece.broken && owner?.wear && el !== 'fire') owner.wear(piece, dmg * (el === 'earth' ? 3 : 1.2), cause, v ? new THREE.Vector3(v.x, 1, v.z).setLength(5) : undefined);
     }
     // Everything loose, and everything that burns or breaks, where `inside` says.
-    _area(by, mv, inside, from, d = null, kind = null) {
-        this.clashes.area(by, mv, inside, d, kind);
+    _area(by, mv, inside, from, d = null, kind = null, met = null) {
+        this.clashes.area(by, mv, inside, d, kind, met);
         const cause = by.hero ? 'player' : 'environment';
         for (const t of this.g.interactables.things.slice()) if (t.entry?.body?.world !== null && inside(t.pos())) this._element(t, mv.el, mv.dmg || 6, cause, d);
         for (const e of Physics.all()) {
@@ -885,29 +947,36 @@ export class Moves {
     /** Just before physics: whoever a move is carrying goes where it says. */
     before(dt) {
         for (const f of this.arena.fighters) {
-            if (!f.alive) { f.rush = f.shove = null; continue; }
+            if (!f.alive) { f.rush = f.shove = f.casting = null; continue; }
+            const c = f.casting, v = f.body.velocity;
+            // Winding up: the feet slow, and in the air the element holds them there a moment.
+            if (c && !f.held) { const k = Math.exp(-(f.height > 0.4 ? 3 : 6) * dt); v.x *= k; v.z *= k; if (f.height > 0.4 && v.y < -1 && (c.mv.dive || c.mv.kind === 'rain')) v.y = -1; }
             if (f.rush) this._rushing(f, dt);
             else if (f.shove) { f.body.velocity.x = f.shove.x; f.body.velocity.z = f.shove.z; if ((f.shove.t -= dt) <= 0) f.shove = null; }
         }
+        this.states.before(dt);
         for (const d of this.dives.slice()) {
             d.t += dt;
             // On somebody's head, or a wall's top: that's the landing. Not one still frame, though: physics steps at 60 and a phone may draw at 120.
             const y = d.by.body.position.y;
-            d.stuck = d.y - y < dt * 3 ? (d.stuck || 0) + dt : 0; d.y = y;
+            d.stuck = d.stuck === undefined || d.y - y >= dt * 3 ? 0 : d.stuck + dt; d.y = y;            // (the first frame has not fallen yet)
             const stopped = d.t > 0.06 && d.stuck > 0.04;
+            if (this.above.dive(d, d.above ?? y)) { this.dives.splice(this.dives.indexOf(d), 1); continue; }
+            d.above = y;
             this._diving(d, dt);
             d.by.body.velocity.set(d.by.body.velocity.x * 0.7, -17, d.by.body.velocity.z * 0.7);
             if (d.by.hero) d.by.vitals._vy = 0;                       // the element takes the landing
-            if (d.by.height < 0.35 || stopped || d.t > 1.2 || !d.by.alive) { this.dives.splice(this.dives.indexOf(d), 1); d.by.body.velocity.y = 0; if (d.by.alive) this._burst(d.by, { ...d.mv, dive: false }); }
+            if (d.by.height < 0.35 || stopped || d.t > 1.2 || !d.by.alive) { this.dives.splice(this.dives.indexOf(d), 1); d.by.body.velocity.y = 0; if (d.by.alive) this._burst(d.by, { ...d.mv, dive: false, fell: true }); }
         }
     }
     update(dt) {
         for (const l of this.later.slice()) if ((l.t -= dt) <= 0) { this.later.splice(this.later.indexOf(l), 1); l.fn(); }
         this.M.begin();
-        this._shots(dt); this.clashes.update(); this._wavesOn(dt); this._zonesOn(dt); this._wallsOn(dt); this._guardsOn(dt);
+        for (const f of this.arena.fighters) if (f.casting && !f.held && (f.casting.t -= dt) <= 0) this._release(f);
+        this._shots(dt); this.clashes.update(); this._wavesOn(dt); this._zonesOn(dt); this._wallsOn(dt); this.above.update(dt); this._guardsOn(dt);
         for (const r of this.ropes) { r.t += dt; const k = r.t / r.secs; for (let i = 0; i < 15 && k < 1; i++) { r.at((i + 1) / 15, k, _a); r.at(i / 15, k, _b); this.M.fire(_a, _b.sub(_a).multiplyScalar(1.3).add(_s.set(0, 0.12, 0)), r.w * (1.1 - i / 26), 1.2, Math.min(1, (1 - k) * 2.5), i * 0.07); } }
         this.ropes = this.ropes.filter(r => r.t < r.secs);
-        this.story.bodies(dt);
+        this.story.bodies(dt); this.states.update(dt);
         this.look.update(dt);
         for (const f of this.arena.fighters) {
             f.tick(dt);
@@ -929,11 +998,12 @@ export class Moves {
     }
     /** Everything in the air and on the ground, gone: a new round. */
     clear() {
-        for (const l of [this.waves, this.zones, this.walls, this.guards]) { for (const q of l) { if (q.mesh) this.root.remove(q.mesh); if (q.entry) Physics.remove(q.entry); } l.length = 0; }
+        for (const l of [this.waves, this.zones, this.walls, this.guards]) { for (const q of l) { if (q.mesh) this.root.remove(q.mesh); if (q.entry) Physics.remove(q.entry); if (q.lid) Physics.remove(q.lid); } l.length = 0; }
+        this.states.clear();
         this.look.clear(); this.M.clear(); this.story.clear();
         this.ropes.length = 0;
         this.shots.length = this.later.length = this.dives.length = 0;
-        for (const f of this.arena.fighters) f.guard = f.rush = f.shove = f.burn = f.charge = f.posing = null;
+        for (const f of this.arena.fighters) { f.guard = f.rush = f.shove = f.burn = f.charge = f.posing = f.casting = f.last = null; f.restT = 0; f.breath = 1; f.winded = false; }
     }
     dispose() {
         this.clear();
