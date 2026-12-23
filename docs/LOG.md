@@ -10,6 +10,10 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Verified:** `qa/stories.js ride`, `qa/training.js 19` (simulated thumbs), `qa/online.js`, unit, and every other arena probe.
 - **Not verified:** a phone: `playtests/PLAYTEST_05.md`. Balance of the rides against each other.
 - **Left:** attacks you steer after throwing them; phase 2.
+## 2026-12-23 · Two probes that failed in CI
+
+- **`qa/smoke.js`, water on a burning plank:** reproduced here at full speed. The camera glides on for half a second once a stream starts, and the test pointed its finger once, at where the plank had been: 24 px off, on its edge, so now and then the water missed and the plank burned through. The finger now stays on the plank, as a thumb does. Not a change in the game.
+- **`qa/online.js`, one walks and the other sees it:** gave up after six seconds by the clock. If the walker's machine draws nothing for that long, it tells nothing, and the other screen shows it a quarter second further on. Holding its frames back by hand gives the same failure; that CI's machine did that is inferred. It now counts in what both games have drawn, and says what was last heard if it fails.
 
 ## 2026-12-23 · Phase 1 of the fights: what the third playtest felt
 
