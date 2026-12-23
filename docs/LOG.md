@@ -3,6 +3,17 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-23 · Faster checks, and what they had been too slow to see
+
+- **Why:** a pull request waited 25 to 40 minutes for its checks. Measured from CI's own logs: about 120 minutes of probes, in nine uneven groups, run twice for each push (`push` and `pull_request`); one probe, `yard.js`, took 13 to 23 minutes alone. Most of it was drawing, without a graphics card, pictures no probe looks at.
+- **Did, the checks:** (1) `qa/thin.js`: a probe draws about one picture a second; the game itself runs as it is, at 50 to 60 steps a second instead of 1 to 15. `look`, `particles` and the element part of `stories` read their pictures and still draw all. (2) 17 groups of about the same length instead of nine; `world.js` can be split (`world:1/2`). (3) Once per pull request update, and again for what is merged; a newer update stops the older run. (4) `qa/unit.mjs` fails if a probe, or a part of a split one, is in no group. (5) `qa/all.sh`: all of it on one machine.
+- **Given up:** the second run of every commit, which now and then caught a rare failure the first had missed. Run a new or changed probe several times before pushing it.
+- **Earth Slam that nearly killed you, fixed** (in the story too): at 60 frames a second the slam could end a hand above the ground and the feet touch one frame later, still at the slam's speed: a fall. 6 of 24 slams took about 92 of 100 health at 57 fps, none of 24 at 18 fps (`src/elements/Mobility.js`). `qa/moves.js` slams twenty times.
+- **Ice underfoot that was slipperier the faster your phone, fixed** (arena and duels): what your steering did on a frozen puddle shrank with the length of a frame, about 1 m/s gained in a second at 60 fps and five times that at 10. It is one share now (`STATE.slick.grip`), as it felt at the slow rate it had been tried at. `qa/stories.js states` steps it at 12 and 60.
+- **Checks that leaned on a slow machine:** `abilities.js` measured a frozen hound while it slid off the ice it was put on; `training.js 19` caught the ball of wind in mid-bounce; `prologue.js` answered a question before it was asked; `training.js 10` gave the bots too little time to show their moves.
+- **Verified so far:** unit and parse checks; `qa/all.sh`, the first 7 of its 17 groups pass, the rest were still running at this commit.
+- **Not verified:** the time on GitHub's own machines; a phone.
+
 ## 2026-12-23 · Read the opponent, and 60 frames a second
 
 - **Did, the rings (D-035):** off unless asked for (Setup, "Warning rings, for beginners"). Computer Wielders used to hold one pose and then make the move; they now make it in the open from the start, as a player does. Eight wind-ups by what is coming, with the element gathering bigger and where the move will come from. Same for the player and whoever they duel online.

@@ -148,7 +148,9 @@ export class Mobility {
         const P = this.player, p = P.position, S = MOVE.slam, fall = Math.max(0, this.slamming.from - P.body.position.y);
         const k = Math.min(1.5, 0.8 + fall * 0.08) * (0.8 + 0.4 * this.prog.power('earth'));
         this.slamming = null;
-        if (this.vitals) this.vitals._vy = 0;                 // the ground gives way to them: no harm done
+        // The ground gives way to them: no harm done. Stopped here, a hand above it: at 60 frames a second the feet touch
+        // a frame later, and that would be a fall at the slam's own speed (it took 92 of 100, one slam in four).
+        P.body.velocity.y = 0; if (this.vitals) this.vitals._vy = 0;
         this.count.slam++;
         let hits = 0;
         for (const e of Physics.all()) {

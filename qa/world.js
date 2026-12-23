@@ -67,6 +67,9 @@ const BUDGET = { calls: 400, triangles: 600000 };          // at the start point
     check(broken.length === 0, `the map: ${REGIONS.length} regions, ${roads} exits, each with its arrival and a road back${broken.length ? ' — ' + broken.join('; ') : ''}`);
 
     // ---- 2. in the game -------------------------------------------------------------------------------
+    // Every road is a journey of its own: `world.js 1/2` and `world.js 2/2` between them make them all; without, all at once.
+    const [part, of] = (process.argv[2] || '1/1').split('/').map(Number), mine = REGIONS.filter((_, i) => i % of === part - 1);
+    if (!(part >= 1 && part <= of)) { console.log(`WORLD FAIL: no part ${process.argv[2]}`); process.exit(1); }
     fs.mkdirSync(SHOTS, { recursive: true });
     const exe = process.env.CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined);
     const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
@@ -110,13 +113,13 @@ const BUDGET = { calls: 400, triangles: 600000 };          // at the start point
             return { along: +along.toFixed(1), half, lowest: +lowest.toFixed(2), wading: !!__EL.player.wading };
         }, b);
     };
-    for (const [sc, id] of [['verdant', 'Thornwick_Bridge'], ['saltmere', 'Bridge_Council_East']]) {
+    if (part === 1) for (const [sc, id] of [['verdant', 'Thornwick_Bridge'], ['saltmere', 'Bridge_Council_East']]) {
         const w = await walkOver(sc, id);
         check(w.along > w.half + 2 && w.lowest > -0.3 && !w.wading && errors.length === 0, `${sc}: walk across ${id}, bank to bank, on the deck the whole way (${JSON.stringify(w)})`);
     }
 
     // Creature tiers: a new hero meets young animals and the gentle kinds; grown, the adults come.
-    {
+    if (part === 1) {
         errors = [];
         await open('verdant');
         const census = () => ev(() => {
@@ -136,7 +139,7 @@ const BUDGET = { calls: 400, triangles: 600000 };          // at the start point
     }
 
     const stats = [];
-    for (const id of REGIONS) {
+    for (const id of mine) {
         errors = [];
         await open(id);
         const s = await ev(() => {

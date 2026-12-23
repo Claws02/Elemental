@@ -297,13 +297,14 @@ export const ABOVE = { from: 13, speed: 15, big: 13, deep: 3.6, most: 5.4, plant
  *   clay     mud on them, baked hard round them by fire
  *   rooted   feet held in stone: they can cast, not walk; a dash or a leap tears them out
  *   blind    steam or sand in the eyes: aims `off` m wide
+ *   slick    a frozen puddle underfoot: the share of your own steering that takes hold, the same at every frame rate
  *   chill    ice spears add up; at 1 they freeze. Soaked, twice as fast, and ice lasts longer on them
  */
 export const STATE = {
     frozen: { most: 2.8, ice: 24, shell: 0.5, shatter: 1.35, wet: 1.3, slide: 1.3, chill: 1.8 },
     floored: { secs: 0.7, up: 0.4 }, tumble: { most: 1.3, spin: 7, after: 0.35 },
     clay: { secs: 1.5, shell: 0.6, ice: 18 }, blind: { off: 1.9 },
-    soaked: { secs: 5, hot: 0.7, dry: 2.5 }, mud: { secs: 4 },
+    soaked: { secs: 5, hot: 0.7, dry: 2.5 }, mud: { secs: 4 }, slick: { grip: 0.17 },
     // Your own element's motion while in the ice: s it takes Fire to melt it, Water to bend it off, and the breath. What Water takes off flies at whoever is nearest, within `far` m.
     out: { fire: 0.45, water: 0.4, breath: 0.12, far: 22, ice: { name: 'Thrown Ice', kind: 'bolt', el: 'water', ice: true, n: 3, spread: 0.05, speed: 24, r: 0.16, dmg: 3 } },
     rest: 2.6, struggle: 0.16, thaw: 0.5,                       // s a tap takes off · s before it ends that it starts to shake

@@ -18,9 +18,13 @@ node qa/playthrough.js        # New Game to the credits on one save (~10 min hea
 node qa/<area>.js             # look, lesson, core, creatures, prologue, abilities, terrain, world, movement, buildings, stories, online …
 ?bench                        # fixed Thornwick run, frame-time card (docs/PERFORMANCE.md)
 ?debug  ?mute  ?nohaptics     # fps readout · no sound · no buzz
+bash qa/all.sh [name]         # every probe CI runs, in CI's own groups, three at a time (~20 min; `JOBS=`)
 ```
 
-CI runs all of the above except the playthrough and ?bench, the probes in nine parallel groups (`qa/run.sh`). A gameplay change gets a probe in `qa/`.
+CI runs all of the above except the playthrough and ?bench, once per PR update and once after a merge, the probes in 17
+parallel groups (`.github/workflows/ci.yml`; `qa/unit.mjs` fails if a probe or a part of one is in none). Probes draw one
+picture a second (`qa/thin.js`), so the game runs at 50 to 60 steps a second there, as on a phone; `THIN=0` draws all, at
+about 10. Something that moves should pass at both. A gameplay change gets a probe in `qa/`; run a new or changed one a few times before pushing.
 
 ## Map
 

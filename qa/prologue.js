@@ -223,7 +223,7 @@ const SHOTS = path.join(__dirname, 'shots');
     await ev(() => { if (['awaken', 'rampart'].includes(__EL.story.step)) __EL.story.t = 150; }); await until(() => __EL.story.step !== 'awaken', 8000); await ev(() => { if (__EL.story.step === 'rampart') __EL.story.t = 150; });   // the fire's time is up: Cael comes
     const refusedAt = await until(() => __EL.story.step === 'charm' && !!__EL.story.choosing, 60000);
     await ev(() => __EL.story.choose(1));                              // not yet
-    const ruin = refusedAt && await until(() => __EL.story.step === 'choice', 60000);
+    const ruin = refusedAt && await until(() => __EL.story.step === 'choice' && !!__EL.story.choosing, 60000);     // (asked, not only about to be)
     const after2 = await ev(() => ({ fire: __EL.prog.flags['veyra.fire'], blame: __EL.prog.flags['veyra.blame'], harm: __EL.ledger.get('harm'), standing: __EL.ledger.standingWord(), burned: [...__EL.world.objects.keys()].filter(id => /^Veyra_(House|Barn)/.test(id) && __EL.world.signal(id, 'burned')).length }));
     check(ruin && after2.blame === 'you' && after2.burned >= 3 && ['ruin', 'some'].includes(after2.fire),
         `the reckless night: houses burn, the village blames you, the kingdom's view of you drops (${JSON.stringify(after2)})`);

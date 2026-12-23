@@ -130,9 +130,11 @@ const SHOTS = path.join(__dirname, 'shots');
         __touch('pointerdown', 2, h.x, h.y);
         await new Promise(r => setTimeout(r, 100));
         const out = { state: __EL.intent.state, stream: !!W.stream, arches: __EL.ice.arches.length, segs: __EL.ice.arches[0]?.segs.length || 0, frozen: +hound.frozen.toFixed(1) };
-        const p0 = hound.pos.clone ? hound.pos.clone() : { x: hound.pos.x, z: hound.pos.z };
+        // It was put on top of the ice, and slides off that first; on its feet, it stays.
+        for (let i = 0; i < 40 && (hound.body.velocity.length() > 0.1 || hound.pos.y > 0.6); i++) await new Promise(r => setTimeout(r, 50));
+        const p0 = { x: hound.pos.x, z: hound.pos.z }; out.ice = +hound.frozen.toFixed(1);
         await new Promise(r => setTimeout(r, 1500));
-        out.stayed = Math.hypot(hound.pos.x - p0.x, hound.pos.z - p0.z) < 0.3;
+        out.stayed = out.ice > 1.5 && Math.hypot(hound.pos.x - p0.x, hound.pos.z - p0.z) < 0.1;
         __touch('pointerup', 2, h.x, h.y);
         __touch('pointerup', 1, a.x, a.y);
         return out;
