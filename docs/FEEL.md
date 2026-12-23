@@ -337,7 +337,7 @@ What each thing the player does should feel like, what the build does today, and
 
 ### Landing a blow on a creature
 - **Intent:** I hit it, and I can see I did.
-- **First response:** the creature flashes white-hot for 0.15 s and the element's colour flares where it stands (once every 0.15 s at most). Over 4 damage it's pushed back, less the heavier it is, and rocks back for 0.18 s. Over 24 damage, the world holds still 25 ms. A kill rings the ground and puffs dust.
+- **First response:** the creature flashes white-hot for 0.15 s and the element's colour flares where it stands (once every 0.15 s at most). Over 4 damage an animal is pushed back, less the heavier it is, and rocks back for 0.18 s (a Wielder doesn't: the arena's states answer for people). Over 24 damage, the world holds still 25 ms. A kill rings the ground and puffs dust.
 - **Tuning:** `data/combat.js` (`COMBAT.hit`, `kill`), `art/Juice.js` (`JUICE.stop.heavy`).
 - **Status:** [verified that it fires: `qa/battle.js`] · [unverified until played].
 

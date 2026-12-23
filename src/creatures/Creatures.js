@@ -289,10 +289,11 @@ class Creature {
         if (this.hp <= 0) this._die();
     }
 
-    /** Struck by the player: pushed back from the blow, and rocked back a moment (COMBAT.flinch). A charge isn't stopped. */
+    /** An animal struck by the player: pushed back from the blow, and rocked back a moment (COMBAT.flinch). A charge isn't stopped. */
     _flinch(dmg) {
         const F = COMBAT.flinch;
-        if (dmg < F.min || this.state === 'charging' || this.frozen > 0) return;
+        // Animals only: a Wielder's body answers a blow by the arena's own rules (training/States.js, D-030), and a push moved it out from under the next one.
+        if (dmg < F.min || this.sp.person || this.state === 'charging' || this.frozen > 0) return;
         const h = this.sys.player.position, b = this.body;
         const k = Math.min(F.most, dmg * F.push) * Math.min(1, F.refMass / (this.sp.mass || F.refMass)) * (this.elite ? 0.5 : 1) * (this.sp.steady ?? 1);
         _v.set(b.position.x - h.x, 0, b.position.z - h.z);
