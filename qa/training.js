@@ -84,7 +84,8 @@ const W = 852, H = 393;
         const locked = await ev(() => __EL.lab.target?.id);
         check(locked === tapped.id, `a touch on an enemy locks on to them (${locked})`);
         const box = await page.locator('.tr-lock').boundingBox();
-        const tapLock = async () => { await put(2, box.x + 30, box.y + 30); await lift(2); await ev(() => __W(100)); };
+        // Down and up sent together: waiting for the page to answer in between makes a tap a hold on a slow machine.
+        const tapLock = async () => { const a = put(2, box.x + 30, box.y + 30), b = lift(2); await Promise.all([a, b]); await ev(() => __W(100)); };
         const holdLock = async () => { await put(2, box.x + 30, box.y + 30); await page.waitForTimeout(700); await lift(2); await ev(() => __W(100)); };
         await tapLock(); await ev(() => __W(900));
         const next = await ev(() => ({ id: __EL.lab.target?.id, s: __EL.lab.screen(__EL.lab.target), hero: __EL.air.center() }));

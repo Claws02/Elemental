@@ -3,6 +3,13 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-23 · Battle audit; creatures warn, take turns and show a blow
+
+- **Did:** a battle audit of the default branch at `041aea9` (`AUDIT_BATTLE_2026-12.md`: 13 gaps ranked, the roadblocks and their other paths). D-032 for the story's fights: every animal has its own body material, so its tell and a hit show at last (only Wielders did); hounds crouch before a lunge; attack tokens, at most two blows at the hero at once; an orange mark at the screen's edge for a blow winding up out of view; a hit flares the element, a kill rings, and a creature struck hard recoils. Numbers in `data/combat.js`; `VITALS` and `JUICE` moved into `src/data/` too. `PLAYTEST_03.md` written. D-029 and D-030 added to the decision index.
+- **Verified:** `qa/battle.js` (new, in CI's core group), with the tokens off as the "before"; parse, unit, scenes. Every other probe runs in CI on this branch.
+- **Not verified:** a phone: whether the tells read in time, two tokens, the mark.
+- **Left:** `creatures.js` §4's flake; WADE and SWIM still in `WaterBodies.js`; a camera that eases toward an attacker behind you (after the playtest).
+
 ## 2026-12-23 · Time, cover, ice, and lessons for every element
 
 - **Did:** D-030, all in the Training Arena. Moves take wind-up, rest and breath, for bots too (`Tempo.js`). Whatever falls can be stopped: walls bend into roofs, shots go up to meet it, divers are caught (`Above.js`). Nine things an element does to a body, on the player as on everyone; Freeze really holds (`States.js`). Lessons for all four elements or the one chosen, built from the move lists (`Coach.js`).

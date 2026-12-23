@@ -51,6 +51,7 @@ CI runs all of the above except the playthrough and ?bench, the probes in seven 
 | Task | Read |
 |---|---|
 | How a verb should feel, its tuning keys | `docs/FEEL.md` (a card per verb); numbers in `src/data/feel.js`, `elements.js`, `sound.js`, `cues.js` |
+| Story fights: tells, attack tokens, hit feedback | `docs/FEEL.md` (Fighting creatures), numbers in `src/data/combat.js`; D-032 |
 | Controls / touch meaning | `docs/CONTEXT_CONTROLS.md` (+ `CONTROLS_WORKSHOP.md` for the 11-02 decisions) |
 | New fight controls on trial, the Training Arena | `docs/TRAINING.md`; numbers in `src/data/training.js` |
 | How each element is bent (proposed, on hold) | `docs/ELEMENT_CONTROLS.md` |
@@ -61,7 +62,7 @@ CI runs all of the above except the playthrough and ?bench, the probes in seven 
 | Any design change (controls, feel, story, UX) | `docs/DESIGN_DECISIONS.md`: write the D-### entry first; *Decided* items change only through a new entry |
 | Vision (rarely) | `docs/DESIGN_BRIEF.md` (36 KB, written for Unity) |
 
-`archive/AUDIT_2026-10.md` is history; `AUDIT_2026-12.md` is the current audit and `playtests/` holds device playtest cards. `GROWTH_AND_COMBAT.md` is a proposal, not a decision.
+`archive/AUDIT_2026-10.md` is history; `AUDIT_2026-12.md` is the current audit, `AUDIT_BATTLE_2026-12.md` the fights' and `playtests/` holds device playtest cards. `GROWTH_AND_COMBAT.md` is a proposal, not a decision.
 
 ## Shared kit
 

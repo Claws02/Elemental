@@ -325,6 +325,22 @@ What each thing the player does should feel like, what the build does today, and
 - **Tuning:** `feel.TOUCH.ringAfter/movePx`, `data/cues.js`, `sound.loops.hold`.
 - **Status:** [verified that the shape differs: `qa/unit.mjs`, `qa/elementfx.js` §6] · readability [unverified until played].
 
+## Fighting creatures (D-032)
+
+### Seeing a blow coming
+- **Intent:** I can tell which creature is about to strike, and when.
+- **First response:** 0.5 s before a lunge or a dive, the creature glows orange, brighter as it nears; a Thornhound also drops its head. The Bristleback paws the ground for 0.9 s.
+- **Off screen:** an orange chevron at the screen's edge points at a creature winding up out of view, within 16 m.
+- **Crowds:** at most two creatures strike at you at once (attack tokens); the others circle, ready.
+- **Tuning:** `data/combat.js` (`COMBAT.tell`, `tokens`, `threat`).
+- **Status:** [verified that the glow, the crouch, the mark and the cap work: `qa/battle.js`] · readable under a thumb [unverified until played].
+
+### Landing a blow on a creature
+- **Intent:** I hit it, and I can see I did.
+- **First response:** the creature flashes white-hot for 0.15 s and the element's colour flares where it stands (once every 0.15 s at most). Over 4 damage an animal is pushed back, less the heavier it is, and rocks back for 0.18 s (a Wielder doesn't: the arena's states answer for people). Over 24 damage, the world holds still 25 ms. A kill rings the ground and puffs dust.
+- **Tuning:** `data/combat.js` (`COMBAT.hit`, `kill`), `art/Juice.js` (`JUICE.stop.heavy`).
+- **Status:** [verified that it fires: `qa/battle.js`] · [unverified until played].
+
 ## Debt found
-- `world/WaterBodies.js` (WADE, SWIM) and `art/Juice.js` (JUICE) keep their tuning beside their code. Move them to `src/data/` in a later pass.
+- `world/WaterBodies.js` (WADE, SWIM) keeps its tuning beside its code. (JUICE, VITALS, TRUCE and FLEE_GONE moved into `src/data/` on 2026-12-23.) Move them to `src/data/` in a later pass.
 - No probe covers the yank-to-orb threshold, catching a thrown stone, a door tapped at range, turning the camera, or the throw's follow-through timing.

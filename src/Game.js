@@ -439,6 +439,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         hud.setElement(intent.element);
         hud.ring(intent.ring());
         const ri = Renderer.info();
+        hud.threats(creatures.threats(), cam.cam);          // a blow coming from out of view (D-032)
         hud.update(dt, { calls: ri.calls, tris: ri.triangles, physics: Physics.stats(), barricade: world.barricade?.summary() || null, fire: fire.stats(), fx: fx.stats(), perf, ratio: Renderer.quality.pixelRatio, level: Renderer.quality.level });
         // iOS Low Power Mode holds every page at 30 fps: the frame is 33 ms though the game's own work is light. Say so, once.
         if (!lowPowerSaid && perf.frames > 240 && perf.frame > 31 && perf.frame < 36 && perf.update + perf.physics + perf.render < 9 && (lowPowerT += dt) > 4) {
