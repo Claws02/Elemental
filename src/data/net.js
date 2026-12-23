@@ -4,7 +4,7 @@ export const NET = {
      * The server's address, without a slash at the end: 'https://elemental-online.NAME.workers.dev'. Empty: online is not set up.
      * To move off Cloudflare, run server/node.mjs somewhere and put that address here.
      */
-    url: '',
+    url: 'https://elemental-online.calebtlawson.workers.dev',   // live on Caleb's Cloudflare since Dec 23 (server/README.md)
     v: 1,                       // the protocol; the server refuses another
     code: /^[BCDFGHJKMNPQRSTVWXYZ2-9]{5}$/,
     send: 1 / 12, idle: 1 / 3,  // s between words on where you are: moving · standing still

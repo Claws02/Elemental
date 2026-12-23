@@ -2,6 +2,10 @@
 
 A small referee: it pairs two players by a room code, keeps the picks hidden, keeps the score, and passes messages between the two phones. Each phone runs the fight. It runs on Cloudflare's free plan, or on any machine with Node 22.
 
+## Live (Dec 23, 2026)
+
+`https://elemental-online.calebtlawson.workers.dev`, in Caleb's Cloudflare account (the same account as the CLAWGames relay). It was uploaded through the Cloudflare connector from this folder on branch `claude/elemental-game-design-os46tu`, not linked to GitHub, so a change here needs a new upload: ask Claude, or `cd server && npx wrangler@4 deploy`. `src/data/net.js` points at it. CLAWGames' daily `live` CI job checks that `/status` answers open.
+
 ## Put it on Cloudflare (works from a phone)
 
 1. Make an account at **dash.cloudflare.com/sign-up**. Choose the **Free** plan for Workers. As long as you stay on it, going over a limit stops the service; it doesn't bill you.
