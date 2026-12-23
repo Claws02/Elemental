@@ -56,7 +56,7 @@ export class Above {
             // It reaches as far as whoever raised it has backed away, up to a point.
             const b = w.by.body.position, back = -((b.x - w.x) * w.d.x + (b.z - w.z) * w.d.z) + 1.1;
             if (back > (w.deep || ABOVE.deep) && back < ABOVE.most + 1) { w.deep = Math.min(ABOVE.most, back); if (w.lid) { Physics.remove(w.lid); w.lid = null; } }
-            if (!w.bent && w.t > 0.1) {
+            if (!w.bent && w.t > 0.04) {
                 const mv = this._coming(w);
                 if (!mv) continue;
                 w.bent = true; w.roof = 0;

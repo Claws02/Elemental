@@ -72,7 +72,7 @@ export class Coach {
         const you = A.hero, p = A.fighters[1];
         A.together(22);
         // The moment to do it.
-        A.panel.cue(!!s?.foe && !!(s.need[0] === 'answer' ? A.moves.incoming(you) : A.moves.above.over(you)));
+        A.panel.cue(!!s?.foe && !!(s.need[0] === 'answer' ? A.moves.incoming(you) : s.need[0] === 'block' ? A.moves.shots.find(q => q.by === p && q.v.y < -5) : A.moves.above.over(you)));
         if (!s || !p?.alive || !(s.foe || s.ice) || (this.foeT -= dt) > 0 || you.held) return;
         this.foeT = LESSON.every;
         if (s.ice) { you.heldT = 0; A.moves.states.hold(you, 'frozen', STATE.frozen.most, { by: p }); return; }

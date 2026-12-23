@@ -293,7 +293,7 @@ export class Moves {
                 else if (along) s.p.copy(from).addScaledVector(s.v, Math.max(0, Math.min(dt, k / along)));      // where it met the wall, not a frame past it
                 s.wall = w;
                 const does = this.clashes.shotWall(s, w);
-                if (this.enemy(s.by, w.by)) this.arena.onBlock?.(w.by, w.mv.name, s.mv, top >= 0);
+                if (this.enemy(s.by, w.by)) this.arena.onBlock?.(w.by, w.mv.name, s.mv, s.v.y < -6);
                 if (does === 'turn') this._turn(s, w.by); else if (does === 'stop') { this._land(s, s.p, null, w); gone = true; }
             }
             if (s.dead) { this.story.impact(s.mv, s.look === 'ice' ? 'ice' : s.mv.el, s.p, s.r * 0.8, { d: _b.copy(s.v).normalize().clone() }); gone = true; }
@@ -597,7 +597,7 @@ export class Moves {
             const q = target.body.position, off = mv.n > 1 ? 1.4 : 0, fall = (mv.big ? ABOVE.big : ABOVE.speed) * (mv.fall ?? 1), secs = ABOVE.from / fall, lead = 0.35 * (by.lead ?? 1), x = q.x + rnd(off) + target.body.velocity.x * secs * lead, z = q.z + rnd(off) + target.body.velocity.z * secs * lead, y = q.y + ABOVE.from;
             // Its mark on the ground, for as long as it falls: walk out of it, get under something, or go up and meet it.
             this.g.juice.ring({ x, y: Ground.height(x, z), z }, LIT[mv.el], mv.r, secs);
-            this.shot({ by, look: mv.el, blast: mv.r, mv: { ...mv, up: mv.down ? 0 : mv.up }, p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(0, -fall, 0), g: 0, r: (mv.big ? 0.85 : 0.26) * Math.sqrt(mv.power || 1), life: 2 });
+            this.shot({ by, look: mv.el, blast: mv.r, mv: { ...mv, up: mv.down ? 0 : mv.up }, p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(0, -fall, 0), g: 0, r: (mv.big ? 0.85 : 0.26) * Math.sqrt(mv.power || 1), life: secs + 0.6 });
         });
         this.sound('whoosh', 0.7, target.body.position);
     }
