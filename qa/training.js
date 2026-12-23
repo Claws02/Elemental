@@ -368,8 +368,8 @@ const W = 852, H = 393;
                 if (up) { out.up++; const k = +/scale\(([\d.]+)/.exec(g.tell.style.transform)[1]; out.widest = Math.max(out.widest, k); out.least = Math.min(out.least, k); if (!was) out.blows++; }
                 was = up;
             }
-            // One thrown straight at you, whatever they had been doing.
-            const h = L.hero; f.c.mind = () => {}; L.moves.rides.off(f, 'lost'); L.moves.clear(); await __W(900); on = 0; const a = h.body.position; f.body.position.set(a.x, a.y, a.z - 9); await __W(100); L.moves.cast(f, L.moveOf('fire', 'tap', 'still'), h); await __W(1200);
+            // One thrown straight at you, in a round of its own: the fight above may have been won by now, and then nothing warns you.
+            L.start(); await __W(100); L.next(); { const h = L.hero, f = L.fighters[1], a = h.body.position; f.c.mind = () => {}; await __W(900); on = 0; f.body.position.set(a.x, a.y, a.z - 9); await __W(100); L.moves.cast(f, L.moveOf('fire', 'tap', 'still'), h); await __W(1200); }
             out.due = on; return out;
         });
         check(rings.blows >= 2 && rings.missed <= 2 && rings.idle <= 2 && rings.widest > 1.8 && rings.least < 1.45, `a ring closes on whoever is about to strike, and only then (${JSON.stringify(rings)})`);

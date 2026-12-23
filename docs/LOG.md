@@ -10,7 +10,15 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Verified:** `qa/stories.js ride`, `qa/training.js 19` (simulated thumbs), `qa/online.js`, unit, and every other arena probe.
 - **Not verified:** a phone: `playtests/PLAYTEST_05.md`. Balance of the rides against each other.
 - **Bots and the ends of rides:** CI found that `qa/training.js 10` still knew only the sixteen moves. It now asks that a ride's ending comes only from a bot that took that ride, and never from an easy one.
+- **Two crashes in the rides, fixed before anybody played them:** running another rider off theirs froze the game (CI met it with bots), and so did a burst with nobody to aim at. Both are in `qa/stories.js ride`, seen to fail before.
+- **`qa/stories.js`, how much of the picture a move fills:** taken at three fixed moments, which a busy machine could skip past for a move seen a fifth of a second (Falling Gale). It now also stops in the frame the move lands.
+- **`qa/training.js 18`, the ring that closes on you:** missed when the fight before it had already been won: nothing warns you after a round, rightly. That step has a round of its own now.
 - **Left:** attacks you steer after throwing them; phase 2.
+## 2026-12-23 · The world blames whoever did it
+
+- **Two mistakes in the game, older than this work, found through a CI failure** (`Damaged:environment` for a wall the player broke). Several hits in one frame: the last one answered for them, so a loose stone touching the wall as yours broke it cleared you; now the one that did the most answers. And a stone knocked into a wall by the one you threw was nobody's; now it is yours, for the same six seconds (`src/world/Blame.js`).
+- **Verified:** both made to happen, before and after (`qa/smoke.js`). Which of the two CI met is not known.
+
 ## 2026-12-23 · Three probes that failed in CI
 
 - **`qa/smoke.js`, water on a burning plank:** reproduced here at full speed. The camera glides on for half a second once a stream starts, and the test pointed its finger once, at where the plank had been: 24 px off, on its edge, so now and then the water missed and the plank burned through. The finger now stays on the plank, as a thumb does. Not a change in the game.

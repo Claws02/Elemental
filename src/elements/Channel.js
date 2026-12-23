@@ -29,6 +29,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { HOLD } from '../data/elements.js';
 import { Ground } from '../world/Ground.js';
 import { SWIM } from '../world/WaterBodies.js';
+import { passesOn } from '../world/Blame.js';
 
 // Tuning lives in src/data/elements.js (data, not code).
 export { HOLD };
@@ -159,6 +160,7 @@ export class Channel {
         entry.data.thrownBy = 'player';
         entry.data.thrownAt = performance.now();
         _impactOnce(b, element, 'player');
+        passesOn(b);
         this.hero.anim.throw();
         this.throws++;
         this.lastThrown = entry;

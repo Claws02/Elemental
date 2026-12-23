@@ -59,7 +59,8 @@ export class Rides {
         if (!r || r.boost > 0 || by.breath < RIDE.boost.breath) return false;
         breathe(by, RIDE.boost.breath);
         let { x, z } = r.steer, l = Math.hypot(x, z);
-        if (l < 0.3) { const q = r.target.body.position, p = by.body.position; x = q.x - p.x; z = q.z - p.z; l = Math.hypot(x, z) || 1; }
+        if (l < 0.3 && !r.target) { x = Math.sin(by.facing); z = Math.cos(by.facing); l = 1; }
+        else if (l < 0.3) { const q = r.target.body.position, p = by.body.position; x = q.x - p.x; z = q.z - p.z; l = Math.hypot(x, z) || 1; }
         r.boost = RIDE.boost.secs; r.v.x = x / l * R.speed * RIDE.boost.k; r.v.z = z / l * R.speed * RIDE.boost.k;
         const p = by.body.position;
         this.m.splash(r.el, { x: p.x, y: p.y - 0.4, z: p.z }, 0.8, 0.6, r.mv);
@@ -144,6 +145,7 @@ export class Rides {
     update(dt) {
         for (const f of this.list) {
             const r = f.ride;
+            if (!r) continue;       // run down by somebody this same frame
             f.posing = { t: 0.12, el: r.el, stance: RIDES[r.el].stance };
             r.sp = Math.hypot(f.body.velocity.x, f.body.velocity.z);
             this._touch(f, r, dt);
@@ -155,6 +157,7 @@ export class Rides {
         for (const [q, t] of r.hit) if ((t - dt) <= 0) r.hit.delete(q); else r.hit.set(q, t - dt);
         if (dt <= 0 || r.t < 0.25) return;
         for (const q of this.m.foes(f)) {
+            if (f.ride !== r) return;
             if (r.hit.has(q) || q.held) continue;
             const o = q.body.position, dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz), under = y - (o.y - q.radius);
             // Under it: the jet, the flames. Against it: the slab, the ball.

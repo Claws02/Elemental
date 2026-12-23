@@ -97,13 +97,18 @@ async function stories(el, page, ev, check) {
             if (k === 'hold') { S.held = m.hold(S.h, D.HOLDS[el], el, S.f); const u = m.update.bind(m); m.update = dt => { u(dt); if (S.held) m.holding(S.held, dt); }; S.stop = () => { m.letGo(S.held); S.held = null; m.update = u; }; }
             else m.cast(S.h, D.MOVES[el][k][s], S.f);
             S.tale = m.tales[m.tales.length - 1];
+            // The game stops in the very frame it lands, for its picture: some moves are seen for a fifth of a second.
+            const u = m.update; m.update = function (dt) { u.call(m, dt); if (S.tale.impact) { m.update = u; S.landed = true; E.pause(true); } };
+            S.unhook = () => { if (!S.landed) m.update = u; };
         }, job);
-        // The same frozen frame, with what the move is made of and without it.
+        // The same frozen frame, with what the move is made of and without it: where it lands, and at three moments.
         let px = 0;
-        for (const at of [0.14, 0.27, 0.42]) {
+        for (const at of [0.14, 0.27, 0.42, 1.6]) {          // (the last only waits for the landing, if that is still to come)
             px = Math.max(px, await ev(async at => {
-                while (T() - __s.t0 < at) await new Promise(r => setTimeout(r, 2));
-                E.pause(true);
+                const last = at > 1; if (last && __s.shown) return 0;
+                while (T() - __s.t0 < at && !(__s.landed && !__s.shown)) await new Promise(r => setTimeout(r, 2));
+                if (last) __s.unhook();
+                E.pause(true); if (__s.landed) __s.shown = true;
                 const cv = E.canvas || document.querySelector('canvas'), get = () => { R.render(0); const c = new OffscreenCanvas(cv.width, cv.height).getContext('2d'); c.drawImage(cv, 0, 0); return c.getImageData(0, 0, cv.width, cv.height).data; };
                 const A = get(); m.root.visible = false; const B = get(); m.root.visible = true;
                 E.pause(false);
@@ -114,7 +119,7 @@ async function stories(el, page, ev, check) {
         }
         const r = await ev(async () => {
             const S = __s; await until(() => S.tale.aftermath && T() - S.t0 > 1.1, 7);
-            S.stop?.(); clearInterval(S.timer);
+            S.stop?.(); S.unhook(); clearInterval(S.timer);
             const M = m.M;
             return { t: S.tale, most: S.most, cloth: +S.cloth.toFixed(2), moved: +Math.max(...S.own.map((c, i) => M.loose.includes(c) ? c.p.distanceTo(S.from[i]) : 9)).toFixed(2), left: { stones: M.loose.filter(c => !S.own.includes(c)).length, fires: M.fires.length, pools: M.pools.length, leaves: M.leaves.length } };
         });
@@ -385,6 +390,20 @@ async function ride() {
       ok(closed && c && worth > 1.3 && !h.counterT, `a move right after a block hits ${r2(worth)} times as hard, once that is open`);
       L.mastery.n.answer = 99; await until(() => h.ready, 2); L.onAnswer(h, 'caught', 'earth'); m.cast(h, L.moveOf('earth', 'circle', 'still'), f); ok(!h.casting, 'after an answer, the next move leaves the hand at once'); }
     { const { h, f } = await fresh({ gap: 14, litter: false }); stick(null); const still = m.due(h); f.breath = 1; f.home ||= { tap: 'fire', up: 'earth', side: 'water', circle: 'air' }; m.rides.start(f, 'air', h); const u = m.rides._go; m.rides._go = function (q, r, dt) { if (q === f) { r.steer = { x: 0, z: 1 }; r.lift = -0.5; } u.call(this, q, r, dt); }; let at = null; const t = T(), d = () => f.body.position.distanceTo(h.body.position); while (T() - t < 2.5 && !at) { await frame(); if (m.due(h)) at = d(); } delete m.rides._go; ok(!still && at > 1.5 && at < 9, `somebody riding at you is told of ${r2(at || 0)} m away`); m.rides.off(f, 'lost'); }
+    // Two riding, and one runs the other down: whichever of them the game comes to first.
+    for (const el of ['earth', 'air']) for (const first of [true, false]) {
+        const { h, f } = await fresh({ gap: 5, litter: false }), all = L.fighters, i = all.indexOf(h), j = all.indexOf(f); stick(null); f.home ||= { tap: 'fire', up: 'earth', side: 'water', circle: 'air' }; f.breath = h.breath = 1;
+        const by = first ? h : f, to = first ? f : h, was = D.RIDES[el].touch.dmg; D.RIDES[el].touch.dmg = 20;
+        m.rides.start(by, el, to); m.rides.start(to, 'water', by); await go(h, 0.35, 0);
+        let threw = null, off = false; const u = m.rides.update; m.rides.update = function (dt) { try { u.call(this, dt); } catch (e) { threw ||= e.message; } };
+        const steer = m.rides._go; m.rides._go = function (q, r, dt) { if (q === by) { const a = to.body.position, b = by.body.position, d = Math.hypot(a.x - b.x, a.z - b.z) || 1; r.h = by.height; r.steer = { x: (a.x - b.x) / d, z: (a.z - b.z) / d }; } steer.call(this, q, r, dt); };
+        // Run at them, level with them, again and again until it meets them.
+        const t = T(); while (T() - t < 5 && !off && !threw) { const p = to.body.position, q = by.body.position, d = Math.hypot(p.x - q.x, p.z - q.z) || 1; q.y = p.y; if (d < 0.8 || d > 7) q.set(p.x + 4, p.y, p.z); to.breath = by.breath = 1; await frame(); off = !to.ride; }
+        delete m.rides.update; delete m.rides._go; D.RIDES[el].touch.dmg = was;
+        ok(off && !threw, `${D.RIDES[el].name}, ${first ? 'yours into theirs' : 'theirs into yours'}: the other comes off, and the game goes on${threw ? ` (threw: ${threw})` : ''}`);
+        m.rides.off(h, 'lost'); m.rides.off(f, 'lost'); await W(0.8);
+    }
+    { const { h } = await fresh({ gap: 8, litter: false }); stick(null); m.rides.start(h, 'air', null); let threw = null; try { m.rides.boost(h); } catch (e) { threw = e.message; } ok(!threw, `a burst with nobody to aim at${threw ? ` (threw: ${threw})` : ''}`); m.rides.off(h, 'lost'); }
     // Bots, by the same rules.
     { const { h, f } = await fresh({ gap: 9, litter: false }); stick(null); f.home ||= { tap: 'fire', up: 'earth', side: 'water', circle: 'air' }; f.breath = 1; const r = m.rides.start(f, 'water', h); r.lift = 1; await W(0.9); const hi = f.height, b = f.breath, hp = f.c.hp; m.rides.off(f, 'spent'); await W(1.3); ok(hi > 2 && b < 1 && f.height < 0.4 && f.c.hp >= hp, `a bot rides as you do (${r2(hi)} m up), pays for it, and lands unhurt`); }
     L.mastery.n = was;

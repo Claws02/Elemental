@@ -498,6 +498,7 @@ export const CATALOG = {
                 if (t - down > PRACTICE.standUp && b.velocity.length() < 0.5) {
                     Physics.restore(prop.entry, prop.home.p, prop.home.q, TIER.INTERACTIVE, prop.mass);
                     delete prop.entry.data.thrownBy;
+                    delete prop.entry.data.knockedBy;
                     down = 0;
                 }
             };

@@ -33,6 +33,7 @@ import { THREE, CANNON } from '../engine/lib.js';
 import * as Physics from '../engine/Physics.js';
 import { TIER } from '../engine/Physics.js';
 import { EventBus, EV } from '../core/EventBus.js';
+import { heaviest, whose } from './Blame.js';
 
 export const STATE = { INTACT: 'Intact', DAMAGED: 'Damaged', CRITICAL: 'Critical', COLLAPSED: 'Collapsed', BURNED: 'Burned' };
 
@@ -98,7 +99,7 @@ export class Destructible {
         if (!src || other.type === CANNON.Body.STATIC || src.tier === TIER.PLAYER) return;
         const speed = Math.abs(e.contact.getImpactVelocityAlongNormal());
         if (speed < MIN_IMPACT) return;
-        const cause = src.data?.thrownBy && (performance.now() - src.data.thrownAt) < 6000 ? src.data.thrownBy : 'environment';
+        const cause = whose(src);
         this.pending.push({
             piece, amount: speed * other.mass * DAMAGE_PER, cause,
             vel: new THREE.Vector3(other.velocity.x, other.velocity.y, other.velocity.z),
@@ -127,9 +128,8 @@ export class Destructible {
         if (!this.pending.length) return;
         this.quietFor = 0;
         const hits = this.pending.splice(0);
-        let cause = 'environment';
+        const cause = heaviest(hits);
         for (const h of hits) {
-            cause = h.cause;
             if (h.fire || h.steady) {
                 if (h.fire && !h.piece.broken && h.piece.hp - h.amount <= 0) h.piece.burned = true;
                 this._damage(h.piece, h.amount, h.cause, h.vel, true);
@@ -251,6 +251,7 @@ export class Destructible {
             if (!p.mesh.parent) this.scene.add(p.mesh);
             Object.assign(p, { hp: PIECE_HP, broken: false, burned: false });
             delete p.entry.data.thrownBy;
+            delete p.entry.data.knockedBy;
             const m = p.mesh.userData.ownMaterials?.body;
             if (m) { m.color.setScalar(1); m.emissiveIntensity = 0; }
         }

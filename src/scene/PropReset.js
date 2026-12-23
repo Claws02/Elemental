@@ -41,6 +41,7 @@ export class PropReset {
                 Physics.restore(p.entry, p.home.p, p.home.q, TIER.INTERACTIVE, p.mass);
                 if (!p.mesh.parent) this.world.scene.add(p.mesh);
                 delete p.entry.data.thrownBy;
+                delete p.entry.data.knockedBy;
             }
             p.mesh.scale.set(1, 1, 1);
             const m = p.mesh.userData.ownMaterials?.body;

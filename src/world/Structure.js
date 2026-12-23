@@ -32,6 +32,7 @@ import { TIER } from '../engine/Physics.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { buildingWall, buildingRoof, buildingFloor, buildingStairs, buildingPost } from '../art/TownModels.js';
 import { Skin } from './Skin.js';
+import { heaviest, whose } from './Blame.js';
 
 export const STATE = { INTACT: 'Intact', DAMAGED: 'Damaged', BURNED: 'Burned', COLLAPSED: 'Collapsed' };
 
@@ -207,7 +208,7 @@ export class Structure {
         if (src.data?.owner === this) return;
         const speed = Math.abs(e.contact.getImpactVelocityAlongNormal());
         if (speed < MIN_IMPACT) return;
-        const cause = src.data?.thrownBy && (performance.now() - src.data.thrownAt) < 6000 ? src.data.thrownBy : 'environment';
+        const cause = whose(src);
         this.pending.push({ piece, amount: speed * other.mass * DAMAGE_PER, cause, vel: new THREE.Vector3(other.velocity.x, other.velocity.y, other.velocity.z) });
     }
 
@@ -224,9 +225,8 @@ export class Structure {
         if (!this.awake) return;
         if (this.pending.length) {
             const hits = this.pending.splice(0);
-            let cause = 'environment';
+            const cause = heaviest(hits);
             for (const h of hits) {
-                cause = h.cause;
                 if (h.fire) {
                     if (h.piece.hp - h.amount <= 0) h.piece.burned = true;
                     this._damage(h.piece, h.amount, h.cause, h.vel, true);
