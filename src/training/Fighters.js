@@ -138,7 +138,7 @@ export function think(arena, { passive = false } = {}) {
         if (c.back) move(_w.set(h.x - c.pos.x, 0, h.z - c.pos.z).normalize(), BOT.speed);
         else { c.body.velocity.x *= 0.85; c.body.velocity.z *= 0.85; }
         c._face(Math.atan2(h.x - c.pos.x, h.z - c.pos.z), 3 * dt);
-        if (performance.now() - (c.mended || 0) > 1000) { c.mended = performance.now(); c.hp = Math.min(c.maxHp, c.hp + 3); }
+        if ((c.mendT = (c.mendT || 0) + dt) > 1) { c.mendT = 0; c.hp = Math.min(c.maxHp, c.hp + 3); }      // game time: by the clock on the wall, a slow phone's partner mended faster than it could be hurt
     };
     return (c, dt, move) => {
         const me = c.fighter, S = SKILL[arena.set.skill], b = c.body, foe = arena.nearest(me, true);

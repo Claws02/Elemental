@@ -164,7 +164,7 @@ export class Versus {
         const A = this.a;
         this.kept ||= { ...A.set };
         this.round = round; this.els = els.map(q => FROM.filter(e => q.includes(e)));
-        this.phase = 'fight'; this.fighting = true; this.toldDown = this.toldTime = false; this.owed = null; this.t0 = now(); this.heard = now(); this.goneAt = this.other ? 0 : now(); this.asked = 0; this.sentAt = 0; this.sent = null;
+        this.phase = 'fight'; this.fighting = true; this.toldDown = this.toldTime = false; this.owed = null; this.early = []; this.t0 = now(); this.heard = now(); this.goneAt = this.other ? 0 : now(); this.asked = 0; this.sentAt = 0; this.sent = null;
         Object.assign(A.set, { element: mixOf(this.els[this.seat]), lock: 'on', hurt: 'on', power: 'rising' });
         this.lobby.hide();
         A.panel.close();
@@ -222,7 +222,7 @@ export class Versus {
 
     // ---- what they did -------------------------------------------------------------------------------------------
 
-    _do(x) {
+    _do(x, again = false) {
         const A = this.a, m = A.moves, f = this.rival, hero = A.hero;
         switch (x[0]) {
             case 's': f.hear(x); break;
@@ -255,7 +255,7 @@ export class Versus {
                 let s = null;
                 for (const q of m.shots) if (q.by === hero && q.mv.name === x[1] && (!s || q.p.distanceTo(at) < s.p.distanceTo(at))) s = q;
                 s ||= this.gone?.filter(q => q.mv.name === x[1]).pop();                  // it is over on this screen: the last one of that name
-                if (!s) return;
+                if (!s) { if (!again) (this.early ||= []).push({ x, at: now() }); return false; }      // not thrown yet on this screen, the slower of the two: kept till it is (update)
                 if (this.gone) this.gone = this.gone.filter(q => q !== s);
                 if (!m.shots.includes(s)) m.shots.push(s);
                 s.dead = false; s.p.copy(at); s.was.copy(at); s.wall = null; s.life = Math.max(s.life, 2.2);
@@ -297,6 +297,7 @@ export class Versus {
         this.gone = (this.gone || []).filter(s => t - s.goneAt < NET.recall);
         for (const s of this.mineNow || []) if (!A.moves.shots.includes(s) && !this.gone.includes(s)) { s.goneAt = t; this.gone.push(s); }
         this.mineNow = A.moves.shots.filter(s => s.by.hero);
+        this.early = (this.early || []).filter(q => t - q.at < NET.recall && this._do(q.x, true) === false);
         if (f?.holding) { if (f.alive && !f.held && !over && A.hero.alive) A.moves.holding(f.holding, dt); else this._drop(); }
         if (f?.held && f.free && f.held.t > 0.6) A.moves.states.free(f, 'up', null, true);           // that word went missing
         if (!over) {

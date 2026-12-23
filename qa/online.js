@@ -109,6 +109,11 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const back = await a.until(() => __EL.vitals.health < 99, null, 8000); await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(B.them - A.me) < 2; });
     check(back && await b.ev(() => window.__turned) && B.me > 99 && Math.abs(B.them - A.me) < 2, `a shot sent back comes back on the screen of whoever threw it (${A.me.toFixed(0)} · ${B.them.toFixed(0)})${back ? '' : ` [thrower: ${await a.ev(() => __tale.join('; '))}] [other: ${await b.ev(() => __tale.join('; '))}]`}`);
 
+    // The same word come before the shot has left the hand here: a slow phone against a quick one.
+    await fresh();
+    const soon = await a.ev(() => { const L = __EL.lab, V = L.versus, h = L.hero.at(L.hero.body.position.clone ? L.hero.body.position.clone() : { ...L.hero.body.position }); V.gone = []; L.cast(L.hero, 'fire', 'tap', 'still', L.target); const n = L.moves.shots.length; V._do(['t', 'Fireball', h.x, h.y, h.z > 0 ? h.z - 5 : h.z + 5, 0, 0, h.z > 0 ? 24 : -24]); return n; });
+    check(soon === 0 && await a.until(() => __EL.vitals.health < 99, null, 8000), 'and it comes back even if word of it is there before the shot is');
+
     // A held flame, felt while it lasts and no longer.
     await fresh();
     await a.ev(() => __EL.lab.startHold('tap'));

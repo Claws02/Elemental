@@ -321,7 +321,7 @@ const W = 852, H = 393;
             // What comes at you: wait for it. An answer counts in the last 0.8 s (ANSWER.secs: 4.8 m at a lesson's 6 m/s).
             // Missed? Then a little sooner the next time, as anybody would (a slow machine needs it), and round again.
             if (s.ice) { await ev(async () => { for (let i = 0; i < 100 && !__EL.lab.hero.held; i++) await __W(40); await __W(300); }); await shot('frozen'); for (let i = 0; i < 20 && await ev(() => !!__EL.lab.hero.held); i++) await draw('tap'); continue; }
-            if (s.foe) await ev(async ([kind, sooner]) => { const L = __EL.lab, m = L.moves, h = L.hero; const t0 = __EL.particles.t; while (__EL.particles.t - t0 < 6) { if (kind === 'answer' ? m.shots.some(q => q.t > 0 && q.p.distanceTo(h.at(q.p.clone())) < 4.4 + sooner) : kind === 'meet' ? m.above.over(h) : m.shots.some(q => q.by !== h && q.v.y < -6 + sooner * 1.6)) break; await new Promise(r => setTimeout(r, 8)); } }, [s.need[0], (tries[s.title] - 1) % 4 * 0.7]);
+            if (s.foe) await ev(async ([kind, sooner]) => { const L = __EL.lab, m = L.moves, h = L.hero; const t0 = __EL.particles.t; while (__EL.particles.t - t0 < 6) { if (kind === 'answer' ? m.shots.some(q => q.by !== h && q.t > 0 && q.p.distanceTo(h.at(q.p.clone())) < 4.4 + sooner) : kind === 'meet' ? m.above.over(h) : m.shots.some(q => q.by !== h && q.v.y < -6 + sooner * 1.6)) break; await new Promise(r => setTimeout(r, 8)); } }, [s.need[0], (tries[s.title] - 1) % 4 * 0.7]);
             if (s.stick) await stick(0, s.stick === 'up' ? 1 : -1);
             if (s.jump) await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); });
             if (!s.foe) await ev(() => __W(100));

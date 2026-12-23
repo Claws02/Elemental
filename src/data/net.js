@@ -9,7 +9,7 @@ export const NET = {
     code: /^[BCDFGHJKMNPQRSTVWXYZ2-9]{5}$/,
     send: 1 / 12, idle: 1 / 3,  // s between words on where you are: moving · standing still
     behind: 0.1,                // s: the other is shown as they were this long ago, so their steps can be smoothed
-    recall: 4,                  // s a shot of ours is remembered once it has gone: word that they turned it can come that late
+    recall: 4,                  // s a shot of ours is remembered once it has gone, and word that they turned one before it has left our hand: it can come that late, or that soon
     snap: 2.5,                  // m out of place: put right at once, not walked there
     top: 40,                    // m/s: no faster than this toward where they are
     again: [0.5, 1, 2, 4, 6, 6],// s before each try to come back, after the line drops
