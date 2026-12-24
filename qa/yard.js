@@ -239,11 +239,17 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     });
     check(again.kept && again.size === 1, `a thrown stone picked up again stays whole in your hand (${JSON.stringify(again)})`);
 
+    // A stone that rolled off down the hill in an earlier part goes when it stops, whenever that is, and the pile is one short
+    // until the next (PRACTICE: 0.6 s to crumble, 1.2 s to restock). So: one thrown now goes, and the pile is whole again.
     const reset = await ev(async () => {
+        const s = await __fresh(), h = __EL.player.body.position;
+        s.body.position.set(h.x + 2, h.y + 1, h.z); s.body.velocity.set(0, 0, 0);
+        __EL.channel.throwEntry(s, new __EL.THREE.Vector3(0, 1, 0), 3, 'earth');
         await __W(9000);
-        return { stones: __pile().length, up: [1, 2, 3].every(i => !__EL.world.signal('Yard_Dummy_' + i, 'down')), stillCounted: __EL.world.signal('Yard_Dummy_1', 'hit') };
+        for (let i = 0; i < 25 && __pile().length < 4; i++) await __W(100);
+        return { crumbled: !s.body.world && !__pile().includes(s), stones: __pile().length, up: [1, 2, 3].every(i => !__EL.world.signal('Yard_Dummy_' + i, 'down')), stillCounted: __EL.world.signal('Yard_Dummy_1', 'hit') };
     });
-    check(reset.stones === 4 && reset.up && reset.stillCounted, `the straw men stand back up; thrown stones crumble and the pile restocks (${JSON.stringify(reset)})`);
+    check(reset.crumbled && reset.stones === 4 && reset.up && reset.stillCounted, `the straw men stand back up; thrown stones crumble and the pile restocks (${JSON.stringify(reset)})`);
 
     check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await browser.close();

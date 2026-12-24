@@ -10,6 +10,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Measured, headless:** a calm arena with three others, 148 draw calls → 89, the same triangles. The lamps: the same picture to the last value. The time of (2) can't be seen without a phone: no difference here.
 - **Walls that a thrown stone hardly wore, fixed** (yours, thrown by hand): a stone stops at a wall's face, but the game asked whether it would reach the wall's middle within two steps. When one frame held no step and the next two, it had struck and bounced before anyone looked, and the wall was none the worse: about 1 throw in 50 here. `stories.js hands` puts a stone in that state: 7 of 9 miss before, none after.
 - **New probe:** `qa/speed.js`.
+- **`qa/yard.js` counted the pile at an unlucky moment** (GitHub met it: 3 stones, not 4). A stone set down by the plate can roll 40 m down the hill and is replaced when it stops, about 1.8 s later. Stopped there on purpose, the old check fails and the new one passes; it now also throws a stone and sees it crumble.
 - **Not verified:** a phone. The ground is still the largest single part (about a third, headless); it is left as it is until the phone's own card says it matters.
 
 ## 2026-12-23 · Faster checks, and what they had been too slow to see
