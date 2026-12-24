@@ -37,8 +37,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             window.__at = (x, z) => { const B = __EL.player.body; B.position.set(x, __EL.world.terrain.height(x, z) + 0.6, z); B.velocity.set(0, 0, 0); };
             window.__east = async ms => {
                 dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
-                const t = performance.now();
-                while (performance.now() - t < ms) { __EL.cam.yaw = -Math.PI / 2; await __W(40); }
+                const g0 = __EL.particles.t;                     // (game time: a busy machine walks as far)
+                while ((__EL.particles.t - g0) * 1000 < ms) { __EL.cam.yaw = -Math.PI / 2; await __W(40); }
                 dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
             };
             window.__skip = async until => { for (let i = 0; i < 120 && !until(); i++) { __EL.hud.skipLine = true; await __W(150); } };
