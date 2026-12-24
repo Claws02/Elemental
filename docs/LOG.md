@@ -13,9 +13,11 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Found by the new probes and fixed before it left:** a slow drag after a rest was taken for a swipe; a corner drawn fast was missed; the last word on where a thumb led was lost online if it came too soon after the one before.
 - **Found by the lessons' probe and fixed:** Flame Pillar and Fissure threw people so low (0.5 m, 0.75 m) that they had landed before a Spike could be made: both throw as a geyser does or higher, and whoever is thrown hangs a moment at the top. What still fell from one lesson, and the wall you had raised, were in the way of the next: each step starts on clear ground. A lesson of three strokes showed two.
 - **Two people charging each other, fixed:** one could hit before the game saw that they had met, more often the slower the frames. Now they always meet (`stories.js clash`: 0 of 3 before, 3 of 3 after).
+- **A Spike on a slow phone, fixed:** at 10 frames a second the swipe takes about 0.4 s to read, and they had landed by then. A swipe begun while they are up counts (none of 27 missed since).
 - **The lessons' driver** tried ever earlier when it had answered too soon: 5 tries where 1 or 2 do. It tries later first.
 - **Protocol:** one new message (`b`), passed on by the server unread, so the live server needs no change. The names of moves changed places: two phones must both have the new version, which Pages gives them on a reload.
-- **Verified:** see the pull request.
+- **Cost, headless:** a new move adds at most 28 draw calls to a calm arena, an old one 27.
+- **Verified:** `qa/all.sh`, all 17 groups, before the last fix to the Spike; that fix by itself, 27 times at about 10 frames a second. The arena groups after it: see the pull request. Not run: `qa/playthrough.js`.
 - **Not verified:** a phone. Whether steering is ever started by accident by a real thumb is the first question of `playtests/PLAYTEST_08.md`.
 
 ## 2026-12-23 · Fewer things to draw, and a speed test for the phone

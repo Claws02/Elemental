@@ -102,6 +102,7 @@ export class Moves {
         this.tales.push(mv.tale); if (this.tales.length > 40) this.tales.shift();
         mv.spike = wayOf(mv)[0] === 'down' && this.chains.up(by, target);              // they are in the air: quick, before they are down
         const T = takes(mv, by, this.M.t), w = wind ?? (by.quickT > 0 ? 0 : mv.spike ? Math.min(T.wind, CHAIN.spike.wind) : T.wind);
+        if (mv.spike) target.tossed.caught = this.M.t + w + 0.1;
         if (by.quickT > 0) { by.quickT = 0; this.arena.onEdge?.(by, 'answer'); }
         if (by.counterT > 0 && mv.dmg) { by.counterT = 0; mv.dmg *= MASTERY.block.worth; mv.power = (mv.power || 1) * MASTERY.block.worth; this.arena.onEdge?.(by, 'block'); }
         breathe(by, T.breath); by.last = made(mv, by, this.M.t); by.restT = 0;

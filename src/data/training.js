@@ -272,10 +272,10 @@ export const COMBOS = {
 };
 
 /**
- * More made of what you have (Chains.js). Spike: thrown up, then a swipe down within `spike.secs` (at the top they hang for up to `hang` s) · Closing Ring: something turning round them, then a tap ·
+ * More made of what you have (Chains.js). Spike: thrown up, then a swipe down within `spike.secs` (at the top they hang for up to `hang` s; a swipe begun while they are up counts for `late` s, however long the phone takes to read it) · Closing Ring: something turning round them, then a tap ·
  * Return Cut: sideways, then sideways the other way. And a pair of elements (COMBOS), then a swipe down within `end` s: FINISH.
  */
-export const CHAIN = { end: 3, spike: { name: 'Spike', secs: 1.9, hang: 0.55, wind: 0.22, dmg: 13, r: 2.4, fall: 20 }, ring: { name: 'Closing Ring', dmg: 12, secs: 0.28 }, cut: { name: 'Return Cut', secs: 2.4, more: 1.35, back: 1.2 } };
+export const CHAIN = { end: 3, spike: { name: 'Spike', secs: 1.9, hang: 0.55, late: 1, wind: 0.22, dmg: 13, r: 2.4, fall: 20 }, ring: { name: 'Closing Ring', dmg: 12, secs: 0.28 }, cut: { name: 'Return Cut', secs: 2.4, more: 1.35, back: 1.2 } };
 export const FINISH = {
     Freeze: { name: 'Shatter', dmg: 17, r: 3.4, push: 9 },
     Firestorm: { name: 'Fire Tornado', dmg: 5, burn: 2, zone: { el: 'fire', r: 2.5, secs: 2.4, dps: 9, pull: 9, tornado: 5 } },

@@ -225,6 +225,7 @@ class Training {
         }
         this.letGo();
         const t = performance.now();
+        if (this.target) this.moves.chains.begin(this.hero, this.target);
         this.touch = { pts: [{ x, y }], t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t };
         return true;
     }

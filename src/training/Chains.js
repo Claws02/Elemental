@@ -35,7 +35,9 @@ export class Chains {
         return null;
     }
     /** Has `by` thrown `to` up, and are they still up there? */
-    up(by, to) { return to?.tossed?.by === by && this.now - to.tossed.t < CHAIN.spike.secs && to.height > 0.6; }
+    up(by, to) { return to?.tossed?.by === by && this.now - to.tossed.t < CHAIN.spike.secs && (to.height > 0.6 || this.now - (to.tossed.begun ?? -9) < CHAIN.spike.late); }
+    /** A thumb has come down: what it is about to do counts from here. */
+    begin(by, to) { if (this.up(by, to) && to.height > 0.6) to.tossed.begun = this.now; }
     _ring(by) { return this.m.zones.find(z => z.by === by && !z.shut && !z.mv.hide && !z.mv.lava && !z.mv.tornado && !z.mv.follow && !z.mv.across && z.t > 0.1 && z.t < z.mv.secs - 0.1); }
 
     /** `mv` leaves `by`'s hands. → true: it became something else, and is done */
@@ -44,8 +46,8 @@ export class Chains {
         const [motion] = wayOf(mv), T = this.now, m = this.m, p = target.paired;
         if (motion === 'down') {
             if (p && p.by === by && T - p.t < CHAIN.end && FINISH[p.name] && target.alive) { target.paired = null; this._finish(p.name, p.els, by, mv, target); return true; }
-            // It counts from the swipe: they may be nearly down by the time it is made.
-            if (mv.spike ? target.alive && target.height > 0.15 : this.up(by, target)) { target.tossed = null; this._spike(by, mv, target); }
+            // It counts from the swipe, however slow the phone: they are held up while it is made (before).
+            if (mv.spike ? target.alive : this.up(by, target)) { target.tossed = null; this._spike(by, mv, target); }
         } else if (motion === 'tap') {
             const z = this._ring(by);
             if (z) { z.shut = { t: 0, r: z.mv.r }; z.mv = { ...z.mv }; m.arena.onCombo?.(CHAIN.ring.name, by, target, [z.mv.el]); }
@@ -130,7 +132,7 @@ export class Chains {
     before(dt) {
         const C = CHAIN.spike, m = this.m;
         // Thrown up, they hang a moment at the top: long enough to be seen, and met.
-        for (const f of m.arena.fighters) { const u = f.tossed; if (!u || f.net || f.ride || this.now - u.t > C.secs) continue; const v = f.body.velocity; if (v.y < 0.5 && f.height > 1 && (u.hung = (u.hung || 0) + dt) < C.hang) { v.y = Math.max(v.y, -0.6); if (f.hero) f.vitals._vy = 0; } }
+        for (const f of m.arena.fighters) { const u = f.tossed; if (!u || f.net || f.ride || this.now - u.t > C.secs) continue; const v = f.body.velocity; if (this.now < (u.caught || 0) || v.y < 0.5 && f.height > 1 && (u.hung = (u.hung || 0) + dt) < C.hang) { v.y = Math.max(v.y, -0.6); if (f.hero) f.vitals._vy = 0; } }
         for (const d of this.driven.slice()) {
             d.t += dt;
             const b = d.to.body, done = !d.to.alive || d.to.height < 0.4 || d.t > 0.9;
