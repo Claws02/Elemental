@@ -9,7 +9,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Did:** `Swing.js` reads them from the strokes there already are. Slow is hard, a flick is quick; long reaches, short is tight; up or down, a lean sends it round that side; sideways, rising goes over a wall and falling takes the legs; circles are as wide as drawn and turn the way they went. An ordinary stroke is unchanged. Bots and online do it too.
 - **Did, the eighty held against a body:** seven kinds that didn't match, mended (`TRAINING.md`, *How you swing*).
 - **Lessons:** a chapter, *Your swing*, six steps. A switch in Setup. The words under the move's name say what was read.
-- **Verified:** VERIFIED
+- **Verified:** `swing` (new, in CI: strokes made by touch, timed), unit (all eighty: hard and quick trade within 12%), `online` (a move is as hard and from the same side on both screens), `steer`; every attack cast seven ways at somebody standing still; the rest by CI.
 - **Not verified:** a thumb. The numbers for slow, fast and leaned are from drawn strokes and judgement, not from a phone.
 - **Left:** `PLAYTEST_09.md`. Then, if it holds, the same reading for the story's own controls.
 
