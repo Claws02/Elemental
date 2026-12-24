@@ -172,7 +172,7 @@ export class States {
             } else if (f.rootT > 0 && !f.rush && !f.shove) { v.x = v.z = 0; if (f.hero) v.y = Math.min(v.y, 0); }
             else if (!f.rush && !f.shove && f.height < 0.25 && this.m.M.poolAt(f.body.position.x, f.body.position.z)?.kind === 'ice') {
                 // On ice the feet go on where they were going.
-                const s = f.slip ||= { x: v.x, z: v.z }, k = 1 - Math.exp(-2.2 * dt);
+                const s = f.slip ||= { x: v.x, z: v.z }, k = STATE.slick.grip;          // (whoever steers has already taken dt into account)
                 s.x += (v.x - s.x) * k; s.z += (v.z - s.z) * k; v.x = s.x; v.z = s.z;
             } else f.slip = null;
         }

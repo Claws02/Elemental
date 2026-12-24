@@ -1,8 +1,14 @@
 name: CI
 
+# Once for each update of a pull request, and once more for what was merged. A newer update stops the older one's run.
 on:
-  push:
   pull_request:
+  push:
+    branches: [main, claude/elemental-game-design-os46tu]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 # Pinned to 24.04: ubuntu-latest is 26.04 now, which Playwright 1.56 has no Chromium for.
 jobs:
@@ -23,32 +29,49 @@ jobs:
       - name: Web build for Capacitor
         run: node scripts/build-web.js
 
-  # Every browser probe, in nine groups side by side; one failing hides none of the others (qa/run.sh).
+  # Every browser probe, in groups of about the same length side by side (GitHub runs 20 jobs at once); one failing hides
+  # none of the others (qa/run.sh). qa/unit.mjs checks that no probe, or part of one, is left out. Here: `bash qa/all.sh`.
   probes:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
-          - group: core
-            probes: smoke look lesson core creatures terrain bestiary world movement moves battle
-          - group: systems
-            probes: ui buildings growth controls abilities swim juice particles elementfx resume
-          - group: prologue          # the night, played twice
+          - group: yard
+            probes: yard
+          - group: world-1
+            probes: world:1/2
+          - group: world-2
+            probes: world:2/2
+          - group: prologue
             probes: prologue
-          - group: story-1
-            probes: gate talk thornwick ruin yard
-          - group: arena-controls     # one probe in two halves: together they outlast the time limit
-            probes: training:1,2,3,4,5,6,7,8,9,10,11
-          - group: arena-lessons
-            probes: training:12,13,14,15,16,17
-          - group: arena
-            probes: stories training:18,19
-          - group: online            # two browsers and the duel's server
-            probes: online
-          - group: story-2
-            probes: cistern saltmere forge emberwall skyreach halcyra glass ending
+          - group: arena-moves
+            probes: training:6,7,8,9,10,11
+          - group: arena-lessons-1
+            probes: training:12,13,14
+          - group: arena-lessons-2
+            probes: training:15,16,17
+          - group: matter-1
+            probes: stories:time,above,states
+          - group: matter-2
+            probes: stories:clash,wall,hands stories:ride,power training:1,2,3,4,5
+          - group: matter-3
+            probes: stories:fire,earth,water,air training:18,19 online
+          - group: buildings
+            probes: buildings talk growth terrain
+          - group: saltmere
+            probes: saltmere halcyra skyreach
+          - group: thornwick
+            probes: thornwick swim ruin
+          - group: gate
+            probes: gate abilities moves
+          - group: core-1
+            probes: smoke ending battle emberwall glass
+          - group: core-2
+            probes: look particles core lesson creatures ui controls
+          - group: core-3
+            probes: cistern forge bestiary movement juice elementfx resume
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -60,7 +83,7 @@ jobs:
         run: |
           npx --yes http-server -p 8140 -s -c-1 . &
           npx --yes wait-on -t 30000 http://127.0.0.1:8140/index.html
-          PROBE_TIMEOUT=1500 bash qa/run.sh ${{ matrix.probes }}
+          PROBE_TIMEOUT=900 bash qa/run.sh ${{ matrix.probes }}
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4

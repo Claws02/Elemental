@@ -109,6 +109,16 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         return { dived: !!dived, landed, v: +v.toFixed(1), hp: E.vitals.health };
     });
     check(slam.landed && slam.v > 2 && slam.hp > 99, `in the air, a hold on the ground is a slam: the rock is thrown, the hero unhurt (${JSON.stringify(slam)})`);
+    // From many heights: whether the feet touch in the frame the slam lands or in the next, it is no fall.
+    const slams = await ev(async () => {
+        const E = __EL, b = E.player.body, hp = [];
+        for (let i = 0; i < 20; i++) {
+            await __place(-14, 16); E.vitals.health = 100; b.position.y = 5 + i * 0.13; b.velocity.set(0, 0, 0); await __W(60);
+            const n = E.moves.count.slam; E.moves.slam(); await __until(() => E.moves.count.slam > n, 4000); await __W(200); hp.push(Math.round(E.vitals.health));
+        }
+        return hp;
+    });
+    check(slams.every(h => h > 99), `twenty slams from different heights, and none of them hurts (${slams.join(' ')})`);
 
     // 5 · launch
     const launch = await ev(async () => {

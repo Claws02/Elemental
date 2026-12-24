@@ -353,6 +353,20 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(H.ratio >= 1.5 && H.level === 0, 'one long stop, loading, is no reason to draw less');
 }
 
+// ---- nothing left out of CI: every browser probe is in a group (.github/workflows/ci.yml), and of a split one, every part
+{
+    const fs = await import('node:fs'), at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+    const runs = at('../.github/workflows/ci.yml').split('\n').map(l => l.match(/^ +probes: (.+)$/)?.[1]).filter(Boolean).flatMap(l => l.split(' '));
+    const parts = n => runs.filter(r => r.startsWith(n + ':')).flatMap(r => r.slice(n.length + 1).split(','));
+    const NOT = ['playthrough', 'bench', 'thin', 'gallerysheet', 'modelsheet'];            // the long one (by hand), and what is no probe
+    const probes = fs.readdirSync(new URL('.', import.meta.url)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).filter(f => !NOT.includes(f));
+    const want = { training: Array.from({ length: Math.max(...[...at('training.js').matchAll(/if \(want\((\d+)\)/g)].map(m => +m[1])) }, (_, i) => String(i + 1)), stories: at('stories.js').match(/const ALL = \[(.+?)\]/)[1].replace(/[' ]/g, '').split(',') };
+    const missing = probes.filter(p => !runs.some(r => r.split(':')[0] === p));
+    for (const [p, all] of Object.entries(want)) if (!runs.includes(p)) missing.push(...all.filter(x => !parts(p).includes(x)).map(x => `${p}:${x}`));
+    for (const r of new Set(parts('world').map(x => +x.split('/')[1]))) for (let i = 1; i <= r; i++) if (!parts('world').includes(`${i}/${r}`)) missing.push(`world:${i}/${r}`);
+    check(probes.length > 30 && want.training.length > 15 && !missing.length, `CI runs every probe (${probes.length}) and every part of the split ones${missing.length ? '; missing: ' + missing.join(' ') : ''}`);
+}
+
 console.log(pass.map(p => '  ok   ' + p).join('\n'));
 if (fail.length) { console.log(fail.map(p => '  FAIL ' + p).join('\n')); console.log('UNIT FAIL'); process.exit(1); }
 console.log('UNIT PASS');

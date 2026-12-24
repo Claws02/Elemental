@@ -299,7 +299,7 @@ const W = 852, H = 393;
             R.start = function (by, el, ...a) { const ok = go.call(this, by, el, ...a); if (by.ride) rode.add(`${who(by)} ${RIDES[by.ride.el].end.name}`); return ok; };
             L.moves.cast = (by, mv, ...a) => { if (!by.hero) { if (rode.has(`${who(by)} ${mv.name}`)) ends.push(mv.name); else seen.add(mv.name); } return c(by, mv, ...a); };
             L.start();                                          // only now that all of it is watched: loading the lists can take a busy machine half the fight
-            for (let i = 0; i < 40 && seen.size < 10; i++) await __W(300);
+            for (let i = 0; i < 120 && seen.size < 10; i++) await __W(300);          // chosen by chance: long enough that a few repeats can't fail it
             // One of them, made to, in a new round with nobody at them.
             L.start(); for (const q of L.fighters) if (!q.hero) q.c.mind = () => {};
             const f = L.fighters[1]; for (let i = 0; i < 30 && !f.ready; i++) await __W(60);
@@ -449,7 +449,9 @@ const W = 852, H = 393;
             await setup({ element: el }); await ev(() => { __EL.lab.next(); window.__R = () => { const h = __EL.lab.hero, p = h.body.position; return { el: h.ride?.el, lift: +(h.ride?.lift ?? 0).toFixed(2), boost: h.ride?.boost > 0, y: +h.height.toFixed(2), x: p.x, z: p.z, b: h.breath }; }; });
             await draw('up', { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.hero.ride; i++) await __W(40); });
             const on = await ev(() => __R());
-            await put(2, 606, 35); await stick(1, 0); await ev(() => __W(700)); const up = await ev(() => __R()); if (el !== 'all') await shot(`ride-${el}`);
+            await put(2, 606, 35); await stick(1, 0); await ev(() => __W(700));
+            // The ball of wind goes up in bounces, 1.4 s each: the top of one, not wherever it is now.
+            const up = await ev(async () => { let r = __R(); for (let i = 0; i < 60 && r.y <= 1.5; i++) { await __W(30); r = __R(); } return r; }); if (el !== 'all') await shot(`ride-${el}`);
             await put(2, 680, 35); const burst = await ev(async () => { for (let i = 0; i < 8; i++) { if (__R().boost) return true; await __W(20); } return false; });
             await ev(() => { __EL.lab.hero.breath = 1; });       // (how long it lasts is asked in stories.js: here a slow machine must not run it out)
             await put(2, 680, 240); await ev(() => __W(700)); const low = await ev(() => __R());

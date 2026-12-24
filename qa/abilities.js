@@ -130,9 +130,11 @@ const SHOTS = path.join(__dirname, 'shots');
         __touch('pointerdown', 2, h.x, h.y);
         await new Promise(r => setTimeout(r, 100));
         const out = { state: __EL.intent.state, stream: !!W.stream, arches: __EL.ice.arches.length, segs: __EL.ice.arches[0]?.segs.length || 0, frozen: +hound.frozen.toFixed(1) };
-        const p0 = hound.pos.clone ? hound.pos.clone() : { x: hound.pos.x, z: hound.pos.z };
+        // It was put on top of the ice, and slides off that first; on its feet, it stays.
+        for (let i = 0, still = 0; i < 60 && still < 8; i++) { still = hound.body.velocity.length() < 0.05 && hound.pos.y < 0.6 ? still + 1 : 0; await new Promise(r => setTimeout(r, 50)); }
+        const p0 = { x: hound.pos.x, z: hound.pos.z }; out.ice = +hound.frozen.toFixed(1);
         await new Promise(r => setTimeout(r, 1500));
-        out.stayed = Math.hypot(hound.pos.x - p0.x, hound.pos.z - p0.z) < 0.3;
+        out.stayed = out.ice > 1.5 && Math.hypot(hound.pos.x - p0.x, hound.pos.z - p0.z) < 0.1;
         __touch('pointerup', 2, h.x, h.y);
         __touch('pointerup', 1, a.x, a.y);
         return out;
@@ -145,9 +147,15 @@ const SHOTS = path.join(__dirname, 'shots');
         const segs = __EL.ice.arches[0].segs, seg = segs[Math.floor(segs.length / 2)];      // (kept: an arch wholly broken leaves the list)
         const i = __EL.world.rocks.findIndex(r => r.body.mass >= 8);
         const r = __EL.world.rocks[i];
-        // Thrown straight at the segment from 3 m off (velocity set on the body itself: its mesh hasn't caught up yet).
-        r.body.position.set(seg.mid.x + 3, seg.mid.y, seg.mid.z);
-        r.body.velocity.set(-30, 0.5, 0); r.body.wakeUp();
+        // Thrown at the segment from 3 m off, across the arch and from a side with nothing in the way: along it, the basin's rim is hit first.
+        const { rayFirst } = await import('./src/engine/Physics.js'), a = segs[0].mid, z = segs[segs.length - 1].mid, turn = Math.atan2(z.z - a.z, z.x - a.x);
+        const from = (t, o = 0, up = 0) => ({ x: seg.mid.x + Math.cos(t) * 3 - Math.sin(t) * o, y: seg.mid.y + up, z: seg.mid.z + Math.sin(t) * 3 + Math.cos(t) * o });
+        const clear = t => [[0, 0], [0.55, 0], [-0.55, 0], [0, -0.5], [0, 0.5]].every(([o, up]) => { const f = from(t, o, up), h = rayFirst(f, { x: f.x - Math.cos(t) * 3, y: f.y, z: f.z - Math.sin(t) * 3 }, e => e === r); return !h || h.entry?.data.ice; });
+        const side = [1.57, -1.57, 1.2, -1.2, 1.9, -1.9, 0.9, -0.9, 2.2, -2.2].map(d => turn + d).find(clear);
+        if (side === undefined) return { err: 'no clear side' };
+        // (velocity set on the body itself: its mesh hasn't caught up yet)
+        const f = from(side); r.body.position.set(f.x, f.y, f.z);
+        r.body.velocity.set(-30 * Math.cos(side), 0.5, -30 * Math.sin(side)); r.body.wakeUp();
         r.data.thrownBy = 'player'; r.data.thrownAt = performance.now();
         await new Promise(res => setTimeout(res, 1500));
         return { broken: segs.filter(s => !s.alive).length, mass: r.body.mass };
@@ -273,7 +281,14 @@ const SHOTS = path.join(__dirname, 'shots');
     const wade = await ev(async () => {
         if (!__EL.mud.patches.length) return { err: 'no mud' };
         const P = __EL.mud.patches[0].p, c = __EL.creatures.all.find(c => c.sp.behaviour === 'pack' && c.state !== 'dead');
-        const run = async (x, z) => { c.body.position.set(x, 0.5, z); c.body.velocity.set(0, 0, 0); c.engaged = true; c.group.engaged = true; const p0 = { x, z }; await new Promise(r => setTimeout(r, 500)); const d = Math.hypot(c.pos.x - p0.x, c.pos.z - p0.z); c.engaged = false; c.group.engaged = false; return d; };
+// At full stride: kept in its place while it gets up to speed (and what clung to it dries), then the way it covers in half a second.
+        const run = async (x, z) => {
+            const put = () => c.body.position.set(x, 0.5, z), W = ms => new Promise(r => setTimeout(r, ms));
+            put(); c.body.velocity.set(0, 0, 0); c.engaged = c.group.engaged = true;
+            for (let i = 0; i < 16; i++) { await W(50); put(); }
+            let d = 0; for (let i = 0, a = { x, z }; i < 10; i++) { await W(50); d += Math.hypot(c.pos.x - a.x, c.pos.z - a.z); a = { x: c.pos.x, z: c.pos.z }; }
+            c.engaged = c.group.engaged = false; return d;
+        };
         const inMud = await run(P.x, P.z);
         const dry = await run(P.x + 8, P.z + 8);
         return { inMud: +inMud.toFixed(2), dry: +dry.toFixed(2) };

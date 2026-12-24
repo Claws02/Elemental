@@ -3,11 +3,15 @@
 # others do; fails if any failed. The server must be up (npm run serve).
 #   bash qa/run.sh smoke core lesson
 #   bash qa/run.sh training:1,2,3        only those parts of one
+# They draw about one picture a second (qa/thin.js), so the game runs near a phone's speed on a machine
+# without a graphics card; except the ones that judge their pictures. THIN=0 draws everything, as slowly as it comes.
 cd "$(dirname "$0")/.." || exit 1
+FULL=" look particles stories:fire,earth,water,air "
 bad=()
 for p in "$@"; do
   t=$SECONDS
-  timeout "${PROBE_TIMEOUT:-600}" node "qa/${p%%:*}.js" $([[ $p == *:* ]] && echo "${p#*:}" | tr , " "); rc=$?
+  thin=(-r ./qa/thin.js); [[ ${THIN:-1} = 0 || $FULL == *" $p "* || $p = stories ]] && thin=()
+  timeout "${PROBE_TIMEOUT:-600}" node "${thin[@]}" "qa/${p%%:*}.js" $([[ $p == *:* ]] && echo "${p#*:}" | tr , " "); rc=$?
   echo "== $p: $([ $rc = 0 ] && echo ok || echo "FAILED ($rc)") in $((SECONDS - t)) s"
   [ $rc = 0 ] || bad+=("$p")
 done
