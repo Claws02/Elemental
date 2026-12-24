@@ -13,6 +13,7 @@
 //   time      a move takes its time, for the hero, for bots, held down and by hand; breath runs out and comes back
 //   above     everything that falls, under every kind of cover, and met in the air
 //   states    what each element does to a body: ice, water, fire, mud, clay, stone, a fall; and how it ends
+//   fall      down at your own weight with earth, fire and water; only air lets you float
 //
 // usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/stories.js [parts]      (none named: all, three at a time)
 //        VERBOSE=1 prints what each move did
@@ -20,7 +21,7 @@
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
 const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace(/\?.*$/, '');
-const ALL = ['fire', 'earth', 'water', 'air', 'clash', 'wall', 'hands', 'power', 'time', 'above', 'states', 'ride'], ELS = ALL.slice(0, 4);
+const ALL = ['fire', 'earth', 'water', 'air', 'clash', 'wall', 'hands', 'power', 'time', 'above', 'states', 'ride', 'fall'], ELS = ALL.slice(0, 4);
 const parts = process.argv.slice(2).filter(p => ALL.includes(p));
 
 (async () => {
@@ -41,7 +42,7 @@ const parts = process.argv.slice(2).filter(p => ALL.includes(p));
         await ev(f => { window.__falls = f; }, _falls);
         try {
             if (ELS.includes(part)) await stories(part, page, ev, check);
-            else for (const [ok, msg] of await ev({ clash, wall, hands, power, time, above, states, ride }[part])) check(ok, msg);
+            else for (const [ok, msg] of await ev({ clash, wall, hands, power, time, above, states, ride, fall }[part])) check(ok, msg);
         } catch (e) { check(false, `${part}: ${e.message.split('\n')[0]}`); }
         check(!errors.length, `${part}: no errors${errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''}`);
         await page.close();
@@ -184,7 +185,9 @@ async function clash() {
     { const { h, f } = await fresh({ gap: 6, litter: false }); m.cast(f, mv('earth', 'circle', 'back'), h); await W(0.4); const n = m.guards[0]?.n; m.cast(h, shots.fire, f); await W(0.7); ok(m.guards[0] && m.guards[0].n < n, `a blow knocks stones off stone armour (${n} → ${m.guards[0]?.n})`); }
     { const { h, f } = await fresh({ gap: 7, litter: false }); m.cast(h, mv('water', 'tap', 'still'), f); await until(() => m.M.pools.length, 1.2); const q = m.M.pools[0]; m.cast(h, shots.fire, f); await until(() => q.t > q.life * 0.7, 1.2); ok(q && q.t > q.life * 0.7, 'fire boils off the puddle water left'); }
     // The place itself.
-    { const { h, f } = await fresh({ gap: 10, litter: false }); const c = E.works.raise({ x: 0, z: 0 }, 'player'); c.want = 1.8; await W(0.7); const hp = f.c.hp; m.cast(h, mv('fire', 'side', 'toward'), f); await W(1.4); ok(f.c.hp === hp && c.worn > 0, `a raised column stops a wheel of fire (${(hp - f.c.hp).toFixed(0)} harm, the column ${Math.round(c.worn || 0)} the worse)`); E.works._sink(c); }
+    { const { h, f } = await fresh({ gap: 10, litter: false }); const c = E.works.raise({ x: 0, z: 0 }, 'player'); c.want = 1.8; await W(0.7); const hp = f.c.hp; m.cast(h, { ...mv('fire', 'side', 'toward'), round: 0 }, f); await W(1.4); ok(f.c.hp === hp && c.worn > 0, `a raised column stops a wheel of fire that runs into it (${(hp - f.c.hp).toFixed(0)} harm, the column ${Math.round(c.worn || 0)} the worse)`); E.works._sink(c); }
+    // Swept, as a thumb sends it, it comes in from the side (D-038): round what stands in the middle.
+    { const hurt = []; for (const way of [1, -1]) { const { h, f } = await fresh({ gap: 10, litter: false }); const c = E.works.raise({ x: 0, z: 0 }, 'player'); c.want = 1.8; await W(0.7); const hp = f.c.hp; m.cast(h, mv('fire', 'side', 'toward'), f, { way }); await W(1.4); hurt.push(+(hp - f.c.hp).toFixed(0)); E.works._sink(c); await W(0.5); } ok(hurt.every(d => d > 0), `and swept in from either side, it comes round one (${hurt} harm)`); }
     return out;
 }
 
@@ -380,6 +383,48 @@ async function states() {
 }
 
 // Up on each element, steered as a thumb would.
+async function fall() {
+    const out = [], ok = (c, s) => out.push([!!c, s]), r2 = v => +v.toFixed(2), was = L.mastery.n;
+    const frame = () => new Promise(r => requestAnimationFrame(r));
+    L.mastery.n = Object.fromEntries(Object.keys(was).map(k => [k, 0]));
+    // Until they stand again: how long, how high, and how fast at the end.
+    const land = async h => { const t = T(), q = { s: 0, top: h.height, v: 0, floated: false }; do { await frame(); q.top = Math.max(q.top, h.height); q.v = Math.max(q.v, -h.body.velocity.y); q.floated ||= E.glide.gliding; } while ((T() - t < 0.3 || h.height > 0.25) && T() - t < 9); q.s = r2(T() - t); q.top = r2(q.top); q.v = r2(q.v); return q; };
+    const drops = {}, hops = {};
+    for (const el of D.ELEMENTS) {
+        const { h, f } = await fresh({ gap: 14, litter: false }); put(f, 14, -14); E.vitals.invulnerable = false; E.vitals.health = 100;
+        h.used = el; put(h, 0, 0, 5); h.body.velocity.set(0, 0, 0);
+        drops[el] = { ...await land(h), hp: Math.round(E.vitals.health) };
+        h.used = el; h.body.velocity.y = 7; hops[el] = (await land(h)).s;
+    }
+    const fell = ['earth', 'fire', 'water'];
+    ok(fell.every(e => drops[e].s < 1 && !drops[e].floated && drops[e].hp === 100) && drops.air.s > 1.8 && drops.air.floated, `five metres down: a drop with earth, fire and water, unhurt; a float with air (${JSON.stringify(drops)})`);
+    ok(fell.every(e => hops[e] < 0.95) && hops.air > hops.earth + 0.3, `an ordinary jump is over in its own time, and longer with air (${JSON.stringify(hops)} s)`);
+    // The moves that carry you up.
+    const leaps = {};
+    for (const [el, name] of [['earth', 'Stepping Stone'], ['water', 'Waterspout'], ['fire', 'Rocket Jump'], ['air', 'Wind Leap']]) {
+        const { h, f } = await fresh({ gap: 14, litter: false }), mv = Object.values(D.MOVES[el]).flatMap(q => Object.values(q)).find(q => q.name === name); put(f, 14, -14); E.vitals.invulnerable = false; E.vitals.health = 100;
+        m.cast(h, mv, f); await until(() => h.height > 1, 2); if (name === 'Stepping Stone') { await W(1); h.body.position.x += 2.5; }
+        leaps[name] = { ...await land(h), hp: Math.round(E.vitals.health) };
+    }
+    ok(leaps['Stepping Stone'].s < 1 && leaps.Waterspout.s < 1.4 && leaps['Rocket Jump'].s < 1.6 && leaps['Wind Leap'].floated && Object.values(leaps).every(q => q.hp === 100), `off what lifted you, the same, and never hurt by it (${JSON.stringify(leaps)})`);
+    // What you used last decides, on the way down too, and by hand as well.
+    const { h, f } = await fresh({ gap: 14, litter: false }); put(f, 14, -14);
+    h.used = 'air'; put(h, 0, 0, 7); await until(() => E.glide.gliding, 2); const up = E.glide.gliding; h.used = 'fire'; await W(0.15); const drop = !E.glide.gliding; await land(h);
+    L.setLock?.('off'); h.used = 'earth'; put(h, 0, 0, 7); Object.assign(E.intent, { state: 'wind', element: 'air', blowing: false }); await W(0.1); const hand = h.used; E.intent.state = 'idle'; await W(0.5); const hold = E.glide.gliding;
+    ok(up && drop && hand === 'air' && hold, `it follows the element in your hands, on the way down too (${JSON.stringify({ up, drop, hand, hold })})`);
+    // Swung on the way up, at the top and on the way down: it goes where it was aimed, though they fall as they swing.
+    const swung = {}, hit = L.onHit; let done = 0;
+    L.onHit = function (by, to, dmg, o) { if (by.hero) done += dmg; return hit.call(this, by, to, dmg, o); };
+    for (const [el, name] of [['fire', 'Fire Fan'], ['water', 'Water Sickle']]) for (const wait of [0.1, 0.25, 0.4]) {
+        const { h, f } = await fresh({ gap: 4, litter: false }), mv = Object.values(D.MOVES[el]).flatMap(q => Object.values(q)).find(q => q.name === name);
+        h.used = el; h.body.velocity.y = 7; await W(wait); done = 0; m.cast(h, mv, f); await W(1.1); (swung[name] ||= []).push(r2(done));
+    }
+    L.onHit = hit;
+    ok(Object.values(swung).flat().every(d => d > 1.5), `a sweep out of a jump hits, whenever in the jump it is swung (${JSON.stringify(swung)})`);
+    L.mastery.n = was;
+    return out;
+}
+
 async function ride() {
     const out = [], ok = (c, s) => out.push([!!c, s]), far = {}, stick = v => { E.input.moveVector = () => v || { x: 0, y: 0, run: 0 }; }, r2 = v => +v.toFixed(2), was = L.mastery.n;
     const frame = () => new Promise(r => requestAnimationFrame(r)), sp = h => Math.hypot(h.body.velocity.x, h.body.velocity.z);

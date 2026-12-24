@@ -9,7 +9,9 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 - **The story made to follow** (D-040), five PRs to merge in number order: 1 Act I and the check in CI, 2 Act II, 3 the Marches and Skyreach, 4 Act V, 5 the camp at the Cistern is Thessaly's. The reading behind it: `AUDIT_STORY_2026-12.md`. What comes after, ranked, with future moves: [`MASTER_PLAN.md`](MASTER_PLAN.md).
 - **Four phases on the fights, one PR each, the next only after the last is played** (asked for 2026-12-23): 1 what the playtest felt (D-033, built; waiting on `playtests/PLAYTEST_04.md`), 1b the four rides and what skill opens (D-034, built ahead of 2 because it was asked for; waiting on `playtests/PLAYTEST_05.md`), 2 the arena's controls in the Cistern flock, 3 bodies and weight, 4 balance by bots and three proposals to come back for.
-- **Eighty moves by direction, swipe down, steering, nine more combinations** (D-036, arena and duels only): built, waiting on `playtests/PLAYTEST_08.md`.
+- **How you swing is how the move is made** (D-038, arena and duels only): slow is hard, a flick is quick, long reaches, leaned comes round from that side. Built; waiting on `playtests/PLAYTEST_09.md`.
+- **Falling at your own weight, floating with air only** (D-037, arena and duels only; branch `claude/pensive-euler-ww8kl8`): waiting on a phone.
+- **Eighty moves by direction, swipe down, steering, nine more combinations** (D-036, arena and duels only; PR #21, merged): waiting on `playtests/PLAYTEST_08.md`.
 - **Fewer things to draw, and `?bench=arena`** (PR #20, merged): the phone's card is in (2026-12-24, `LOG.md`): 59 to 60 fps, and the ground costs nothing worth having there, so it stays. The picture was held back (1.2×, level 2 then 1) with room to spare: next, why, in `engine/Pace.js`.
 - **Faster checks, and two faults they had been too slow to see** (branch `claude/pensive-euler-ww8kl8`): see `LOG.md`.
 - **No warning rings, and 60 fps held** (D-035, `engine/Pace.js`, PR #18, merged): waiting on `playtests/PLAYTEST_06.md`. Also fixes a rare fight where every computer Wielder stopped dead (since D-034).
@@ -39,6 +41,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
+- Play `playtests/PLAYTEST_09.md` (5 min): how you swing.
 - Play `playtests/PLAYTEST_08.md` (5 min): the new moves.
 - `playtests/PLAYTEST_07.md`, questions 2 to 5 (the card is in).
 - Play `playtests/PLAYTEST_06.md` (5 min): reading the opponent without rings, and the frame rate.

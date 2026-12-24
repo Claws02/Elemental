@@ -121,6 +121,12 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const near = await a.ev(async () => { const L = __EL.lab, t = {}; const B = L._leading(t, { x: 0, y: 0 }); L.cast(L.hero, 'fire', 'tap', 'still', L.target, { bend: B }); L._lead(t.lead, 60, 0); let out = 0; const t0 = performance.now(); let seen = false; while (performance.now() - t0 < 9000) { const s = L.moves.shots.find(s => s.by.hero && s.t > 0); if (s) { seen = true; if (Math.abs(s.p.x) > Math.abs(out)) out = s.p.x; if (s.t > 0.35) L._unlead(); } else if (seen) break; await new Promise(r => requestAnimationFrame(r)); } L._unlead(); return out; }), theirs = await far;
     check(Math.abs(near) > 1 && Math.abs(theirs) > 1 && near * theirs > 0, `a fireball led aside bends on both screens, the same way (${near.toFixed(1)} · ${theirs.toFixed(1)} m)`);
 
+    // How it was swung goes with it: theirs is as hard, and comes round from the same side.
+    await fresh();
+    const swung = b.ev(async () => { const m = __EL.lab.moves, c = m.cast; return new Promise(r => { m.cast = function (by, mv, t, o) { const x = c.call(this, by, mv, t, o); if (!by.hero) { m.cast = c; r({ w: by.casting?.mv.w, s: by.casting?.mv.s, lean: by.casting?.mv.lean, dmg: by.casting?.mv.dmg }); } return x; }; setTimeout(() => { m.cast = c; r(null); }, 9000); }); });
+    const mine = await a.ev(() => { const L = __EL.lab; L.cast(L.hero, 'earth', 'up', 'still', L.target, { swing: { w: 1, s: 0.5, l: -0.8 } }); const q = L.hero.casting.mv; return { w: q.w, s: q.s, lean: q.lean, dmg: q.dmg }; }), theirSwing = await swung;
+    check(theirSwing && theirSwing.w === 1 && theirSwing.s === 0.5 && theirSwing.lean === -0.8 && Math.abs(theirSwing.dmg - mine.dmg) < 0.3, `a move is as hard, and comes from the same side, on both screens (${JSON.stringify([mine, theirSwing])})`);
+
     // The same word come before the shot has left the hand here: a slow phone against a quick one.
     await fresh();
     const soon = await a.ev(() => { const L = __EL.lab, V = L.versus, h = L.hero.at(L.hero.body.position.clone ? L.hero.body.position.clone() : { ...L.hero.body.position }); V.gone = []; L.cast(L.hero, 'fire', 'tap', 'still', L.target); const n = L.moves.shots.length; V._do(['t', 'Fireball', h.x, h.y, h.z > 0 ? h.z - 5 : h.z + 5, 0, 0, h.z > 0 ? 24 : -24]); return n; });

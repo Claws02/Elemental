@@ -83,7 +83,7 @@ export class Gestures {
         }
         const s = { mode: 'orbit', x0: e.clientX, y0: e.clientY, t0: e.timeStamp, samples: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], lx: e.clientX, ly: e.clientY };
         if (this.world.size === 0) {
-            if (this.h.press?.(e.clientX, e.clientY)) s.mode = 'world';
+            if (this.h.press?.(e.clientX, e.clientY, e.timeStamp)) s.mode = 'world';
         } else if (this.h.second?.(e.clientX, e.clientY)) {
             // A second finger that means something while the first acts (a combination: touch the hero while streaming).
             s.mode = 'second';
@@ -142,7 +142,7 @@ export class Gestures {
         if (s.mode === 'world') {
             const v = this._velocity(s, e);
             const flick = !cancelled && Math.hypot(v.x, v.y) > FLICK_SPEED;
-            this.h.release?.({ flick, vx: v.x, vy: v.y, x: e.clientX, y: e.clientY });
+            this.h.release?.({ flick, vx: v.x, vy: v.y, x: e.clientX, y: e.clientY, t: e.timeStamp });
         } else if (s.mode === 'second' || s.mode === 'orbit') {
             // A second finger lifting, or a quick swipe that meant nothing on the way (Intent: a flame dash).
             const v = this._velocity(s, e), flick = !cancelled && Math.hypot(v.x, v.y) > FLICK_SPEED;

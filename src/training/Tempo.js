@@ -5,11 +5,12 @@ import { TEMPO } from '../data/training.js';
 
 export const heft = mv => mv.heft || (mv.big ? 'heavy' : TEMPO.kind[mv.kind] || 'mid');
 
+const AS_IS = { wind: 1, rest: 1, breath: 1 };                  // `takes` on a move: made harder or quicker than usual (Swing.js)
 /** What `mv` takes from somebody with `t` = { breath, winded, last: made() } at time `now`. → { wind, rest, breath, dear: how many times its usual breath } */
 export function takes(mv, t = {}, now = 0) {
     const w = TEMPO[heft(mv)], k = t.winded ? TEMPO.winded.slow : 1, L = t.last, soon = L && now - L.at < TEMPO.again.secs, A = TEMPO.again;
-    const dear = !soon ? 1 : mv.id && L.id === mv.id ? Math.min(A.most, A.cost + A.step * (L.n || 0)) : L.el && mv.el && L.el !== mv.el ? TEMPO.mix : 1;
-    return { wind: (mv.dive ? TEMPO.dive : mv.kind === 'guard' ? TEMPO.guard : w.wind) * k, rest: w.rest * k, breath: w.breath * dear, dear };
+    const K = mv.takes || AS_IS, dear = !soon ? 1 : mv.id && L.id === mv.id ? Math.min(A.most, A.cost + A.step * (L.n || 0)) : L.el && mv.el && L.el !== mv.el ? TEMPO.mix : 1;
+    return { wind: (mv.dive ? TEMPO.dive : mv.kind === 'guard' ? TEMPO.guard : w.wind) * k * K.wind, rest: w.rest * k * K.rest, breath: w.breath * dear * K.breath, dear };
 }
 /** What to remember of it, for the next: `n` times the same in a row before this. */
 export const made = (mv, t, now) => ({ id: mv.id, el: mv.el, at: now, n: t.last && t.last.id === mv.id && now - t.last.at < TEMPO.again.secs ? (t.last.n || 0) + 1 : 0 });

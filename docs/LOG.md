@@ -3,6 +3,23 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · How you swing is how the move is made
+
+- **Why:** Caleb: *"let's see how much control we can give the users with keeping it very intuitive, thinking about how each move actually works in real life and trying to match that."* A stroke's speed, size, slant and direction were read by nobody (D-038).
+- **Did:** `Swing.js` reads them from the strokes there already are. Slow is hard, a flick is quick; long reaches, short is tight; up or down, a lean sends it round that side; sideways, rising goes over a wall and falling takes the legs; circles are as wide as drawn and turn the way they went. An ordinary stroke is unchanged. Bots and online do it too.
+- **Did, the eighty held against a body:** seven kinds that didn't match, mended (`TRAINING.md`, *How you swing*).
+- **Changed by it:** a Wheel of Fire comes in from the side now, so it can go round a raised column in the middle. One it runs into still stops it (`stories wall`).
+- **Lessons:** a chapter, *Your swing*, six steps. A switch in Setup. The words under the move's name say what was read.
+- **Verified:** `swing` (new, in CI: strokes made by touch, timed), unit (all eighty: hard and quick trade within 12%), `online` (a move is as hard and from the same side on both screens), `steer`; every attack cast seven ways at somebody standing still; the rest by CI.
+- **Not verified:** a thumb. The numbers for slow, fast and leaned are from drawn strokes and judgement, not from a phone.
+- **Left:** `PLAYTEST_09.md`. Then, if it holds, the same reading for the story's own controls.
+
+## 2026-12-24 · Falling at your own weight
+
+- **Why:** a phone playtest: every fall was a slow float. It should be so with air only (D-037). Training Arena and duels only.
+- **Did:** the glide opens only when air is the element last used (`Ride.js`, `_airy`); what you use by hand counts as used, so a swipe down follows it as well (`Hands.js`); Waterspout's hover is gone; a fall never hurts in the arena.
+- **Checked:** `qa/stories.js fall` (new, in CI), which failed before: five metres in 5.3 s with every element; now 0.7 s with earth, fire and water, 5.3 with air. An ordinary jump 0.6 s, was 1.2. The same at about 10 frames a second. `training.js 6` then found that sweeps (Fire Fan, Water Sickle) missed out of a jump half the time: their aim was set as they began, and now the thrower falls meanwhile. They keep aiming at the same place (`Moves._sweepsOn`); all 20 attacks from the air hit at five timings and distances, but for the areas that don't reach 7 m.
+- **Left:** a phone: is there still time to get a move out in the air?
 ## 2026-12-24 · The camp at the Cistern was Thessaly's (story PR 5)
 
 - **Why:** Lesson II's fire had no owner, and the man in grey was only ever met at the end. Caleb's call (2026-12-24): *"Yes, make it Thessaly's."*

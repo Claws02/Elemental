@@ -280,6 +280,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-show { position: absolute; right: 24%; top: 42%; width: 120px; height: 120px; overflow: visible; }
 .tr-show path { fill: none; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100 200; filter: drop-shadow(0 1px 4px rgba(0,0,0,.6)); opacity: 0; }
 .tr-show .one { animation: tr-draw 1.7s ease-in-out infinite; }
+.tr-show[data-pace=slow] .one { animation-duration: 3.6s; stroke-width: 18; } .tr-show[data-pace=fast] .one { animation-duration: .8s; stroke-width: 6; }
 .tr-show .first { animation: tr-first 2.8s ease-in-out infinite; }
 .tr-show .second { animation: tr-second 2.8s ease-in-out infinite; }
 .tr-show .turn { animation: tr-turn 4.2s ease-in-out infinite; } .tr-show .b { animation-delay: 1.4s; } .tr-show .c { animation-delay: 2.8s; }

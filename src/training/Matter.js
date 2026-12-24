@@ -199,9 +199,9 @@ const _ground = () => new THREE.ShaderMaterial({
             float r = length(vQ), k = vK.y;
             float e = (0.8 + (texture2D(uTile, vQ * 0.17 + vS).b - 0.5) * 0.75) * sqrt(vK.x) - r;
             if (e < 0.0) discard;
-            float edge = smoothstep(0.0, 0.05, e), turn = vK.z, c = cos(turn * uTime * 1.6 / (0.35 + r)), s = sin(turn * uTime * 1.6 / (0.35 + r));
+            float edge = smoothstep(0.0, 0.05, e), turn = abs(vK.z), way = vK.z < 0.0 ? -1.0 : 1.0, c = cos(turn * uTime * 1.6 / (0.35 + r)), s = sin(turn * uTime * 1.6 / (0.35 + r));
             // Turning water is drawn as arms wound inward; still water as slow ripples.
-            float a = atan(vQ.y, vQ.x), arm = 0.5 + 0.5 * sin(a * 3.0 + log(r + 0.05) * 5.0 + uTime * turn * 4.0);
+            float a = atan(vQ.y * way, vQ.x), arm = 0.5 + 0.5 * sin(a * 3.0 + log(r + 0.05) * 5.0 + uTime * turn * 4.0);
             vec3 t = texture2D(uTile, turn > 0.0 ? vec2(a * 0.32 + log(r + 0.05) * 0.5 + uTime * turn * 0.22, r * 0.7 + uTime * turn * 0.2) : vW.xz * 0.35 + vec2(uTime * 0.03, 0.0) * step(k, 0.5)).rgb - 0.5;
             vec3 n = normalize(vec3(t.r * 0.9 + vQ.x * turn * 0.7, 1.0, t.g * 0.9 + vQ.y * turn * 0.7)), V = normalize(cameraPosition - vW), R = reflect(-V, n);
             float f = pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 3.0), sun = pow(max(0.0, dot(R, normalize(uDir))), 60.0);
@@ -275,17 +275,17 @@ export class Matter {
     /** Dust, mist or a streak of wind (DUST, MIST, AIR) lying along `ax` from p. */
     veil(p, ax, w, a = 1, kind = DUST, seed = 0) { this._stream(this.veils, p, ax, w, kind, a, seed); }
     /** Wind going round (x, z), `r` wide and `h` high, with what it picks up: it takes loose stones and leaves with it. */
-    whirl(x, y, z, r, h, a, dt, { kind = DUST, wide = 0.75, n = 14, lift = 1 } = {}) {
+    whirl(x, y, z, r, h, a, dt, { kind = DUST, wide = 0.75, n = 14, lift = 1, way = 1 } = {}) {
         for (let i = 0; i < n; i++) {
-            const v = (i + 0.5) / n, b = i * 2.4 + this.t * (8 - v * 3), q = r * (0.45 + wide * v), k = i % 3 ? kind : AIR, L = q * (k === AIR ? 1.5 : 0.9);
+            const v = (i + 0.5) / n, b = i * 2.4 + way * this.t * (8 - v * 3), q = r * (0.45 + wide * v), k = i % 3 ? kind : AIR, L = q * (k === AIR ? 1.5 : 0.9);
             _w.set(x + Math.cos(b) * q, y + 0.12 + v * h, z + Math.sin(b) * q);
-            this.veil(_w, _x.set(-Math.sin(b) * L - Math.cos(b) * L * 0.35, 0.25, Math.cos(b) * L - Math.sin(b) * L * 0.35), (k === AIR ? 0.3 : 0.55) * (0.6 + r * 0.35), a * (k === AIR ? 0.8 : 1 - v * 0.6), k, i * 0.37);
+            this.veil(_w, _x.set(-way * Math.sin(b) * L - Math.cos(b) * L * 0.35, 0.25, way * Math.cos(b) * L - Math.sin(b) * L * 0.35), (k === AIR ? 0.3 : 0.55) * (0.6 + r * 0.35), a * (k === AIR ? 0.8 : 1 - v * 0.6), k, i * 0.37);
         }
         for (const L of [this.loose, this.leaves]) for (const c of L) if (!c.to) {
             const dx = x - c.p.x, dz = z - c.p.z, d = Math.hypot(dx, dz);
             if (d > r * 2 || c.p.y > y + h * 1.2) continue;
             const k = (c.r ? 4 / (1 + c.r * 2) : 9) * dt * lift;
-            c.v.x += (dx * 6 - dz * 9) / (d + 0.3) * k; c.v.z += (dz * 6 + dx * 9) / (d + 0.3) * k; c.v.y += 7 * k; c.down = false;
+            c.v.x += (dx * 6 + way * dz * 9) / (d + 0.3) * k; c.v.z += (dz * 6 - way * dx * 9) / (d + 0.3) * k; c.v.y += 7 * k; c.down = false;
         }
     }
     /** One standing up, flickering, leaning with the wind there. */
