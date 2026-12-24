@@ -75,6 +75,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-034 | In the arena: carried by your element (a ride for each), and doing things well opens deeper moves | decided | 2026-12-23 |
 | D-035 | In the arena: you read the opponent, not a ring | decided | 2026-12-23 |
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
+| D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 
 ---
 
@@ -502,3 +503,13 @@ Tradeoffs:   everybody learns the list again. A led shot flies at 0.6 of its spe
 Mobile fit:  one thumb casts and leads; the other moves. A thumb that rests 0.15 s and then drags leads a tapped move; at 0.38 s the jet starts (it was 0.26).
 Flips:       steering that happens when nobody meant it (raise `MOTION.corner`), or led shots that can't be dodged (`STEER.home`, `STEER.turn`).
 Verify by:   `qa/steer.js`, `qa/unit.mjs`, `qa/training.js`, `qa/stories.js`, `qa/online.js` · `playtests/PLAYTEST_08.md` [unverified]
+
+### D-037 In the arena: only air lets you float            Status: decided (asked for after a phone playtest, 2026-12-24)
+
+Problem:     every fall in the arena opened the story's glide, whichever element you fought with: five metres took 5.3 s, and an ordinary jump twice its time. Stepping Stone ended in a slow drift.
+Decision:    the element you used last says how you fall. Air: the glide, as it was. Earth, fire, water: gravity (five metres in 0.7 s). It changes on the way down too, and by hand counts. Before the first move, air only if air is all you have. Waterspout no longer hangs at its top (it did for 1.1 s).
+Unhurt:      a fall never hurts you in the arena. The glide had hidden that Rocket Jump lands near the speed that would.
+Tradeoffs:   less time in the air for the moves of the air column, unless you hold air or jump twice. Opponents never floated; now neither do you.
+Not changed: the story and every other scene. There the glide is how you cross gaps, and has no "element in hand" to ask.
+Flips:       moves in the air become hard to get out in time (then a short hold while one is wound up, not a slower fall).
+Verify by:   `qa/stories.js fall` · a phone [unverified]

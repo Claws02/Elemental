@@ -190,6 +190,7 @@ What would lift it next is the characters themselves: finer models, and a caster
 **Does moving change the move?** Played on the phone 2026-12-22: **yes** (D-026). The switch stays, to compare.
 
 - **Yes:** standing or strafing, toward them, back, and in the air each give a different move. Strafing never changes it, so a sideways dodge doesn't.
+- **Falling** follows the element you used last: air floats, the others drop (D-037). It never hurts here.
 - **No:** the left thumb only moves. The same motion again gives the next move of its string (three), and a swipe down guards. A rush goes the way you are already dodging.
 
 Rounds won, attacks landed and damage taken are kept for each way, side by side.

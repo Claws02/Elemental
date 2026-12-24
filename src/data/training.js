@@ -166,7 +166,7 @@ const M = {
             { name: 'Geyser', kind: 'pillar', delay: 0.4, r: 1.6, dmg: 12, up: 8, lifts: 1 },
             { name: 'Tidal Wave', kind: 'wave', speed: 13, len: 18, wide: 3.2, dmg: 13, push: 9, fells: 1 },
             { name: 'Healing Spring', kind: 'heal', hp: 24 },
-            { name: 'Waterspout', kind: 'leap', up: 11, go: 0, hang: 1.1, spout: 1, heft: 'mid', under: { kind: 'burst', r: 3.9, tall: 6, dmg: 8, up: 6 } },
+            { name: 'Waterspout', kind: 'leap', up: 11, go: 0, spout: 1, heft: 'mid', under: { kind: 'burst', r: 3.9, tall: 6, dmg: 8, up: 6 } },
         ],
         side: [
             { name: 'Water Whip', kind: 'lash', reach: 19, dmg: 11 },
