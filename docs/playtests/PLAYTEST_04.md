@@ -10,7 +10,7 @@ Phase 1 of the fight work (D-033). Title → Training Arena, on the phone. Answe
 4. Spam one move until it wears you out. Did you notice it getting dearer? ___
 5. Did changing moves feel better than spamming? ___
 
-**Setup → Water (or Fire) alone, theirs Water, Duel (2 min).** Let them freeze you.
+**Water (or Fire) alone, theirs Water, Duel (2 min).** Let them freeze you.
 
 6. Did you get out with your own motion, first try? ___
 7. Did it feel like bending the ice, not pressing a button? ___

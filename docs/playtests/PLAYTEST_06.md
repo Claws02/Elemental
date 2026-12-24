@@ -8,7 +8,7 @@ D-035 and `engine/Pace.js`. On the phone, Low Power Mode off, the phone not hot.
 2. Could you tell a throw from a charge before it came? ___
 3. Could you tell what comes out of the ground, and out of the sky? ___
 4. Did you ever hit them while they wound up, and see the move fall apart? ___
-5. Too hard to read at first? (Setup → Warning rings is the way back) ___
+5. Too hard to read at first? (the menu, top right → Warning rings is the way back) ___
 
 **Open the game with `?scene=training&debug` (2 min).** Top right shows fps, resolution and level.
 

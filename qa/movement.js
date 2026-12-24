@@ -1,6 +1,6 @@
 // ============================================================
 // MOVEMENT — jump, the move stick, climbing, and walking at full speed on
-// raised stone and past people (scenes/village.json, flat, the sandbox).
+// raised stone and past people (scenes/village.json, flat, the courtyard).
 //
 //   1. Space, the jump button and a flick up on the stick each jump
 //   2. the stick lives in the bottom-left corner only (1/3 × 2/5); a touch

@@ -12,7 +12,7 @@
 // ============================================================
 import { DUEL, NET } from '../data/net.js';
 import { address, newRoom, seat, status } from '../net/Link.js';
-import { elementPicker } from './Panel.js';
+import { elementPicker } from './Setup.js';
 import { elementsOf } from './Motions.js';
 
 const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -35,7 +35,7 @@ export class Lobby {
         this.said = el('div', 'tr-line'); this.said.setAttribute('role', 'status');
         document.getElementById('hud').append(this.root, this.said);
         this.items = this.root.querySelector('.items');
-        this.mix = null;
+        this.mix = null; this.ui = {};
         this.asked = new URLSearchParams(location.search).get('join')?.toUpperCase() || '';
         if (!NET.code.test(this.asked)) this.asked = '';
     }
@@ -81,7 +81,7 @@ export class Lobby {
                 this.mix ||= V.a.set.element;
                 const send = ready => V.pick(elementsOf(this.mix), ready), L = V.last && !V.last.over && V.score.some(Boolean) ? V.last : null;
                 return [...(V.score.some(Boolean) || V.last && !V.last.over ? [big(score)] : [note(`Best of three: first to ${DUEL.wins}.`)]), ...(L && WHY[L.why] ? [note(WHY[L.why])] : []),
-                    label('Fight with one element, or any few'), elementPicker(this.mix, m => { this.mix = m; if (V.ready) send(false); this.draw(); }),
+                    label('Your elements'), elementPicker(this.mix, m => { this.mix = m; if (V.ready) send(false); this.draw(); }, { ui: this.ui, redraw: () => this.draw() }),
                     note('Fewer elements, more moves in each. They see your choice when the round begins.'),
                     btn(V.ready ? 'Ready: tap to change' : 'Ready', '', () => { send(!V.ready); this.draw(); }, V.ready ? 'on' : 'primary'),
                     note(!V.other ? 'They have lost the line. Waiting for them…' : V.theirs ? 'They are ready.' : 'They are choosing.'), btn('Leave', '', () => V.leave())];

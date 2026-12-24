@@ -1,6 +1,6 @@
-# Playtest 09: how you swing (5 minutes)
+# Playtest 09: how you swing (6 minutes)
 
-Title → Training Arena → Setup. Answer yes or no; a word more if it is no.
+Title → Training Arena. Answer yes or no; a word more if it is no.
 
 **1. Lessons → Your swing (1 min).** Six short steps.
 - Did each one do what your thumb meant, the first or second time? ___
@@ -16,4 +16,9 @@ Title → Training Arena → Setup. Answer yes or no; a word more if it is no.
 - Did you choose hard or quick, or did it just happen? ___
 - Did it ever say *hard*, *low* or *from the left* when you did not mean it? ___
 - Can you see it coming when theirs is a hard one? ___
-- Better with it on, or off? (Setup → *Does how you swing change the move?*) ___
+- Better with it on, or off? (the menu, top right → *How I swing changes the move*) ___
+
+**4. The new screen (1 min).** Tap your elements, top left.
+- Change yours, then theirs. Did you find both without looking for them? ___
+- Anything there you never use? ___
+- Did you ever open it by accident in a fight? ___

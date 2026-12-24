@@ -101,7 +101,7 @@ export class Coach {
     /** On to the next without doing it; or to the first of a chapter. */
     skip() { this.rest = 0; this._to(this.i + 1); }
     chapter(n) { const i = this.steps.findIndex(s => s.chapter === n); this.rest = 0; this._to(this.arena.target ? Math.max(1, i) : i); }
-    _to(i) { this.i = Math.max(0, i); this.arena.moves.tidy(this.arena.hero); this.arena.together(14); this.show(); if (!this.step) this.arena.panel.say('That\u2019s all of them', null, 'Setup \u2192 Duel, when you\u2019re ready', 4); }
+    _to(i) { this.i = Math.max(0, i); this.arena.moves.tidy(this.arena.hero); this.arena.together(14); this.show(); if (!this.step) this.arena.panel.say('That\u2019s all of them', null, 'top right, tap Lessons and pick a duel', 4); }
     update(dt) {
         const A = this.arena, s = this.step;
         A.g.vitals.health = Math.max(A.g.vitals.health, 60);                 // nobody is beaten in a lesson

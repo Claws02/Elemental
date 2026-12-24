@@ -63,6 +63,7 @@ class Training {
         this.start();
         this.versus = null;
         if (new URLSearchParams(location.search).has('join') || g.online) this.online();
+        else if (g.choose) this.asked = 0.4;                  // from the title: who are you fighting, first (once there is a picture behind it)
     }
 
     /** s until the hero can make another move. */
@@ -74,6 +75,8 @@ class Training {
     get against() { return this.versus?.fighting ? ONLINE : OPPONENTS[this.set.opponent]; }
     /** Somebody else is in here too: the world can't be paused. */
     get live() { return !!this.versus?.fighting; }
+    /** The elements they fight with: the ones named, or yours. */
+    get theirs() { return this.set.theirs === 'same' ? this.set.element : this.set.theirs; }
     online() { this.versus ||= new Versus(this); this.versus.open(); }
 
     // ---- a round ---------------------------------------------------------------------------------------
@@ -95,8 +98,8 @@ class Training {
         this.hero.landed = {}; this.hero.breath = 1; this.hero.winded = false; this.hero.restT = 0;
         g.vitals.invulnerable = this.set.hurt === 'off';
         for (let i = 0; i < (O.bots || 0); i++) {
-            // Your list is theirs, whatever you chose. (Or one element each, or one you name.)
-            const T = this.set.theirs, mix = T === 'same' ? this.set.element : T === 'each' ? ELEMENTS[(i + this.round) % 4] : T, els = elementsOf(mix), el = els[(i + this.round) % els.length], own = els.length === 1;
+            // Your list is theirs, whatever you chose, or the elements you name.
+            const mix = this.theirs, els = elementsOf(mix), el = els[(i + this.round) % els.length], own = els.length === 1;
             const a = O.ffa ? (i + 1) / (O.bots + 1) * 6.283 : O.passive || O.bots > 1 ? Math.PI + (i - (O.bots - 1) / 2) * 0.7 : Math.PI, r = O.ffa ? 11 : 6;
             const x = Math.sin(a) * r, z = Math.cos(a) * r, group = g.creatures.spawn({ id: `Bot_${this.round}_${i + 1}`, species: `duelist_${el}`, x, y: g.world.terrain.height(x, z), z, count: 1, spread: 0.01, aggressive: true });
             for (const c of group.members) {
@@ -145,7 +148,6 @@ class Training {
         else if (['opponent', 'theirs', 'skill'].includes(key) || (key === 'element' && this.set.theirs === 'same') || (['element', 'movement'].includes(key) && this.coach)) this.start();
         this.panel.refresh();
     }
-    forget() { this.results = {}; _write(this); }
 
     // ---- the lock ----------------------------------------------------------------------------------------
 
@@ -474,6 +476,7 @@ class Training {
 
     update(dt) {
         const g = this.g;
+        if (this.asked > 0 && (this.asked -= dt) <= 0) this.panel.setup.match();
         this.hands.update(dt);
         this.moves.update(dt);
         // The thumb resting: a hold. Over a few frames too: one long frame is not a rest.

@@ -1,6 +1,6 @@
 // ============================================================
 // MOVES — the elements as ways of moving, and the combos, by touch
-// (scenes/village.json, flat, the sandbox; the water in saltmere.json).
+// (scenes/village.json, flat, the courtyard; the water in saltmere.json).
 //
 //   1. a jump in the air is a vault, straight into a glide, once a flight
 //   2. a hold at the feet while running is Earth Surf; it is faster, and ends with the finger

@@ -3,6 +3,16 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · The arena's screens, and the sandbox gone
+
+- **Why:** Caleb: *"Let's get rid of the sandbox, the training arena is a lot better. Let's also clean up the training arena UI, make it easier to navigate, less buttons. Make it easier to change my elements and the opponents elements."* (D-041)
+- **Did:** one screen for the match (`Setup.js`): you on the left, them on the right, who they are, *Fight*. Your elements and theirs show at the top of the screen, and touching either opens it. One touch changes an element. The rest is switches in one menu, with the way back to the title. The story's rings, compass and gear are hidden there. From the title, the match comes first.
+- **Did:** Sandbox off the title. The courtyard scene stays for the tests, as `?scene=courtyard`; `?scene=sandbox` is gone. Somebody who joined a duel by its link can now get to the title.
+- **Fixed on the way:** `smoke`'s loose plank failed now and then (last on the default branch, 25b8ea5): a stone lying nearer the finger was taken instead. The test clears the ground first.
+- **Verified:** `training 1 10` (one touch, mixing, a golem to a duel, no scrolling at 667 x 375, 852 x 393 and 390 x 844), `ui`, `core`, `online`, `smoke`; the rest by CI.
+- **Not verified:** a thumb.
+- **Left:** `PLAYTEST_09.md`, now with the new screen in it.
+
 ## 2026-12-24 · How you swing is how the move is made
 
 - **Why:** Caleb: *"let's see how much control we can give the users with keeping it very intuitive, thinking about how each move actually works in real life and trying to match that."* A stroke's speed, size, slant and direction were read by nobody (D-038).

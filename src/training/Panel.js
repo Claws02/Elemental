@@ -6,38 +6,19 @@
 //   the list         what each motion casts at this moment (it changes as you move)
 //   the trail        the thumb's stroke, in the colour of what it will cast
 //   over each enemy  their name and health; a ring round the one locked
-//   the setup        a drawer (the pause menu's look): what is on trial, and who against
+//   top left, right  your elements, and who you are against: either opens the match (Setup.js); the gear, its drawer
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { ELEMENTS, MOTIONS, STANCES, MOVES, RIDES, OPPONENTS, SKILL, HOLDS, COMBOS, FINISH, STRING, LESSON, WARN } from '../data/training.js';
+import { ELEMENTS, OPPONENTS, WARN } from '../data/training.js';
+import { icon } from '../ui/Icons.js';
 import { wayOut } from './Coach.js';
-import { elementFor, elementsOf, homes, mixOf } from './Motions.js';
+import { elementsOf } from './Motions.js';
+import { Setup } from './Setup.js';
+import { colour, el, glyph } from './Draw.js';
 
-const hex = c => '#' + c.toString(16).padStart(6, '0');
-const colour = el => el === 'combo' ? '#ffe08a' : el ? hex(ELEMENT[el].rune) : '#f4ecdc';
-const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
-const GLYPH = {
-    tap: '<circle cx="12" cy="12" r="4" fill="currentColor"/>', up: '<path d="M12 20V5M6 11l6-6 6 6"/>',
-    side: '<path d="M4 12h16M8 7l-5 5 5 5M16 7l5 5-5 5"/>', circle: '<path d="M18.5 7.5A8 8 0 1 0 20 12M20 4v4h-4"/>', down: '<path d="M12 4v15M6 13l6 6 6-6"/>',
-};
-const glyph = m => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${GLYPH[m]}</svg>`;
 const STROKE = { tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20', down: 'M60 15L62 105', back: 'M105 60h-90', leant: 'M42 105L98 26', rise: 'M14 86L104 40', fall: 'M14 38L104 84', wide: 'M114 60a54 54 0 1 1 -9-30' };
 const DRAWS = { back: 'side', leant: 'up', rise: 'side', fall: 'side', wide: 'circle' };
-const MOTION_NAME = { tap: 'Tap', up: 'Swipe up', side: 'Swipe sideways', circle: 'Circle', down: 'Swipe down' };
 
-/**
- * All four, or any few. From all, a touch picks that one alone; after that each touch adds one or takes it away (never the last).
- * `pick(mix)` hears of it.
- */
-export function elementPicker(mix, pick) {
-    const on = elementsOf(mix), all = mix === 'all', row = el('div', 'seg tr-els');
-    const btn = (name, lit, fn, k) => { const b = el('button', lit ? 'on' : '', name); b.type = 'button'; b.setAttribute('aria-pressed', String(lit)); if (k) { b.dataset.el = k; b.style.setProperty('--rune', colour(k)); } b.onclick = e => { e.stopPropagation(); fn(); }; row.append(b); };
-    btn('All four', all, () => pick('all'));
-    for (const k of ELEMENTS) btn(ELEMENT[k].name, !all && on.includes(k), () => pick(all ? k : on.includes(k) ? on.length > 1 ? mixOf(on.filter(e => e !== k)) : mix : mixOf([...on, k])), k);
-    const h = homes(mix), box = el('div'), say = on.map(k => `${ELEMENT[k].name}: ${MOTIONS.filter(m => h[m] === k).map(m => MOTION_NAME[m].toLowerCase()).join(', ')}`).join('. ');
-    box.append(row, el('div', 'note', on.length === 1 ? `Every motion is ${ELEMENT[on[0]].name}: twenty moves.` : `${say}. Swipe down: the one you used last.`));
-    return box;
-}
 const LOCK_HOLD = 350;            // ms
 const PIPS = ['', 'II', 'III'];
 
@@ -57,10 +38,13 @@ export class Panel {
             <div class="tr-held" role="status"><b></b><span></span><div><i></i></div></div>
             <div class="tr-hint"></div>
             <div class="tr-say" role="status"><b></b><span></span></div>
-            <button class="tr-setup" type="button" aria-label="Training setup">Setup</button>
-            <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>
-            <div class="hud-menu tr-menu"><div class="panel"><h2>Training</h2><div class="items"></div></div></div>`;
-        document.getElementById('hud').append(root);
+            <button class="tr-side tr-you" type="button"></button>
+            <button class="tr-side tr-them" type="button"></button>
+            <button class="tr-gear" type="button" aria-label="Pause and options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+            <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>`;
+        const hud = document.getElementById('hud');
+        hud.append(root);
+        hud.classList.add('arena');                                           // the story's own rings, compass and menu step aside
         document.getElementById('hud-hint').classList.add('gone');           // the game's own opening tips: not these controls
         const $ = this.$ = s => root.querySelector(s);
         this.line = $('.tr-trail polyline');
@@ -73,81 +57,11 @@ export class Panel {
         const up = (tap, at = 0) => { if (!lock.classList.contains('down')) return; lock.classList.remove('down'); clearTimeout(this.holdT); if (!tap || this.held) return; if (at - this.downAt > LOCK_HOLD) hold(); else t.next(); };
         lock.onpointerup = e => up(true, e.timeStamp);
         lock.onpointercancel = lock.onpointerleave = () => up(false);
-        $('.tr-setup').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); this.open(); };
+        this.setup = new Setup(t, root);
+        // On the way up, and only if the finger stayed: a stroke that starts on one is still not a tap on it.
+        for (const [b, fn] of [['.tr-you', () => this.setup.match()], ['.tr-them', () => this.setup.match()], ['.tr-gear', () => this.setup.options()]]) { $(b).onpointerdown = e => e.stopPropagation(); $(b).onclick = e => { e.stopPropagation(); fn(); }; }
         $('.tr-coach button').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); t.coach?.skip(); };
-        const menu = $('.tr-menu');
-        menu.onpointerdown = e => { e.stopPropagation(); if (e.target === menu) this.close(); };
         this.acc = 0;
-    }
-
-    // ---- the drawer -----------------------------------------------------------------------------------------
-
-    open() { this._render(); this.$('.tr-menu').classList.add('on'); this.t.g.pause(!this.t.live); }
-    close() { this.$('.tr-menu').classList.remove('on'); this.t.g.pause(false); }
-    _render() {
-        const t = this.t, S = t.set, items = this.$('.tr-menu .items');
-        const btn = (text, sub, fn, cls = '') => { const b = el('button', cls, text); b.type = 'button'; if (sub) b.append(el('small', '', sub)); b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
-        const seg = (key, all) => { const row = el('div', 'seg'); for (const [k, name] of all) { const b = btn(name, '', () => { t.choose(key, k); this._render(); }, S[key] === k ? 'on' : ''); b.setAttribute('aria-pressed', String(S[key] === k)); row.append(b); } return row; };
-        const label = s => el('div', 'label', s), note = s => el('div', 'note', s);
-        const onOff = [['on', 'Yes'], ['off', 'No']];
-        const pct = r => r ? `${r.won} of ${r.played} rounds won · ${r.casts ? `${Math.round(100 * r.landed / r.casts)}% of attacks landed · ` : ''}${Math.round(r.taken / Math.max(1, r.played))} damage taken a round` : 'no rounds yet';
-        const names = ELEMENTS.map(k => [k, ELEMENT[k].name]);
-        const opp = el('div', 'tr-opp');
-        for (const [k, o] of Object.entries(OPPONENTS)) opp.append(btn(o.name, o.sub, () => { t.choose('opponent', k); this._render(); }, S.opponent === k ? 'primary' : ''));
-        const chapters = el('div', 'seg');
-        LESSON.chapters.forEach((name, i) => { if (t.coach?.steps.some(s => s.chapter === i)) chapters.append(btn(name, '', () => { t.coach.chapter(i); this.close(); }, t.coach.step?.chapter === i ? 'on' : '')); });
-        const at = items.parentElement.scrollTop;
-        // Online: only what is yours alone to change, and the way out.
-        if (t.live) { items.replaceChildren(btn('Back to the duel', 'it goes on meanwhile', () => this.close(), 'primary'), label('Does moving change the move?'), seg('movement', onOff), label('Does how you swing change the move?'), seg('swing', onOff), label('Show the moves on screen?'), seg('list', onOff), label('Warning rings, for beginners'), seg('rings', [['off', 'Off'], ['on', 'On']]), btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); }), label('Your moves'), this._moves()); return; }
-        items.replaceChildren(
-            btn('Fight', 'close this', () => this.close(), 'primary'),
-            btn('Start the round again', '', () => { t.start(); this.close(); }),
-            label('Targeting'), seg('lock', [['on', 'On'], ['off', 'Off']]),
-            note(S.lock === 'on' ? 'Tap an enemy to lock on and fight with motions. Nobody locked: the regular controls. Tap the crosshair for the next enemy; hold it to turn this off and on.' : 'The regular controls for everything, fights too, as in the story.'),
-            label('Does moving change the move?'), seg('movement', onOff),
-            note(S.movement === 'on' ? 'Toward them attacks, back defends, in the air hits from above. Moving sideways never changes it.' : 'Dodge as you like: your left thumb never changes the move. Same motion again: the next move of its string. Swipe down: guard.'),
-            label('Does how you swing change the move?'), seg('swing', onOff),
-            note(S.swing === 'on' ? 'A flick is quick and light, a slow stroke is hard. A long one reaches, a short one is close. Lean it, and it goes round that way; sideways, rising goes over and falling goes low.' : 'Every stroke of a kind makes the same move, however you draw it.'),
-            label('Your elements: one, or any few'), elementPicker(S.element, mix => { t.choose('element', mix); this._render(); }),
-            btn('Duel somebody online', 'best of three, with a code', () => { this.close(); t.online(); }),
-            label('Against'), opp,
-            ...(t.coach ? [label('Go to a lesson'), chapters] : []),
-            ...(OPPONENTS[S.opponent].wielders ? [label('Their moves'), seg('theirs', [['same', 'Same as yours'], ['each', 'One each'], ...names])] : []),
-            label('How good they are'), seg('skill', ['easy', 'normal', 'hard'].map(k => [k, SKILL[k].name])),
-            label('Power'), seg('power', [['rising', 'Grows'], ['one', 'I'], ['two', 'II'], ['three', 'III']]),
-            label('Can you be hurt?'), seg('hurt', onOff),
-            label('Show the moves on screen?'), seg('list', onOff),
-            label('Warning rings, for beginners'), seg('rings', [['off', 'Off'], ['on', 'On']]),
-            note(S.rings === 'on' ? 'A ring closes on whoever is about to strike, and one on you when it is time to answer.' : 'Read their body, and the element in their hands: each kind of move has a wind-up of its own.'),
-            label('What you have learned'), this._learned(),
-            label('How each way is going'), note(`Moving changes the move: ${pct(t.results.on)}`), note(`Moving never does: ${pct(t.results.off)}`), note(`Targeting off: ${pct(t.results.free)}`),
-            btn('Clear these', '', () => { t.forget(); this._render(); }),
-            label(S.element === 'all' ? 'Every move' : `Every ${elementsOf(S.element).map(e => ELEMENT[e].name).join(' and ')} move`), this._moves());
-        items.parentElement.scrollTop = at;
-    }
-    _learned() {
-        const box = el('div', 'tr-move tr-learned');
-        for (const q of this.t.mastery.list) { const p = el('p'); p.append(el('span', '', q.open ? q.then : `${q.how}: ${Math.floor(q.n)} of ${q.need}${q.unit ? ' ' + q.unit : ''}`), el('b', '', q.open ? q.name : '…')); if (q.el) p.style.setProperty('--rune', colour(q.el)); box.append(p); }
-        return box;
-    }
-    _moves() {
-        const S = this.t.set, on = S.movement === 'on', box = el('div', 'tr-moves'), els = elementsOf(S.element), home = homes(S.element);
-        // Down is any of theirs: with a few elements, one list for each.
-        for (const [m, k] of MOTIONS.filter(m => on || m !== 'down').flatMap(m => m === 'down' ? els.map(e => [m, e]) : [[m, elementFor(home, m)]])) {
-            const row = el('div', 'tr-move');
-            row.style.setProperty('--rune', colour(k));
-            row.innerHTML = `<h3>${glyph(m)} ${MOTION_NAME[m]}${m === 'down' && els.length > 1 ? `, after ${ELEMENT[k].name}` : ''}</h3>`;
-            const ways = on ? { still: 'Standing or sideways', toward: 'Toward them', back: 'Back', air: 'In the air' } : { [STRING.order[0]]: 'First', [STRING.order[1]]: 'Again', [STRING.order[2]]: 'And again', back: 'Then swipe down' };
-            for (const s of Object.keys(ways)) { const p = el('p'); p.append(el('span', '', ways[s]), el('b', '', MOVES[k][m][s].name)); row.append(p); }
-            if (els.length > 1 && m !== 'down') { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', m === 'up' ? RIDES[k].name : HOLDS[k].name)); row.append(p); }
-            box.append(row);
-        }
-        if (els.length === 1) box.append(el('div', 'note', `Swipe up and keep holding: ${RIDES[els[0]].name}. Keep holding after any other motion: ${HOLDS[els[0]].name}.`));
-        else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements: any move, then a hit with another')); for (const [k, o] of Object.entries(COMBOS)) if (k.split('+').every(e => els.includes(e))) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', on ? `${o.name}, then down: ${FINISH[o.name].name}` : o.name)); c.append(p); } box.append(c); }
-        const c = el('div', 'tr-move'); c.append(el('h3', '', 'One after another'));
-        for (const [a, b, name] of LESSON.chains) if (on || b !== 'down') { const p = el('p'); p.append(el('span', '', `${MOTION_NAME[a]}, then ${a === b ? 'the other way' : MOTION_NAME[b].toLowerCase()}`), el('b', '', name)); c.append(p); }
-        box.append(c, el('div', 'note', 'After any stroke, keep your thumb down and drag: across, it bends; up, it lifts or hurries; down, it slows, stops and comes back.'));
-        return box;
     }
 
     // ---- on screen ---------------------------------------------------------------------------------------------
@@ -219,7 +133,15 @@ export class Panel {
     /** A bot knocked out of what it was making. */
     lost(f) { const g = this.tags.get(f); if (g) { g.el.classList.remove('lost'); void g.el.offsetWidth; g.el.classList.add('lost'); } }
     hurt(f) { const g = this.tags.get(f); if (g) { g.el.classList.remove('hit'); void g.el.offsetWidth; g.el.classList.add('hit'); } }
+    /** The two sides, top left and top right: who has which elements. */
+    sides() {
+        const t = this.t, O = t.against, row = mix => { const on = mix ? elementsOf(mix) : []; return ELEMENTS.map(k => `<i class="${on.includes(k) ? 'on' : ''}" style="--rune:${colour(k)}">${icon(k)}</i>`).join(''); };
+        const says = mix => elementsOf(mix).join(', '), you = this.$('.tr-you'), them = this.$('.tr-them'), mine = t.set.element, theirs = O.wielders ? t.theirs : null;
+        you.innerHTML = `<b>You</b>${row(mine)}`; you.setAttribute('aria-label', `You: ${says(mine)}. Change the match`);
+        them.innerHTML = `<b></b>${theirs ? row(theirs) : ''}`; them.firstChild.textContent = theirs ? 'Them' : O.name; them.setAttribute('aria-label', `Against: ${O.name}${theirs ? `, ${says(theirs)}` : ''}. Change the match`);
+    }
     refresh() {
+        this.sides();
         for (const g of this.tags.values()) { g.el.remove(); g.ring.remove(); g.tell.remove(); }
         this.tags.clear();
         for (const f of this.t.fighters) {
@@ -229,6 +151,7 @@ export class Panel {
             wrap.append(bar); e.append(name, wrap);
             const ring = el('div', 'tr-ring');
             const tell = el('div', 'tr-tell');
+            for (const q of [e, ring, tell]) q.style.display = 'none';           // till it is known where they are
             this.$('.tr-tags').append(e, ring, tell);
             this.tags.set(f, { el: e, bar, ring, tell, hp: -1 });
         }
@@ -268,5 +191,5 @@ export class Panel {
         this.listKey = key;
         this.$('.tr-list').innerHTML = list.map(q => `<p style="--rune:${colour(q.el)}">${q.name}${q.rank ? `<i>${PIPS[q.rank]}</i>` : ''}${q.combo ? `<em>${q.combo}</em>` : ''}${glyph(q.motion)}</p>`).join('');
     }
-    dispose() { clearTimeout(this.sayT); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; clearTimeout(this.holdT); this.root.remove(); }
+    dispose() { clearTimeout(this.sayT); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; clearTimeout(this.holdT); this.setup.dispose(); document.getElementById('hud').classList.remove('arena'); this.root.remove(); }
 }

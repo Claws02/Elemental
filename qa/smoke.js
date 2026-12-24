@@ -1,5 +1,5 @@
 // ============================================================
-// SMOKE — the Phase 1 gate. Boots the sandbox in headless Chromium on a
+// SMOKE — the Phase 1 gate. Boots the courtyard in headless Chromium on a
 // landscape phone viewport and checks the prototype's promises end to end:
 //
 //   1. boots with no page errors, ten rocks, an intact barricade
@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
-const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace(/^([^?]*)$/, '$1?scene=sandbox');      // (without a scene it is the title, and nothing to test)
+const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace(/^([^?]*)$/, '$1?scene=courtyard');      // (without a scene it is the title, and nothing to test)
 const SHOTS = path.join(__dirname, 'shots');
 
 (async () => {
@@ -344,7 +344,7 @@ const SHOTS = path.join(__dirname, 'shots');
         window.__streamTo = async (id, p, stay = false) => { const a = __screen(__EL.room.basins[1].surface); let b = __screen(p); for (let k = 1; k <= 8; k++) { __touch('pointermove', id, a.x + (b.x - a.x) * k / 8, a.y + (b.y - a.y) * k / 8); await new Promise(r => setTimeout(r, 60)); }
             // `stay`: the camera glides on after that, and the thumb keeps on what it is pointed at, as anybody's does, until the picture is still.
             for (let still = 0, k = 0; stay && still < 5 && k < 60; k++) { await new Promise(r => setTimeout(r, 60)); const c = __screen(p); still = Math.hypot(c.x - b.x, c.y - b.y) < 1 ? still + 1 : 0; b = c; __touch('pointermove', id, b.x, b.y); } return b; };
-        // The base mechanics, at level 1 (what each level adds is qa/growth.js's): the sandbox has every element at the top.
+        // The base mechanics, at level 1 (what each level adds is qa/growth.js's): the courtyard has every element at the top.
         Object.assign(__EL.prog.els.water, { power: 0, control: 0 });
         __EL.player.body.position.set(1.5, 0.45, -7.5); __EL.cam.yaw = 0.35; __EL.cam.pitch = 0.3;
     });
@@ -557,6 +557,9 @@ const SHOTS = path.join(__dirname, 'shots');
 
     // 9f. Air carries nothing: a loose plank still answers to Fire.
     await wait(1500);
+    // (Where it falls is up to it. A stone lying nearer the finger would be taken instead, and rightly: out of the way with any there are.)
+    await page.evaluate(() => { const p = __piece(0, 4).pos(); for (const t of __EL.interactables.things) if (t.entry?.body.mass > 0 && t.material !== 'wood' && t.pos().distanceTo(p) < 4) { t.entry.body.position.x += 14; t.entry.body.velocity.set(0, 0, 0); } });
+    await wait(200);
     const looseTouch = await page.evaluate(() => { const s = __screen(__piece(0, 4).pos()); __touch('pointerdown', 57, s.x, s.y); return { s, held: __EL.channel.held?.element || null, st: __EL.intent.state }; });
     const looseLit = await waitFor(() => __EL.fire.isBurning(__piece(0, 4)), 5000);
     await page.evaluate(s => __touch('pointerup', 57, s.x, s.y), looseTouch.s);

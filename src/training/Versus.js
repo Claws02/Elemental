@@ -169,7 +169,7 @@ export class Versus {
         this.phase = 'fight'; this.fighting = true; this.toldDown = this.toldTime = false; this.owed = null; this.early = []; this.t0 = now(); this.heard = now(); this.goneAt = this.other ? 0 : now(); this.asked = 0; this.bend = this.lead = null; this.led = false; this.bentAs = 'off'; this.sentAt = 0; this.sent = null;
         Object.assign(A.set, { element: mixOf(this.els[this.seat]), lock: 'on', hurt: 'on', power: 'rising' });
         this.lobby.hide();
-        A.panel.close();
+        A.panel.setup.close();
         A.start();
     }
     /** Training.start(), with the ring cleared: both in their places, facing. */

@@ -51,7 +51,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     people.splice(people.indexOf(c), 1); await c.browser.close();
 
     // ---- the picks
-    const choose = async (p, els) => { await p.press('All four'); for (const e of els) await p.press(e); await p.press('Ready'); };
+    const choose = async (p, els) => { await p.press('All four'); if (els.length) await p.press(els[0]); if (els.length > 1) await p.press('Mix'); for (const e of els.slice(1)) await p.press(e); await p.press('Ready'); };
     await choose(a, ['Fire', 'Air']);
     const hidden = await b.until(() => __EL.lab.versus.theirs) && await b.ev(() => !JSON.stringify([__EL.lab.versus.els, document.querySelector('.tr-lobby').textContent.includes('They are ready')]).includes('fire'));
     await a.shot('pick');

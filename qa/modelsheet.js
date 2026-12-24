@@ -1,6 +1,6 @@
 // ============================================================
 // MODEL SHEET — screenshots for a human review of the models (after HBD's
-// qa/modelsheet.js). Boots the sandbox and frames each model in turn.
+// qa/modelsheet.js). Boots the courtyard and frames each model in turn.
 //
 // usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/modelsheet.js
 // output: qa/shots/sheet-*.png
@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
-const BASE = process.env.QA_BASE || 'http://127.0.0.1:8140/index.html?scene=sandbox';
+const BASE = process.env.QA_BASE || 'http://127.0.0.1:8140/index.html?scene=courtyard';
 const SHOTS = path.join(__dirname, 'shots');
 
 const VIEWS = [

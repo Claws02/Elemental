@@ -56,7 +56,7 @@ const SHOTS = path.join(__dirname, 'shots');
     const mite = await ev(async () => {
         const C = __EL.creatures, g = C.world.creatureGroups.find(x => x.item.species === 'cindermite');
         const rock = __EL.world.rocks[0], thing = __EL.interactables.things.find(t => t.entry === rock);
-        // Warm, not molten (the sandbox knows lava): a hot stone set down gently.
+        // Warm, not molten (the courtyard knows lava): a hot stone set down gently.
         rock.body.position.set(g.item.x + 5, __EL.world.terrain.height(g.item.x + 5, g.item.z) + 0.4, g.item.z);
         rock.body.velocity.set(0, 0, 0); rock.body.angularVelocity.set(0, 0, 0); rock.body.wakeUp();
         while ((rock.data.heat || 0) < 0.8) __EL.fire.heat(thing, 0.05, 'player');       // past 1 it's molten, and bursts (and goes cold) if it lands hard

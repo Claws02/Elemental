@@ -34,7 +34,7 @@ const SHOTS = process.env.QA_SHOTS || path.join(__dirname, 'shots');
     const ev = (fn, a) => page.evaluate(fn, a);
     fs.mkdirSync(SHOTS, { recursive: true });
 
-    await page.goto(`${BASE}?scene=sandbox`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE}?scene=courtyard`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__EL?.ready, null, { timeout: 90000 });
     await page.waitForTimeout(1500);
     // Software GL crawls, so the quality ladder would shed effects; hold it at full (the ladder is tested on its own below).
@@ -96,7 +96,7 @@ const SHOTS = process.env.QA_SHOTS || path.join(__dirname, 'shots');
         await __gt(0.6);
         const holdHips = r.hips.position.y, holdMode = A.mode;
         __EL.channel.let();
-        // Water: drawn from the sandbox's basin, the arms flow.
+        // Water: drawn from the courtyard's basin, the arms flow.
         const src = __EL.water.sources[0];
         let flow = null;
         if (src) {

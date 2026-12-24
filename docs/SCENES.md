@@ -5,7 +5,7 @@ Every place in Elemental is a **scene file**: plain JSON in `scenes/`, made in [
 | Scene | What it is | Open it |
 |---|---|---|
 | `lesson1.json` | Lesson I · The Quiet Element (Cael's first lesson) | `?scene=lesson` (or `lesson1`) |
-| `courtyard.json` | The ruined courtyard: every element, the test obstacles | `?scene=sandbox` (or `courtyard`) |
+| `courtyard.json` | The ruined courtyard: every element, the test obstacles | `?scene=courtyard` (the tests' ground; not on the title) |
 | `village.json` | A sample village made from the building kit, with a small gate puzzle | `?scene=village` |
 | `veyra.json` | The prologue: the night of the fire, in a valley that opens east to the Reach | New game, or `?scene=veyra` |
 | `verdant.json` | The Verdant Reach · Thornwick on the river, farmland, the Sunken Loom | `?scene=verdant` |

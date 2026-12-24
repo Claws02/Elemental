@@ -1,6 +1,6 @@
 # Playtest 05: carried by your element (5 minutes)
 
-D-034. Title → Training Arena → Setup, on the phone. Yes or no; a word more where it's no.
+D-034. Title → Training Arena, on the phone. Yes or no; a word more where it's no.
 
 **Practice partners, one element at a time (3 min).** Tap a partner, swipe up and keep holding. Do each element.
 
