@@ -102,16 +102,18 @@ Four beats, one night (`scripts/scenes/veyra.mjs`, `qa/prologue.js`); each has i
 
 - *The crisis:* three vents. Water crusts one over for a while; stone on the crust, dropped or raised, seals it for good. A stone on a live vent is thrown off. Left alone the pressure climbs and it spits fire on the houses. Steam Veil is taught here.
 - *The Slagheart:* the heat goes up through the forge instead and stands up in Oruun plate. Its slam shows its ring first (get out, or get off the ground). Water sets its joints; then stone breaks them.
-- *The Kilnstone:* the same cut. A scholar in a grey coat asked to study it in spring; she gave him lunch. Cael goes quiet about a teacher who cut his own chisels.
+- *The great forge:* it made the Slagheart and would make another. Lesson III turned round: a fire that wants to run. Hold Fire on its heart to draw the heat off, and keep it in the band. Unmarked, cracked or smothered, she remembers. She teaches lava here, as a warning.
+- *The birds:* the emberwings left these vents on Lantern Night, when the stone split, and flew west: Veyra's flock.
+- *The Kilnstone:* the same cut. Earth, water, fire: one of each. A scholar in a grey coat asked to study it in spring; she gave him lunch. Cael goes quiet about a teacher who cut his own chisels.
 - *The verdict:* the lower quarter standing and Emberwall not against you: the Ember Guard is **pledged**. Otherwise the pass is **sealed** behind you.
 
 ## Act IV: Skyreach (Vaelmont) — built
 
-`scripts/scenes/skyreach.mjs`, `qa/skyreach.js`. Nine days without wind. Abbess-Prince Senn; then Kestrel on the glider dock, who is less reverent. The Windstone, touched, wakes Air. **Lesson IV:** glide off the dock through three rings, over the braziers' heat; then a cyclone.
+`scripts/scenes/skyreach.mjs`, `qa/skyreach.js`. Nine days without wind. Abbess-Prince Senn; then Kestrel on the glider dock, who is less reverent. The Windstone, touched, wakes Air. **Lesson IV:** glide off the dock through three rings, over the braziers' heat; then a cyclone; then ice, from the basin by the dock. Senn's scholar came in spring to hear the bells, and wept.
 
 - *The choice:* the bell rings; Lantern Sentinels and galekites are in the plaza, and a grey cloak is going for the old stair. **Protect** the monks, or **chase**.
-- *The first separation*, either way: *"You want to save everyone." "What's wrong with that?" "Nothing. That's what makes you dangerous."* Cael goes after him alone. Chase, and three monks die and the cloak is gone anyway (a silver coin with no face on the step).
-- Bram stays with the monks. The capital road opens.
+- *The first separation*, either way: *"You want to save everyone." "What's wrong with that?" "Nothing. That's what makes you dangerous."* Cael goes after him alone. Chase, and three monks die and the cloak is gone anyway (a silver coin with no face on the step). The kites ride the wind you woke: the cyclone takes it from them. Cael's note answers whether you ever asked him whose hand it was.
+- Bram stays: because they need hands, or because there are three to bury and you didn't look back. The capital road opens.
 
 ## Act V: Halcyra, the Heart, the Rotunda — built
 

@@ -127,7 +127,9 @@ A scene with a `script` is a story scene. Its lines are spoken by the character 
 
 **The truce**: while a step sets an objective, wild creatures leave the player to it: those within 12 m back off, none attack, and they go home. Creature groups the step is about (its `mark`, any object its `until`/`ends` name, or a `fight: [ids]` list) fight on; `truce: false` turns it off for a step. `Story.truce()`; `Creatures` reads it each frame.
 
-**Earth story events**: reactions can count `earthPulled`, `earthRaised`, `stoneCaught` and `pulledThrow` (a pulled or caught stone thrown), as the yard does.
+**Earth story events**: reactions can count `earthPulled`, `earthRaised`, `stoneCaught` and `pulledThrow` (a pulled or caught stone thrown), as the yard does. `playerIce`: water frozen by hand, a stream or an orb (Skyreach).
+
+**A forge that runs** (`runs: true` on a `forge`): it starts too hot and climbs by itself, and Fire held on its heart draws the heat *off*. Same band, same gauge, same signals; it waits until it's first taken hold of (Cindrel's great forge).
 
 **The journey**: a story sets `journey` (a scene id) with `setFlag`; in any scene where no story step names a goal, the objective reads *Journey: …* and the compass points at the exit on the shortest way there (`src/data/world.js` `nextHop` over `LINKS`, which the scene builder also reads). Clear it with `setFlag journey ''` when you arrive.
 

@@ -3,6 +3,16 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · The Marches and Skyreach: the Fire and Air lessons are used (story PR 3 of 4)
+
+- **Why:** *"I can't bank it. Nobody can,"* and nobody asked you to, straight after the lesson about holding a fire. Skyreach's one fight was best won with Water (D-040).
+- **Did, Cindrel:** you bank the great forge after the Slagheart. The forge object can now *run*: it climbs by itself and Fire on its heart draws the heat off (`runs`). What Vorn says after depends on whether you marked it. The birds are explained; lava is taught by her, as a warning.
+- **Did, Skyreach:** the kites ride your wind and the cyclone brings them down; ice has its own short lesson; firestorm is a warning; two ways for Bram to leave; Cael's note depends on what you asked him at the Watchstone.
+- **Engine:** the forge's `runs`; the reaction `playerIce`; a variant of a line can change who speaks.
+- **Verified:** scenes, story graph; `emberwall` (the forge really banked with a held thumb), `skyreach`; the rest by CI.
+- **Not verified:** a person; whether drawing heat off reads at once after a lesson that put it in.
+- **Left:** PR 4.
+
 ## 2026-12-24 · Act II: each place asks for what the last one taught (story PR 2 of 4)
 
 - **Why:** you left the Water lesson for a sea wall and closed it with Earth; the Fire lesson never said the two things the ending leans on (D-040).

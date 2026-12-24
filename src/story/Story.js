@@ -48,6 +48,7 @@ const EVENTS = {
     playerDouse: [[EV.FIRE_OUT, e => e.cause === 'player' && e.doused]],       // a fire the player put out with water (`match: { id: 'Drill_*' }`)
     burnedOut:   [[EV.FIRE_OUT, e => e.burnedOut]],                            // something burned away (a drill's target, too slow)
     combo:       [[EV.COMBO, e => e.cause === 'player' && e.on !== false && e.phase !== 'made']],       // `match: { kind: 'steam' }` for one kind
+    playerIce:   [[EV.ICE, e => (e.cause || 'player') === 'player'], [EV.COMBO, e => e.kind === 'spear']],       // water frozen by hand: a stream, or an orb made a spear
     moved:       [[EV.MOBILITY, () => true]],                                  // a vault, a surf, a slam…  (`match: { kind }`)
     creature:    [[EV.CREATURE, () => true]],                                  // anything a creature does (`match: { species, to }`)
 };
@@ -107,7 +108,8 @@ export class Story {
             if (this.sayT <= 0 || this.hud.skipLine) { this.hud.skipLine = false; this.sayT = 0; this.hud.say(null); }
             return;
         }
-        let line = this.queue.shift();
+        // Filled first, so a variant can change who speaks: "{flag|a=@Bram …|*=@Cael …}". A variant left empty says nothing.
+        let line = this.fill(this.queue.shift() || '').trim();
         if (!line) return;
         // "@Bram It's harvest eve!" is Bram speaking; "@you …" the protagonist; otherwise the script's speaker.
         let who = this.speakerName;
@@ -116,7 +118,6 @@ export class Story {
             line = line.slice(m[0].length);
             who = m[1] === 'you' ? (this.hooks.session?.work.custom?.name || 'You') : (this.world.objects.get(m[1])?.item.name || m[1]);
         }
-        line = this.fill(line);
         this.hud.say(who, line);
         this.sayT = 1.6 + line.length * 0.055;
     }

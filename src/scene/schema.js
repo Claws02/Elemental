@@ -69,9 +69,9 @@ export const TYPES = {
     },
     forge: {
         label: 'Oruun forge (Lesson III)', group: 'Ruins',
-        props: { hidden: HIDDEN },
+        props: { runs: bool('Runs hot by itself: Fire draws its heat off', false), hidden: HIDDEN },
         signals: ['lit', 'cracked', 'hot'],
-        note: 'Fire held on its heart heats it; let go and it cools. Held in the band (Catalog FORGE.lo..hi) for FORGE.hold seconds: lit, for good. Past the top: its heart-stone cracks (counted) and the heat drops. A gauge shows while it is fed.',
+        note: 'Fire held on its heart heats it; let go and it cools. Held in the band (Catalog FORGE.lo..hi) for FORGE.hold seconds: lit, for good. Past the top: its heart-stone cracks (counted) and the heat drops. A gauge shows while it is fed. One that runs is the other way round: it climbs by itself, and holding Fire on it cools it.',
     },
     standing_stone: {
         label: 'Standing stone', group: 'Ruins',
@@ -433,6 +433,7 @@ export const REACTION_EVENTS = {
     earthPulled: 'The player pulls a stone up out of the ground',
     earthRaised: 'The player raises a column of earth',
     stoneCaught: 'The player catches a stone thrown at them',
+    playerIce: 'The player freezes water: a stream, or an orb made a spear',
     pulledThrow: 'The player throws a stone they pulled from the ground, or caught',
     gentleSet: 'The player sets a stone down softly on a plate',
     roughSet: 'The player drops or throws a stone onto a plate',
