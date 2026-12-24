@@ -243,8 +243,110 @@ const M = {
         ],
     },
 };
-export const MOVES = Object.fromEntries(ELEMENTS.map(el => [el, Object.fromEntries(MOTIONS.map(m => [m,
-    Object.fromEntries(STANCES.map((s, i) => [s, { ...M[el][m][i], id: `${el}.${m}.${s}`, el }]))]))]));
+/**
+ * More of them, on nobody's thumb until they are put there (Sets.js, D-042). Each goes the way of its stroke too, and does something none of the eighty does:
+ * `splits` into n on the way, each `share` of its harm · `returns` to the hand, through them again · `skips` along the ground (jump it) · `hangs` s over the
+ * shoulders before it goes · `row`: one after another, from you to them and past · `ring`: every way at once (it and a row hit nobody twice) · `both`: from both sides at once · `mine`: lies there until somebody
+ * walks on it · `drain`: the share of its harm that mends you · `hides` s, leaving a veil · a `push` below 0 drags them to you.
+ * `as`: how the body makes it. `says`: what it does, in a few words.
+ */
+const N = {
+    fire: {
+        tap: {
+            split: { name: 'Split Flame', kind: 'bolt', speed: 22, r: 0.34, dmg: 13, burn: 1, splits: { n: 3, share: 0.45 }, heft: 'mid', says: 'One that becomes three on the way' },
+            embers: { name: 'Waiting Embers', kind: 'bolt', n: 4, hangs: 0.55, every: 0.16, seek: 6, speed: 20, r: 0.24, dmg: 4, burn: 1, heft: 'mid', says: 'Four wait at your shoulders, then go one by one' },
+        },
+        up: {
+            walk: { name: 'Fire Walk', kind: 'pillar', row: 4, delay: 0.18, r: 1.2, dmg: 13, up: 5, burn: 2, as: 'toward', says: 'Pillars walk from you to them' },
+            lob: { name: 'Fire Lob', kind: 'bolt', arc: true, speed: 17, r: 0.45, dmg: 14, blast: 2.6, burn: 2, heft: 'mid', says: 'Goes up and over, and bursts' },
+        },
+        side: {
+            crescent: { name: 'Returning Crescent', kind: 'bolt', returns: true, pierce: true, speed: 20, r: 0.6, dmg: 7, burn: 1, heft: 'mid', says: 'Cuts through, and again on its way back' },
+            wheels: { name: 'Twin Wheels', kind: 'wave', both: true, round: 2.8, seek: 2.6, speed: 13, len: 15, wide: 0.8, dmg: 9, burn: 1, says: 'One wheel from each side' },
+        },
+        circle: {
+            trap: { name: 'Ember Trap', kind: 'zone', at: 'ahead', r: 1.5, secs: 9, mine: { r: 2.6, dmg: 16, up: 7, burn: 2 }, says: 'Lies there until somebody steps on it' },
+            pinwheel: { name: 'Pinwheel', kind: 'bolt', n: 9, ring: true, spread: 0.698, every: 0.02, speed: 18, r: 0.34, dmg: 11, burn: 1, heft: 'mid', says: 'Flame thrown out every way at once' },
+        },
+        down: {
+            creep: { name: 'Creeping Rain', kind: 'rain', row: 5, n: 5, over: 0.7, r: 1.6, dmg: 11, burn: 2, says: 'Fire falls in a line, from you to them' },
+            stomp: { name: 'Ember Stomp', kind: 'burst', r: 3.4, dmg: 11, up: 5, flat: 1.5, burn: 1, heft: 'mid', as: 'toward', says: 'Stamps out what flies at you, and scorches all round' },
+        },
+    },
+    earth: {
+        tap: {
+            skip: { name: 'Skipping Stone', kind: 'bolt', skips: 3, speed: 21, r: 0.3, dmg: 11, push: 3, trip: 0.8, says: 'Skips along the ground at their legs. They can jump it' },
+            split: { name: 'Splitting Rock', kind: 'bolt', speed: 20, r: 0.45, dmg: 16, push: 5, splits: { n: 4, share: 0.36 }, heft: 'mid', says: 'One that becomes four on the way' },
+        },
+        up: {
+            teeth: { name: 'Stone Teeth', kind: 'pillar', row: 5, delay: 0.16, r: 1.15, dmg: 14, up: 6, as: 'toward', says: 'Stone breaks out in a line, from you to them' },
+            catapult: { name: 'Catapult', kind: 'bolt', arc: true, n: 3, every: 0.12, spread: 0.1, speed: 17, r: 0.4, dmg: 8, push: 4, heft: 'mid', says: 'Three stones, up and over' },
+        },
+        side: {
+            disc: { name: 'Returning Disc', kind: 'bolt', returns: true, pierce: true, speed: 19, r: 0.5, dmg: 8, push: 4, heft: 'mid', says: 'Goes through, and comes back through' },
+            mill: { name: 'Grinding Stones', kind: 'wave', both: true, round: 3, seek: 2.6, speed: 12, len: 15, wide: 1, dmg: 10, push: 5, says: 'One boulder from each side' },
+        },
+        circle: {
+            grip: { name: 'Stone Grip', kind: 'zone', at: 'target', r: 1.8, secs: 0.7, dps: 8, slow: true, roots: 1.5, says: 'The ground takes hold of their feet' },
+            trap: { name: 'Buried Trap', kind: 'zone', at: 'ahead', r: 1.5, secs: 9, mine: { r: 2.8, dmg: 14, up: 9, fells: 1 }, says: 'Throws up whoever steps on it' },
+        },
+        down: {
+            drop: { name: 'Boulder Drop', kind: 'rain', n: 1, over: 0.1, r: 2.6, dmg: 22, big: 1, fells: 1, says: 'One great stone, straight down' },
+            stomp: { name: 'Ground Stomp', kind: 'burst', r: 6, dmg: 8, up: 7, heft: 'mid', as: 'toward', says: 'Everybody near you leaves the ground' },
+        },
+    },
+    water: {
+        tap: {
+            drain: { name: 'Siphon', kind: 'bolt', speed: 20, r: 0.32, dmg: 9, drain: 0.6, heft: 'mid', says: 'What it takes from them mends you' },
+            wait: { name: 'Waiting Ice', kind: 'bolt', n: 3, hangs: 0.6, every: 0.14, speed: 30, r: 0.2, dmg: 6, chill: 0.3, ice: true, heft: 'mid', as: 'air', says: 'Three spears wait at your shoulders, then go' },
+        },
+        up: {
+            row: { name: 'Geyser Row', kind: 'pillar', row: 4, delay: 0.2, r: 1.3, dmg: 11, up: 7, lifts: 1, as: 'toward', says: 'Geysers in a line, from you to them' },
+            orb: { name: 'Lobbed Orb', kind: 'bolt', arc: true, speed: 16, r: 0.5, dmg: 13, blast: 3, push: 5, heft: 'mid', says: 'Goes up and over, and bursts' },
+        },
+        side: {
+            riptide: { name: 'Riptide', kind: 'lash', reach: 17, dmg: 8, push: -13, says: 'Catches them, and drags them to you' },
+            cross: { name: 'Crossing Waves', kind: 'wave', both: true, round: 3.4, seek: 2.6, speed: 13, len: 14, wide: 1.5, dmg: 9, push: 4, says: 'One wave from each side' },
+        },
+        circle: {
+            trap: { name: 'Frost Trap', kind: 'zone', at: 'ahead', r: 1.5, secs: 9, mine: { r: 2.6, dmg: 8, freeze: 1.8 }, says: 'Freezes whoever steps on it' },
+            breaker: { name: 'Breaker', kind: 'burst', r: 5, dmg: 11, push: 13, says: 'A ring of water that throws everybody back' },
+        },
+        down: {
+            hail: { name: 'Hail', kind: 'rain', n: 9, over: 1, r: 1.3, dmg: 5, chill: 0.14, ice: true, says: 'Ice out of the sky. It adds up, and freezes' },
+            hook: { name: 'Dragging Kick', kind: 'rush', speed: 15, secs: 0.36, hit: 1.6, dmg: 12, push: -9, hop: 3.5, as: 'toward', says: 'In at them, and drags them past you' },
+        },
+    },
+    air: {
+        tap: {
+            needle: { name: 'Wind Needle', kind: 'bolt', speed: 50, r: 0.2, dmg: 8, pierce: true, says: 'The quickest thing there is' },
+            draw: { name: 'Drawn Breath', kind: 'cone', len: 10, angle: 0.4, dmg: 8, push: -12, as: 'back', says: 'Pulls everybody in front of you in' },
+        },
+        up: {
+            devils: { name: 'Dust Devils', kind: 'pillar', row: 4, delay: 0.15, r: 1.3, dmg: 8, up: 9, lifts: 1, as: 'toward', says: 'They walk from you to them, and lift' },
+            vanish: { name: 'Vanish', kind: 'leap', up: 5, go: -7, hides: 1.6, as: 'back', says: 'Back and away, and nobody sees where' },
+        },
+        side: {
+            again: { name: 'Returning Wind', kind: 'bolt', returns: true, pierce: true, speed: 24, r: 0.6, dmg: 7, push: 4, heft: 'mid', says: 'Goes through, and comes back through' },
+            cross: { name: 'Crossing Gales', kind: 'wave', both: true, round: 3, seek: 2.6, speed: 16, len: 15, wide: 1.2, dmg: 9, up: 5, says: 'Wind from both sides at once' },
+        },
+        circle: {
+            trap: { name: 'Caught Breath', kind: 'zone', at: 'ahead', r: 1.6, secs: 9, mine: { r: 3, dmg: 8, up: 12, lifts: 1 }, says: 'Lifts whoever steps on it' },
+            blades: { name: 'Blade Ring', kind: 'bolt', n: 9, ring: true, spread: 0.698, speed: 22, r: 0.5, dmg: 10, pierce: true, heft: 'mid', says: 'Blades thrown out every way at once' },
+        },
+        down: {
+            hammers: { name: 'Hammer Row', kind: 'rain', row: 4, n: 4, over: 0.6, r: 1.8, dmg: 10, down: true, fells: 1, says: 'The wind comes down in a line, from you to them' },
+            implode: { name: 'Implosion', kind: 'burst', r: 5.5, dmg: 8, push: -14, heft: 'mid', as: 'back', says: 'Everybody near you is pulled in' },
+        },
+    },
+};
+/** `MOVES[element][motion]`: the four it has by how you stand, and beside them the ones that can be put in their place (`spare`). */
+export const MOVES = Object.fromEntries(ELEMENTS.map(el => [el, Object.fromEntries(MOTIONS.map(m => [m, {
+    ...Object.fromEntries(STANCES.map((s, i) => [s, { ...M[el][m][i], id: `${el}.${m}.${s}`, el }])),
+    ...Object.fromEntries(Object.entries(N[el][m]).map(([k, mv]) => [k, { ...mv, id: `${el}.${m}.${k}`, el, spare: true }])),
+}]))]));
+/** What the new ones share. `turn`: s out before it comes back, past them by `past` m · `split`: that share of the way · `bounce` m/s up · `arm` s before a trap is live, `beat` s between its rings of light, `most` of them, `ahead` that share of the way to them. */
+export const MORE = { past: 3, turn: 1.1, split: 0.45, fan: 0.16, bounce: 3.4, g: 14, row: 0.13, arm: 0.6, beat: 1.2, most: 3, ahead: 0.5, veil: { r: 2.2, secs: 1.5 } };
 
 /** Kept up while the finger stays down. */
 export const HOLDS = {
@@ -428,7 +530,7 @@ export const OPPONENTS = {
  */
 export const WINDUP = { bolt: 'tap', wave: 'side', burst: 'down' };
 /** → [motion, stance] of a move */
-export const wayOf = mv => { const [, m, s] = (mv.id || '').split('.'); return MOTIONS.includes(m) && STANCES.includes(s) ? [m, s] : [WINDUP[mv.kind] || 'tap', 'still']; };
+export const wayOf = mv => { const [, m, s] = (mv.id || '').split('.'); return MOTIONS.includes(m) && (mv.as || mv.spare || STANCES.includes(s)) ? [m, mv.as || (mv.spare ? 'still' : s)] : [WINDUP[mv.kind] || 'tap', 'still']; };
 /**
  * The element while a move is made: m from the middle out at first, and how much more by the end (Stories._gathering). `at`: besides the hand,
  * where that way of going comes from: `n` of them, `r` m off, `up` m over the middle of the body (else on the ground), `size` against the hand's.
@@ -455,6 +557,8 @@ export const BOT = {
     names: { all: 'Rival', fire: 'Ember', earth: 'Stone', water: 'Tide', air: 'Gale' },
     looks: { fire: 'emberward', earth: 'stonebound', water: 'tidekeeper', air: 'galesworn' },
 };
+/** Sets of moves (Sets.js): how many you keep, and the share of a bot's that are something new, by how good it is. */
+export const SETS = { n: 3, bots: { easy: 0, normal: 0.25, hard: 0.45 } };
 /** What the panel can set; the first is what you get. */
 export const CHOICES = {
     element: MIXES,

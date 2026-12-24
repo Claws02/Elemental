@@ -13,6 +13,6 @@ export function scale(mv, p) {
     for (const k of ['r', 'wide', 'len', 'blast', 'secs']) if (mv[k] && !(k === 'secs' && mv.kind === 'rush')) out[k] = mv[k] * q;
     if (mv.n > 1) out.n = Math.round(mv.n * q);
     if (mv.cut) out.cut = mv.cut / p;
-    for (const k of ['then', 'bolt']) if (mv[k]) out[k] = scale(mv[k], p);
+    for (const k of ['then', 'bolt', 'mine']) if (mv[k]) out[k] = scale(mv[k], p);
     return out;
 }

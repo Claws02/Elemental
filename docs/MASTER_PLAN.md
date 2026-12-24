@@ -39,7 +39,7 @@ If only three: **1, 3 and 4.**
 
 ## 2. Future moves
 
-The arena has 80 fighting moves by direction (D-036). The story has about 18 abilities, made with your hands on the world. So the gap isn't more attacks. It's **verbs that change a place**: things a fight can't teach and a puzzle can ask for. The ones worth bringing back from the arena are the ones that move or protect *something else*.
+The arena has 120 fighting moves by direction (D-036, D-042). The story has about 18 abilities, made with your hands on the world. So the gap isn't more attacks. It's **verbs that change a place**: things a fight can't teach and a puzzle can ask for. The ones worth bringing back from the arena are the ones that move or protect *something else*.
 
 Each move below: what it does to the world · the thumbs · when the story could teach it · what it opens · size. Gestures avoid the ones in use (hold open ground = pull and raise; second finger on yourself = add Air; two-finger sweep on water = wave). All are proposals and unplayed.
 
@@ -153,7 +153,7 @@ Water that runs ─────┬─> Current, floods, boats
 4. **After D-027 is in:** the Unmoored, two act bosses, Hush, Catch the fall.
 5. **Big rocks, one at a time, each its own decision:** Cael in Blender · music · water that runs.
 
-**What I'd leave alone:** more arena moves, a bigger map, crafting, a sixth kingdom. None of them makes anyone care more about Cael.
+**What I'd leave alone:** more arena moves (since then: forty more, asked for, D-042), a bigger map, crafting, a sixth kingdom. None of them makes anyone care more about Cael.
 
 ## The one question, answered
 

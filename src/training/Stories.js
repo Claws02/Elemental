@@ -105,7 +105,7 @@ export class Stories {
 
     /** A shot, drawn: and what it sheds, and stirs, as it goes. */
     shot(s, dt) {
-        const p = s.p, el = s.look, grown = s.t < 0 ? 0.35 + 0.65 * (1 + s.t / MATTER.gather) : 1, r = s.r * grown, h = p.y - Ground.height(p.x, p.z), wild = Math.random();
+        const p = s.p, el = s.look, hung = s.mv.hangs && s.t < 0, grown = hung ? 0.9 : s.t < 0 ? 0.35 + 0.65 * (1 + s.t / MATTER.gather) : 1, r = s.r * grown, h = p.y - Ground.height(p.x, p.z), wild = Math.random();
         if (s.t >= 0) this.m.tell(s.mv, 'travel', { fire: 'streams back from where it goes', water: 'a body of water, dripping', earth: 'turns, and sheds dust', air: 'bends the light, drags dust under it', ice: 'a spear, smoking cold' }[el]);
         _a.copy(s.v).normalize();
         if (s.slab) {                                                // half a wall, end over end
@@ -117,9 +117,9 @@ export class Stories {
             if (!s.hot) return;
         }
         if (el === 'fire' || s.hot) {
-            const L = s.t < 0 ? 0.6 : 1;
+            const L = hung ? 0.12 : s.t < 0 ? 0.6 : 1;
             if ((s.mv.big || s.hot) && !s.slab) this.M.stone(p, _q.setFromAxisAngle(_b.set(1, 0.4, 0.2).normalize(), s.spin + s.t * 5), r * (s.hot ? 1.1 : 0.72), 0.7);
-            for (let i = 0; i < 2; i++) this.M.fire(_b.copy(p).addScaledVector(_a, r * (0.35 - i * 0.2)), _c.copy(_a).multiplyScalar(-r * (3.4 + i * 1.6) * L).add(_d.set(0, r * 0.8, 0)), r * (2.7 - i * 0.7), 1.25 - i * 0.25, 1, s.spin + i * 0.37);
+            for (let i = 0; i < 2; i++) this.M.fire(_b.copy(p).addScaledVector(_a, r * (0.35 - i * 0.2)), _c.copy(_a).multiplyScalar(-r * (3.4 + i * 1.6) * L).add(_d.set(0, r * (hung ? 2.6 : 0.8), 0)), r * (2.7 - i * 0.7), 1.25 - i * 0.25, 1, s.spin + i * 0.37);
             if (wild < dt * 40) this.P.ember?.spawn({ x: p.x + rnd(r), y: p.y + rnd(r), z: p.z + rnd(r), vx: s.v.x * 0.15 + rnd(1), vy: 1 + rnd(1), vz: s.v.z * 0.15 + rnd(1), max: 0.7, s0: 0.09, s1: 0.02 });
             if (wild > 1 - dt * (8 + r * 16)) this.g.fx.smoke?.spawn({ x: p.x, y: p.y + r * 0.5, z: p.z, vx: 0, vy: 0.8, vz: 0, max: 0.9, s0: r, s1: r * 3 });
             Lights.hold(s, p, 0xff7a34, 14 + r * 16, 8);

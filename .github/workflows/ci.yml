@@ -50,6 +50,8 @@ jobs:
             probes: prologue
           - group: arena-moves
             probes: training:6,7,8,9,10,11
+          - group: arena-sets
+            probes: sets:moves,mine sets:ways,others
           - group: arena-lessons-1
             probes: training:12,13,14 swing
           - group: arena-lessons-2

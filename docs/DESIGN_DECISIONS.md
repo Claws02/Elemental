@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-042 | Your own moves: forty more, and what each stroke does is yours to choose | proposed (built, unplayed) | 2026-12-24 |
 | D-041 | The arena's screens: the match in one place, and no sandbox | decided (built, unplayed) | 2026-12-24 |
 | D-040 | The story: one load the stones share, one new fact in each place, every move taught where it's needed, every choice answered | proposed (built in the story PRs) | 2026-12-24 |
 
@@ -529,6 +530,22 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-042 Your own moves            Status: proposed 2026-12-24 (asked for: "see what else we can do for moves and move sets, I feel like we can do more customization even have even more moves"); built, unplayed. Arena and duels only.
+
+Question:    How far can a player make the moves their own before the thumb stops making sense?
+Player fantasy served:   this is how *I* fight
+Options:     (a) more moves on more strokes · (b) any move on any stroke · (c) more moves than strokes, each only on a stroke that goes its way · (d) points to spend, moves to unlock
+Decision:    (c). Two more moves for every stroke of every element (40, so 120), on nobody's thumb until they are put there. A place (stroke, how you stand) takes any move of that element made with that stroke. So up still rises and a circle still goes round (D-036), whoever made the set. A stroke can also be given to another of your elements; one left without a stroke trades.
+The new ones: each does something none of the eighty did: comes apart on the way, comes back, skips along the ground, waits over your shoulders, lies in the ground as a trap, walks from you to them, comes from both sides, drains, hides you. None is worth more than the others (unit).
+Kept:        three sets, each with its own elements. Only what differs from the usual list is saved, so a later change to a usual move reaches everybody.
+Fair:        a dive can only be put in the air (its harm is paid for by getting up there). A trap can be seen, takes 0.6 s to be live, three at most, 9 s each. What goes every way at once, or in a row, hits nobody twice.
+Bots:        *Same as you* has your set. Otherwise a normal one brings about a quarter of new moves, a hard one half, an easy one none. They know what each is for (`Sets.js`, `role`).
+Lessons:     teach the usual list, whatever is in your set: their steps are about particular moves.
+Rejected:    (a) a seventh thing for the thumb to tell apart; (b) nothing left to read, for you or for whoever you fight; (d) a fight between friends decided by hours played. The arena gives everything at once.
+Tradeoffs:   twenty places are a lot to fill: *Surprise me* deals them, and nobody has to. The other side can't know your list in a duel; they see the move coming, not its name.
+Flips:       everybody ends up with the same four moves (then those are too good), or nobody opens the screen (then the new ones belong in the usual list).
+Verify by:   `qa/sets.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_10.md` [unverified]
 
 ### D-041 The arena's screens: the match in one place, and no sandbox            Status: decided 2026-12-24 (asked for: "get rid of the sandbox, the training arena is a lot better … make it easier to navigate, less buttons. Make it easier to change my elements and the opponents elements")
 
