@@ -7,7 +7,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 
 - **Why:** a phone playtest: every fall was a slow float. It should be so with air only (D-037). Training Arena and duels only.
 - **Did:** the glide opens only when air is the element last used (`Ride.js`, `_airy`); what you use by hand counts as used, so a swipe down follows it as well (`Hands.js`); Waterspout's hover is gone; a fall never hurts in the arena.
-- **Checked:** `qa/stories.js fall` (new, in CI), which failed before: five metres in 5.3 s with every element; now 0.7 s with earth, fire and water, 5.3 with air. An ordinary jump 0.6 s, was 1.2. The same at about 10 frames a second. The other arena and duel probes were still running at this commit.
+- **Checked:** `qa/stories.js fall` (new, in CI), which failed before: five metres in 5.3 s with every element; now 0.7 s with earth, fire and water, 5.3 with air. An ordinary jump 0.6 s, was 1.2. The same at about 10 frames a second. `training.js 6` then found that sweeps (Fire Fan, Water Sickle) missed out of a jump half the time: their aim was set as they began, and now the thrower falls meanwhile. They keep aiming at the same place (`Moves._sweepsOn`); all 20 attacks from the air hit at five timings and distances, but for the areas that don't reach 7 m.
 - **Left:** a phone: is there still time to get a move out in the air?
 
 ## 2026-12-24 · The phone's own speed card

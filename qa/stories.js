@@ -410,6 +410,15 @@ async function fall() {
     h.used = 'air'; put(h, 0, 0, 7); await until(() => E.glide.gliding, 2); const up = E.glide.gliding; h.used = 'fire'; await W(0.15); const drop = !E.glide.gliding; await land(h);
     L.setLock?.('off'); h.used = 'earth'; put(h, 0, 0, 7); Object.assign(E.intent, { state: 'wind', element: 'air', blowing: false }); await W(0.1); const hand = h.used; E.intent.state = 'idle'; await W(0.5); const hold = E.glide.gliding;
     ok(up && drop && hand === 'air' && hold, `it follows the element in your hands, on the way down too (${JSON.stringify({ up, drop, hand, hold })})`);
+    // Swung on the way up, at the top and on the way down: it goes where it was aimed, though they fall as they swing.
+    const swung = {}, hit = L.onHit; let done = 0;
+    L.onHit = function (by, to, dmg, o) { if (by.hero) done += dmg; return hit.call(this, by, to, dmg, o); };
+    for (const [el, name] of [['fire', 'Fire Fan'], ['water', 'Water Sickle']]) for (const wait of [0.1, 0.25, 0.4]) {
+        const { h, f } = await fresh({ gap: 4, litter: false }), mv = Object.values(D.MOVES[el]).flatMap(q => Object.values(q)).find(q => q.name === name);
+        h.used = el; h.body.velocity.y = 7; await W(wait); done = 0; m.cast(h, mv, f); await W(1.1); (swung[name] ||= []).push(r2(done));
+    }
+    L.onHit = hit;
+    ok(Object.values(swung).flat().every(d => d > 1.5), `a sweep out of a jump hits, whenever in the jump it is swung (${JSON.stringify(swung)})`);
     L.mastery.n = was;
     return out;
 }
