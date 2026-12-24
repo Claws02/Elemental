@@ -185,7 +185,9 @@ async function clash() {
     { const { h, f } = await fresh({ gap: 6, litter: false }); m.cast(f, mv('earth', 'circle', 'back'), h); await W(0.4); const n = m.guards[0]?.n; m.cast(h, shots.fire, f); await W(0.7); ok(m.guards[0] && m.guards[0].n < n, `a blow knocks stones off stone armour (${n} → ${m.guards[0]?.n})`); }
     { const { h, f } = await fresh({ gap: 7, litter: false }); m.cast(h, mv('water', 'tap', 'still'), f); await until(() => m.M.pools.length, 1.2); const q = m.M.pools[0]; m.cast(h, shots.fire, f); await until(() => q.t > q.life * 0.7, 1.2); ok(q && q.t > q.life * 0.7, 'fire boils off the puddle water left'); }
     // The place itself.
-    { const { h, f } = await fresh({ gap: 10, litter: false }); const c = E.works.raise({ x: 0, z: 0 }, 'player'); c.want = 1.8; await W(0.7); const hp = f.c.hp; m.cast(h, mv('fire', 'side', 'toward'), f); await W(1.4); ok(f.c.hp === hp && c.worn > 0, `a raised column stops a wheel of fire (${(hp - f.c.hp).toFixed(0)} harm, the column ${Math.round(c.worn || 0)} the worse)`); E.works._sink(c); }
+    { const { h, f } = await fresh({ gap: 10, litter: false }); const c = E.works.raise({ x: 0, z: 0 }, 'player'); c.want = 1.8; await W(0.7); const hp = f.c.hp; m.cast(h, { ...mv('fire', 'side', 'toward'), round: 0 }, f); await W(1.4); ok(f.c.hp === hp && c.worn > 0, `a raised column stops a wheel of fire that runs into it (${(hp - f.c.hp).toFixed(0)} harm, the column ${Math.round(c.worn || 0)} the worse)`); E.works._sink(c); }
+    // Swept, as a thumb sends it, it comes in from the side (D-038): round what stands in the middle.
+    { const hurt = []; for (const way of [1, -1]) { const { h, f } = await fresh({ gap: 10, litter: false }); const c = E.works.raise({ x: 0, z: 0 }, 'player'); c.want = 1.8; await W(0.7); const hp = f.c.hp; m.cast(h, mv('fire', 'side', 'toward'), f, { way }); await W(1.4); hurt.push(+(hp - f.c.hp).toFixed(0)); E.works._sink(c); await W(0.5); } ok(hurt.every(d => d > 0), `and swept in from either side, it comes round one (${hurt} harm)`); }
     return out;
 }
 

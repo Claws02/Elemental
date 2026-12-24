@@ -8,6 +8,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Why:** Caleb: *"let's see how much control we can give the users with keeping it very intuitive, thinking about how each move actually works in real life and trying to match that."* A stroke's speed, size, slant and direction were read by nobody (D-038).
 - **Did:** `Swing.js` reads them from the strokes there already are. Slow is hard, a flick is quick; long reaches, short is tight; up or down, a lean sends it round that side; sideways, rising goes over a wall and falling takes the legs; circles are as wide as drawn and turn the way they went. An ordinary stroke is unchanged. Bots and online do it too.
 - **Did, the eighty held against a body:** seven kinds that didn't match, mended (`TRAINING.md`, *How you swing*).
+- **Changed by it:** a Wheel of Fire comes in from the side now, so it can go round a raised column in the middle. One it runs into still stops it (`stories wall`).
 - **Lessons:** a chapter, *Your swing*, six steps. A switch in Setup. The words under the move's name say what was read.
 - **Verified:** `swing` (new, in CI: strokes made by touch, timed), unit (all eighty: hard and quick trade within 12%), `online` (a move is as hard and from the same side on both screens), `steer`; every attack cast seven ways at somebody standing still; the rest by CI.
 - **Not verified:** a thumb. The numbers for slow, fast and leaned are from drawn strokes and judgement, not from a phone.

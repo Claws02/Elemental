@@ -46,6 +46,12 @@ const W = 852, H = 393;
         tap: [[0, 0]], up: [[0, 0], [3, -30], [5, -65], [6, -100]], down: [[0, -90], [2, -50], [0, 0]], side: [[-50, 0], [-15, 4], [25, 2], [65, -4]], back: [[65, 0], [25, 4], [-15, 2], [-50, -4]],
         circle: Array.from({ length: 14 }, (_, i) => [Math.cos(i / 12 * 6.283) * 42, Math.sin(i / 12 * 6.283) * 42]),
     };
+    // In how to swing (D-038), the stroke is timed: by the clock stamped on it, however slow this machine is.
+    const SWINGS = { up: [6, -120], leant: [90, -100], rise: [115, -85], fall: [115, 85], wide: null };
+    const swing = async (m, ms) => {
+        const N = 24, z = SWINGS[m], pts = Array.from({ length: N + 1 }, (_, i) => z ? { x: 590 + z[0] * i / N, y: 215 + z[1] * i / N } : { x: 600 + Math.cos(i / N * 6.283) * 105, y: 200 + Math.sin(i / N * 6.283) * 105 }), t = Date.now() / 1000;
+        await Promise.all([...pts.map((p, i) => cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', timestamp: t + ms / 1000 * i / N, touchPoints: [{ id: 2, ...p }] })), cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', timestamp: t + ms / 1000, touchPoints: [] })]);
+    };
     const draw = async (m, { stay = false, quick = false } = {}) => {
         // `quick`: the whole stroke at once. Sent one by one, each point waits for a frame, and at ten frames a second no finger is that slow.
         if (quick) return Promise.all([...PATH[m].map(([dx, dy]) => put(2, 600 + dx, 215 + dy)), lift(2)]);
@@ -350,6 +356,7 @@ const W = 852, H = 393;
             if (s.jump) await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); });
             if (!s.foe) await ev(() => __W(100));
             if (s.need[0] === 'steer') { await draw(s.draw, { stay: true }); for (const d of [20, 45, 70, 95, 120]) await put(2, 665, 211 - d); await ev(() => __W(400)); await lift(2); }
+            else if (s.need[0] === 'swing') await swing(s.draw, s.pace === 'slow' ? 700 : s.pace === 'fast' ? 26 : s.draw === 'wide' ? 760 : 130);
             else if (s.ride) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 60 && !(__EL.lab.coach.rest > 0); i++) await __W(60); }); await lift(2); await ev(() => __W(900)); }
             else if (s.hold) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.holdOn; i++) await __W(50); }); await lift(2); }
             else {

@@ -62,12 +62,12 @@ export const STEER = {
 };
 /**
  * How a stroke was made (Swing.js, D-038). `usual`: px/ms, what is ordinary before it knows your thumb; it learns `learn` of the way each stroke, within
- * `bounds`. `pace`: powers of 2 off that where quick is full, begins; hard begins, is full. `long` px of a stroke and `across` px of a circle: the same for
+ * `bounds`. `pace`: powers of 2 off that, slower to faster: hard is full, begins; quick begins, is full. `long` px of a stroke and `across` px of a circle: the same for
  * short and long. `lean` radians: begins, full. `press` ms of a tap: begins to be hard, full (a hold is MOTION.holdMs).
  */
 export const SWING = {
-    usual: { line: 1.1, round: 0.9 }, bounds: { line: [0.6, 2.2], round: [0.45, 1.8] }, learn: 0.07,
-    pace: [-1.5, -0.6, 0.6, 1.5], long: [45, 80, 170, 280], across: [38, 60, 125, 200], lean: [0.2, 0.7], press: [170, 330], still: 6,
+    usual: { line: 1.1, round: 0.9 }, bounds: { line: [0.6, 1.7], round: [0.45, 1.4] }, learn: 0.07,
+    pace: [-1.5, -0.6, 0.5, 1.2], long: [45, 80, 170, 280], across: [38, 60, 125, 200], lean: [0.2, 0.7], press: [170, 330], still: 6,
     hard: { harm: 0.3, size: 0.2, push: 0.4, speed: -0.1, lasts: 0.25, wind: 0.45, rest: 0.16, breath: 0.22 },
     quick: { harm: -0.24, size: -0.15, push: -0.3, speed: 0.15, lasts: -0.2, wind: -0.35, rest: -0.16, breath: -0.22 },
     // The share more of each, at the longest and widest (and that much less at the shortest).
