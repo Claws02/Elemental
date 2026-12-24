@@ -127,20 +127,20 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         // The stones aren't enough: it waits for the wheel. A wave swept at the flood drives it back a while.
         const at = __EL.story.step, early = __EL.world.signal('Breach_Seal', 'visible'), low0 = __lvl('Lowtown_Flood');
         await __skip(() => !__EL.story.talking);
-        const EV = (await import('/src/core/EventBus.js')).EV; __EL.EventBus.emit(EV.COMBO, { kind: 'wave', cause: 'player' }); await __W(5000);
+        const EV = (await import('/src/core/EventBus.js')).EV; { const { x, y, z } = __EL.player.position; __EL.EventBus.emit(EV.COMBO, { kind: 'wave', cause: 'player', x, y, z, dx: 0, dz: 1, reach: 8 }); } await __W(5000);
         const low1 = __lvl('Lowtown_Flood');
         // Then water on the wheel, from the trough beside it.
         const w = __EL.world.objects.get('Wall_Wheel').item, trough = [...__EL.interactables.things].find(t => t.id === 'Wall_Trough');
-        __at(-53.5, 6.5); __EL.cam.yaw = Math.PI - 0.43; await __W(800);
-        __EL.water.beginStream(trough);
+        __at(-53.5, 6.5); __EL.cam.yaw = Math.PI - 0.43; __EL.cam.pitch = 0.2; await __W(1200);
+        const aim = { began: __EL.water.beginStream(trough), at: null };
         for (let k = 0; k < 30 && !__EL.world.signal('Wall_Wheel', 'spun'); k++) { const q = new __EL.THREE.Vector3(w.x, w.y, w.z).project(__EL.cam.cam); __EL.water.aimStream((q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight); await __W(500); }
-        __EL.water.endStream?.();
+        aim.at = __EL.water.stream?.target.toArray().map(v => +v.toFixed(1)); __EL.water.endStream?.();
         const spun = __EL.world.signal('Wall_Wheel', 'spun');
         await __skip(() => __EL.story.step === 'stone');
         const t0 = __EL.story.time; for (let i = 0; i < 400 && __EL.story.time - t0 < 27; i++) await __W(500);
-        return { ids, weighted, at, early, spun, wave: [+low0.toFixed(2), +low1.toFixed(2)], flag: __EL.prog.flags['saltmere.wall'], seal: __EL.world.signal('Breach_Seal', 'visible'), low: +__lvl('Lowtown_Flood').toFixed(2), wet: __EL.world.waters.depth(-66, -2), care: __EL.ledger.get('care'), step: __EL.story.step };
+        return { ids, weighted, at, early, spun, aim, wave: [+low0.toFixed(2), +low1.toFixed(2)], flag: __EL.prog.flags['saltmere.wall'], seal: __EL.world.signal('Breach_Seal', 'visible'), low: +__lvl('Lowtown_Flood').toFixed(2), wet: __EL.world.waters.depth(-66, -2), care: __EL.ledger.get('care'), step: __EL.story.step };
     });
-    check(seal.at === 'wheel' && !seal.early && seal.spun && seal.wave[1] < seal.wave[0] - 0.2, `the wall has its stones and still stands open: it takes a stream on its wheel; a wave drives the flood back (${JSON.stringify({ at: seal.at, spun: seal.spun, wave: seal.wave })})`);
+    check(seal.at === 'wheel' && !seal.early && seal.spun && seal.wave[1] < seal.wave[0] - 0.2, `the wall has its stones and still stands open: it takes a stream on its wheel; a wave drives the flood back (${JSON.stringify({ at: seal.at, spun: seal.spun, aim: seal.aim, wave: seal.wave })})`);
     check(seal.weighted.every(Boolean) && seal.flag === 'wet' && seal.seal && seal.wet === 0 && seal.care > 0 && seal.step === 'stone',
         `a stone on each socket and the wheel turned: the wall closes and the flood drains; late, so Lowtown got wet, and it's remembered (${JSON.stringify(seal)})`);
 
