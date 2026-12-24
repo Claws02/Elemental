@@ -126,6 +126,7 @@ Beside the crosshair is a sign, of whatever element you used last. Hitting, bein
 - **Two can meet.** Bring yours between you and theirs. The elements settle it, and which came harder.
 - **You stand still while you lead it.** Struck for 18, you lose it. That is the way to stop theirs; so is running, a ride, a guard, or your own.
 - In Practice the sign fills by itself in four seconds.
+- Until it is whole it takes no finger, and its flare never does: a stroke over or beside it is still a stroke.
 
 **Where:** `Great.js` (what they do), `GreatLook.js` (how they are drawn), `Terrain.dent` and `mend` (the ground), GREAT in `data/training.js` (every number). A new round puts the ground back.
 

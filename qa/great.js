@@ -40,16 +40,19 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     });
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
     const sign = () => ev(() => { const g = document.querySelector('.tr-great'), r = g.getBoundingClientRect(), c = getComputedStyle(g); return { on: c.display !== 'none', ready: g.classList.contains('ready'), x: r.x + r.width / 2, y: r.y + r.height / 2, w: Math.round(r.width) }; });
+    // Whether a finger put `off` px above its middle lands on the sign, in the first moment of its flare.
+    const catches = (g, off = 0) => ev(([x, y]) => { const G = document.querySelector('.tr-great'); __EL.lab.panel.great(); const A = G.querySelector('.full').getAnimations(); A.forEach(a => { a.pause(); a.currentTime = 0; }); const hit = !!document.elementFromPoint(x, y)?.closest('.tr-great'); A.forEach(a => a.finish()); return hit; }, [g.x, g.y - off]);
 
     if (want('lead')) {
         await ev(() => setup({ opponent: 'duel' }));
         for (const el of ['earth', 'water', 'fire', 'air']) {
             const start = await ev(async el => { const L = __EL.lab, f = await fresh(); L.hero.used = el; L.hero.will = 0; await W(0.1); return { floor: GND.height(0, -4.5) }; }, el), none = await sign();
             await ev(() => { const L = __EL.lab; for (let i = 0; i < 7; i++) L.moves.hit(L.hero, L.target, 9, 'fire', { quiet: true }); return W(0.1); });
-            const part = await sign(), early = await ev(() => { const r = document.querySelector('.tr-great').getBoundingClientRect(); __EL.lab.greatPress(r.x, r.y); return GR.all.length; });
+            const part = await sign(), under = await catches(part), early = await ev(() => { const r = document.querySelector('.tr-great').getBoundingClientRect(); __EL.lab.greatPress(r.x, r.y); return GR.all.length; });
             await ev(() => { const L = __EL.lab; for (let i = 0; i < 5; i++) L.moves.hit(L.hero, L.target, 9, 'fire', { quiet: true }); L.target.c.hp = 1e4; return W(0.35); });
-            const full = await sign();
+            const full = await sign(), on = await catches(full), round = await catches(full, 60);
             check(!none.on && part.on && !part.ready && !early && full.ready && full.w >= 60, `${el}: hits fill its sign, it does nothing till it is whole, then it lights up (${full.w} px)`);
+            check(!under && on && !round, `${el}: a stroke over a sign not yet whole, or beside one as it flares up, is still a stroke (${JSON.stringify([under, on, round])})`);
             // Pressed, and dragged well to the left; then back and to the right.
             await touch('touchStart', full.x, full.y); const up = await ev(async () => { const G = await until(() => GR.of(__EL.lab.hero), 1); return G && { el: G.el, will: __EL.lab.hero.will }; });
             await ev(() => W(0.9)); for (let i = 1; i <= 5; i++) await touch('touchMove', full.x - i * 22, full.y - i * 4);
