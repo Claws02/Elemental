@@ -107,6 +107,38 @@ The match → *My moves*. Every stroke is a row, every way to stand a column, an
 
 What they do that the others don't: **split** on the way · **come back** through whoever is in between · **skip** along the ground, under a jump · **wait** over your shoulders, then go one by one · **lie there** until somebody steps on them (they glint, and a ring of light goes out from them; the one who laid it can walk over it) · **walk** from you to them and one past · come **from both sides** · **drain** · **hide** you · **pull** (a push the other way).
 
+## Great moves (D-043)
+
+Beside the crosshair is a sign, of whatever element you used last. Hitting, being hit and answering fill it. Whole, it lights up:
+
+1. **Press it.** Something far bigger than you rises.
+2. **Drag.** It goes where your thumb goes, from wherever the thumb is on the screen.
+3. **Let go.** It comes down there. (After six and a half seconds it does so by itself.)
+
+| | What it is | While you lead it | Let go | What it leaves |
+|---|---|---|---|---|
+| Earth | **The Mountain's Hand** | rakes the ground, takes hold of the first it meets and lifts them; the next are knocked flying | a fist, from above | the fist, to stand behind (24 s), in the dent it made |
+| Water | **The River Wakes** | a serpent; whoever it runs through goes along inside | up, over, and head first into the ground | the ring under water, with waves (16 s); ice freezes it as it stands |
+| Fire | **Second Sun** | hangs over the ring; where it looks, the ground melts | it falls | a crater, with melted stone in it |
+| Air | **The Walking Storm** | takes up people, crates and stones | throws all of it the way it was going | air that carries whoever steps in up (12 s) |
+
+- **It takes things up.** Lead a storm over fire: a Firestorm. Over water: a Waterspout. The hand over fire: a Molten Hand. The river over ice: a Winter River, which freezes where it breaks.
+- **Two can meet.** Bring yours between you and theirs. The elements settle it, and which came harder.
+- **You stand still while you lead it.** Struck for 18, you lose it. That is the way to stop theirs; so is running, a ride, a guard, or your own.
+- In Practice the sign fills by itself in four seconds.
+
+**Where:** `Great.js` (what they do), `GreatLook.js` (how they are drawn), `Terrain.dent` and `mend` (the ground), GREAT in `data/training.js` (every number). A new round puts the ground back.
+
+**Limits, tried and not assumed** (this machine, one core; a phone is slower):
+
+| What might not work in a browser | What was measured | So |
+|---|---|---|
+| Digging the ground in the middle of a fight | rebuilding that piece of floor: 9 ms, most of a frame | only the corners it reaches are moved, drawn and solid alike: 0.3 ms. The craters are real |
+| Water that is water, all over the ring | a height for every half metre, each pulling on the next: 0.2 ms a frame | real waves, that cross and come back |
+| The serpent made of real drops that push on each other | 1500 drops: 5.1 ms a frame, 3000: 14.6. A frame is 16.7, and 3000 are still too few to look like water | that one is a real limit. One skin over the way its head went, lit as deep water: 0.1 ms |
+
+Not tried, because it can't be here: a real phone's graphics chip, and its warmth after ten minutes.
+
 ## A move takes time
 
 | | light (bolt, whip, leap) | middling (rush, cone, pillar, rain, wall, guard) | heavy (wave, burst, anything big) |

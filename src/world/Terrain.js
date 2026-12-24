@@ -204,6 +204,45 @@ export class Terrain {
         if (physics) this._physics();
     }
 
+    /**
+     * A blow has gone into the ground here: a hollow `r` m across to its middle, `deep` m, and what came out of it heaped round
+     * its edge. What is drawn, what is stood on and what is asked (height) all change, and only the corners it reaches: a small
+     * part of what rebuild() costs, so it can happen in the frame of the blow. mend() puts it all back.
+     */
+    dent(x, z, r, deep, rim = deep * 0.3) {
+        this.was ||= this.h.slice();
+        const [gx, gz] = this.grid(x, z), R = r * 1.55 / this.cell, m = this.n - 1, i0 = Math.max(0, Math.ceil(gx - R)), i1 = Math.min(m, Math.floor(gx + R)), j0 = Math.max(0, Math.ceil(gz - R)), j1 = Math.min(m, Math.floor(gz + R));
+        const S = this.entry?.body.shapes[0], dug = new Map();
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+            const u = Math.hypot(i - gx, j - gz) * this.cell / r; if (u >= 1.55) continue;
+            const k = this.idx(i, j), by = u < 1 ? -deep * (1 - u * u) ** 1.2 + rim * u ** 6 : rim * (1 - (u - 1) / 0.55) ** 2, h = Math.max(this.was[k] - 1.9, Math.min(this.was[k] + 1.1, this.h[k] + by));
+            this.h[k] = h; dug.set(k, Math.min(1, (this.was[k] - h) * 1.6 + 0.55 * (1 - Math.min(1, u / 1.3))));
+            S?.setHeightValueAtIndex(i, m - j, h);
+        }
+        // What is drawn of it: each corner's height, slope and bare earth, where it stands in its chunk (the order _chunk lays them in).
+        const N = new THREE.Vector3(), at = [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]], hit = new Set();
+        for (let j = Math.max(0, j0 - 2); j <= Math.min(m - 1, j1 + 1); j++) for (let i = Math.max(0, i0 - 2); i <= Math.min(m - 1, i1 + 1); i++) {
+            const ci = Math.floor(i / CHUNK) * CHUNK, cj = Math.floor(j / CHUNK) * CHUNK, mesh = this.chunks.get(`${ci},${cj}`); if (!mesh) continue;
+            const A = mesh.geometry.attributes, w = Math.min(m, ci + CHUNK) - ci, o = ((j - cj) * w + (i - ci)) * 6;
+            for (let c = 0; c < 6; c++) {
+                const a = i + at[c][0], b = j + at[c][1], k = this.idx(a, b), v = o + c, d = dug.get(k);
+                A.position.setY(v, this.h[k]); this._slope(a, b, N); A.normal.setXYZ(v, N.x, N.y, N.z);
+                if (d > 0) { A.color.setXYZ(v, A.color.getX(v) * (1 - d) + 0.17 * d, A.color.getY(v) * (1 - d) + 0.125 * d, A.color.getZ(v) * (1 - d) + 0.085 * d); A.aKind.setXYZ(v, A.aKind.getX(v) * (1 - d), A.aKind.getY(v), A.aKind.getZ(v) * (1 - d)); }
+            }
+            hit.add(mesh);
+        }
+        for (const q of hit) for (const n of ['position', 'normal', 'color', 'aKind']) q.geometry.attributes[n].needsUpdate = true;
+        if (S) { S.updateBoundingSphereRadius?.(); this.entry.body.aabbNeedsUpdate = true; }
+        (this.dents ||= []).push([i0, j0, i1, j1]);
+    }
+    /** As it was before anything was struck into it. */
+    mend() {
+        if (!this.dents?.length) return;
+        const m = this.n - 1, S = this.entry?.body.shapes[0], D = this.dents, a = [0, 1].map(q => Math.min(...D.map(d => d[q]))), b = [2, 3].map(q => Math.max(...D.map(d => d[q])));
+        for (let j = a[1]; j <= b[1]; j++) for (let i = a[0]; i <= b[0]; i++) { const k = this.idx(i, j); if (this.h[k] !== this.was[k]) { this.h[k] = this.was[k]; S?.setHeightValueAtIndex(i, m - j, this.h[k]); } }
+        this.dents = []; this.rebuild(a[0] - 2, a[1] - 2, b[0] + 2, b[1] + 2);
+    }
+
     _chunk(ci, cj) {
         const key = `${ci},${cj}`;
         const old = this.chunks.get(key);

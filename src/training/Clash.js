@@ -204,7 +204,7 @@ export class Clash {
     }
     /** …or on what an earlier move left lying. */
     pool(el, q) {
-        if (el === 'fire' && q.kind !== 'mud' && q.kind !== 'sand' && q.t < q.life * 0.6) { q.t = Math.max(q.t, q.life * 0.75); if (q.kind === 'ice') { q.kind = 'water'; q.t = q.life * 0.4; } this.m.story.steam(q, 3); return; }
+        if (el === 'fire' && q.kind !== 'lava' && q.kind !== 'mud' && q.kind !== 'sand' && q.t < q.life * 0.6) { q.t = Math.max(q.t, q.life * 0.75); if (q.kind === 'ice') { q.kind = 'water'; q.t = q.life * 0.4; } this.m.story.steam(q, 3); return; }
         if (el === 'ice' && q.kind === 'water') { q.kind = 'ice'; q.t = 0; q.life = Math.max(q.life, 5); }
         if (el === 'earth' && q.kind === 'water') q.kind = 'mud';
         if (el === 'water' && q.kind === 'ice') q.t = 0;

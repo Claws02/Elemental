@@ -379,6 +379,7 @@ const W = 852, H = 393;
             if (!s.foe) await ev(() => __W(100));
             if (s.need[0] === 'steer') { await draw(s.draw, { stay: true }); for (const d of [20, 45, 70, 95, 120]) await put(2, 665, 211 - d); await ev(() => __W(400)); await lift(2); }
             else if (s.need[0] === 'swing') await swing(s.draw, s.pace === 'slow' ? 700 : s.pace === 'fast' ? 26 : s.draw === 'wide' ? 760 : 130);
+            else if (s.great) { const q = await ev(() => { const r = document.querySelector('.tr-great').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await put(2, ...q); await put(2, q[0] - 40, q[1] - 30); await ev(() => __W(700)); await lift(2); await ev(async () => { for (let i = 0; i < 80 && !(__EL.lab.coach.rest > 0); i++) await __W(60); }); }
             else if (s.ride) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 60 && !(__EL.lab.coach.rest > 0); i++) await __W(60); }); await lift(2); await ev(() => __W(900)); }
             else if (s.hold) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.holdOn; i++) await __W(50); }); await lift(2); }
             else {

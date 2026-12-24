@@ -9,7 +9,7 @@
 //   top left, right  your elements, and who you are against: either opens the match (Setup.js); the gear, its drawer
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { ELEMENTS, OPPONENTS, WARN } from '../data/training.js';
+import { ELEMENTS, GREAT, OPPONENTS, WARN } from '../data/training.js';
 import { icon } from '../ui/Icons.js';
 import { wayOut } from './Coach.js';
 import { elementsOf } from './Motions.js';
@@ -41,6 +41,7 @@ export class Panel {
             <button class="tr-side tr-you" type="button"></button>
             <button class="tr-side tr-them" type="button"></button>
             <button class="tr-gear" type="button" aria-label="Pause and options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+            <button class="tr-great" type="button"><svg class="full" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><span></span></button>
             <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>`;
         const hud = document.getElementById('hud');
         hud.append(root);
@@ -57,6 +58,11 @@ export class Panel {
         const up = (tap, at = 0) => { if (!lock.classList.contains('down')) return; lock.classList.remove('down'); clearTimeout(this.holdT); if (!tap || this.held) return; if (at - this.downAt > LOCK_HOLD) hold(); else t.next(); };
         lock.onpointerup = e => up(true, e.timeStamp);
         lock.onpointercancel = lock.onpointerleave = () => up(false);
+        // The sign of a great move: pressed, it rises, and from there the finger leads it wherever it goes on the screen.
+        const G = $('.tr-great');
+        G.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (t.greatPress(e.clientX, e.clientY)) { this.leads = e.pointerId; try { G.setPointerCapture(e.pointerId); } catch (x) { /* a probe's finger */ } } };
+        G.onpointermove = e => { if (e.pointerId === this.leads) { e.preventDefault(); e.stopPropagation(); t.greatDrag(e.clientX, e.clientY); } };
+        G.onpointerup = G.onpointercancel = e => { if (e.pointerId !== this.leads) return; e.stopPropagation(); this.leads = null; t.greatRelease(); };
         this.setup = new Setup(t, root);
         // On the way up, and only if the finger stayed: a stroke that starts on one is still not a tap on it.
         for (const [b, fn] of [['.tr-you', () => this.setup.match()], ['.tr-them', () => this.setup.match()], ['.tr-gear', () => this.setup.options()]]) { $(b).onpointerdown = e => e.stopPropagation(); $(b).onclick = e => { e.stopPropagation(); fn(); }; }
@@ -120,6 +126,8 @@ export class Panel {
     /** The breath ring: more of it gone than usual, or some come back. */
     dear() { this._ring('dear'); }
     read() { this._ring('read'); }
+    /** The sign is whole. */
+    great() { const g = this.$('.tr-great'); g.classList.remove('now'); void g.offsetWidth; g.classList.add('now'); }
     _ring(k) { const l = this.$('.tr-lock'); l.classList.remove('dear', 'read'); void l.offsetWidth; l.classList.add(k); }
     /** A line at the foot of the screen, clear of the fight. */
     hint(text) { const h = this.$('.tr-hint'); h.textContent = text; h.classList.add('on'); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; this.hintT = setTimeout(() => h.classList.remove('on'), 5000); }
@@ -184,6 +192,12 @@ export class Panel {
         this.$('.tr-lock').classList.toggle('on', t.on);
         this.$('.tr-lock').classList.toggle('off', t.set.lock === 'off');
         this.$('.tr-lock').setAttribute('aria-pressed', String(t.set.lock === 'on'));
+        const G = this.$('.tr-great'), will = me.will || 0, up = me.leads, on = t.on && !t.over && (will > 0.01 || up), ge = on ? t.greatEl : null;
+        G.classList.toggle('on', on); G.classList.toggle('ready', will >= 1 && !up); G.classList.toggle('up', !!up);
+        if (on) {
+            if (this.ge !== ge) { this.ge = ge; G.style.setProperty('--rune', colour(ge)); G.querySelector('span').innerHTML = icon(ge); G.setAttribute('aria-label', `${GREAT[ge].name}. Press, drag to lead it, let go`); }
+            const k = up && t.moves.great.of(me) ? Math.max(0, 1 - t.moves.great.of(me).t / (GREAT.rise + GREAT.most)) : will; if (Math.abs(k - (this.gk ?? -1)) > 0.004) { this.gk = k; G.querySelector('circle').style.strokeDasharray = `${(k * 100).toFixed(1)} 200`; }
+        }
         if ((this.acc += dt) < 0.08) return;
         this.acc = 0;
         const list = t.set.list === 'on' && t.on ? t.list() : [], key = list.map(q => q.name + q.combo + q.rank).join();

@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-043 | Great moves: one for each element, as big as the arena, led by the thumb | proposed (built, unplayed) | 2026-12-24 |
 | D-042 | Your own moves: forty more, and what each stroke does is yours to choose | proposed (built, unplayed) | 2026-12-24 |
 | D-041 | The arena's screens: the match in one place, and no sandbox | decided (built, unplayed) | 2026-12-24 |
 | D-040 | The story: one load the stones share, one new fact in each place, every move taught where it's needed, every choice answered | proposed (built in the story PRs) | 2026-12-24 |
@@ -530,6 +531,26 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-043 Great moves            Status: proposed 2026-12-24 (asked for: "Let's really see what we're able to do, push the possibilities of what moves can be done. Those were good, but they can be amazing"); built, unplayed. Arena and duels only.
+
+Question:    What kept 120 moves from being amazing, and what is a move that is?
+Player fantasy served:   I moved the river
+Problem:     every one of them lasted about a second, was the size of a person, left the ring as it found it, and was seen by a camera that never moved. More of them would have been more of the same.
+Options:     (a) better effects on what there is · (b) a cutscene: press, watch, damage · (c) one move of each element at another scale altogether, that you go on steering · (d) a fifth stroke, or two fingers, for it
+Decision:    (c). The Mountain's Hand, The River Wakes, Second Sun, The Walking Storm (`Great.js`, `GreatLook.js`, numbers in `data/training.js` GREAT). Fighting fills a sign beside the crosshair: harm dealt, harm taken, answers. Press it and it rises; it goes where the thumb goes; let go and it comes down there. Up to six and a half seconds, all of it yours to aim.
+One rule for four: a mark on the ground follows the thumb. Each follows as heavily as it is (stone lags and overshoots, a sun drifts, a river is quick). So it is learned once.
+It leaves something: the fist stays as cover; the ring floods, with real waves, and can be frozen; the sun digs a crater full of melted stone; the storm leaves air that lifts whoever steps in. For both sides.
+It takes things up: led over fire, water or ice, a storm is a Firestorm or a Waterspout, the hand glows through, the river freezes where it breaks. Any ordinary move that leaves fire or water sets that up.
+Two of them:  can stand at once, and be led into each other. The elements settle it (`Clash.meet`), and which came at the other harder. Bringing yours back between you is the defence.
+Fair:        whoever leads it stands still and can do nothing else, and loses it if struck for 18. It can be run from, ridden away from, blocked, or answered. All its harm to one person is capped (40, and 12 more from what it left burning). Nothing is unlocked by hours.
+Its own light and camera: the sky goes over to it for as long as it stands, and the camera goes back and down, or a phone would show its ankles.
+Bots:        normal and hard raise theirs, lead it at you as well as they can aim, and run from yours. Easy never does. Lessons: one step, last.
+Online:      begun, led, let go and lost are four small words; what it does to you is reckoned on your own phone, as every blow is. If two meet, the first seat's phone says how it went, for both.
+Rejected:    (a) polish on a one second move is a one second move; (b) nothing to do is nothing to feel; (d) a stroke more to tell apart, and two fingers cover a phone.
+Tradeoffs:   it stops being a small fight for six seconds. It hides a good part of the screen from the other side, which is the point, and could be too much.
+Flips:       rounds become waiting for the sign (then it fills slower, or not from harm taken); or it always hits (then it follows more slowly).
+Verify by:   `qa/great.js`, `qa/online.js`, `qa/training.js 12-17` · `playtests/PLAYTEST_11.md` [unverified]
 
 ### D-042 Your own moves            Status: proposed 2026-12-24 (asked for: "see what else we can do for moves and move sets, I feel like we can do more customization even have even more moves"); built, unplayed. Arena and duels only.
 

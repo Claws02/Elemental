@@ -179,6 +179,11 @@ export const MOODS = {
     sea:   { skyHigh: 0x2f82c4, skyLow: 0xc8e6ec, fogNear: 30, fogFar: 105, sun: 0xfff0d8, sunI: 1.8, hemiSky: 0xd8ecff, hemiGround: 0x6a7a7a, hemiI: 0.74, exposure: 1.0, cloud: 0.65 },
     peaks: { skyHigh: 0x2a68b8, skyLow: 0xcfe2f2, fogNear: 34, fogFar: 115, sun: 0xfff6e8, sunI: 2.1, hemiSky: 0xe4eef8, hemiGround: 0xa0a8ac, hemiI: 0.78, exposure: 0.98, cloud: 0.6 },
     glare: { skyHigh: 0x3c8cd0, skyLow: 0xf2dcb4, fogNear: 34, fogFar: 115, sun: 0xfff2d8, sunI: 2.2, hemiSky: 0xd8e2f0, hemiGround: 0x9a7a50, hemiI: 0.66, exposure: 0.82, cloud: 0.3 },
+    // While a great move stands over the Training Arena (training/Great.js): everything else steps back for it.
+    greatfire:  { skyHigh: 0x1c1022, skyLow: 0x7a3420, fogNear: 26, fogFar: 92, sun: 0xff8a50, sunI: 0.42, hemiSky: 0x7a5a72, hemiGround: 0x54281c, hemiI: 0.42, exposure: 1.06, cloud: 0.9, stars: 0.2 },
+    greatwater: { skyHigh: 0x14384e, skyLow: 0x6fa6ae, fogNear: 24, fogFar: 88, sun: 0xcfeef0, sunI: 1.0, hemiSky: 0x9cc8d8, hemiGround: 0x3c5458, hemiI: 0.74, exposure: 1.02, cloud: 0.95 },
+    greatair:   { skyHigh: 0x2a3438, skyLow: 0x8c9a8e, fogNear: 22, fogFar: 84, sun: 0xe8eee0, sunI: 0.72, hemiSky: 0xaab8ba, hemiGround: 0x54564a, hemiI: 0.72, exposure: 1.0, cloud: 1.0 },
+    greatearth: { skyHigh: 0x5a5a62, skyLow: 0xd8b078, fogNear: 26, fogFar: 88, sun: 0xffd08a, sunI: 1.7, hemiSky: 0xd8c8a8, hemiGround: 0x6a5438, hemiI: 0.66, exposure: 1.02, cloud: 0.8, dir: [20, 13, 12] },
     night: { skyHigh: 0x0e1426, skyLow: 0x2a2c44, fogNear: 18, fogFar: 64, sun: 0x8aa0d0, sunI: 0.35, hemiSky: 0x6076b0, hemiGround: 0x2c2a34, hemiI: 0.8, exposure: 1.1, cloud: 0.35, stars: 1 },
 };
 

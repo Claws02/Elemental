@@ -138,6 +138,31 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await settle(async () => { [P, R2] = [await state(a), await state(b)]; return Math.abs(P.them - R2.me) < 2 && await a.ev(() => !__EL.lab.moves.zones.some(z => z.mv.mine)); });
     check(JSON.stringify(heardOf) === JSON.stringify(['Split Flame', 'Ember Trap']) && lies && sprung && Math.abs(P.them - R2.me) < 2, `the moves you put in your set cross over, and a trap goes off under whoever stands on it there (${JSON.stringify([heardOf, lies, sprung, P.them, R2.me])})`);
 
+    {
+    // A great move: it stands on both screens in the same place, goes where that thumb leads it, comes down there, and breaks the same ground.
+    await fresh();
+    for (const p of [a, b]) await p.ev(() => { window.__G = null; const g = __EL.lab.moves.great, was = g.start; g.start = function (...q) { const G = was.apply(this, q); if (G) window.__G = G; return G; }; __EL.vitals.health = 100; });
+    await a.ev(() => { const L = __EL.lab; L.hero.will = 1; L.hero.used = 'fire'; L.greatPress(400, 200); L.greatDrag(445, 200); });
+    const stands = await b.until(() => __G?.by.net && __G.phase === 'led', null, 8000); await a.page.waitForTimeout(1500); let GA, GB;
+    const mark = p => p.ev(() => [__G.P.x, __G.P.z, __G.phase]);
+    await settle(async () => { [GA, GB] = await Promise.all([mark(a), mark(b)]); return Math.hypot(GA[0] - GB[0], GA[1] - GB[1]) < 1.6; });
+    await a.shot('great-a'); await b.shot('great-b');
+    check(stands && Math.hypot(GA[0] - GB[0], GA[1] - GB[1]) < 1.6, `a great move stands on both screens, in the same place (${JSON.stringify([GA, GB])})`);
+    await b.ev(() => { const L = __EL.lab; window.__keep = setInterval(() => { if (__G.phase === 'done') return clearInterval(__keep); L.hero.body.position.x = __G.P.x + 1; L.hero.body.position.z = __G.P.z; }, 5); });
+    await a.page.waitForTimeout(400); await a.ev(() => __EL.lab.greatRelease());
+    const fell = await a.until(() => __G.phase === 'done', null, 8000) && await b.until(() => __G.phase === 'done' && __EL.vitals.health < 90, null, 8000);
+    const pit = p => p.ev(async () => { const g = (await import('./src/world/Ground.js')).Ground; return [__G.P.x, __G.P.z, g.height(__G.P.x, __G.P.z)].map(n => +n.toFixed(2)); }), PA = await pit(a), PB = await pit(b);
+    await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(A.them - B.me) < 2; });
+    check(fell && Math.hypot(PA[0] - PB[0], PA[1] - PB[1]) < 0.1 && Math.abs(PA[2] - PB[2]) < 0.2 && PA[2] < 2 && Math.abs(A.them - B.me) < 2, `let go, it falls in the same place on both, with the same crater, and both agree what it did (${JSON.stringify([PA, PB, A.them, B.me])})`);
+    // Two at once, led into each other: the first seat says how it went, and both screens have it so.
+    await fresh(); for (const p of [a, b]) await p.ev(() => { const L = __EL.lab; __EL.vitals.health = 100; L.moves.great.clear(); L.hero.will = 1; });
+    await Promise.all([a, b].map((p, i) => p.ev(el => { const L = __EL.lab; L.hero.used = el; L.greatPress(400, 200); L.greatDrag(400, 252); }, ['fire', 'air'][i])));
+    const two = (await Promise.all([a, b].map(p => p.until(() => __EL.lab.moves.great.all.length === 2, null, 8000)))).every(Boolean), all = p => p.ev(() => __EL.lab.moves.great.all.map(q => q.el).sort().join());
+    const crossedG = (await Promise.all([a, b].map(p => p.until(() => __EL.lab.moves.great.all.length < 2, null, 12000)))).every(Boolean); await a.page.waitForTimeout(400); const [LA, LB] = [await all(a), await all(b)];
+    check(two && crossedG && LA === LB, `two at once meet, and what is left is the same on both screens (${JSON.stringify([two, crossedG, LA, LB])})`);
+    for (const p of [a, b]) await p.ev(() => { const L = __EL.lab; L.greatRelease(); L.moves.great.clear(); __EL.vitals.health = 100; });
+    }
+
     // The same word come before the shot has left the hand here: a slow phone against a quick one.
     await fresh();
     const soon = await a.ev(() => { const L = __EL.lab, V = L.versus, h = L.hero.at(L.hero.body.position.clone ? L.hero.body.position.clone() : { ...L.hero.body.position }); V.gone = []; L.cast(L.hero, 'fire', 'tap', 'still', L.target); const n = L.moves.shots.length; V._do(['t', 'Fireball', h.x, h.y, h.z > 0 ? h.z - 5 : h.z + 5, 0, 0, h.z > 0 ? 24 : -24]); return n; });
