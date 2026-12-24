@@ -1,7 +1,7 @@
 // ============================================================
 // UI AND SOUND — the title, the HUD, the drawer, and what is heard
 //
-//   1. the title is a live scene; the controls are drawn; the sandbox starts from it
+//   1. the title is a live scene; the controls are drawn; the courtyard starts from it
 //   2. the rings, the hold ring's drawing, the compass's arc
 //   3. a line types itself out; a touch finishes it, the next moves on
 //   4. the drawer: volume and graphics are kept on the device; back to the title
@@ -41,8 +41,9 @@ const SHOTS = path.join(__dirname, 'shots');
     const heard = await sound(async x => { let l = 0; for (let i = 0; i < 25; i++) { await new Promise(r => setTimeout(r, 60)); l = Math.max(l, x.level()); } return { on: x.on, state: x.ctx?.state, l: +l.toFixed(4) }; });
     check(!silent && heard.on && heard.state === 'running' && heard.l > 0.001, `silent until a touch, then the title has its air (${JSON.stringify({ silent, ...heard })})`);
     await page.click('#title-menu button:has-text("Back")');
-    await page.click('#title-menu button:has-text("Sandbox")');
-    await page.waitForFunction(() => window.__EL?.ready, null, { timeout: 60000 });
+    await page.click('#title-menu button:has-text("Training Arena")');
+    await page.waitForFunction(() => window.__EL?.ready && document.querySelector('.tr-match.on'), null, { timeout: 60000 });
+    await page.click('.tr-match .primary');
     await wait(800);
 
     const hud = await ev(async () => {

@@ -19,7 +19,7 @@ A separate place to try new controls and moves before the game takes them. **Tit
 
 Swiping up on the left thumb jumps as well, so the right one stays free.
 
-**Lessons** (Setup → Lessons) teach whichever element is chosen, or all four: every move on its list, how to lead one, the held one, how to stop what falls on you, how to meet it in the air, how to answer a shot, how to get out of ice, and what your own wall makes. They are built from the move lists, so a new move is taught as soon as it exists. Your partner throws what a step needs, slowly, and the card says *now!* Any step can be skipped, and Setup goes straight to a chapter.
+**Lessons** (the match → Lessons) teach whichever element is chosen, or all four: every move on its list, how to lead one, the held one, how to stop what falls on you, how to meet it in the air, how to answer a shot, how to get out of ice, and what your own wall makes. They are built from the move lists, so a new move is taught as soon as it exists. Your partner throws what a step needs, slowly, and the card says *now!* Any step can be skipped, and *Start at* in the match goes straight to a chapter.
 
 ## What a stroke means (D-036)
 
@@ -204,23 +204,33 @@ Source, travel, impact, aftermath: fire is lit at the hand, drags smoke, clings,
 
 What would lift it next is the characters themselves: finer models, and a caster's whole body in each move.
 
-## What is on trial (the **Setup** button)
+## The screens (D-041)
 
-**Does moving change the move?** Played on the phone 2026-12-22: **yes** (D-026). The switch stays, to compare.
+Three buttons along the top, and one screen that matters.
+
+- **You** (top left) and **Them** (top right) show who has which elements. Either opens **the match**: your four elements, their four, who they are, how good they are, and *Fight*. From the title it is the first thing you see.
+  - A touch on an element is that one alone, whatever it was before. *All four* is one touch too. With *Mix* on, each touch adds one or takes it away.
+  - *Same as you* keeps theirs with yours. Against something with no elements (birds, beasts, a golem, the Lessons), touching one for them makes it a duel with that Wielder.
+  - Each choice counts at once and starts the round again, unless only your own changed and theirs is set apart.
+- **The menu** (far right): resume, start again, every move, then one switch a line: the moves on screen, *Moving changes the move*, *How I swing changes the move*, warning rings, whether you can be hurt, locking on, and how strong moves get.
+
+## What is on trial
+
+**Moving changes the move.** Played on the phone 2026-12-22: **yes** (D-026). The switch stays, to compare.
 
 - **Yes:** standing or strafing, toward them, back, and in the air each give a different move. Strafing never changes it, so a sideways dodge doesn't.
 - **Falling** follows the element you used last: air floats, the others drop (D-037). It never hurts here.
 - **No:** the left thumb only moves. The same motion again gives the next move of its string (three), and a swipe down guards. A rush goes the way you are already dodging.
 
-Rounds won, attacks landed and damage taken are kept for each way, side by side.
+Rounds won and attacks landed are kept, under *Every move*.
 
 **All elements, one, or any few.** Each keeps its own motion, and the motions of those you leave out go to the ones you have: one element has twenty moves; with all four you have thirty-two. For training and duels, not for the story.
 
-**Against:** practice partners who never hit back, birds, a duel, three on one, last one standing, beasts, a golem. Three levels of skill, and whether you can be hurt. **Their moves** are the same as yours unless you choose otherwise.
+**Against:** practice partners who never hit back, a duel, three on one, last one standing, birds, beasts, a golem, or a friend online. Three levels of skill, and whether you can be hurt. **Their moves** are the same as yours unless you choose otherwise.
 
 ## Online duel
 
-Title → **Online Duel**, or Setup → *Duel somebody online*. One makes a room and sends the link; the other opens it. Each picks one to four elements, hidden until both are ready, then best of three. You can change elements between rounds. A round is 150 seconds; after that, more health left wins.
+Title → **Online Duel**, or the match → *A friend*. One makes a room and sends the link; the other opens it. Each picks one to four elements, hidden until both are ready, then best of three. You can change elements between rounds. A round is 150 seconds; after that, more health left wins.
 
 - Always locked on, and it can't be paused: the other one is still there.
 - Each phone decides what hits its own player (`Versus.js`), so what stops a move on your screen has stopped it.
@@ -259,6 +269,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/training/Tempo.js` | what a move takes: wind-up, rest, breath (pure, unit-tested) |
 | `src/training/Above.js` | what falls, the roofs that stop it, and meeting it on the way |
 | `src/training/States.js` | what an element does to a body, and what is seen on it |
+| `src/training/Setup.js` | the match and the options (`Panel.js` is what shows during a fight) |
 | `src/training/Coach.js` | the Lessons, built from the move lists |
 | `src/training/Fighters.js` | the hero, creatures and computer Wielders behind one interface; how a bot thinks |
 | `src/training/Training.js` | the lock, the input, rounds, results |
@@ -292,4 +303,4 @@ It uses breath all the while, more for a burst. A hard blow knocks you off; so d
 
 ## What you learn by doing (D-034)
 
-Nothing is locked that you had before. Doing a thing well adds to it, and Setup → "What you have learned" shows how far along you are: riding opens each ride's ending, five blocks open **Counter** (a move right after a block hits 1.35 times as hard), five answers open **Quick Hands** (no wind-up right after one). Kept on the phone (`src/training/Mastery.js`, numbers `MASTERY`). In a duel online everything is open to both. Bots have them by skill (`SKILL.opens`).
+Nothing is locked that you had before. Doing a thing well adds to it, and the menu → *Every move* → "What you have learned" shows how far along you are: riding opens each ride's ending, five blocks open **Counter** (a move right after a block hits 1.35 times as hard), five answers open **Quick Hands** (no wind-up right after one). Kept on the phone (`src/training/Mastery.js`, numbers `MASTERY`). In a duel online everything is open to both. Bots have them by skill (`SKILL.opens`).

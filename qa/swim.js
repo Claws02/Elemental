@@ -111,7 +111,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     });
     check(bank.low && bank.low.top === 2.4 && !bank.high, `a bank too steep to walk: scrambled up onto its flat top when within reach, not when it rises too high (${JSON.stringify(bank)})`);
 
-    // ---- 6. the elements in deep water (the sandbox village: everything known) ------------------------------------
+    // ---- 6. the elements in deep water (a village where everything is known) ------------------------------------
     await open('village');
     const weak = await ev(() => {
         const P = __EL.player, I = __EL.intent;

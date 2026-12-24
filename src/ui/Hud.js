@@ -386,7 +386,7 @@ export class Hud {
         const close = () => { box.classList.remove('on'); o.pause(false); };
         gear.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); box.classList.contains('on') ? close() : open(); };
         box.onpointerdown = e => { e.stopPropagation(); if (e.target === box) close(); };          // the menu is not the world: no orbit, no grab
-        this.menuOpen = open; this.menuClose = close;
+        this.menuOpen = open; this.menuClose = close; this.quit = o.quit;
         // At a desk, Escape opens and closes it.
         removeEventListener('keydown', this._esc || (() => {}));
         this._esc = e => { if (e.code === 'Escape') { e.preventDefault(); box.classList.contains('on') ? close() : open(); } };

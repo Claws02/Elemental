@@ -19,7 +19,7 @@ Score each line 1 to 5 on **Natural** (your thumb did it without thinking), **Re
 - The sound should cost almost nothing. Flag anything where the average fps or the 1% low dropped by more than 2.
 - `?debug` shows the fps readout on any scene. It is now hidden without it, so check that the top right is clean on a normal load: [ ] clean
 
-## 2. Sound (5 min): `?scene=sandbox`
+## 2. Sound (5 min): `?scene=courtyard`
 
 The first touch turns the sound on (iOS needs one).
 
@@ -44,7 +44,7 @@ Is any sound **annoying after a minute**? Name it: ________
 | Talking to someone: the world goes quieter under the words, and comes back after | | | | |
 | `?scene=saltmere`, then `?scene=forge`: does each place sound different? | | | | |
 
-## 4. The element shapes (3 min): `?scene=sandbox`
+## 4. The element shapes (3 min): `?scene=courtyard`
 
 Look at the ring under your finger, and at the badge in the top left:
 - **Earth:** heavy blocks and a stacked-block glyph.

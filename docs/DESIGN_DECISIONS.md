@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-041 | The arena's screens: the match in one place, and no sandbox | decided (built, unplayed) | 2026-12-24 |
 | D-040 | The story: one load the stones share, one new fact in each place, every move taught where it's needed, every choice answered | proposed (built in the story PRs) | 2026-12-24 |
 
 ---
@@ -528,6 +529,16 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-041 The arena's screens: the match in one place, and no sandbox            Status: decided 2026-12-24 (asked for: "get rid of the sandbox, the training arena is a lot better … make it easier to navigate, less buttons. Make it easier to change my elements and the opponents elements")
+
+Problem:     the setup was one drawer of about 45 buttons, four screens long, with your elements half way down and theirs further. Changing one took finding it, and two touches in the right order. The element rings on screen looked like buttons and weren't.
+Decision:    who is fighting is one screen, laid out as the fight is (you left, them right), with no scrolling on a small phone. What is on screen is what opens it. A touch on an element replaces; mixing is asked for. Everything about how it plays is a switch, in the menu.
+Sandbox:     off the title. Its scene stays as `?scene=courtyard`, because about fifteen tests are played in it. Practice, with locking on turned off, is the same free play.
+Dropped:     "one each" for their elements; the results kept side by side for each way of moving (D-026 is decided).
+Tradeoffs:   the match pauses the fight, so changing an element is three touches and not one. One touch, on screen, would be hit by accident mid-swipe.
+Flips:       people change elements in the middle of fights (then a quick wheel on the You button).
+Verify by:   `qa/training.js 1 10` · `playtests/PLAYTEST_09.md` [unverified]
 
 ### D-040 The story's joints            Status: proposed 2026-12-24 (asked for: "make the story mode make even more sense, from challenges to scripts"); built in five PRs, unplayed by a person. (039 is left free for the fights.)
 Question:    Why does each place ask for this, now, from you?

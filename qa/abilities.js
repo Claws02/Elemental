@@ -1,6 +1,6 @@
 // ============================================================
 // ABILITIES — phase 4: the elements beyond their basics, and combinations
-// (docs/ABILITIES.md). Runs in the sandbox (everything known).
+// (docs/ABILITIES.md). Runs in the courtyard (everything known).
 //
 //   Earth raises stone: touch open ground, hold still, a column rises and
 //   keeps rising while held; stand on the spot and it lifts you; it sinks back.
@@ -59,9 +59,9 @@ const SHOTS = path.join(__dirname, 'shots');
     }
 
     // ---- Earth: raise stone ---------------------------------------------------------------------------
-    await open('sandbox');
+    await open('courtyard');
     const g = await ev(() => { const o = __openGround(); return o && { x: o.s.x, y: o.s.y }; });
-    check(!!g, 'the sandbox has open ground in front of the hero to raise stone on');
+    check(!!g, 'the courtyard has open ground in front of the hero to raise stone on');
     // A drag across the ground is still the camera.
     const orbit = await ev(async ([x, y]) => {
         const yaw = __EL.cam.yaw;

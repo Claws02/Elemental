@@ -413,11 +413,11 @@ export const LESSON = {
 
 export const OPPONENTS = {
     lessons: { name: 'Lessons', sub: 'the moves, one at a time', bots: 1, passive: true, lessons: true },
-    partners: { name: 'Practice partners', sub: 'three who stand there and never hit back', bots: 3, passive: true, wielders: true },
-    birds: { name: 'Birds', sub: 'four emberwings, overhead', creatures: [{ species: 'emberwing', count: 4, spread: 7 }] },
+    partners: { name: 'Practice', sub: 'three who stand there and never hit back', bots: 3, passive: true, wielders: true },
     duel: { name: 'Duel', sub: 'one Wielder', bots: 1, wielders: true },
     team: { name: 'Three on one', sub: 'three Wielders, all after you', bots: 3, wielders: true },
-    ffa: { name: 'Last one standing', sub: 'you and four Wielders, everyone for themselves', bots: 4, wielders: true, ffa: true },
+    ffa: { name: 'Last standing', sub: 'you and four Wielders, everyone for themselves', bots: 4, wielders: true, ffa: true },
+    birds: { name: 'Birds', sub: 'four emberwings, overhead', creatures: [{ species: 'emberwing', count: 4, spread: 7 }] },
     beasts: { name: 'Beasts', sub: 'a bristleback and two thornhounds', creatures: [{ species: 'bristleback', count: 1, spread: 1 }, { species: 'thornhound', count: 2, spread: 5 }] },
     golem: { name: 'Golem', sub: 'slow, heavy, hits hard', creatures: [{ species: 'golem', count: 1, spread: 1 }] },
 };
@@ -462,7 +462,7 @@ export const CHOICES = {
     movement: ['on', 'off'],
     swing: ['on', 'off'],
     opponent: Object.keys(OPPONENTS),
-    theirs: ['same', 'each', 'fire', 'earth', 'water', 'air'],
+    theirs: ['same', ...MIXES],
     skill: ['normal', 'easy', 'hard'],
     power: ['rising', 'one', 'two', 'three'],
     hurt: ['on', 'off'],

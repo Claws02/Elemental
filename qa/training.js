@@ -78,6 +78,10 @@ const W = 852, H = 393;
         await page.goto(BASE, { waitUntil: 'domcontentloaded' });
         await page.click('#title-menu button:has-text("Training Arena")');
         await ready(); await helpers();
+        // Who you are fighting, first; the world waits for it.
+        await page.waitForSelector('.tr-match.on'); const asked = await ev(() => __EL.isPaused());
+        await page.tap('.tr-match .primary');
+        check(asked && await ev(() => !__EL.isPaused() && !document.querySelector('.tr-match.on')), 'from the title it asks for the match first, and starts when you say');
         await ev(() => __W(600));
         const open = await ev(() => ({ on: __EL.lab.on, scene: __EL.mode, n: __EL.lab.fighters.length, lock: !!document.querySelector('.tr-lock') }));
         check(open.scene === 'training' && !open.on && open.n === 2 && open.lock, `it opens from the title at the lessons, with one partner and nobody locked on (${JSON.stringify(open)})`);
@@ -325,12 +329,30 @@ const W = 852, H = 393;
             return { went: went.filter(Boolean).length, lost: L.fighters.filter(q => ![q.body.position.x, q.body.position.z, q.body.velocity.x, q.body.velocity.z].every(Number.isFinite)).length };
         });
         check(first.went === 4 && !first.lost, `a ride taken before their first step leaves everybody somewhere (${JSON.stringify(first)})`);
-        const setupBox = await page.locator('.tr-setup').boundingBox();
-        await put(2, setupBox.x + 20, setupBox.y + 20); await lift(2); await page.waitForTimeout(500);
-        await shot('setup');
-        check(await ev(() => __EL.isPaused() && document.querySelectorAll('.tr-menu .tr-moves .tr-move').length === 10 && document.querySelectorAll('.tr-menu .tr-learned p').length === 6), 'the setup opens, the fight waits, every move is listed');
-        await page.click('.tr-menu button:has-text("Air")'); await page.click('.tr-menu button:has-text("Fight")');
-        check(await ev(() => !__EL.isPaused() && __EL.lab.set.element === 'air' && JSON.parse(localStorage.getItem('elemental.training')).set.element === 'air'), 'one element is a touch away, and it is remembered');
+        // The match: whoever you are and whoever they are, one touch each.
+        await setup({ opponent: 'duel' });
+        const T = async sel => { await page.tap(sel); await page.waitForTimeout(150); }, now = () => ev(() => { const L = __EL.lab, S = L.set; return { you: S.element, them: S.theirs, against: S.opponent, foe: L.fighters[1].c?.sp.name, lit: [...document.querySelectorAll('.tr-side')].map(b => b.querySelectorAll('i.on').length).join(), paused: __EL.isPaused() }; });
+        const you = '.tr-half:nth-child(1)', them = '.tr-half:nth-child(2)';
+        await T('.tr-you'); await page.waitForTimeout(400);
+        await shot('match');
+        await T(`${you} [data-el=air]`); const a = await now(); await T(`${you} [data-el=water]`); const b = await now();
+        check(a.paused && a.you === 'air' && a.them === 'same' && a.foe === 'Gale' && b.you === 'water' && b.foe === 'Tide' && b.lit === '1,1', `a touch on an element is that one alone, whatever it was, and theirs goes with it (${JSON.stringify([a, b])})`);
+        await T(`${them} [data-el=earth]`); const c = await now(); await T(`${you} button:has-text("Mix")`); await T(`${you} [data-el=fire]`); const d = await now(); await T(`${you} [data-el=water]`); await T(`${you} [data-el=fire]`); const e = await now();
+        check(c.you === 'water' && c.them === 'earth' && c.foe === 'Stone' && d.you === 'fire+water' && d.lit === '2,1' && e.you === 'fire', `theirs is a touch too; with Mix each touch adds one or takes it away, never the last (${JSON.stringify([c, d, e])})`);
+        await T(`${you} button:has-text("All four")`); await T('.tr-who button:has-text("Golem")'); const g = await now(); await T(`${them} [data-el=fire]`); const h = await now();
+        check(g.you === 'all' && g.against === 'golem' && g.lit === '4,0' && h.against === 'duel' && h.them === 'fire' && h.foe === 'Ember', `against a golem, touching an element for them makes it a duel with that Wielder (${JSON.stringify([g, h])})`);
+        // Everything on it at once on the smallest phones there are, either way up, and nothing too small to hit.
+        const fits = [];
+        for (const [w, hh] of [[667, 375], [852, 393], [390, 844]]) { await page.setViewportSize({ width: w, height: hh }); await page.waitForTimeout(250); fits.push(await ev(() => { const p = document.querySelector('.tr-match .panel'), B = [...p.querySelectorAll('button')], y = document.querySelector('.tr-you').getBoundingClientRect(), t = document.querySelector('.tr-them').getBoundingClientRect(); return { over: p.scrollHeight - p.clientHeight, wide: B.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent), small: B.filter(b => b.offsetHeight < 44 || b.offsetWidth < 44).length, sides: y.right < t.left && t.left > 0 }; })); }
+        await page.setViewportSize({ width: W, height: H });
+        check(fits.every(f => f.over <= 0 && !f.wide.length && !f.small && f.sides), `it fits a small phone either way up with no scrolling (${JSON.stringify(fits)})`);
+        await T('.tr-match .primary'); await T('.tr-gear'); await page.waitForTimeout(400); await shot('options');
+        await T('.tr-switch:has-text("Warning rings")'); await T('.tr-switch:has-text("Show my moves")');
+        const o = await ev(() => ({ paused: __EL.isPaused(), rings: __EL.lab.set.rings, list: __EL.lab.set.list, says: [...document.querySelectorAll('.tr-switch')].map(b => b.getAttribute('aria-checked')).join() }));
+        await T('.tr-menu button:has-text("Every move")');
+        check(o.paused && o.rings === 'on' && o.list === 'off' && await ev(() => document.querySelectorAll('.tr-menu .tr-moves .tr-move').length === 10 && document.querySelectorAll('.tr-menu .tr-learned p').length === 6), `the options: a switch each, and every move listed (${JSON.stringify(o)})`);
+        await T('.tr-menu button:has-text("Back")'); await T('.tr-menu .primary');
+        check(await ev(() => !__EL.isPaused() && __EL.lab.set.theirs === 'fire' && JSON.parse(localStorage.getItem('elemental.training')).set.theirs === 'fire'), 'closed, the fight goes on, and the match is remembered');
     }
 
     // ---- 12 to 17: the lessons, for all four, for each on its own, and without moving

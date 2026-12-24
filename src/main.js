@@ -4,7 +4,7 @@
 // ============================================================
 //
 //   title        a live scene (ui/TitleScene.js) behind: Continue (the newest save) · Begin Journey (pick a slot) ·
-//                Load · Sandbox · Training Arena · Online Duel (nothing saved) · Controls (ui/Guide.js)
+//                Load · Training Arena · Online Duel (nothing saved) · Controls (ui/Guide.js)
 //   play(scene)  fetch scenes/<id>.json and start it (src/Game.js)
 //   dying        back to the last checkpoint: the session drops what happened
 //                since, the scene starts again at the checkpoint's place and step
@@ -13,7 +13,7 @@
 //   ?bench=arena  a minute in the Training Arena: frame times, then what each part of the picture costs (src/debug/BenchArena.js)
 //   ?bench       the benchmark: a fixed run through Thornwick, fps measured (src/debug/Bench.js)
 //   ?scene=<id>  straight into a scene on a save that is never written
-//                (development and the QA tests; lesson → lesson1, sandbox → courtyard)
+//                (development and the QA tests; lesson → lesson1; courtyard has every element and something of everything)
 //
 // Scenes are data (docs/SCENES.md); nothing here knows what is in them.
 // ============================================================
@@ -26,7 +26,7 @@ import { startTitle } from './ui/TitleScene.js';
 import { guide } from './ui/Guide.js';
 import { showEnding } from './ui/Ending.js';
 
-const ALIAS = { lesson: 'lesson1', sandbox: 'courtyard' };
+const ALIAS = { lesson: 'lesson1' };
 const NEW_GAME_SCENE = 'veyra';          // the prologue: the night of the fire
 
 let game = null, session = null, backdrop = null, used = false;       // used: the canvas has had a WebGL context
@@ -55,7 +55,7 @@ const nextCanvas = () => { const c = used ? freshCanvas() : document.getElementB
 async function play(id, opts = {}) {
     const data = await loadScene(id);
     // The Training Arena brings its own controls on top of the game's (src/training/); no other scene loads them.
-    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online })) }; }
+    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose })) }; }
     if (game) { game.stop(); game = null; }
     if (backdrop) { backdrop.stop(); backdrop = null; }
     document.getElementById('title').classList.remove('on');
@@ -64,7 +64,6 @@ async function play(id, opts = {}) {
         canvas, hudEl: document.getElementById('hud'), data, session, ...opts,
         onDeath: () => backToCheckpoint(),
         onTravel: (to, at) => play(to, { fresh: true, at }).catch(fail),
-        // Return to Title (the pause menu). A test scene (?scene=) has no title to go back to.
         onEnding: save => {
             window.__EL_END = showEnding({
                 save,
@@ -73,7 +72,8 @@ async function play(id, opts = {}) {
                 onFreeRoam: () => play('halcyra', { fresh: false }).catch(fail),
             });
         },
-        onQuit: titled ? () => { if (game) { game.stop(); game = null; } title(); } : null,
+        // Return to Title (the pause menu). A test scene (?scene=) has no title to go back to; somebody sent a duel's link has never seen it.
+        onQuit: titled ? () => { if (game) { game.stop(); game = null; } title(); } : id === 'training' ? () => { location.href = location.pathname; } : null,
     });
     // QA handle: the tests drive the game through this, never through private state.
     window.__EL = { ...game.api, mode: id, restart: backToCheckpoint };
@@ -157,8 +157,7 @@ function title() {
         if (saved.length) menu.append(btn('Continue', `${NAMES[saved[0].scene] || saved[0].scene || ''} · ${when(saved[0])}${saved[0].recovered ? ' · recovered from backup' : ''}`, () => resume(saved[0]), 'primary'));
         menu.append(btn('Begin Journey', saved.length ? 'A new story: choose a slot' : '', () => (saved.length ? slotsMenu('new') : begin(1)), saved.length ? '' : 'primary'));
         if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
-        menu.append(btn('Sandbox', 'Every power, a courtyard to break, nothing saved', () => { session = new Session(0, null, { persist: false }); play('courtyard').catch(fail); }),
-            btn('Training Arena', 'New moves, tried against bots', () => { session = new Session(0, null, { persist: false }); play('training').catch(fail); }),
+        menu.append(btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
             btn('Online Duel', 'Somebody else, best of three', () => { session = new Session(0, null, { persist: false }); play('training', { online: true }).catch(fail); }),
             btn('Controls', '', () => { t.classList.add('busy'); menu.replaceChildren(btn('Back', '', main), guide()); }));
     };

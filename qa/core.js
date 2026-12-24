@@ -32,7 +32,7 @@ const SHOTS = path.join(__dirname, 'shots');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await wait(400);
     const menu = await ev(() => [...document.querySelectorAll('#title-menu button')].map(b => b.firstChild.textContent));
-    check(menu.join() === 'Begin Journey,Sandbox,Training Arena,Online Duel,Controls', `a first launch offers a new journey, the sandbox, the training arena, a duel online and the controls (${menu.join(', ')})`);
+    check(menu.join() === 'Begin Journey,Training Arena,Online Duel,Controls', `a first launch offers a new journey, the training arena, a duel online and the controls (${menu.join(', ')})`);
     await shot('C0-title');
     await page.click('#title-menu button');                       // New game → the creator
     await page.click('#title-menu button.primary');               // Begin

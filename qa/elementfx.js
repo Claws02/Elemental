@@ -31,7 +31,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const check = (ok, msg) => { (ok ? pass : fail).push(msg); if (process.env.QA_LOUD) console.log((ok ? '  ok   ' : '  FAIL ') + msg); };
     const ev = (fn, a) => page.evaluate(fn, a);
 
-    await page.goto(`${BASE}?scene=sandbox`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE}?scene=courtyard`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__EL?.ready, null, { timeout: 90000 });
     await ev(async () => { const R = await import('/src/engine/Renderer.js'); R.quality.adaptive = false; R.quality.level = 0; R.quality.fx = 1; });
     await page.waitForTimeout(1200);

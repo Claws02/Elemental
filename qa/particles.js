@@ -27,13 +27,13 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const check = (ok, msg) => { (ok ? pass : fail).push(msg); if (process.env.QA_LOUD) console.log((ok ? '  ok   ' : '  FAIL ') + msg); };
     const ev = (fn, a) => page.evaluate(fn, a);
 
-    await page.goto(`${BASE}?scene=sandbox`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE}?scene=courtyard`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__EL?.ready, null, { timeout: 90000 });
     await ev(async () => { const R = await import('/src/engine/Renderer.js'); R.quality.adaptive = false; R.quality.level = 0; R.quality.fx = 1; });
     await page.waitForTimeout(1500);
     await ev(() => { window.__W = async ms => { const g = () => window.__EL?.particles?.t ?? 1e9, g0 = g(), t0 = performance.now(); do await new Promise(r => setTimeout(r, Math.min(ms, 50))); while (performance.now() - t0 < ms || ((g() - g0) * 1000 < ms && performance.now() - t0 < ms * 12)); }; window.__gt = async s => { const P = __EL.particles; const t0 = P.t; while (P.t - t0 < s) await __W(15); }; });
 
-    // Drawn only while something in them lives (the sandbox's braziers always burn, so test the rule, and a fresh pool's slice).
+    // Drawn only while something in them lives (the courtyard's braziers always burn, so test the rule, and a fresh pool's slice).
     const idle = await ev(async () => {
         await __gt(1); const P = __EL.particles;
         const rule = [P.add, P.alpha].every(b => b.mesh.visible === (P.t < b.until));

@@ -18,7 +18,7 @@ Agreed 2026-09-29. The player does not start with every element. They gather the
 
 **Lesson I, played on its own (`?scene=lesson`):** Earth trained (Power 1, Control 1), Fire **wild**, Water and Air locked. Fire woke in Veyra, in the prologue; Cael judges it too uncontrollable to start with, so he teaches Earth first. The player can still reach for Fire, and Cael notices every time.
 
-**Sandbox:** everything trained, at full Power and Control.
+**The arena, and the test scenes** (profile `sandbox`)**:** everything trained, at full Power and Control.
 
 ## Power and Control
 
