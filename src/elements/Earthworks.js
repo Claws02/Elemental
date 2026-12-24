@@ -210,7 +210,7 @@ export class Earthworks {
             c.age += dt;
             if (c.state !== 'sinking' && c.age > r.last) this._sink(c);
             const d = c.want - c.top;
-            const v = Math.abs(d) < 0.01 ? 0 : Math.sign(d) * Math.min(Math.abs(d) / Math.max(dt, 1e-3), c.state === 'sinking' ? r.sinkSpeed : r.speed);
+            const v = Math.abs(d) < 0.01 ? 0 : Math.sign(d) * Math.min(Math.abs(d) / Math.max(dt, 1e-3), c.state === 'sinking' ? r.sinkSpeed : r.speed * (c.swift || 1));
             c.body.velocity.set(0, v, 0);
             c.top += v * dt;
             c.body.position.y = c.base + c.top - c.H / 2;             // kept exact; the velocity is what carries riders

@@ -129,6 +129,10 @@ export class Stories {
             this.M.orb(p, r * 1.12, s.t < 0 ? null : s.v);
             lens(p, r * 1.7, 0.012);
             if (wild < dt * (26 + r * 40)) this.P.drop?.spawn({ x: p.x + rnd(r * 0.6), y: p.y - r * 0.5, z: p.z + rnd(r * 0.6), vx: s.v.x * 0.35 + rnd(0.6), vy: rnd(0.6), vz: s.v.z * 0.35 + rnd(0.6), max: 0.55, s0: 0.13, s1: 0.06 });
+        } else if (s.mv.long && !s.slab) {                            // a spear of stone
+            const L = s.mv.long * grown; _q.setFromUnitVectors(UP, _a);
+            this.M.slab(_b.copy(p).addScaledVector(_a, -L * 0.6), _q, r * 0.95, L, r * 0.95); this.M.stone(_b.copy(p).addScaledVector(_a, L * 0.42), _q, r * 0.75);
+            if (wild < dt * 50) this.P.dust?.spawn({ x: p.x, y: p.y, z: p.z, vx: s.v.x * 0.1, vy: 0.2, vz: s.v.z * 0.1, max: 0.6, s0: 0.2, s1: 0.7 });
         } else if (el === 'earth' && !s.hot) {
             this.M.stone(p, _q.setFromAxisAngle(_b.set(1, 0.4, 0.2).normalize(), s.spin + s.t * 9), r * 1.15);
             if (wild < dt * (18 + r * 50)) this.P.dust?.spawn({ x: p.x + rnd(r * 0.5), y: p.y + rnd(r * 0.5), z: p.z + rnd(r * 0.5), vx: s.v.x * 0.08, vy: 0.2, vz: s.v.z * 0.08, max: 0.7, s0: 0.12 + r * 0.4, s1: 0.4 + r });
@@ -232,14 +236,20 @@ export class Stories {
         } else if (el === 'earth') {
             for (let i = 0; i < 16; i++) { const u = rnd(tan); M.chunk({ x: o.x + d.x * 0.7, y: o.y - 0.5, z: o.z + d.z * 0.7 }, _a.set((d.x + X.x * u) * (11 + Math.random() * 6), 1.5 + Math.random() * 3, (d.z + X.z * u) * (11 + Math.random() * 6)), 0.06 + Math.random() * 0.1); }
             for (let i = 1; i < 5; i++) this._dust({ x: o.x + d.x * i * 1.2, z: o.z + d.z * i * 1.2 }, 4, 1.4);
+        } else if (el === 'water') {
+            // As wide as they are, from both hands: it swells as it goes, and breaks.
+            const A = o.clone(), D = d.clone(), side = X.clone();
+            for (const s of [-1, 0, 1]) M.tube(Symbol('cannon'), 0.42, (u, k, out) => { const v = u * Math.min(1, k * 3.2 + 0.1); return out.copy(A).addScaledVector(D, 0.5 + v * len).addScaledVector(side, s * v * len * tan * 0.5).setY(A.y + D.y * v * len + Math.sin(u * 8 - k * 20) * 0.08 - (k > 0.6 ? (k - 0.6) * 2.2 * u : 0)); }, u => 0.2 + 0.3 * u);
+            for (let i = 0; i < 46; i++) { const u = rnd(tan), w = rnd(tan * 0.6); this.P.drop?.spawn({ x: o.x + d.x, y: o.y, z: o.z + d.z, vx: (d.x + side.x * u) * len * (1.4 + Math.random()), vy: (d.y + w) * len * 1.8 + 1, vz: (d.z + side.z * u) * len * (1.4 + Math.random()), max: 0.6, s0: 0.2, s1: 0.08 }); }
+            for (const k of [0.5, 1]) this.m.after(0.1 + k * 0.12, () => { const f = foot({ x: A.x + D.x * len * k * 0.85, z: A.z + D.z * len * k * 0.85 }); M.crown(f, 0.8 + k * 0.8, 0.8, 0.45); M.pool(f.x, f.z, 0.9 + k * 0.6); });
         } else if (el === 'air') {
             for (const k of [0.2, 0.55, 0.9]) M.gust({ x: o.x + d.x * len * k, y: 0, z: o.z + d.z * len * k }, 1 + len * tan * k, 9 * (1.2 - k * 0.5), d, k === 0.55 ? this.m.arena.fighters : []);
             for (let i = 0; i < 4; i++) this.m.after(i * 0.05, () => lens({ x: o.x + d.x * len * (0.15 + i * 0.25), y: o.y, z: o.z + d.z * len * (0.15 + i * 0.25) }, 0.8 + i * 0.6, 0.05, { secs: 0.25 }));
             for (let i = 0; i < 26; i++) { const u = rnd(tan), s = Math.random() * len * 0.7; this.P[i % 2 ? 'dust' : 'streak']?.spawn({ x: o.x + d.x * s + X.x * u * s, y: Ground.height(o.x, o.z) + 0.2 + Math.random() * (i % 2 ? 0.4 : 1.8), z: o.z + d.z * s + X.z * u * s, vx: d.x * 13, vy: 0.6, vz: d.z * 13, max: i % 2 ? 0.7 : 0.3, s0: 0.3, s1: i % 2 ? 1 : 0.1 }); }
         }
-        this.m.tell(mv, 'travel', { fire: 'a breath of flame, rolling out', earth: 'gravel, flung', air: 'a gust, dust running before it' }[el]);
-        this.m.tell(mv, 'impact', { fire: 'clings to what it washes over', earth: 'peppers what is in front', air: 'shoves everything loose' }[el]);
-        this.m.tell(mv, 'aftermath', { fire: 'fires along the ground', earth: 'gravel lies about', air: 'dust settles' }[el]);
+        this.m.tell(mv, 'travel', { fire: 'a breath of flame, rolling out', earth: 'gravel, flung', water: 'a head of water, let go all at once', air: 'a gust, dust running before it' }[el]);
+        this.m.tell(mv, 'impact', { fire: 'clings to what it washes over', earth: 'peppers what is in front', water: 'knocks back what it meets', air: 'shoves everything loose' }[el]);
+        this.m.tell(mv, 'aftermath', { fire: 'fires along the ground', earth: 'gravel lies about', water: 'puddles where it broke', air: 'dust settles' }[el]);
     }
     /** Something standing up out of the ground a while: a fire, a spout, a whirl of wind or sand. */
     column(el, x, y, z, r, h, secs = 0.75) { this.cols.push({ el, x, y, z, r, h, t: 0, secs, acc: 0 }); if (el === 'water') { this.M.tube(Symbol('spout'), secs, (u, k, out) => out.set(x + Math.sin(u * 5 + k * 14) * 0.12, y + u * h * Math.min(1, k * 5) * (1 - Math.max(0, k - 0.65) * 2.2), z + Math.cos(u * 4 + k * 11) * 0.12), (u, k) => r * 0.55 * (1.15 - u * 0.55 + Math.max(0, u - 0.8) * 2.4) * Math.min(1, k * 8)); this.M.crown({ x, y, z }, r * 1.25, r * 0.8, secs * 0.9); } }
@@ -294,11 +304,11 @@ export class Stories {
         const c = f.casting, el = c.mv.freeze || c.mv.ice ? 'ice' : c.mv.el, k = 1 - Math.max(0, c.t) / c.of, big = Math.min(1.7, 0.55 + takes(c.mv).wind * 2.6), h = f.hand(_d), r = (GATHER.from + GATHER.grow * k) * big, T = this.M.t;
         this._grow(el, h, r, k, dt);
         if (el === 'fire') Lights.hold(f, h, 0xff7a34, 14 * k * big, 7);
-        const at = GATHER.at[f.posing?.mode], p = f.body.position;
+        const at = GATHER.at[f.posing?.mode?.split('.')[0]], p = f.body.position;
         if (!at) return;
         const y = at.up !== undefined ? p.y + at.up : foot(p).y + 0.12;
         for (let i = 0; i < at.n; i++) {
-            const a = f.facing + (at.spin ? T * at.spin : 0) + (i + 0.5) / at.n * 6.283 + (at.back ? Math.PI : 0), q = at.r * (at.n > 1 ? 1.25 - 0.25 * k : 1);
+            const a = f.facing + (at.aside ? (c.mv.way < 0 ? 1 : -1) * -(1.2 + i * 0.35) : (at.spin ? T * at.spin : 0) + (i + 0.5) / at.n * 6.283), q = at.r * (at.n > 1 ? 1.25 - 0.25 * k : 1);
             this._grow(el, _p.set(p.x + Math.sin(a) * q, y + (at.rise || 0) * k, p.z + Math.cos(a) * q), r * at.size, k, dt);
         }
     }

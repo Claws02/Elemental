@@ -15,7 +15,7 @@ node scripts/validate-scenes.mjs   # every scenes/*.json against the schema
 node qa/unit.mjs              # saves, ledger, scene conditions
 node qa/smoke.js              # boot, move, grab, flick, break, budget (needs server on :8140)
 node qa/playthrough.js        # New Game to the credits on one save (~10 min headless)
-node qa/<area>.js             # look, lesson, core, creatures, prologue, abilities, terrain, world, movement, buildings, stories, online …
+node qa/<area>.js             # steer, look, lesson, core, creatures, prologue, abilities, terrain, world, movement, buildings, stories, online …
 ?bench                        # fixed Thornwick run, frame-time card (docs/PERFORMANCE.md)
 ?debug  ?mute  ?nohaptics     # fps readout · no sound · no buzz
 bash qa/all.sh [name]         # every probe CI runs, in CI's own groups, three at a time (~20 min; `JOBS=`)

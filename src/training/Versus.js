@@ -165,7 +165,7 @@ export class Versus {
         const A = this.a;
         this.kept ||= { ...A.set };
         this.round = round; this.els = els.map(q => FROM.filter(e => q.includes(e)));
-        this.phase = 'fight'; this.fighting = true; this.toldDown = this.toldTime = false; this.owed = null; this.early = []; this.t0 = now(); this.heard = now(); this.goneAt = this.other ? 0 : now(); this.asked = 0; this.sentAt = 0; this.sent = null;
+        this.phase = 'fight'; this.fighting = true; this.toldDown = this.toldTime = false; this.owed = null; this.early = []; this.t0 = now(); this.heard = now(); this.goneAt = this.other ? 0 : now(); this.asked = 0; this.bend = this.lead = null; this.led = false; this.bentAs = 'off'; this.sentAt = 0; this.sent = null;
         Object.assign(A.set, { element: mixOf(this.els[this.seat]), lock: 'on', hurt: 'on', power: 'rising' });
         this.lobby.hide();
         A.panel.close();
@@ -206,7 +206,9 @@ export class Versus {
     // ---- what we do, told ---------------------------------------------------------------------------------------
 
     tell(...x) { if (this.fighting) this.link?.send({ x }); }
-    cast(id, dir) { const c = this.a.hero.casting; this._where(true); this.tell('c', id, r2(c?.mv.power || 1), r2(c?.of ?? 0), dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0); }
+    cast(id, dir, way = 1) { const c = this.a.hero.casting; this._where(true); this.tell('c', id, r2(c?.mv.power || 1), r2(c?.of ?? 0), dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0, way); }
+    /** Where our thumb leads what we sent: when it changes, no oftener than NET.bend (what came sooner is said by the next frame: update). */
+    bent(B) { this.lead = B; const t = now(), k = B.on ? `${Math.round(B.x * 8)},${Math.round(B.y * 8)}` : 'off'; if (k === this.bentAs || (B.on && this.bentAs !== 'off' && t - (this.bentAt || 0) < NET.bend)) return; this.bentAs = k; this.bentAt = t; this.tell('b', r2(B.x), r2(B.y), B.on ? 1 : 0); }
     held(o) { if (o) this.tell('o', o.el, r2(o.h.power || 1)); else this.tell('q'); }
     ride(r) { if (r) this.tell('r', r.el, r2(r.mv.power)); else this.tell('r'); }
     gripped(h) { this.tell('g', h.kind, r2(h.secs), r2(-h.axis.z), r2(h.axis.x)); }
@@ -229,16 +231,17 @@ export class Versus {
         switch (x[0]) {
             case 's': f.hear(x); break;
             case 'c': {
-                const [el, motion, stance] = String(x[1]).split('.'), L = FROM.includes(el) && Object.hasOwn(MOVES[el], motion) ? MOVES[el][motion] : null, mv = L && motion === 'up' && stance === 'ride' ? { ...RIDES[el].end, id: x[1] } : L && Object.hasOwn(L, stance) ? L[stance] : null;
+                const [el, motion, stance] = String(x[1]).split('.'), L = FROM.includes(el) && Object.hasOwn(MOVES[el], String(motion)) ? MOVES[el][motion] : null, mv = L && motion === 'up' && stance === 'ride' ? { ...RIDES[el].end, id: x[1] } : L && Object.hasOwn(L, stance) ? L[stance] : null;
                 if (!mv || !hero.alive || !f.alive) return;
                 f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1));
                 if (f.casting) m._release(f);                                   // the last one's wind-up was all but over
                 f.rush = null; m.rides.off(f, 'lost');
                 const dir = x[4] || x[5] ? new THREE.Vector3(num(x[4], 1), 0, num(x[5], 1)).normalize() : null;
-                m.cast(f, mv, hero, { dir, wind: Math.max(0, Math.min(1, num(x[3])) - NET.behind / 2) });
+                m.cast(f, mv, hero, { dir, way: x[6] === -1 ? -1 : 1, bend: this.bend = { x: 0, y: 0, on: !!this.led }, wind: Math.max(0, Math.min(1, num(x[3])) - NET.behind / 2) });
                 break;
             }
-            case 'o': if (!Object.hasOwn(HOLDS, x[1]) || !hero.alive) return; this._drop(); f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1)); f.holding = m.hold(f, HOLDS[x[1]], x[1], hero); break;
+            case 'o': if (!Object.hasOwn(HOLDS, x[1]) || !hero.alive) return; this._drop(); f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1)); f.holding = m.hold(f, HOLDS[x[1]], x[1], hero, this.bend = { x: 0, y: 0, on: !!this.led }); break;
+            case 'b': { const B = this.bend; this.led = !!x[3]; if (B) { B.on = this.led; B.x = B.on ? num(x[1], 1) : 0; B.y = B.on ? num(x[2], 1) : 0; } break; }
             case 'q': this._drop(); break;
             case 'r': m.rides.off(f, 'lost'); if (FROM.includes(x[1]) && f.alive) { f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1)); m.rides.start(f, x[1], hero); } break;
             case 'h': {
@@ -295,6 +298,7 @@ export class Versus {
             if (this.count <= 0) { A.panel.say('Fight!'); A.sound('chime'); this.t0 = t; }
         }
         if (this.owed) { for (const [el, d] of Object.entries(this.owed)) this.tell('h', el, r2(d), r2(A.g.vitals.health)); this.owed = null; }
+        if (this.lead) { this.bent(this.lead); if (!this.lead.on) this.lead = null; }
         this._where();
         // Ours that have just gone: the other may yet say they turned one.
         this.gone = (this.gone || []).filter(s => t - s.goneAt < NET.recall);

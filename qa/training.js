@@ -3,10 +3,10 @@
 //
 //   1. it opens from the title; nobody is locked on, and the game's own controls work
 //   2. a touch on an enemy locks on; the crosshair tapped goes to the next, held turns targeting off and on
-//   3. four motions, four elements; held down, each keeps its element up
+//   3. four motions, four elements, and down is the last of them again; held down, each keeps its element up
 //   4. moving changes the move (toward, back, in the air), sideways doesn't
 //   5. "No": moving never does; the same motion again is the next in its string, down guards
-//   6. one element: sixteen moves, all of them different, all of them cast
+//   6. one element: twenty moves, all of them different, all of them cast
 //   7. two elements on one target combine, all six ways
 //   8. a duel won by touch; being beaten starts a new round, never a death
 //   9. the birds are beaten with Water alone, by touch
@@ -43,7 +43,7 @@ const W = 852, H = 393;
     const lift = async id => { const p = down.get(id); if (!p) return; down.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, ...p }] }); };       // CDP lifts the finger it is given
     const stick = async (x, y) => { await lift(1); if (x === null) return; await put(1, 130, 300); await put(1, 130 + x * 50, 300 - y * 50); };
     const PATH = {
-        tap: [[0, 0]], up: [[0, 0], [3, -30], [5, -65], [6, -100]], down: [[0, -90], [2, -50], [0, 0]], side: [[-50, 0], [-15, 4], [25, 2], [65, -4]],
+        tap: [[0, 0]], up: [[0, 0], [3, -30], [5, -65], [6, -100]], down: [[0, -90], [2, -50], [0, 0]], side: [[-50, 0], [-15, 4], [25, 2], [65, -4]], back: [[65, 0], [25, 4], [-15, 2], [-50, -4]],
         circle: Array.from({ length: 14 }, (_, i) => [Math.cos(i / 12 * 6.283) * 42, Math.sin(i / 12 * 6.283) * 42]),
     };
     const draw = async (m, { stay = false, quick = false } = {}) => {
@@ -129,8 +129,8 @@ const W = 852, H = 393;
         await setup({}); await ev(() => __EL.lab.next());
         await names();
         const four = [];
-        for (const m of ['tap', 'up', 'side', 'circle']) { await idle(); await draw(m); await ev(() => __W(350)); four.push(...await names()); }
-        check(four.join() === 'Fireball,Boulder,Water Whip,Gust', `tap, swipe up, swipe sideways, circle: fire, earth, water, air (${four})`);
+        for (const m of ['tap', 'up', 'side', 'down', 'circle', 'down']) { await idle(); await draw(m); await ev(() => __W(350)); four.push(...await names()); }
+        check(four.join() === 'Fireball,Boulder,Water Whip,Waterfall,Whirlwind,Downburst', `tap, swipe up, swipe sideways, circle: fire, earth, water, air; and down is whichever you used last (${four})`);
         const holds = {};
         // (Up is a ride with all four: part 19. Earth's own hold is asked for with Earth alone.)
         for (const [m, el] of [['tap', 'fire'], ['side', 'water'], ['circle', 'air'], ['tap', 'earth']]) {
@@ -156,16 +156,16 @@ const W = 852, H = 393;
         }
         const heads = await ev(async () => {           // straight down on them, five times: it must land, not stand on their head
             const L = __EL.lab, h = L.hero.body, t = L.target.body; let n = 0;
-            for (let i = 0; i < 5; i++) { L.moves.clear(); t.position.set(0, 3.5, 0); t.velocity.set(0, 0, 0); h.position.set(0, 5.6, 0.1 * i); h.velocity.set(0, 0, 0); L.moves.cast(L.hero, { ...L.moveOf('air', 'tap', 'air') }, L.target); await __W(450); if (!L.moves.dives.length) n++; }
+            for (let i = 0; i < 5; i++) { L.moves.clear(); t.position.set(0, 3.5, 0); t.velocity.set(0, 0, 0); h.position.set(0, 5.6, 0.1 * i); h.velocity.set(0, 0, 0); L.moves.cast(L.hero, { ...L.moveOf('air', 'down', 'air') }, L.target); await __W(450); if (!L.moves.dives.length) n++; }
             return n;
         });
         check(heads === 5, `a dive onto somebody's head lands (${heads} of 5)`);
         await idle(); await names();
         await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); __EL.lab.motion('up'); });
         stances.air = (await names())[0];
-        const landed = await ev(async () => { await __W(1500); return { h: +__EL.lab.hero.height.toFixed(2), dives: __EL.lab.moves.dives.length }; });
-        check(JSON.stringify(stances) === JSON.stringify({ toward: 'Rolling Boulder', back: 'Stone Wall', left: 'Boulder', right: 'Boulder', air: 'Earth Slam' }) && landed.h < 0.3 && !landed.dives,
-            `toward, back and in the air change the move; dodging sideways doesn't (${JSON.stringify(stances)})`);
+        const landed = await ev(async () => { await __W(2600); const L = __EL.lab, up = +L.hero.height.toFixed(2); for (let i = 0; i < 40 && L.hero.height > 0.3; i++) await __W(200); return { up, h: +L.hero.height.toFixed(2), dives: L.moves.dives.length }; });
+        check(JSON.stringify(stances) === JSON.stringify({ toward: 'Fissure', back: 'Stone Wall', left: 'Boulder', right: 'Boulder', air: 'Stepping Stone' }) && landed.up > 2 && landed.h < 0.3 && !landed.dives,
+            `toward, back and in the air change the move; dodging sideways doesn't; a stepping stone holds them up, and goes back down (${JSON.stringify({ ...stances, ...landed })})`);
     }
 
     // ---- 5
@@ -182,7 +182,7 @@ const W = 852, H = 393;
             const stick = __EL.input.stick; stick.x = 1; L.motion('side'); L.wait = 0; for (let k = 0; k < 40 && L.hero.casting; k++) await __W(30); L.wait = 0; L.motion('side'); for (let k = 0; k < 40 && !L.hero.rush; k++) await __W(20); const x0 = b.position.x, z0 = b.position.z; await __W(250); stick.x = 0;
             return { side: +Math.abs(b.position.x - x0).toFixed(1), toward: +Math.abs(b.position.z - z0).toFixed(1) };
         });
-        check(off.every(n => n === 'Fireball') && string.join() === 'Water Whip,Wave Ride,Bursting Orb,Water Whip' && guard.join() === 'Boulder,Stone Wall' && dodge.side > 1.2 && dodge.side > dodge.toward,
+        check(off.every(n => n === 'Fireball') && string.join() === 'Water Whip,Wave Ride,Water Sickle,Water Whip' && guard.join() === 'Boulder,Stone Wall' && dodge.side > 1.2 && dodge.side > dodge.toward,
             `turned off: moving never changes it; again and again goes along the string; down guards; a rush goes the way you dodge (${JSON.stringify({ off, string, guard, dodge })})`);
     }
 
@@ -193,7 +193,7 @@ const W = 852, H = 393;
             const r = await ev(async el => {
                 const L = __EL.lab, seen = new Set(), idle = [], hit = L.onHit; let done = 0;
                 L.onHit = function (by, to, dmg, o) { if (by.hero && to === L.target) done += dmg; return hit.call(this, by, to, dmg, o); };      // (a partner heals: count the blows, not the health)
-                for (const m of ['tap', 'up', 'side', 'circle']) for (const s of ['still', 'toward', 'back', 'air']) {
+                for (const m of ['tap', 'up', 'side', 'circle', 'down']) for (const s of ['still', 'toward', 'back', 'air']) {
                     L.moves.clear(); L.target.c.hp = L.target.c.maxHp; L.target.slowT = 0;
                     const h = L.hero.body, t = L.target.body; h.position.set(0, 3.6, 4); h.velocity.set(0, 0, 0); t.position.set(0, 3.5, 0); t.velocity.set(0, 0, 0);
                     for (const q of L.fighters) if (!q.hero && q !== L.target) q.body.position.set(40, 5, 40);      // nobody else in the way: they'd be hit instead
@@ -202,12 +202,12 @@ const W = 852, H = 393;
                     done = 0; const mv = L.cast(L.hero, el, m, s, L.target);
                     seen.add(mv.name);
                     await __W(mv.kind === 'rain' ? 2000 : 1300);
-                    if (!['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !(mv.kind === 'leap' && !mv.then) && !(done > 1.5)) idle.push(mv.name);
+                    if (!['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !mv.away && !(mv.kind === 'leap' && !mv.then && !mv.under) && !(done > 1.5)) idle.push(mv.name);
                 }
                 delete L.onHit;
                 return { n: seen.size, idle };
             }, el);
-            check(r.n === 16 && !r.idle.length, `${el} alone: sixteen different moves, and every attack among them hurts (${JSON.stringify(r)})`);
+            check(r.n === 20 && !r.idle.length, `${el} alone: twenty different moves, and every attack among them hurts (${JSON.stringify(r)})`);
         }
         await shot('one-element');
     }
@@ -293,7 +293,7 @@ const W = 852, H = 393;
         const theirs = await ev(async () => {
             const L = __EL.lab; Object.assign(L.set, { opponent: 'ffa', element: 'all', theirs: 'same', skill: 'hard' });
             const { MOVES, HOME, MOTIONS, STANCES, BOT, RIDES, ELEMENTS } = await import('/src/data/training.js'.replace(/^/, location.pathname.replace(/\/[^/]*$/, '')));
-            const mine = new Set(MOTIONS.flatMap(m => STANCES.map(s => MOVES[HOME[m]][m][s].name))), seen = new Set(), c = L.moves.cast;
+            const mine = new Set(MOTIONS.flatMap(m => STANCES.flatMap(s => (HOME[m] ? [HOME[m]] : ELEMENTS).map(e => MOVES[e][m][s].name)))), seen = new Set(), c = L.moves.cast;
             // The way a ride ends (D-034) is theirs as it is yours: only off one they took, and never for the easy ones.
             const rode = new Set(), ends = [], R = L.moves.rides, go = R.start, who = by => L.fighters.indexOf(by);
             R.start = function (by, el, ...a) { const ok = go.call(this, by, el, ...a); if (by.ride) rode.add(`${who(by)} ${RIDES[by.ride.el].end.name}`); return ok; };
@@ -308,7 +308,7 @@ const W = 852, H = 393;
             L.set.skill = 'easy'; const easy = ELEMENTS.some(e => L.open(f, `ride.${e}`)); L.set.skill = 'hard';
             return { ends: [...new Set(ends)], easy, can: new Set([...BOT.near, ...BOT.far, ...BOT.guard]).size, seen: seen.size, other: [...seen].filter(n => !mine.has(n)) };
         });
-        check(theirs.can === 16 && theirs.seen >= 8 && !theirs.other.length && theirs.ends.length && !theirs.easy, `the bots fight with your sixteen moves and the ends of the rides they take, and no others (${JSON.stringify(theirs)})`);
+        check(theirs.can === 20 && theirs.seen >= 8 && !theirs.other.length && theirs.ends.length && !theirs.easy, `the bots fight with your thirty-two moves and the ends of the rides they take, and no others (${JSON.stringify(theirs)})`);
         // Up on a ride before they ever took a step: off it, they still know where to stand. (They stood nowhere, NaN, and it spread to everybody they touched.)
         const first = await ev(async () => {
             const L = __EL.lab, R = L.moves.rides; L.start();
@@ -322,7 +322,7 @@ const W = 852, H = 393;
         const setupBox = await page.locator('.tr-setup').boundingBox();
         await put(2, setupBox.x + 20, setupBox.y + 20); await lift(2); await page.waitForTimeout(500);
         await shot('setup');
-        check(await ev(() => __EL.isPaused() && document.querySelectorAll('.tr-menu .tr-moves .tr-move').length === 5 && document.querySelectorAll('.tr-menu .tr-learned p').length === 6), 'the setup opens, the fight waits, every move is listed');
+        check(await ev(() => __EL.isPaused() && document.querySelectorAll('.tr-menu .tr-moves .tr-move').length === 10 && document.querySelectorAll('.tr-menu .tr-learned p').length === 6), 'the setup opens, the fight waits, every move is listed');
         await page.click('.tr-menu button:has-text("Air")'); await page.click('.tr-menu button:has-text("Fight")');
         check(await ev(() => !__EL.isPaused() && __EL.lab.set.element === 'air' && JSON.parse(localStorage.getItem('elemental.training')).set.element === 'air'), 'one element is a touch away, and it is remembered');
     }
@@ -343,20 +343,23 @@ const W = 852, H = 393;
             if (s.need[0] === 'lock') { await put(2, f.x, f.y); await lift(2); continue; }
             if (process.env.SHOTS && tries[s.title] === 1 && (s.foe || s.ice || s.then || n < 3)) await shot(`lesson-${element}-${n}`);
             // What comes at you: wait for it. An answer counts in the last 0.8 s (ANSWER.secs: 4.8 m at a lesson's 6 m/s).
-            // Missed? Then a little sooner the next time, as anybody would (a slow machine needs it), and round again.
+            // Missed? Then a little later the next time, then sooner (a slow machine needs that), and round again.
             if (s.ice) { await ev(async () => { for (let i = 0; i < 100 && !__EL.lab.hero.held; i++) await __W(40); await __W(300); }); await shot('frozen'); for (let i = 0; i < 20 && await ev(() => !!__EL.lab.hero.held); i++) await draw('tap'); continue; }
-            if (s.foe) await ev(async ([kind, sooner]) => { const L = __EL.lab, m = L.moves, h = L.hero; const t0 = __EL.particles.t; while (__EL.particles.t - t0 < 6) { if (kind === 'answer' ? m.shots.some(q => q.by !== h && q.t > 0 && q.p.distanceTo(h.at(q.p.clone())) < 4.4 + sooner) : kind === 'meet' ? m.above.over(h) : m.shots.some(q => q.by !== h && q.v.y < -6 + sooner * 1.6)) break; await new Promise(r => setTimeout(r, 8)); } }, [s.need[0], (tries[s.title] - 1) % 4 * 0.7]);
+            if (s.foe) await ev(async ([kind, sooner]) => { const L = __EL.lab, m = L.moves, h = L.hero; const t0 = __EL.particles.t; while (__EL.particles.t - t0 < 6) { if (kind === 'answer' ? m.shots.some(q => q.by !== h && q.t > 0 && q.p.distanceTo(h.at(q.p.clone())) < 4.4 + sooner) : kind === 'meet' ? m.above.over(h) : m.shots.some(q => q.by !== h && q.v.y < -6 + sooner * 1.6)) break; await new Promise(r => setTimeout(r, 8)); } }, [s.need[0], [0, -0.7, 0.7, 1.4][(tries[s.title] - 1) % 4]]);
             if (s.stick) await stick(0, s.stick === 'up' ? 1 : -1);
             if (s.jump) await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); });
             if (!s.foe) await ev(() => __W(100));
-            if (s.ride) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 60 && !(__EL.lab.coach.rest > 0); i++) await __W(60); }); await lift(2); await ev(() => __W(900)); }
+            if (s.need[0] === 'steer') { await draw(s.draw, { stay: true }); for (const d of [20, 45, 70, 95, 120]) await put(2, 665, 211 - d); await ev(() => __W(400)); await lift(2); }
+            else if (s.ride) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 60 && !(__EL.lab.coach.rest > 0); i++) await __W(60); }); await lift(2); await ev(() => __W(900)); }
             else if (s.hold) { await draw(s.draw, { stay: true }); await ev(async () => { for (let i = 0; i < 40 && !__EL.lab.holdOn; i++) await __W(50); }); await lift(2); }
             else {
                 // Without moving, a string is the same motion over again, and a guard is a swipe down after it.
                 const back = movement === 'off' && (s.need[1]?.endsWith('.back') || s.need[0] === 'block'), times = movement === 'off' ? { toward: 2, air: 3 }[s.need[1]?.split('.')[1]] || 1 : 1;
+                if (s.before) { await draw(s.before); await idle0(); await ev(() => __W(80)); }
                 for (let i = 0; i < times; i++) { if (i) await idle0(); await draw(s.draw, { quick: !!s.foe }); }
                 if (back) { await idle0(); await draw('down'); }
-                if (s.then) { await stick(null); await idle0(); await ev(() => __W(80)); await draw(s.then); await ev(() => __W(600)); }
+                // (A Spike as anybody would: when they go up, and the list says so beside the swipe down.)
+                if (s.then) { await stick(null); if (s.title === 'Spike') await ev(async () => { const t = __EL.particles.t; while (__EL.particles.t - t < 1.6 && __EL.lab.list().find(q => q.motion === 'down')?.combo !== 'Spike') await __W(10); }); else { await idle0(); await ev(() => __W(80)); } await draw(s.then); await ev(() => __W(600)); }
             }
             await ev(s => __W(s ? 500 : 60), s.foe);
             await stick(null);
@@ -378,9 +381,9 @@ const W = 852, H = 393;
                 await new Promise(r => requestAnimationFrame(r));
                 const c = f.casting, g = L.panel.tags.get(f); if (g && g.tell.style.display !== 'none') out.rings++;
                 if (c && c !== was) {
-                    const mv = c.mv, guard = __T.WINDUP[mv.kind] === 'braced', shape = __T.WINDUP[mv.dive || mv.then?.dive ? 'dive' : mv.kind];
+                    const mv = c.mv, guard = ['guard', 'wall', 'heal'].includes(mv.kind), shape = `${__T.wayOf(mv).join('.')}.wind`;
                     out.blows++; out.shapes[f.posing?.mode] = (out.shapes[f.posing?.mode] || 0) + 1;
-                    if (shape && f.posing?.mode !== shape && c.of > 0.05) out.wrong.push([mv.name, f.posing?.mode]);
+                    if (!f.posing?.mode?.startsWith(shape) && c.of > 0.05) out.wrong.push([mv.name, f.posing?.mode]);
                     if (!guard && !mv.id?.endsWith('.ride') && c.of < __T.SKILL.normal.windup - 0.01 && L.over === null) out.quick.push([mv.name, +c.of.toFixed(2)]);
                 }
                 was = c; f.breath = 1; f.winded = false;

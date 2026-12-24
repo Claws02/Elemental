@@ -10,13 +10,64 @@ A separate place to try new controls and moves before the game takes them. **Tit
 | Tap another enemy · tap the crosshair (above Jump) | That one instead · the next one round |
 | Hold the crosshair | Targeting off: the regular controls for everything, fights too, as in the story. Again: on. It is remembered |
 | Right thumb, anywhere: **tap / swipe up / swipe sideways / circle** | Fire / Earth / Water / Air |
-| Keep the thumb down after any of them | That element kept up: jet, stone after stone, stream, cyclone |
+| **Swipe down** | The element you used last, coming down |
+| Keep the thumb down after a stroke and **drag** | You lead what you sent: across, up, slower, back. Let go: it turns in at them |
+| Keep the thumb down after any of them, **still** | That element kept up: jet, stone after stone, stream, cyclone. Drag to aim it |
 | Any move, then **hit** with a different element within 5 s | They combine (six ways). The first need not land. The element waiting circles you, and the list shows what each motion would make: *Water Whip → Freeze* |
 | Nobody locked on | The game's own controls, unchanged |
 
 Swiping up on the left thumb jumps as well, so the right one stays free.
 
-**Lessons** (Setup → Lessons) teach whichever element is chosen, or all four: all sixteen moves on its list, the held one, how to stop what falls on you, how to meet it in the air, how to answer a shot, how to get out of ice, and what your own wall makes. They are built from the move lists, so a new move is taught as soon as it exists. Your partner throws what a step needs, slowly, and the card says *now!* Any step can be skipped, and Setup goes straight to a chapter.
+**Lessons** (Setup → Lessons) teach whichever element is chosen, or all four: every move on its list, how to lead one, the held one, how to stop what falls on you, how to meet it in the air, how to answer a shot, how to get out of ice, and what your own wall makes. They are built from the move lists, so a new move is taught as soon as it exists. Your partner throws what a step needs, slowly, and the card says *now!* Any step can be skipped, and Setup goes straight to a chapter.
+
+## What a stroke means (D-036)
+
+The way your thumb goes is the way the element goes. **Tap**: straight at them. **Up**: it rises. **Sideways**: it sweeps across. **Circle**: it goes round. **Down**: it comes down. The left thumb says how: **still**, the plain move; **toward**, you go with it; **back**, it defends you; **in the air**, the move made from above.
+
+| | still | toward | back | in the air |
+|---|---|---|---|---|
+| Fire tap | Fireball | Flame Dash | Backdraft | Dragon Breath |
+| Fire up | Flame Pillar | Rising Fist | Fire Wall | Rocket Jump |
+| Fire side | Flame Whip | Wheel of Fire | Fire Fan | Twin Crescents |
+| Fire circle | Ring of Fire | Ember Burst | Flame Cloak | Fire Swarm |
+| Fire down | Meteor | Axe Kick | Fire Rain, as a curtain | Inferno |
+| Earth tap | Stone Shot | Stone Ram | Gravel Spray | Stone Javelin |
+| Earth up | Boulder | Fissure | Stone Wall | Stepping Stone |
+| Earth side | Swinging Stone | Rolling Boulder | Mud Pit | Shard Fan |
+| Earth circle | Sinkhole | Quake | Stone Armour | Orbiting Stones |
+| Earth down | Falling Stones | Rock Fist | Stone Slide | Earth Slam |
+| Water tap | Water Bolt | Water Drill | Water Cannon | Ice Spears |
+| Water up | Geyser | Tidal Wave | Healing Spring | Waterspout |
+| Water side | Water Whip | Wave Ride | Water Shield | Water Sickle |
+| Water circle | Whirlpool | Ice Ring | Mist Veil | Bursting Orb |
+| Water down | Waterfall | Splash Kick | Undertow | Downpour |
+| Air tap | Air Bullet | Palm Strike | Backstep Shot | Gust |
+| Air up | Lift | Rising Gale | Wind Leap | Updraft |
+| Air side | Wind Blade | Slipstream | Crosswind | Blade Storm |
+| Air circle | Whirlwind | Rush Past | Deflect | Eye of the Storm |
+| Air down | Downburst | Leap Strike | Pressure | Falling Gale |
+
+**Leading it** (`Steer.js`, numbers `STEER`). The stroke is over when it turns a corner, or stops a moment and goes on.
+
+| What you sent | follows your thumb |
+|---|---|
+| A shot | bends, lifts, stops, comes back; flies slower while led |
+| A wave, a wheel, a rolling boulder | turns; slows and comes back |
+| Something falling, a ring, a wall, a pillar still gathering | drifts, slides |
+| A whip | is kept going, and swung: it strikes again, for less |
+| A breath | is turned, once |
+| You (rushing, leaping, diving) | turn, climb, drift |
+
+**One after another** (`Chains.js`, numbers `CHAIN`, `FINISH`), on top of the pairs and the walls below:
+
+| Do | Makes |
+|---|---|
+| Throw them up, then swipe down before they land | **Spike**: driven into the ground |
+| Circle, then tap | **Closing Ring**: the ring round them shuts |
+| Sideways, then sideways the other way | **Return Cut**: harder, and the first one comes back too |
+| A pair, then swipe down within 3 s | Freeze → **Shatter** · Firestorm → **Fire Tornado** · Lava → **Eruption** · Steam → **Scalding Rain** · Mud → **Swallowed** · Sandstorm → **Buried** |
+
+The list on screen names the one you could make now, beside its stroke.
 
 ## A move takes time
 
@@ -28,7 +79,7 @@ Swiping up on the left thumb jumps as well, so the right one stays free.
 
 - **Breath** is the ring round the crosshair: about a fifth of it comes back each second. The same move again within 3 s uses half as much again, and more each time after (up to three times); a move of another element uses a little less. Answering a blow (blocked, met, returned, or knocked out of their hands) gives back 30%. Out of it, everything is 1.7 times slower until a third is back. Nothing is ever refused.
 - A held motion lasts as long as the breath: a little over three seconds. By hand, a throw, a gust and a steady stream use it too.
-- Struck hard while winding up, you lose the move. So do they. **What is coming shows in the body, and in where the element gathers** (`WINDUP`, `GATHER`): one arm out and full, something straight at you; crouched with it at the heels, a charge; squatting, the ground stirring, along or out of the ground; arms up and it overhead, out of the sky; arms wide and it circling, something that stays; curled up round it, all round them; both hands at the hip, a breath; forearms crossed, a guard. For beginners, Setup has **warning rings** (off): one closes on whoever is about to strike you, one on you when it is time to answer.
+- Struck hard while winding up, you lose the move. So do they. **What is coming shows in the body, and in where the element gathers** (`WINDUP`, `GATHER`): one arm cocked back, something straight at you; low with the hands to the ground, up out of it; both hands at one hip, across, from that side; arms wide and turning, round; arms back over the head, down on you. Leaning in, they are coming with it; leaning back, it is a guard. Afterwards the body follows through the same way, for you and for them. No rings mark it, unless asked for (Setup).
 - A motion made while resting is kept, up to 0.9 s, as you meant it: one begun in the air is still the air move.
 
 | Either order | Makes |
@@ -62,18 +113,18 @@ Every move is a thing in the world, whoever made it, and meets every other (`Cla
 | | swipe up: earth | **Battering Wall**: all of it, along the ground |
 | | circle: air | **Shard Storm**: blown to pieces |
 | | tap: fire | **Molten Wall**: the top half, red hot |
-| Fire (tap, moving back) | circle: air | **Walking Fire** |
+| Fire (swipe up, moving back; needs a mix without Earth) | circle: air | **Walking Fire** |
 | | sideways: water | **Scalding Cloud** |
 
 **A shot nearly on you** (the last 0.8 s) is answered by the move you make: earth catches a stone and throws it back, water leads water round and returns it, fire takes a fire in and hits harder, air blows any of them back.
 
 ## From above
 
-Ten moves come down on somebody. They fall for 0.9 s, with a ring where they will land.
+Eleven moves come down on somebody. They fall for 0.9 s, with a ring where they will land.
 
 | Stopped by | |
 |---|---|
-| A **stone wall** | bends over whoever is behind it, a slab you could stand on. It takes any one of the ten. Somebody diving lands on it |
+| A **stone wall** | bends over whoever is behind it, a slab you could stand on. It takes any one of them. Somebody diving lands on it |
 | A **crosswind** | slants over you: light things are thrown back, heavy ones and divers aside |
 | A **wall of fire** | arches over: boils off water and ice. Stone and divers come through |
 | **Any guard** | takes most of it, all round the body |
@@ -92,9 +143,9 @@ The hero, the Wielders and, for ice, beasts: by one rule (`States.js`). What is 
 | **Soaked** | any water, or standing in it | Drips; fire does less and won't catch; ice takes sooner and holds longer | dries in 5 s, sooner by fire |
 | **Alight** | most fire | flames on the limbs, streaming as they run | burns out · water, a puddle or the pond |
 | **Muddy** | Mud, Mud Pit | slow | washed off · fire bakes it to **clay**, held 1.5 s |
-| **Knocked down** | Rolling Boulder, Stone Ram, Earth Slam, Meteor, Tidal Wave, Waterfall, Downburst, Lava | on their back for about a second | up again |
-| **Thrown up** | Geyser, Lift, Updraft, Firestorm | turning over in the air, no control | they land |
-| **Held by the feet** | Sinkhole | can cast, can't walk | 1.8 s, or a dash or leap |
+| **Knocked down** | Rolling Boulder, Stone Ram, Rock Fist, Earth Slam, Meteor, Axe Kick, Tidal Wave, Waterfall, Undertow, Downburst, Spike, Buried, Lava | on their back for about a second | up again |
+| **Thrown up** | Geyser, Lift, Rising Gale, Updraft, Firestorm | turning over in the air, no control | they land |
+| **Held by the feet** | Sinkhole, Swallowed | can cast, can't walk | 1.8 s, or a dash or leap |
 | **Blind** | Steam, Sandstorm | a veil over the screen; aims wide | it clears |
 | **On ice** | a frozen puddle | feet go on where they were going | off the ice |
 
@@ -115,7 +166,7 @@ What an element **lands** in a round makes it grow: 45 damage, then 120 (×1.22,
 
 ## Each move is a story
 
-Source, travel, impact, aftermath: fire is lit at the hand, drags smoke, clings, and leaves embers and scorch; stone is torn out of a hole it leaves, sheds grit, breaks, and lies there; water is drawn from the nearest of it, breaks, and lies in puddles that freeze, boil or carry a wave; air is seen by what it carries (dust, leaves, cloaks, grass, flames, loose stones). `qa/stories.js` holds all 64 to it: each beat came, in order; its matter was in the world; the same frozen frame differs with and without it; and the place is not as it was afterwards.
+Source, travel, impact, aftermath: fire is lit at the hand, drags smoke, clings, and leaves embers and scorch; stone is torn out of a hole it leaves, sheds grit, breaks, and lies there; water is drawn from the nearest of it, breaks, and lies in puddles that freeze, boil or carry a wave; air is seen by what it carries (dust, leaves, cloaks, grass, flames, loose stones). `qa/stories.js` holds all 80 to it: each beat came, in order; its matter was in the world; the same frozen frame differs with and without it; and the place is not as it was afterwards.
 
 **What limits it, and the way round.** No claim that this is as good as it gets: twice a "can't" turned out wrong.
 
@@ -143,9 +194,9 @@ What would lift it next is the characters themselves: finer models, and a caster
 
 Rounds won, attacks landed and damage taken are kept for each way, side by side.
 
-**All elements, one, or any few.** Each keeps its own motion, and the motions of those you leave out go to the ones you have: one element has sixteen moves, two have eight each. For training and duels, not for the story.
+**All elements, one, or any few.** Each keeps its own motion, and the motions of those you leave out go to the ones you have: one element has twenty moves; with all four you have thirty-two. For training and duels, not for the story.
 
-**Against:** practice partners who never hit back, birds, a duel, three on one, last one standing, beasts, a golem. Three levels of skill, and whether you can be hurt. **Their moves** are the same sixteen as yours unless you choose otherwise.
+**Against:** practice partners who never hit back, birds, a duel, three on one, last one standing, beasts, a golem. Three levels of skill, and whether you can be hurt. **Their moves** are the same as yours unless you choose otherwise.
 
 ## Online duel
 
@@ -173,9 +224,11 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 
 | File | What |
 |---|---|
-| `src/data/training.js` | every number: 64 moves, holds, combinations, opponents, skill, camera |
+| `src/data/training.js` | every number: 80 moves, holds, combinations, opponents, skill, camera |
 | `src/training/Motions.js` | reads the thumb and the stick (pure, unit-tested) |
 | `src/training/Moves.js` | does a move, for any fighter against any other |
+| `src/training/Steer.js` | how what you sent follows the thumb |
+| `src/training/Chains.js` | moves that go on from one another |
 | `src/training/Stories.js` | what each element does from source to aftermath, as seen |
 | `src/training/Matter.js` | what they are made of: flames, loose stone, water, puddles, dust, leaves, gusts |
 | `src/training/Spectacle.js` | spikes of stone and ice, the sheet of a wind wall |
@@ -191,6 +244,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/training/Panel.js` | the setup, health over heads, the list, the trail |
 | `scripts/scenes/training.mjs` | the place: a 48 m ring, a pond, a stone yard, things to break, ruins to climb |
 | `qa/training.js` | the probe (`node qa/training.js 5 9` runs only those checks; 12 to 17 are the Lessons) |
+| `qa/steer.js` | proof of steering, of the nine combinations, of the bots at both, of thirty body shapes |
 | `qa/stories.js` | proof of the stories, the meetings, the wall moves, the hands, power, time, what falls and what holds (`node qa/stories.js fire above`) |
 
 The game's side is four small hooks: `lab` in `Game.js`, `Creatures.spawn`, `Vitals.soften`, and the scene's name in `main.js`.
@@ -200,7 +254,7 @@ The game's side is four small hooks: `lab` in `Game.js`, `Creatures.spawn`, `Vit
 - **Water runs out nowhere.** D-023's drawn-and-carried water isn't in this trial: all four elements come from your hands.
 - **Battle royale.** Last one standing plays the format against bots; online is two players (below).
 - **Quick match with strangers.** It needs a server that checks what phones report (D-031).
-- Sixteen moves for a creature: beasts and birds keep their own attacks.
+- These moves for a creature: beasts and birds keep their own attacks.
 
 ## Carried by your element (D-034)
 

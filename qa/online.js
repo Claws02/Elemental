@@ -58,7 +58,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await b.press('Ready');
     const go = async () => (await Promise.all([a, b].map(p => p.until(() => __EL.lab.versus.fighting && !__EL.lab.versus.waiting && __EL.lab.on && !__EL.lab.over)))).every(Boolean);
     const on = await go(), who = await Promise.all([a, b].map(p => p.ev(() => ({ mix: __EL.lab.set.element, z: __EL.player.position.z, rz: __EL.lab.versus.rival.body.position.z, list: __EL.lab.list().map(q => q.el), name: __EL.lab.versus.rival.name }))));
-    check(on && hidden && who[0].mix === 'fire+air' && who[1].mix === 'all' && who[0].list.join() === 'fire,fire,air,air' && who[1].list.join() === 'fire,earth,water,air' && who[1].name === 'Rival: Fire, Air', `each picks without the other knowing, and fights with that (${JSON.stringify(who)})`);
+    check(on && hidden && who[0].mix === 'fire+air' && who[1].mix === 'all' && who[0].list.slice(0, 4).join() === 'fire,fire,air,air' && who[1].list.slice(0, 4).join() === 'fire,earth,water,air' && who[1].name === 'Rival: Fire, Air', `each picks without the other knowing, and fights with that (${JSON.stringify(who)})`);
     check(Math.sign(who[0].z) === -Math.sign(who[1].z) && [0, 1].every(i => Math.abs(who[i].rz - who[1 - i].z) < 0.7), 'they stand facing each other, in the same places on both screens');
     check(await a.ev(() => { __EL.pause(true); return !__EL.isPaused(); }), 'a duel can\u2019t be paused');
 
@@ -115,6 +115,12 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const back = await a.until(() => __EL.vitals.health < 99, null, 8000); await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(B.them - A.me) < 2; });
     check(back && await b.ev(() => window.__turned) && B.me > 99 && Math.abs(B.them - A.me) < 2, `a shot sent back comes back on the screen of whoever threw it (${A.me.toFixed(0)} · ${B.them.toFixed(0)})${back ? '' : ` [thrower: ${await a.ev(() => __tale.join('; '))}] [other: ${await b.ev(() => __tale.join('; '))}]`}`);
 
+    // Led by the thumb on one screen, it bends on the other, the same way.
+    await fresh();
+    const far = b.ev(async () => { const L = __EL.lab, P = []; const t = performance.now(); while (performance.now() - t < 9000) { const s = L.moves.shots.find(s => s.by.net && s.t > 0); if (s) P.push(s.p.x); else if (P.length) break; await new Promise(r => requestAnimationFrame(r)); } return P.reduce((a, x) => Math.abs(x) > Math.abs(a) ? x : a, 0); });
+    const near = await a.ev(async () => { const L = __EL.lab, t = {}; const B = L._leading(t, { x: 0, y: 0 }); L.cast(L.hero, 'fire', 'tap', 'still', L.target, { bend: B }); L._lead(t.lead, 60, 0); let out = 0; const t0 = performance.now(); let seen = false; while (performance.now() - t0 < 9000) { const s = L.moves.shots.find(s => s.by.hero && s.t > 0); if (s) { seen = true; if (Math.abs(s.p.x) > Math.abs(out)) out = s.p.x; if (s.t > 0.35) L._unlead(); } else if (seen) break; await new Promise(r => requestAnimationFrame(r)); } L._unlead(); return out; }), theirs = await far;
+    check(Math.abs(near) > 1 && Math.abs(theirs) > 1 && near * theirs > 0, `a fireball led aside bends on both screens, the same way (${near.toFixed(1)} · ${theirs.toFixed(1)} m)`);
+
     // The same word come before the shot has left the hand here: a slow phone against a quick one.
     await fresh();
     const soon = await a.ev(() => { const L = __EL.lab, V = L.versus, h = L.hero.at(L.hero.body.position.clone ? L.hero.body.position.clone() : { ...L.hero.body.position }); V.gone = []; L.cast(L.hero, 'fire', 'tap', 'still', L.target); const n = L.moves.shots.length; V._do(['t', 'Fireball', h.x, h.y, h.z > 0 ? h.z - 5 : h.z + 5, 0, 0, h.z > 0 ? 24 : -24]); return n; });
@@ -144,7 +150,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await a.page.waitForTimeout(1500);
     for (const p of [a, b]) await p.ev(() => { __EL.vitals.invulnerable = false; });
     [A, B] = [await state(a), await state(b)];
-    check(!errors.length && await a.ev(() => __EL.lab.versus.fighting) && await b.ev(() => __EL.lab.versus.fighting), `all 64 moves cross the line both ways${errors.length ? ': ' + errors[0] : ''}`);
+    check(!errors.length && await a.ev(() => __EL.lab.versus.fighting) && await b.ev(() => __EL.lab.versus.fighting), `all 80 moves cross the line both ways${errors.length ? ': ' + errors[0] : ''}`);
 
     // ---- the line drops
     await fresh();
