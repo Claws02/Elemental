@@ -670,7 +670,7 @@ export class Moves {
 
     _sweep(by, mv, target, to) {
         const p = by.body.position, q = target.body.position, far = Math.hypot(q.x - p.x, q.z - p.z);
-        const w = { by, mv, to: target, d: to.clone(), s: mv.way || 1, t: 0, a: null, R: mv.tip ? Math.max(2, Math.min(mv.reach, far)) : mv.reach, up: Math.max(-1, Math.min(0.5, Math.atan2(q.y - p.y, Math.max(1, far)))), hit: new Set(), at: new THREE.Vector3(), tick: 0, key: Symbol('sweep') };
+        const w = { by, mv, to: target, d: to.clone(), s: mv.way || 1, t: 0, a: null, far: Math.max(1, far), y: q.y, R: mv.tip ? Math.max(2, Math.min(mv.reach, far)) : mv.reach, up: 0, hit: new Set(), at: new THREE.Vector3(), tick: 0, key: Symbol('sweep') };
         this.sweeps.push(w);
         this.tell(mv, 'travel', { fire: 'a fan of flame, swung across', earth: 'a stone, swung round on the end of nothing', water: 'a blade of water, swung across', air: 'swung across' }[mv.el]);
         this.sound({ fire: 'whoosh', earth: 'throw', water: 'wave', air: 'gust' }[mv.el], 1, p);
@@ -691,7 +691,7 @@ export class Moves {
                 continue;
             }
             if (w.flail) { const e = 1 - Math.exp(-9 * dt); w.a += (B.x * STEER.lash.arc - w.a) * e; w.up += (Math.max(-0.1, B.y) * 0.9 - w.up) * e; }
-            else { const u = w.t / secs, e = u * u * (3 - 2 * u); w.a = w.s * mv.arc * (e - 0.5) + (Steer.led(B) ? B.x * 0.6 : 0); if (Steer.led(B)) w.R = Math.max(2, Math.min(mv.reach * 1.25, w.R + B.y * 9 * dt)); }
+            else { const u = w.t / secs, e = u * u * (3 - 2 * u); w.up = Math.max(-1, Math.min(0.5, Math.atan2(w.y - y0, w.far))); /* falling as they swing, still at where it was meant */ w.a = w.s * mv.arc * (e - 0.5) + (Steer.led(B) ? B.x * 0.6 : 0); if (Steer.led(B)) w.R = Math.max(2, Math.min(mv.reach * 1.25, w.R + B.y * 9 * dt)); }
             const d = Steer.turned(w.d.clone(), w.a, w.up), from = new THREE.Vector3(p.x, y0, p.z), reach = this._reach(by, from, d, w.R, mv.el), R = from.distanceTo(reach);
             w.at.copy(reach); if (!w.flail) w.at.y = Math.max(Ground.height(reach.x, reach.z) + 0.7, w.at.y);
             this._swinging(w, hand, d, R, dt);

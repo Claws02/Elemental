@@ -55,7 +55,7 @@ jobs:
           - group: arena-lessons-2
             probes: training:15,16,17 steer
           - group: matter-1
-            probes: stories:time,above,states
+            probes: stories:time,above,states stories:fall
           - group: matter-2
             probes: stories:clash,wall,hands stories:ride,power training:1,2,3,4,5
           - group: matter-3

@@ -104,6 +104,7 @@ export class Hands {
     }
     update(dt) {
         const g = this.g, C = this.m.clashes, w = g.air.wind, s = g.water.stream, j = g.jet;
+        if (g.intent.state !== 'idle') this.hero.used = g.intent.element;      // what they last used, by hand too
         // Kept up, they use breath as a held motion does; out of it, they stop.
         if (w || s || j.on) { this._spend((TEMPO.hand.steady + TEMPO.back) * dt); if (this.hero.breath <= 0) { g.intent.release({ flick: false, vx: 0, vy: 0, x: 0, y: 0 }); this.arena.spent(); return; } }
         if (w) {                                                    // a steady wind leans on what flies through it

@@ -33,6 +33,9 @@ const rnd = k => (Math.random() - 0.5) * 2 * k, clamp = (v, a, b) => Math.max(a,
 /** Where their body is on screen, which a long frame puts a little behind where physics has it: what carries them is drawn there. */
 const _drawn = f => { const q = (f.hero ? f.player.rig.root : f.c.model.root).position; return _at.set(q.x, q.y + f.radius, q.z); };
 
+/** The element they used last is air (or, before the first, air is all they have). */
+const _airy = f => f.used ? f.used === 'air' : !!f.home && Object.values(f.home).every(e => e === 'air');
+
 export class Rides {
     constructor(moves) { this.m = moves; }
     get list() { return this.m.arena.fighters.filter(f => f.ride); }
@@ -71,7 +74,7 @@ export class Rides {
     off(by, how = 'let') {
         const r = by.ride, m = this.m;
         if (!r) return;
-        by.ride = null; by.posing = null; by.restT = Math.max(by.restT, RIDE.rest); by.soft = r.el;
+        by.ride = null; by.posing = null; by.restT = Math.max(by.restT, RIDE.rest); by.soft = by.used = r.el;
         m.M.hoses.delete(r);
         const p = by.body.position, E = RIDES[r.el].end, y = p.y - by.radius;
         if (r.el === 'earth') { m.M.shatter({ x: p.x, y, z: p.z }, 7, 0.16, 2.5); } else m.splash(r.el, { x: p.x, y, z: p.z }, 0.8, 0.5, r.mv);
@@ -90,9 +93,9 @@ export class Rides {
     before(dt) {
         for (const f of this.m.arena.fighters) {
             // Set down by the element: nobody is hurt by the end of a ride.
-            if (f.soft) { if (f.hero) f.vitals._vy = 0; if (f.body.velocity.y < -9) f.body.velocity.y = -9; if (f.height < 0.2 || f.ride) f.soft = false; }
-            // Off the wind you float down; off anything else you drop.
-            if (f.hero && this.m.g.glide) this.m.g.glide.barred = !!f.ride || (!!f.soft && f.soft !== 'air');
+            if (f.soft) { if (f.body.velocity.y < -9) f.body.velocity.y = -9; if (f.height < 0.2 || f.ride) f.soft = false; }
+            // With air in your hands you float down; with anything else you drop. A fall never hurts here: what they do to you does.
+            if (f.hero) { f.vitals._vy = 0; if (this.m.g.glide) this.m.g.glide.barred = !!f.ride || !_airy(f); }
             const r = f.ride;
             if (!r) continue;
             if (!f.alive || f.held) { this.off(f, 'lost'); continue; }
