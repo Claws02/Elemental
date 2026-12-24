@@ -3,6 +3,11 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · The phone's own speed card
+
+- **Measured on an iPhone** (`?bench=arena`, PR #20's version, before the new moves): calm 59.4 fps (slowest 1% 45.5, 1.4% late), a fight 59.9 (45.5, 1.7%). The game itself takes about 3 ms a frame, a still picture 5 ms: of 16.7. Glow, people and scenery about 1 ms each; ground, grass, elements and sky under what the phone's clock can tell.
+- **So:** the ground is not next (headless it was a third; on the phone it isn't). What is odd: the picture was drawn at 1.2× and level 2, then 1, where it starts at 1.5× and level 0, though by these numbers there is room. A guess, not checked: slow frames while the arena loads take the picture down, and it climbs back a step at a time.
+
 ## 2026-12-24 · Eighty moves you can lead, and swiping down
 
 - **Why:** a phone playtest: the moves didn't make sense together, swiping down did nothing, and what you throw should be yours to control. The list, steering after casting and the down swipe were chosen from three questions and approved as a list (D-036). Training Arena and duels only.
@@ -14,10 +19,11 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Found by the lessons' probe and fixed:** Flame Pillar and Fissure threw people so low (0.5 m, 0.75 m) that they had landed before a Spike could be made: both throw as a geyser does or higher, and whoever is thrown hangs a moment at the top. What still fell from one lesson, and the wall you had raised, were in the way of the next: each step starts on clear ground. A lesson of three strokes showed two.
 - **Two people charging each other, fixed:** one could hit before the game saw that they had met, more often the slower the frames. Now they always meet (`stories.js clash`: 0 of 3 before, 3 of 3 after).
 - **A Spike on a slow phone, fixed:** at 10 frames a second the swipe takes about 0.4 s to read, and they had landed by then. A swipe begun while they are up counts (none of 27 missed since).
+- **Resting, then dragging, on a slow phone, fixed:** at 10 frames a second there were two frames for it before the jet began. There are at least five now; at 60 nothing changes.
 - **The lessons' driver** tried ever earlier when it had answered too soon: 5 tries where 1 or 2 do. It tries later first.
 - **Protocol:** one new message (`b`), passed on by the server unread, so the live server needs no change. The names of moves changed places: two phones must both have the new version, which Pages gives them on a reload.
 - **Cost, headless:** a new move adds at most 28 draw calls to a calm arena, an old one 27.
-- **Verified:** `qa/all.sh`, all 17 groups, before the last fix to the Spike; that fix by itself, 27 times at about 10 frames a second. The arena groups after it: see the pull request. Not run: `qa/playthrough.js`.
+- **Verified:** `qa/all.sh`, all 17 groups, before the last fix to the Spike; that fix by itself, 27 times at about 10 frames a second. After it, all six arena groups; and `steer` at about 10 frames a second (`THIN=0`), where one check's quick tap was sent so slowly that it was a hold: sent at once now. Not run: `qa/playthrough.js`.
 - **Not verified:** a phone. Whether steering is ever started by accident by a real thumb is the first question of `playtests/PLAYTEST_08.md`.
 
 ## 2026-12-23 · Fewer things to draw, and a speed test for the phone

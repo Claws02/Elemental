@@ -55,12 +55,15 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             let [x, y] = stroke[0];
             // A finger that rests and drags has a quarter of a second for it: made in the page, frame by frame, or a slow machine is always too late.
             if (stroke.length === 1) await ev(async ([x, y, steps, rest]) => { const L = __EL.lab, f = () => new Promise(r => requestAnimationFrame(r)); L.press(x, y); await until(() => L.touch?.beat || L.holdOn, 1); for (const [dx, dy] of steps) { for (let i = 0; i < 6; i++) { x += dx / 6; y += dy / 6; L.drag(x, y); await f(); } await W(rest); } L.release({ x, y }); }, [x, y, steps, rest]);
-            else await touch('touchStart', x, y);
+            // A quick one is sent all at once: point by point, each waits for a frame, and at ten a second a tap is a hold.
+            if (stroke.length > 1 && !steps.length) { await Promise.all([touch('touchStart', x, y), ...stroke.slice(1).map(q => touch('touchMove', ...q)), touch('touchEnd')]); return seen(); }
+            if (stroke.length > 1) await touch('touchStart', x, y);
             for ([x, y] of stroke.slice(1)) await touch('touchMove', x, y);
             if (stroke.length > 1) for (const [dx, dy] of steps) { for (let i = 0; i < 3; i++) { x += dx / 3; y += dy / 3; await touch('touchMove', x, y); } if (rest) await ev(s => W(s), rest); }
             if (stroke.length > 1) await touch('touchEnd');
-            return ev(async () => { const P = await __P; await W(0.1); const X = P.map(p => p.x), dz = P.map(p => p.z); return { name: __EL.lab.moves.tales.at(-1)?.name, led: !!__EL.lab.moves.tales.at(-1)?.steer, hit: __h.stop().length, out: X.length ? Math.max(...X.map(Math.abs)) : -1, side: X.length ? X.reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0) : 0, up: P.length ? Math.max(...P.map(p => p.y)) - P[0].y : 0, back: P.some((p, i) => i > 3 && p.z > P[i - 3].z + 0.25) }; });
+            return seen();
         };
+        const seen = () => ev(async () => { const P = await __P; await W(0.1); const X = P.map(p => p.x), dz = P.map(p => p.z); return { name: __EL.lab.moves.tales.at(-1)?.name, led: !!__EL.lab.moves.tales.at(-1)?.steer, hit: __h.stop().length, out: X.length ? Math.max(...X.map(Math.abs)) : -1, side: X.length ? X.reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0) : 0, up: P.length ? Math.max(...P.map(p => p.y)) - P[0].y : 0, back: P.some((p, i) => i > 3 && p.z > P[i - 3].z + 0.25) }; });
         const tap = [[600, 200]], up = [[600, 260], [602, 230], [603, 200], [604, 170]];
         const plain = await go([[600, 200], [601, 200]], [], {}), plainUp = await go(up, [], {});
         check(plain.name === 'Fireball' && plain.hit && plain.out < 0.6 && !plain.led && plainUp.name === 'Boulder' && !plainUp.led, `a quick tap or swipe goes as it always did, straight at them (${JSON.stringify([plain, plainUp])})`);

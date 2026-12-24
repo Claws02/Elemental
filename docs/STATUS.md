@@ -9,7 +9,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 - **Four phases on the fights, one PR each, the next only after the last is played** (asked for 2026-12-23): 1 what the playtest felt (D-033, built; waiting on `playtests/PLAYTEST_04.md`), 1b the four rides and what skill opens (D-034, built ahead of 2 because it was asked for; waiting on `playtests/PLAYTEST_05.md`), 2 the arena's controls in the Cistern flock, 3 bodies and weight, 4 balance by bots and three proposals to come back for.
 - **Eighty moves by direction, swipe down, steering, nine more combinations** (D-036, arena and duels only): built, waiting on `playtests/PLAYTEST_08.md`.
-- **Fewer things to draw, and `?bench=arena`**: waiting on `playtests/PLAYTEST_07.md`; its card decides whether the ground is next.
+- **Fewer things to draw, and `?bench=arena`** (PR #20, merged): the phone's card is in (2026-12-24, `LOG.md`): 59 to 60 fps, and the ground costs nothing worth having there, so it stays. The picture was held back (1.2×, level 2 then 1) with room to spare: next, why, in `engine/Pace.js`.
 - **Faster checks, and two faults they had been too slow to see** (branch `claude/pensive-euler-ww8kl8`): see `LOG.md`.
 - **No warning rings, and 60 fps held** (D-035, `engine/Pace.js`, PR #18, merged): waiting on `playtests/PLAYTEST_06.md`. Also fixes a rare fight where every computer Wielder stopped dead (since D-034).
 - **Online duels have a live server** (D-031, [`TRAINING.md`](TRAINING.md)): `server/` is on Caleb's Cloudflare since Dec 23 at `https://elemental-online.calebtlawson.workers.dev`, and `src/data/net.js` points at it (branch `claude/duels-server-live`). Next: two phones, one on Wi-Fi and one on mobile data.
@@ -39,7 +39,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 ## Waiting on Caleb
 
 - Play `playtests/PLAYTEST_08.md` (5 min): the new moves.
-- Play `playtests/PLAYTEST_07.md` (3 min) and send the card.
+- `playtests/PLAYTEST_07.md`, questions 2 to 5 (the card is in).
 - Play `playtests/PLAYTEST_06.md` (5 min): reading the opponent without rings, and the frame rate.
 - Play `playtests/PLAYTEST_03.md` (15 min): the creature arena and one story fight.
 - Play `playtests/PLAYTEST_04.md` (5 min): warnings, spam, the ice.

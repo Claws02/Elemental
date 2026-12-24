@@ -475,7 +475,9 @@ class Training {
         const t = this.touch, now = performance.now();
         if (t && !t.spent && !t.grip && !t.lead && !this.holdOn && this.target && this.hero.ready && ++t.still > 3) {
             if (!t.beat && (t.far < MOTION.tapPx ? now - t.t0 > MOTION.beatMs : now - t.moved > MOTION.pauseMs && beat(t.pts))) t.beat = { ...(t.rest || t.pts[0]) };
-            if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs : now - t.moved > MOTION.restMs) this.startHold(readMotion(t.pts));
+            // A thumb that rested may be about to lead: it has a few frames for that, however slow they are.
+            if (t.beat) t.waited = (t.waited || 0) + 1;
+            if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs && t.waited > MOTION.waits : now - t.moved > MOTION.restMs) this.startHold(readMotion(t.pts));
         }
         if (this.holdOn) { breathe(this.hero, (TEMPO.hold.cost + TEMPO.back) * dt); this.moves.holding(this.holdOn, dt); if (this.hero.breath <= 0) { this.letGo(); if (this.touch) this.touch.spent = true; this.spent(); } }
         if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; else if (this.hero.ready) { const { m, meant, at, o } = this.queued; this.queued = null; this.motion(m, meant, at, o); } }
