@@ -227,6 +227,17 @@ async function hands() {
     { const { h, f } = await fresh({ gap: 9, litter: false }); cam(); m.cast(h, mv('earth', 'up', 'back'), f); await W(0.5); const w = m.walls[0], q = H._screen(new G.THREE.Vector3(w.x, w.y + 1, w.z)); L.press(q.x, q.y); L.release({ flick: true, vx: 0, vy: -1500, x: q.x, y: q.y - 90, x0: q.x, y0: q.y, ms: 90 }); const slab = m.shots.find(s => s.slab), hp = f.c.hp, up = w.H; await W(1.3); ok(slab && f.c.hp < hp && up < 1.5, `flick your wall: its top half goes at them (${(hp - f.c.hp).toFixed(0)} harm)`); }
     { const { h, f } = await fresh({ gap: 9, litter: false }); cam(); m.cast(f, mv('fire', 'tap', 'back'), h); await W(0.4); const w = m.walls[0], hp = w.hp, orb = G.water._makeOrb(new G.THREE.Vector3(w.x, w.y + 1.2, w.z + 2.5)); G.channel.throwEntry(orb.entry, new G.THREE.Vector3(0, 0.05, -1), 20, 'water'); await W(0.4); ok(w.hp < hp, `an orb of yours on their wall of fire (${hp.toFixed(0)} → ${w.hp.toFixed(0)})`); }
     { const { h, f } = await fresh({ gap: 9, litter: false }); cam(); m.cast(f, mv('earth', 'up', 'back'), h); await W(0.4); const w = m.walls[0], hp = w.hp, s = G.works.pull({ x: 0, z: 1 }); s.entry.body.position.y += 1; G.channel.throwEntry(s.entry, new G.THREE.Vector3(0, 0.02, -1), 24, 'earth'); await W(0.5); ok(w.hp < hp, `a stone you throw cracks their wall (${hp.toFixed(0)} → ${w.hp.toFixed(0)})`); }
+    {   // It strikes and is thrown back between two looks, up to two steps of its flight after the first (a frame can hold none, and the next two).
+        const { h, f } = await fresh({ gap: 9, litter: false }); cam(); m.cast(f, mv('earth', 'up', 'back'), h); await W(0.5);
+        const w = m.walls[0], s = G.works.pull({ x: 0, z: 1 }), b = s.entry.body, y = b.position.y + 1, wore = [];
+        G.channel.throwEntry(s.entry, new G.THREE.Vector3(0, 0, -1), 24, 'earth');
+        for (let i = 0; i < 9; i++) {
+            const hp = w.hp, face = w.z + 0.27 + s.entry.data.radius;
+            H.met.delete(s.entry); b.position.set(0, y, face + i * 0.1); b.velocity.set(0, 0, -24); H._mark(s.entry);
+            b.position.set(0, y, face); b.velocity.set(0, 0, 2.4); H._flying(s.entry, 1 / 60); wore.push(Math.round(hp - w.hp));
+        }
+        ok(wore.every(x => x > 0), `…and when it strikes and bounces between two looks (${wore.join(', ')} off it)`);
+    }
     // The same in one slow frame: it has struck the wall and lost its speed before anyone looked.
     { const { h, f } = await fresh({ gap: 9, litter: false }); cam(); m.cast(f, mv('earth', 'up', 'back'), h); await W(0.5); const w = m.walls[0], hp = w.hp, s = G.works.pull({ x: 0, z: 1 }), b = s.entry.body, side = Math.sign((h.body.position.x - w.x) * w.d.x + (h.body.position.z - w.z) * w.d.z), d = new G.THREE.Vector3(-w.d.x * side, 0, -w.d.z * side);
       b.position.set(w.x - d.x * 1.3, w.y + 1, w.z - d.z * 1.3); G.channel.throwEntry(s.entry, d, 24, 'earth'); b.velocity.set(-d.x, 0, -d.z); H.update(0.1); ok(w.hp < hp, `\u2026and does so when all of it happens between two frames (${hp.toFixed(0)} \u2192 ${w.hp.toFixed(0)})`); }

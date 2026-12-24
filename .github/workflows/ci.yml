@@ -71,7 +71,7 @@ jobs:
           - group: core-2
             probes: look particles core lesson creatures ui controls
           - group: core-3
-            probes: cistern forge bestiary movement juice elementfx resume
+            probes: cistern forge bestiary movement juice elementfx resume speed
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

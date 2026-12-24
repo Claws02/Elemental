@@ -258,8 +258,10 @@ export function render(dt = 0) {
     wind.time.value += dt;
     if (_frameNo++ % LEVELS[quality.level].shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     renderer.info.reset();
+    const finish = quality.post && quality.level < LEVELS.length - 1;
+    renderer.setRenderTarget(finish ? post.target() : null);
     renderer.render(scene, camera);
-    if (quality.post && quality.level < LEVELS.length - 1) post.render(camera, air.dir.value, air.sun.value);
+    if (finish) post.render(camera, air.dir.value, air.sun.value);
     Post.tick(dt);
 }
 

@@ -10,6 +10,7 @@
 //                since, the scene starts again at the checkpoint's place and step
 //   an exit      the next scene, arriving at the exit's named start point
 //
+//   ?bench=arena  a minute in the Training Arena: frame times, then what each part of the picture costs (src/debug/BenchArena.js)
 //   ?bench       the benchmark: a fixed run through Thornwick, fps measured (src/debug/Bench.js)
 //   ?scene=<id>  straight into a scene on a save that is never written
 //                (development and the QA tests; lesson → lesson1, sandbox → courtyard)
@@ -183,7 +184,11 @@ function title() {
 
 const query = new URLSearchParams(location.search);
 const param = query.get('scene');
-if (query.has('bench')) {
+if (query.get('bench') === 'arena') {
+    // The Training Arena's own (src/debug/BenchArena.js): what a duel costs this device, and which part of it.
+    session = new Session(0, null, { persist: false });
+    play('training').then(() => import('./debug/BenchArena.js')).then(({ runArenaBench }) => runArenaBench(window.__EL, { secs: +query.get('secs') || undefined })).catch(fail);
+} else if (query.has('bench')) {
     // The benchmark (src/debug/Bench.js): a fixed run through Thornwick, measured.
     session = new Session(0, null, { persist: false });
     play('verdant').then(() => import('./debug/Bench.js')).then(({ runBench }) => setTimeout(() => runBench(window.__EL), 1500)).catch(fail);

@@ -162,8 +162,10 @@ export class Hands {
             this.m.hit(this.hero, f, (el === 'earth' ? Math.min(24, HANDS.stone[0] + b.mass * v * HANDS.stone[1]) : HANDS.orb) * this.m.power(this.hero, el), el, { push: el === 'earth' ? 4 : 6, dir: d });
             this.m.story.impact(null, el, p, el === 'earth' ? 0.5 : 0.9, { d, on: f });
         }
+        // A stone stops at a wall's face, its own radius short of that; what it crosses is the wall's middle. So look that much further.
+        const ahead = p.clone().addScaledVector(b.velocity, dt * 2 + (r + HANDS.face) / v);
         for (const w of this.m.walls) {
-            if (met.all.has(w) || w.t >= w.mv.secs || !(this.m._crosses(w, from, p) || this.m._crosses(w, p, p.clone().addScaledVector(b.velocity, dt * 2)))) continue;
+            if (met.all.has(w) || w.t >= w.mv.secs || !(this.m._crosses(w, from, p) || this.m._crosses(w, p, ahead))) continue;
             met.all.add(w);
             if (w.mv.el === 'earth') C.wear(w, O, p);
             else if (w.mv.el === 'fire') { if (el === 'water') { C.wear(w, O, p); stop(); return; } C._tell(O, { el: 'fire', mv: w.mv, name: w.mv.name }, p, 0.8); if (el === 'earth') D.lit = 4; }

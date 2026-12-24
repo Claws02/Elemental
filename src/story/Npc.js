@@ -27,7 +27,7 @@
 // their routes in the open.
 // ============================================================
 
-import { bakeStill } from '../engine/Kit.js';
+import { bakeStill, fuse } from '../engine/Kit.js';
 import { THREE, CANNON } from '../engine/lib.js';
 import * as Physics from '../engine/Physics.js';
 import { TIER } from '../engine/Physics.js';
@@ -90,6 +90,7 @@ export function npcModel(look = 'cael') {
     rig.root.scale.setScalar(L.scale);
     rig.setElement('earth');
     addExtras(rig, L);
+    fuse(rig.root);
     return rig;
 }
 
