@@ -29,6 +29,7 @@ import { Panel } from './Panel.js';
 import { Coach } from './Coach.js';
 import { Versus, ONLINE } from './Versus.js';
 import { Mastery } from './Mastery.js';
+import { readSwing, swung, told, usual } from './Swing.js';
 
 const KEY = 'elemental.training';
 const _v = new THREE.Vector3(), _f = new THREE.Vector3();
@@ -43,6 +44,7 @@ class Training {
         this.set = Object.fromEntries(Object.entries(CHOICES).map(([k, all]) => [k, all.includes(saved.set?.[k]) ? saved.set[k] : all[0]]));
         this.results = saved.results || {};
         this.mastery = new Mastery(saved.mastery);
+        this.mine = usual(saved.mine);                        // how fast this thumb usually is (Swing.js)
         this.centre = { x: 0, z: 0 };
         this.hero = new HeroFighter(g.player, g.vitals);
         this.fighters = [this.hero];
@@ -207,7 +209,7 @@ class Training {
 
     // ---- the right thumb ------------------------------------------------------------------------------------
 
-    press(x, y) {
+    press(x, y, at = performance.now()) {
         if (this.versus?.waiting) return true;
         if (this.over) return this.on;
         // Held, a touch is a struggle; and in ice, the motion it makes may be the way out (release).
@@ -226,12 +228,12 @@ class Training {
         this.letGo();
         const t = performance.now();
         if (this.target) this.moves.chains.begin(this.hero, this.target);
-        this.touch = { pts: [{ x, y }], t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t };
+        this.touch = { pts: [{ x, y, t: at }], t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t };
         return true;
     }
     second() { return true; }                // a stray finger means nothing
     /** `way`: every place the thumb passed since the last frame, so a quick circle is still a circle when frames are long. */
-    drag(x, y, way = []) {
+    drag(x, y, way = [], at = performance.now()) {
         const t = this.touch;
         if (this.passing) { this.g.intent.drag(x, y); return true; }
         if (this.hands.wallT) return true;
@@ -242,13 +244,13 @@ class Training {
         const l = t.pts[t.pts.length - 1], had = t.pts.length;
         // It stopped a moment, and goes on: that was the move, and this leads it.
         if (t.beat && !t.grip && Math.hypot(x - t.beat.x, y - t.beat.y) > MOTION.restPx) { this._took(t, t.pts, t.beat, x, y); return true; }
-        for (const e of way) { t.pts.push({ x: e.clientX, y: e.clientY }); t.far = Math.max(t.far, Math.hypot(e.clientX - t.pts[0].x, e.clientY - t.pts[0].y)); }
-        t.pts.push({ x, y });
+        for (const e of way) { t.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); t.far = Math.max(t.far, Math.hypot(e.clientX - t.pts[0].x, e.clientY - t.pts[0].y)); }
+        t.pts.push({ x, y, t: at });
         if (Math.hypot(x - (t.rest?.x ?? t.pts[0].x), y - (t.rest?.y ?? t.pts[0].y)) > MOTION.restPx) { t.moved = performance.now(); t.still = 0; t.beat = null; t.rest = { x, y }; }
         t.far = Math.max(t.far, Math.hypot(x - t.pts[0].x, y - t.pts[0].y));
         const n = t.grip || t.far < MOTION.corner.from ? 0 : strokeEnd(t.pts, had);
         if (n) { this._took(t, t.pts.slice(0, n), t.pts[n - 1], x, y); return true; }
-        if (t.far >= MOTION.tapPx && l) { t.motion = readMotion(t.pts); this.panel.trail(t.pts, this._elementOf(t.motion)); }
+        if (t.far >= MOTION.tapPx && l) { t.motion = readMotion(t.pts); this.panel.trail(t.pts, this._elementOf(t.motion), this.set.swing === 'on' ? readSwing(t.pts, t.motion, this.mine).w : 0); }
         return true;
     }
     release(r = {}) {
@@ -263,12 +265,12 @@ class Training {
         if (t.ride) { this.moves.rides.off(this.hero, 'let'); return true; }
         if (t.lead && !this.holdOn) { this._unlead(); return true; }
         if (this.holdOn) { this.letGo(); return true; }
-        if (r.x !== undefined) t.pts.push({ x: r.x, y: r.y });
+        if (r.x !== undefined) t.pts.push({ x: r.x, y: r.y, t: r.t ?? performance.now() });
         const m = readMotion(t.pts);
         if (t.grip) { this._getOut(m); return true; }
         // A tap right on somebody else: them, instead.
         if (m === 'tap') { const f = this._under(r.x ?? t.pts[0].x, r.y ?? t.pts[0].y, CAST.switchPx, this.target); if (f) { this.lock(f); return true; } }
-        this.motion(m, t.air ? 'air' : this.stance, t.at, { way: _side(t.pts) });          // begun in the air, it is meant for the air, though the jump may end first
+        this.motion(m, t.air ? 'air' : this.stance, t.at, this._swing(t.pts, m));          // begun in the air, it is meant for the air, though the jump may end first
         return true;
     }
     // ---- the thumb that stays down (Steer.js) ------------------------------------------------------------------
@@ -278,9 +280,11 @@ class Training {
         const m = readMotion(pts);
         if (m === 'tap' && this.set.movement === 'off' && !this.hero.ready) { t.spent = true; return; }
         this._leading(t, at);
-        this.motion(m, t.air ? 'air' : this.stance, t.at, { way: _side(pts), bend: this.bend });
+        this.motion(m, t.air ? 'air' : this.stance, t.at, { ...this._swing(pts, m), bend: this.bend });
         this._lead(t.lead, x, y);
     }
+    // How the stroke was made, beside which one it was: { way, swing } for Moves.cast.
+    _swing(pts, m) { if (this.set.swing === 'off') return { way: m === 'tap' ? 0 : _side(pts) }; const g = readSwing(pts, m, this.mine, true); return { way: g.way, swing: g }; }
     // From here on, whatever `t` does leads.
     _leading(t, at) { this._unlead(); this.bend = { x: 0, y: 0, on: true }; t.lead = { x: at.x, y: at.y }; if (this.live) this.versus.bent(this.bend); return this.bend; }
     _lead(a, x, y) {
@@ -297,7 +301,7 @@ class Training {
 
     get stance() { return readStance(this.g.input.moveVector(), this.g.player.grounded ? 0 : this.hero.height); }
 
-    /** The motion `m` was made: what it casts now. `o`: { way, bend } (Moves.cast). (Probes and keys come in here too.) */
+    /** The motion `m` was made: what it casts now. `o`: { way, bend, swing } (Moves.cast). (Probes and keys come in here too.) */
     motion(m, meant = this.stance, at = this.t, o = {}) {
         if (!this.target || this.over || this.versus?.waiting) return null;
         if (this.hero.held) { this.moves.states.struggle(this.hero); this._getOut(m); return null; }
@@ -317,20 +321,21 @@ class Training {
             const s = this.g.input.moveVector(), y = this.g.cam.moveYaw;
             if (Math.hypot(s.x, s.y) > 0.35) dir = _f.set(-s.x * Math.cos(y) + s.y * Math.sin(y), 0, s.x * Math.sin(y) + s.y * Math.cos(y)).normalize().clone();
         }
-        this.panel.say(mv.name, el);                     // before the cast: what that sets off has the last word
-        const T = takes(mv, this.hero, this.moves.M.t);
+        this.panel.say(mv.name, el, o.swing ? told(mv, o.swing, m) : '');                     // before the cast: what that sets off has the last word
+        const T = takes(swung(mv, o.swing), this.hero, this.moves.M.t);
         this.cast(this.hero, el, m, stance, this.target, { ...o, dir });
         if (T.dear > 1) this.panel.dear();
         if (T.dear >= 2 && !this.told && !this.coach) { this.told = true; this.panel.hint('The same move again takes more breath each time. Change it.'); }
         if (this.last.t !== undefined) this.last.t = this.t + T.wind + T.rest;             // the string's gap is counted from when the next could be made
         this.coach?.did('move', `${m}.${stance}`);
+        if (o.swing) this.coach?.swung(o.swing, m, mv);
         return mv;
     }
     // A motion made in the ice: Fire's melts it, Water's bends it off. The others only crack it.
     _getOut(m) { this.moves.states.escape(this.hero, this._elementOf(m)); }
     /** Anyone casts (Fighters.js: the computer Wielders come in here). */
     moveOf(el, motion, stance) { return MOVES[el][motion][stance]; }
-    cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(`${el}.${motion}.${stance}`, o.dir, by.casting?.mv.way ?? 1); return mv; }
+    cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(`${el}.${motion}.${stance}`, o.dir, by.casting?.mv.way ?? 1, o.swing); return mv; }
 
     /** The finger stayed down after motion `m`: its element, kept up. */
     startHold(m) {
@@ -541,4 +546,4 @@ const _side = pts => pts.at(-1).x < pts[0].x ? -1 : 1;
 const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !mv.away && !(mv.kind === 'leap' && !mv.then && !mv.under);
 
 function _read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, list: t.set.list } : t.set, results: t.results, mastery: t.mastery.n })); } catch (e) { /* private mode: this visit only */ } }
+function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list } : t.set, results: t.results, mastery: t.mastery.n, mine: t.mine })); } catch (e) { /* private mode: this visit only */ } }

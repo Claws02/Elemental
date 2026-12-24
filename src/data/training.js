@@ -60,6 +60,29 @@ export const STEER = {
     lash: { secs: 0.9, arc: 1.35, share: 0.55, again: 0.45 },  // a whip kept going: s, radians to each side, its harm against the first, s before it can strike the same one again
     beam: [0.95, 0.7], cone: { wait: 0.2, turn: 0.75, share: 0.5 },      // radians across and up · a breath turned: s after, radians, its share
 };
+/**
+ * How a stroke was made (Swing.js, D-038). `usual`: px/ms, what is ordinary before it knows your thumb; it learns `learn` of the way each stroke, within
+ * `bounds`. `pace`: powers of 2 off that where quick is full, begins; hard begins, is full. `long` px of a stroke and `across` px of a circle: the same for
+ * short and long. `lean` radians: begins, full. `press` ms of a tap: begins to be hard, full (a hold is MOTION.holdMs).
+ */
+export const SWING = {
+    usual: { line: 1.1, round: 0.9 }, bounds: { line: [0.6, 2.2], round: [0.45, 1.8] }, learn: 0.07,
+    pace: [-1.5, -0.6, 0.6, 1.5], long: [45, 80, 170, 280], across: [38, 60, 125, 200], lean: [0.2, 0.7], press: [170, 330], still: 6,
+    hard: { harm: 0.3, size: 0.2, push: 0.4, speed: -0.1, lasts: 0.25, wind: 0.45, rest: 0.16, breath: 0.22 },
+    quick: { harm: -0.24, size: -0.15, push: -0.3, speed: 0.15, lasts: -0.2, wind: -0.35, rest: -0.16, breath: -0.22 },
+    // The share more of each, at the longest and widest (and that much less at the shortest).
+    big: {
+        bolt: { r: 0.25, spread: 0.25 }, sweep: { reach: 0.18, arc: 0.3, secs: 0.2 }, lash: { reach: 0.2 }, burst: { r: 0.3 }, wave: { len: 0.3, wide: 0.25 }, pillar: { r: 0.35 },
+        rain: { r: 0.25 }, zone: { r: 0.35, across: 0.35 }, wall: {}, guard: { secs: 0.2 }, leap: { up: 0.22, go: 0.25, stone: 0.2 }, rush: { secs: 0.2 },
+    },
+    thin: { bolt: -0.12, sweep: -0.14, lash: -0.12, burst: -0.24, wave: -0.14, pillar: -0.18, rain: -0.14, zone: -0.3, wall: -0.2 },
+    tall: 0.28,                                                  // a wall: its height
+    // Leaned: m aside at its widest, for each m it has to go, and at most · s more it takes · m a wave starts out aside, rad/s it comes round · radians a rush
+    // sets out at, the share of it spent coming round · m/s a leap goes that way · m what falls lands that way · m/s a pillar throws · a low one: s it slows, how high it still catches you
+    curve: { by: 0.34, most: 3.4, slow: 0.35 }, over: { by: 0.34, most: 2.9 }, wave: { out: 3.4, seek: 2.6 }, rush: { side: 0.75, lean: 0.85, k: 0.5 }, leap: 6, rain: 1.9, pillar: 7,
+    rise: { up: 4.5 }, low: { slow: 0.9, tall: 0.9 },
+    words: { least: 0.3, hard: 'hard', quick: 'quick', line: ['close', 'far'], round: ['tight', 'wide'], rise: 'high', fall: 'low', left: 'from the left', right: 'from the right' },
+};
 export const STANCE = { push: 0.45, lean: 1.15, height: 0.45 };      // stick pushed this far, and more to/from the target than across it; feet this high is "in the air"
 export const STRING = { gap: 1.3, order: ['still', 'toward', 'air'] };      // thumb-only: the same motion again within gap s goes on to the next
 export const CAST = { buffer: 0.9, pickPx: 58, switchPx: 40, lockRange: 45, flash: 1.1 };
@@ -106,7 +129,7 @@ const M = {
         ],
         side: [
             { name: 'Flame Whip', kind: 'lash', reach: 17, dmg: 10, burn: 2 },
-            { name: 'Wheel of Fire', kind: 'wave', speed: 14, len: 15, wide: 0.9, dmg: 14, burn: 2, heft: 'mid' },
+            { name: 'Wheel of Fire', kind: 'wave', round: 2.4, seek: 2.6, speed: 14, len: 15, wide: 0.9, dmg: 14, burn: 2, heft: 'mid' },
             { name: 'Fire Fan', kind: 'sweep', reach: 5, arc: 2.4, secs: 0.38, dmg: 11, push: 9, burn: 2 },
             { name: 'Twin Crescents', kind: 'bolt', n: 2, spread: 0.16, speed: 22, r: 0.55, dmg: 9, burn: 2 },
         ],
@@ -140,7 +163,7 @@ const M = {
             { name: 'Swinging Stone', kind: 'sweep', tip: 1.3, reach: 11, arc: 2.6, secs: 0.46, dmg: 15, push: 9, r: 0.5 },
             { name: 'Rolling Boulder', kind: 'wave', speed: 14, len: 19, wide: 1.25, dmg: 18, push: 11, up: 3, fells: 1, round: 3.4, seek: 2.6 },
             { name: 'Mud Pit', kind: 'zone', at: 'target', r: 2, across: 2.6, secs: 4, dps: 2, slow: true },
-            { name: 'Shard Fan', kind: 'bolt', n: 5, spread: 0.15, speed: 26, r: 0.18, dmg: 6 },
+            { name: 'Shard Fan', kind: 'bolt', n: 5, every: 0.03, spread: 0.15, speed: 26, r: 0.18, dmg: 6 },
         ],
         circle: [
             { name: 'Sinkhole', kind: 'zone', at: 'target', r: 3.4, secs: 2.2, dps: 6, pull: 13, slow: true, roots: 1.8, heft: 'heavy' },
@@ -371,7 +394,7 @@ export const STATE = {
  * `block`: what stops what your partner drops on you, and what they drop. `meet`, `answer`: the same for a shot of your own.
  */
 export const LESSON = {
-    chapters: ['Standing', 'Attacking', 'Defending', 'In the air', 'Being hit', 'Together'],
+    chapters: ['Standing', 'Your swing', 'Attacking', 'Defending', 'In the air', 'Being hit', 'Together'],
     stroke: { tap: 'tap', up: 'swipe up', side: 'swipe sideways', circle: 'draw a circle', down: 'swipe down' },
     does: {
         bolt: 'It flies at them.', lash: 'It strikes at once, and stops what it touches on the way.', sweep: 'It swings round across them.', rush: 'It carries you to them.', burst: 'All round you.', cone: 'Everything in front of you.',
@@ -418,9 +441,9 @@ export const GATHER = { from: 0.15, grow: 0.2, at: {
 export const WARN = { from: 2.6, least: 0.02, now: 0.5, rider: 0.55 };          // `now`: s between two of those; `rider`: s before somebody riding at you is there
 /** Computer Wielders. `bend`: how often they steer what they throw; `chain`: how often they go on to what a move sets up. `ride`: how often, a second, one takes to its element; `opens`: which of MASTERY they have. */
 export const SKILL = {
-    easy: { name: 'Easy', bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
-    normal: { name: 'Normal', bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
-    hard: { name: 'Hard', bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
+    easy: { name: 'Easy', swing: 0, bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
+    normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
+    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all twenty: your list is theirs. */
 export const BOT = {
@@ -437,6 +460,7 @@ export const CHOICES = {
     element: MIXES,
     lock: ['on', 'off'],
     movement: ['on', 'off'],
+    swing: ['on', 'off'],
     opponent: Object.keys(OPPONENTS),
     theirs: ['same', 'each', 'fire', 'earth', 'water', 'air'],
     skill: ['normal', 'easy', 'hard'],

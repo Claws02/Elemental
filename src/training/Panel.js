@@ -21,7 +21,8 @@ const GLYPH = {
     side: '<path d="M4 12h16M8 7l-5 5 5 5M16 7l5 5-5 5"/>', circle: '<path d="M18.5 7.5A8 8 0 1 0 20 12M20 4v4h-4"/>', down: '<path d="M12 4v15M6 13l6 6 6-6"/>',
 };
 const glyph = m => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${GLYPH[m]}</svg>`;
-const STROKE = { tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20', down: 'M60 15L62 105', back: 'M105 60h-90' };
+const STROKE = { tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20', down: 'M60 15L62 105', back: 'M105 60h-90', leant: 'M42 105L98 26', rise: 'M14 86L104 40', fall: 'M14 38L104 84', wide: 'M114 60a54 54 0 1 1 -9-30' };
+const DRAWS = { back: 'side', leant: 'up', rise: 'side', fall: 'side', wide: 'circle' };
 const MOTION_NAME = { tap: 'Tap', up: 'Swipe up', side: 'Swipe sideways', circle: 'Circle', down: 'Swipe down' };
 
 /**
@@ -97,7 +98,7 @@ export class Panel {
         LESSON.chapters.forEach((name, i) => { if (t.coach?.steps.some(s => s.chapter === i)) chapters.append(btn(name, '', () => { t.coach.chapter(i); this.close(); }, t.coach.step?.chapter === i ? 'on' : '')); });
         const at = items.parentElement.scrollTop;
         // Online: only what is yours alone to change, and the way out.
-        if (t.live) { items.replaceChildren(btn('Back to the duel', 'it goes on meanwhile', () => this.close(), 'primary'), label('Does moving change the move?'), seg('movement', onOff), label('Show the moves on screen?'), seg('list', onOff), label('Warning rings, for beginners'), seg('rings', [['off', 'Off'], ['on', 'On']]), btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); }), label('Your moves'), this._moves()); return; }
+        if (t.live) { items.replaceChildren(btn('Back to the duel', 'it goes on meanwhile', () => this.close(), 'primary'), label('Does moving change the move?'), seg('movement', onOff), label('Does how you swing change the move?'), seg('swing', onOff), label('Show the moves on screen?'), seg('list', onOff), label('Warning rings, for beginners'), seg('rings', [['off', 'Off'], ['on', 'On']]), btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); }), label('Your moves'), this._moves()); return; }
         items.replaceChildren(
             btn('Fight', 'close this', () => this.close(), 'primary'),
             btn('Start the round again', '', () => { t.start(); this.close(); }),
@@ -105,6 +106,8 @@ export class Panel {
             note(S.lock === 'on' ? 'Tap an enemy to lock on and fight with motions. Nobody locked: the regular controls. Tap the crosshair for the next enemy; hold it to turn this off and on.' : 'The regular controls for everything, fights too, as in the story.'),
             label('Does moving change the move?'), seg('movement', onOff),
             note(S.movement === 'on' ? 'Toward them attacks, back defends, in the air hits from above. Moving sideways never changes it.' : 'Dodge as you like: your left thumb never changes the move. Same motion again: the next move of its string. Swipe down: guard.'),
+            label('Does how you swing change the move?'), seg('swing', onOff),
+            note(S.swing === 'on' ? 'A flick is quick and light, a slow stroke is hard. A long one reaches, a short one is close. Lean it, and it goes round that way; sideways, rising goes over and falling goes low.' : 'Every stroke of a kind makes the same move, however you draw it.'),
             label('Your elements: one, or any few'), elementPicker(S.element, mix => { t.choose('element', mix); this._render(); }),
             btn('Duel somebody online', 'best of three, with a code', () => { this.close(); t.online(); }),
             label('Against'), opp,
@@ -178,9 +181,10 @@ export class Panel {
         show.innerHTML = '';
         if (!s) return;
         c.querySelector('small').textContent = `${s.part} · ${s.n} of ${s.of}`; c.querySelector('b').textContent = s.title; c.querySelector('span').textContent = s.text;
-        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(this.t._elementOf(m === 'back' ? 'side' : m))}" d="${STROKE[m]}"/>`;
+        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(this.t._elementOf(DRAWS[m] || m))}" d="${STROKE[m]}"/>`;
         const all = [s.before, s.draw, s.then].filter(Boolean), cls = [['one'], ['first', 'second'], ['turn', 'turn b', 'turn c']][all.length - 1];
         show.innerHTML = all.map((m, i) => draw(m, cls[i])).join('');
+        show.dataset.pace = s.pace || '';
         document.getElementById('hud').dataset.trStick = s.stick || '';
     }
     coachDone() { this.$('.tr-coach').classList.add('done'); this.$('.tr-show').innerHTML = ''; }
@@ -205,8 +209,10 @@ export class Panel {
     _ring(k) { const l = this.$('.tr-lock'); l.classList.remove('dear', 'read'); void l.offsetWidth; l.classList.add(k); }
     /** A line at the foot of the screen, clear of the fight. */
     hint(text) { const h = this.$('.tr-hint'); h.textContent = text; h.classList.add('on'); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; this.hintT = setTimeout(() => h.classList.remove('on'), 5000); }
-    trail(pts, el = null) {
+    /** `w`: how hard it is being made, -1..1: the line is as heavy. */
+    trail(pts, el = null, w = 0) {
         if (!pts) { this.line.setAttribute('points', ''); return; }
+        this.line.style.strokeWidth = (7 + (w > 0 ? 9 : 3.5) * w).toFixed(1);
         this.line.setAttribute('points', pts.map(p => `${p.x | 0},${p.y | 0}`).join(' '));
         this.line.style.stroke = colour(el);
     }

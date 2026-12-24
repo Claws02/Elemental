@@ -18,6 +18,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { elementFor } from './Motions.js';
 import { BOT, MOTIONS, ELEMENTS, MARK, MOVES, POSES, SKILL, TEMPO, wayOf } from '../data/training.js';
 import { breathe, takes } from './Tempo.js';
+import { swung } from './Swing.js';
 import { mouth, palm, wear } from './Flask.js';
 
 const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
@@ -232,16 +233,18 @@ function _pick(me, list) {
 }
 function _cast(arena, me, list, foe, q = _pick(me, list), least = 0, way = 0) {
     // Made as yours is, in plain sight from the start, and never quicker than `least` s: what you see is the move itself, and it can be knocked out of their hands.
-    const up = q.stance === 'air' && me.height <= 0.5, wind = Math.max(least, takes(MOVES[q.el][q.motion][q.stance], me).wind, up ? BOT.rise : 0);
+    const up = q.stance === 'air' && me.height <= 0.5, S = SKILL[arena.set.skill], swing = _swing(S.swing), wind = Math.max(least, takes(swung(MOVES[q.el][q.motion][q.stance], swing), me).wind, up ? BOT.rise : 0);
     if (!me.alive || !foe.alive || !me.ready) return false;
     // Now and then it is led, as yours can be: wide, and in at the end.
-    const S = SKILL[arena.set.skill], bend = Math.random() < S.bend && q.stance !== 'back' ? { x: 0, y: 0, on: true } : null;
+    const bend = Math.random() < S.bend && q.stance !== 'back' ? { x: 0, y: 0, on: true } : null;
     if (bend) me.c.lead = { B: bend, t: -wind, x: (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.45), y: Math.random() * 0.5 - 0.1 };
-    arena.cast(me, q.el, q.motion, q.stance, foe, { wind, bend, way });
+    arena.cast(me, q.el, q.motion, q.stance, foe, { wind, bend, way, swing });
     const made = me.casting;
     if (up) arena.moves.after(wind - BOT.rise, () => { if (made && me.casting === made) me.body.velocity.y = BOT.hop; });       // up as it is ready to go
     return true;
 }
+// How a bot made its stroke: the better they are, the less often it is only the ordinary one.
+const _swing = k => { const one = () => Math.random() < k ? (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6) : 0; return k > 0 ? { w: one(), s: one(), l: one() } : null; };
 // A bot's thumb: aside for a moment once it has gone, then let go.
 function _lead(c, dt) { const L = c.lead; if ((L.t += dt) < 0.06) return; const on = L.t < BOT.lead; Object.assign(L.B, { on, x: on ? L.x : 0, y: on ? L.y : 0 }); if (!on) c.lead = null; }
 // The element a motion is for them, as it is for you.

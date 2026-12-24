@@ -284,6 +284,35 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(falls.length === 11 && up > T.TEMPO.mid.wind + T.TEMPO.light.rest, `eleven moves come from above, and there is time to answer (${up.toFixed(2)} s in the air)`);
 }
 
+// ---- the arena: how a stroke was made, and what that does to the move (D-038) -------------
+{
+    const T = await import('../src/data/training.js'), { readSwing, swung, usual, clean, told, curve } = await import('../src/training/Swing.js'), { takes } = await import('../src/training/Tempo.js');
+    // A straight stroke of `len` px at `deg` (0: right, 90: up), taking `ms`; a circle `d` px across.
+    const line = (len, deg, ms, n = 12) => Array.from({ length: n + 1 }, (_, i) => ({ x: 600 + Math.cos(deg / 57.3) * len * i / n, y: 250 - Math.sin(deg / 57.3) * len * i / n, t: 1000 + ms * i / n }));
+    const ring = (d, ms, way = 1, n = 28) => Array.from({ length: n + 1 }, (_, i) => ({ x: 600 + Math.cos(i / n * 6.283 * way) * d / 2, y: 200 + Math.sin(i / n * 6.283 * way) * d / 2, t: 1000 + ms * i / n }));
+    const rd = (p, m, mine) => readSwing(p, m, mine || usual()), zero = g => g.w === 0 && g.s === 0 && g.l === 0, js = JSON.stringify;
+    const plain = [rd(line(120, 90, 110), 'up'), rd(line(100, 84, 120), 'up'), rd(line(150, 97, 170), 'up'), rd(line(130, 4, 120), 'side'), rd(line(110, 176, 90), 'side'), rd(ring(90, 330), 'circle'), rd([{ x: 1, y: 1, t: 0 }, { x: 1, y: 1, t: 90 }], 'tap')];
+    check(plain.every(zero), `an ordinary stroke makes the move as it is written (${js(plain.find(g => !zero(g)) || 'all of them')})`);
+    const slow = rd(line(120, 90, 420), 'up'), fast = rd(line(130, 90, 38), 'up'), press = rd([{ x: 1, y: 1, t: 0 }, { x: 1, y: 1, t: 335 }], 'tap');
+    check(slow.w > 0.9 && fast.w < -0.9 && press.w === 1, `slow is hard, a flick is quick, a tap pressed longer is hard (${[slow.w, fast.w, press.w].map(v => v.toFixed(2))})`);
+    const waits = line(120, 90, 110).map((p, i) => ({ ...p, t: i ? p.t + 700 : p.t }));
+    check(rd([...waits, { ...waits.at(-1), t: waits.at(-1).t + 400 }], 'up').w === 0, 'a thumb that waits before it goes, or rests after, was not slow');
+    const lean = [rd(line(130, 55, 120), 'up').l, rd(line(130, 125, 120), 'up').l, rd(line(130, 38, 120), 'side').l, rd(line(130, -38, 120), 'side').l, rd(line(130, 142, 120), 'side').l];
+    check(lean[0] > 0.7 && lean[1] < -0.7 && lean[2] > 0.7 && lean[3] < -0.7 && lean[4] > 0.7, `leaned, it says which way; sideways, whether it rose or fell, to either side (${lean.map(v => v.toFixed(2))})`);
+    const cw = rd(ring(90, 330), 'circle'), ccw = rd(ring(90, 330, -1), 'circle'), wide = rd(ring(210, 800), 'circle'), tight = rd(ring(36, 130), 'circle');
+    check(cw.way === 1 && ccw.way === -1 && wide.s === 1 && tight.s === -1 && rd(line(300, 90, 270), 'up').s === 1 && rd(line(44, 90, 40), 'up').s === -1, `a circle's way round and its width; a stroke's length (${js([cw, ccw, wide, tight].map(g => [g.way, g.s]))})`);
+    // It learns whose thumb it is, and no further than its bounds.
+    const mine = usual(), brisk = line(150, 90, 80); const before = rd(brisk, 'up', mine).w; for (let i = 0; i < 60; i++) readSwing(brisk, 'up', mine, true); const after = rd(brisk, 'up', mine).w; for (let i = 0; i < 400; i++) readSwing(line(150, 90, 12), 'up', mine, true);
+    check(before < 0 && after === 0 && mine.line === T.SWING.bounds.line[1] && usual({ line: 'x', round: -4 }).round === T.SWING.usual.round, `a fast thumb's ordinary stroke becomes ordinary (${before.toFixed(2)}, ${after}), within bounds; a spoiled save starts again`);
+    // What it does to all eighty: harder is slower and dearer, quicker lighter and cheaper, and neither wins by much over a string of them.
+    const all = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => T.STANCES.map(k => T.MOVES[e][m][k]))), harm = m => m.dmg || m.dps || m.then?.dmg || m.under?.dmg || 0, rate = m => { const t = takes(m); return harm(m) / (t.wind + t.rest); };
+    const odd = all.filter(m => { const h = swung(m, { w: 1 }), q = swung(m, { w: -1 }), a = takes(m), b = takes(h), c = takes(q); return !(b.wind > a.wind && b.breath > a.breath && c.wind < a.wind && c.breath < a.breath && (!harm(m) || (harm(h) > harm(m) && harm(q) < harm(m)))); }), k = all.filter(harm).flatMap(m => [1, -1].map(w => rate(swung(m, { w })) / rate(m)));
+    check(!odd.length && Math.min(...k) > 0.88 && Math.max(...k) < 1.12, `hard and quick, for all eighty: a trade, never simply better (harm a second against the plain move: ${Math.min(...k).toFixed(2)} to ${Math.max(...k).toFixed(2)})${odd.length ? ' ODD: ' + odd.map(m => m.name) : ''}`);
+    const same = all.every(m => swung(m, { w: 0, s: 0, l: 0 }) === m), bad = js(clean({ w: 'x', s: 9, l: -Infinity }));
+    check(same && bad === '{"w":0,"s":1,"l":0}' && all.every(m => { const o = swung(m, { w: 1, s: -1, l: 1 }); return Object.values(o).every(v => typeof v !== 'number' || Number.isFinite(v)) && !('undefined' in o); }), `nothing read, nothing changed; what comes over the wire is kept in bounds (${bad})`);
+    check(told(T.MOVES.earth.up.still, { w: 1, s: 1, l: 1 }, 'up') === 'hard, far, from the right' && told(T.MOVES.water.side.still, { w: -1, s: 0, l: -1 }, 'side') === 'quick, low' && told(T.MOVES.fire.up.back, { w: 0, s: 0, l: 1 }, 'up') === '' && curve(0) === 0 && curve(1) === 0 && Math.abs(curve(2 / 3) - 1) < 1e-9, 'and it is said in a word or two, only where it did something');
+}
+
 // ---- the arena: what doing a thing well opens ---------------------------------------------
 {
     const T = await import('../src/data/training.js'), { Mastery } = await import('../src/training/Mastery.js');

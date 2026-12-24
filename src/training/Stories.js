@@ -306,10 +306,12 @@ export class Stories {
         if (el === 'fire') Lights.hold(f, h, 0xff7a34, 14 * k * big, 7);
         const at = GATHER.at[f.posing?.mode?.split('.')[0]], p = f.body.position;
         if (!at) return;
+        // Leaned, it gathers on the side it will come from.
+        const l = f.posing.mode.startsWith('side') ? 0 : (c.mv.lean || 0) * 0.8, ox = -Math.cos(f.facing) * l, oz = Math.sin(f.facing) * l;
         const y = at.up !== undefined ? p.y + at.up : foot(p).y + 0.12;
         for (let i = 0; i < at.n; i++) {
-            const a = f.facing + (at.aside ? (c.mv.way < 0 ? 1 : -1) * -(1.2 + i * 0.35) : (at.spin ? T * at.spin : 0) + (i + 0.5) / at.n * 6.283), q = at.r * (at.n > 1 ? 1.25 - 0.25 * k : 1);
-            this._grow(el, _p.set(p.x + Math.sin(a) * q, y + (at.rise || 0) * k, p.z + Math.cos(a) * q), r * at.size, k, dt);
+            const a = f.facing + (at.aside ? (c.mv.way < 0 ? 1 : -1) * -(1.2 + i * 0.35) : (at.spin ? T * at.spin * -(c.mv.way || 1) : 0) + (i + 0.5) / at.n * 6.283), q = at.r * (at.n > 1 ? 1.25 - 0.25 * k : 1);
+            this._grow(el, _p.set(p.x + ox + Math.sin(a) * q, y + (at.rise || 0) * k, p.z + oz + Math.cos(a) * q), r * at.size, k, dt);
         }
     }
     // `el` at `h`, `r` m across the middle, `k` of the way there.

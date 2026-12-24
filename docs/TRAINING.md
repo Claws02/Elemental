@@ -13,6 +13,7 @@ A separate place to try new controls and moves before the game takes them. **Tit
 | **Swipe down** | The element you used last, coming down |
 | Keep the thumb down after a stroke and **drag** | You lead what you sent: across, up, slower, back. Let go: it turns in at them |
 | Keep the thumb down after any of them, **still** | That element kept up: jet, stone after stone, stream, cyclone. Drag to aim it |
+| **How you swing**: slow, flicked, long, short, leaned | The same move made harder, quicker, bigger, tighter, or round from that side (below) |
 | Any move, then **hit** with a different element within 5 s | They combine (six ways). The first need not land. The element waiting circles you, and the list shows what each motion would make: *Water Whip → Freeze* |
 | Nobody locked on | The game's own controls, unchanged |
 
@@ -46,6 +47,24 @@ The way your thumb goes is the way the element goes. **Tap**: straight at them. 
 | Air side | Wind Blade | Slipstream | Crosswind | Blade Storm |
 | Air circle | Whirlwind | Rush Past | Deflect | Eye of the Storm |
 | Air down | Downburst | Leap Strike | Pressure | Falling Gale |
+
+**How you swing** (`Swing.js`, numbers `SWING`, D-038). An ordinary stroke makes the move on the list. The rest is read from the same stroke, as a hand would mean it:
+
+| Your thumb | in the body | makes |
+|---|---|---|
+| **Slow**, drawn; a tap pressed a little longer | your weight behind it | **hard**: slower to make, +30% harm, shoves more, more breath. Enough to knock a move out of their hands |
+| **A flick** | the arm alone | **quick**: out sooner, less breath, less harm |
+| **Long** · short | a wide swing · a close one | reaches and spreads, thinner · tight, stronger where it lands. A long swipe up raises a taller wall and jumps higher |
+| **A wide circle** · a small one | arms out · arms in | as wide as you drew it, thinner · tight, stronger |
+| Up or down, **leaned** aside | thrown from that side | a shot bows out that way and hooks in; the ground splits round from there; a pillar throws them that way; what falls lands there; a leap goes there |
+| Sideways, **rising** | an uppercut, an overhand | goes over a wall, and lifts them |
+| Sideways, **falling** | a sweep at the legs | slows them. In the air, it goes under them |
+| Sideways, going with it | a hook | you swing out to that side and come in from it |
+| **Which way round** a circle went | the way you turn | the whirl, the pull, the stones round you and Rush Past go that way |
+
+Harm a second comes out within 10% either way, so hard and quick are a choice and not a ladder. *Ordinary* is your own: it follows how fast you usually are, within bounds. The line under the move's name says what was read (*hard, from the right*), and the stroke on screen is drawn as heavy. The other fighters swing too, by how good they are, and it shows: a hard one gathers longer and bigger, a leaned one on the side it will come from. Setup → *Does how you swing change the move?* turns it off.
+
+Every one of the eighty was held against what a body would do to make it (2026-12-24). Which stroke makes which move was right already. These were not, and are now: a whip curled to either side by chance; Wave Ride and Slipstream went straight from a sideways stroke; Wheel of Fire too; Rush Past took the same shoulder whichever way you circled; whirls and stones always turned one way, and pulled the other; a fan of shards left the hand all at once.
 
 **Leading it** (`Steer.js`, numbers `STEER`). The stroke is over when it turns a corner, or stops a moment and goes on.
 
@@ -228,6 +247,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/data/training.js` | every number: 80 moves, holds, combinations, opponents, skill, camera |
 | `src/training/Motions.js` | reads the thumb and the stick (pure, unit-tested) |
 | `src/training/Moves.js` | does a move, for any fighter against any other |
+| `src/training/Swing.js` | how a stroke was made, and what that does to a move (pure, unit-tested) |
 | `src/training/Steer.js` | how what you sent follows the thumb |
 | `src/training/Chains.js` | moves that go on from one another |
 | `src/training/Stories.js` | what each element does from source to aftermath, as seen |

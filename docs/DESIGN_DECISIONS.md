@@ -76,6 +76,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-035 | In the arena: you read the opponent, not a ring | decided | 2026-12-23 |
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
+| D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
 | D-040 | The story: one load the stones share, one new fact in each place, every move taught where it's needed, every choice answered | proposed (built in the story PRs) | 2026-12-24 |
 
 ---
@@ -515,7 +516,20 @@ Not changed: the story and every other scene. There the glide is how you cross g
 Flips:       moves in the air become hard to get out in time (then a short hold while one is wound up, not a slower fall).
 Verify by:   `qa/stories.js fall` · a phone [unverified]
 
-### D-040 The story's joints            Status: proposed 2026-12-24 (asked for: "make the story mode make even more sense, from challenges to scripts"); built in five PRs, unplayed by a person. (037 to 039 are left free for the fights.)
+### D-038 How you swing is how the move is made            Status: proposed 2026-12-24 (asked for: "how much control we can give the users with keeping it very intuitive, thinking about how each move actually works in real life and trying to match that"); built, unplayed by a person
+Question:    How does a player get more control of a move without more to remember?
+Player fantasy served:   it did what my hand meant
+Loop level:  moment
+Options:     (a) more strokes (diagonals, doubles, two fingers) · (b) a button or a charge for strength · (c) read more from the strokes there are: how fast, how big, which way it leaned
+Evidence:    D-036: which way the thumb goes is understood, and eighty moves hang on it. But a stroke's speed, length, slant and a circle's direction were thrown away: a careful slow swipe and a careless flick made the same boulder. A throw, a punch and a swing differ in just these.
+Decision:    (c). Three numbers, -1 to 1, with a wide dead middle: an ordinary stroke is the move as it was. Hard and quick trade, big and tight trade; a lean changes the way in, not the harm. What is ordinary follows your own thumb, within bounds.
+Tradeoffs:   (a) more to learn, more misread. (b) a menu for the hand. (c) can happen unmeant: hence the dead middle, the words under the name, and a switch.
+Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a slow frame doesn't make a slow hand.
+Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
+Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
+Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-040 The story's joints            Status: proposed 2026-12-24 (asked for: "make the story mode make even more sense, from challenges to scripts"); built in five PRs, unplayed by a person. (039 is left free for the fights.)
 Question:    Why does each place ask for this, now, from you?
 Player fantasy served:   I understand what's going on, and what I learned is what's needed
 Loop level:  session → campaign

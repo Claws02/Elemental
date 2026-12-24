@@ -275,10 +275,10 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
 
     let pressYaw = 0, lab = null;
     const input = new Gestures(canvas, {
-        press: (x, y) => { pressYaw = cam.yaw; if (lab?.press(x, y)) return true; return intent.press(x, y); },
+        press: (x, y, t) => { pressYaw = cam.yaw; if (lab?.press(x, y, t)) return true; return intent.press(x, y); },
         second: (x, y) => lab?.on ? lab.second(x, y) : intent.second(x, y),
         claims: (x, y) => !lab?.on && prog.has('air') && air.onHero(x, y),
-        drag: (x, y, t, way) => lab?.drag(x, y, way) ? undefined : intent.drag(x, y, t),
+        drag: (x, y, t, way) => lab?.drag(x, y, way, t) ? undefined : intent.drag(x, y, t),
         release: r => lab?.release(r) || intent.release(r),
         orbit: (dx, dy) => cam.orbit(dx, dy),
         zoom: f => cam.zoom(f),
