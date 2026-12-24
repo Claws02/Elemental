@@ -3,6 +3,14 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · Act V: the Orders remember you, and Thessaly's plan adds up (story PR 4 of 4)
+
+- **Why:** four Orders judged you without a word about what you'd done in their countries; he had the wrong stone on his plinth and no reason to have cut Veyra's (D-040).
+- **Did:** each captain speaks to your choices; shown the cut, they end the fight early; both Orders come to the Rotunda whatever you vow (they promised to, and didn't); Cael's notebook has your answer at the forge in it; the Watchstone's wedge is on the plinth and Veyra's is explained; Isolde no longer contradicts herself; the Empress has heard if you ran; the last line remembers the first minute.
+- **Verified:** scenes, story graph; `glass`, `halcyra`, `ending`, `emberwall`, `talk`; the rest by CI.
+- **Not verified:** a person.
+- **Left:** the question about the camp, then the top of `MASTER_PLAN.md`.
+
 ## 2026-12-24 · The Marches and Skyreach: the Fire and Air lessons are used (story PR 3 of 4)
 
 - **Why:** *"I can't bank it. Nobody can,"* and nobody asked you to, straight after the lesson about holding a fire. Skyreach's one fight was best won with Water (D-040).

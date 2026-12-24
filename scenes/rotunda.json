@@ -487,7 +487,7 @@
    "seed": 13
   },
   {
-   "id": "Veyrastone_Wedge",
+   "id": "Watchstone_Wedge",
    "type": "standing_stone",
    "x": -10.96,
    "y": 0,
@@ -898,7 +898,11 @@
      "@Thessaly You’ve his satchel. Then he’s dead. …I had hoped to be wrong about that.",
      "@Thessaly He was the best of them, you know. He asked why, and he could never leave it alone.",
      "@you You cut the stones. You burned the East District. You put my face on it.",
-     "@Thessaly Yes."
+     "@Thessaly Yes.",
+     "@you Veyra’s isn’t here. You cut that one too.",
+     "@Thessaly Veyra’s I only loosened. A stone about to go will ring, and only a Conduit can hear it. How else was I to find you? You didn’t know yourself.",
+     "@Bram People LIVE there.",
+     "@Thessaly I know. I chose the smallest town on the map. I want you to understand that I was careful."
     ],
     "until": {
      "talking": false
@@ -907,9 +911,10 @@
    {
     "id": "why",
     "say": [
+     "{act4.vow|why=@you I said I’d ask you why.|*=}",
      "@Thessaly I was nine when a Conduit came through my town. Kind, everybody said so. Lovely hands. She sneezed, and I had no town.",
      "@Thessaly I don’t hate you. I have read about forty of you, and every one was good, and every one ended in a field like that.",
-     "@Thessaly So. Four wedges, one seal, one person who carries all four to turn the key. And then no one ever carries anything again. The world goes quiet. Children grow up."
+     "@Thessaly So I learned to open the lid they all put on it, and what to do once it’s open. Four wedges, one seal, one person who carries all four to turn the key. And then no one ever carries anything again. The world goes quiet. Children grow up."
     ],
     "choices": [
      {
@@ -1212,7 +1217,7 @@
     ],
     "say": [
      "@Thessaly …Well.",
-     "@Thessaly Go on, then. Finish the argument. Be what I said you were."
+     "{rotunda.said|asked=@Thessaly You said I might have asked. So I’m asking. Finish it, or put it down. I can’t carry it any longer.|*=@Thessaly Go on, then. Finish the argument. Be what I said you were.}"
     ],
     "choices": [
      {
@@ -1375,8 +1380,9 @@
      }
     ],
     "say": [
+     "{bram.stay|promise=@Bram You said you’d come back for me. I got tired of waiting.|*=}",
      "@Bram Is it over?",
-     "@you It’s morning. Come on. You owe me a dance."
+     "{veyra.tone|earnest=@you It’s morning. Come on. I owe you the first bread off Mira’s cart.|*=@you It’s morning. Come on. You owe me a dance.}"
     ],
     "until": {
      "all": [
@@ -1417,6 +1423,9 @@
      "say": [
       [
        "I came down off that mountain in one day. My knees are never going to forgive you."
+      ],
+      [
+       "{bram.stay|lucky=You said they were lucky to have me. I told them. They said they’d get back to me.|honest=You’ve done it without him. I said you had been. I didn’t want to be right like this.|*=He’d have hated this room. He’d have wanted to measure it.}"
       ]
      ]
     }

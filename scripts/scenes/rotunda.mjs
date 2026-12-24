@@ -18,8 +18,8 @@ const ring = (n, r, off, f) => { for (let i = 0; i < n; i++) { const a = (i / n)
 S.add('Start', 'spawn', 0, 18, Math.PI, { name: 'start' }, 1);
 ring(28, R + 3.4, Math.PI / 28, (x, z, a, i) => S.add(`Wall_${i + 1}`, 'town_wall', x, z, -a - Math.PI / 2, { length: (R + 3.4) * Math.PI * 2 / 28 + 0.5, height: 9, style: 'whitestone', seed: i }, 1));
 ring(14, R - 1.5, Math.PI / 14, (x, z, a, i) => { if (z < R - 6) S.add(`Pillar_${i + 1}`, 'pillar', x, z, 0, { height: 8.5, broken: i % 5 === 2, seed: i }, 1); });
-// The four wedges, each on a plinth of its own stone: what he took, and from where.
-[['Veyrastone', 1], ['Tidestone', 2], ['Kilnstone', 3], ['Windstone', 4]].forEach(([id, i]) => { const a = i * Math.PI / 2 + Math.PI / 4; S.add(`${id}_Wedge`, 'standing_stone', Math.cos(a) * 15.5, Math.sin(a) * 15.5, Math.atan2(-Math.cos(a), -Math.sin(a)), { height: 2.4, chiselled: true, cracked: true, seed: 50 + i }, 1); });
+// The four wedges, each on a plinth of its own stone: what he took, and from where. (Veyra's he only loosened.)
+[['Watchstone', 1], ['Tidestone', 2], ['Kilnstone', 3], ['Windstone', 4]].forEach(([id, i]) => { const a = i * Math.PI / 2 + Math.PI / 4; S.add(`${id}_Wedge`, 'standing_stone', Math.cos(a) * 15.5, Math.sin(a) * 15.5, Math.atan2(-Math.cos(a), -Math.sin(a)), { height: 2.4, chiselled: true, cracked: true, seed: 50 + i }, 1); });
 S.add('First_Seal', 'standing_stone', 0, -14.5, 0, { height: 4.6, seed: 77 }, 1);
 // All four to hand: water, fire, stone (and the air).
 [[-11, 4], [11, 4], [-9, -10], [9, -10]].forEach(([x, z], i) => S.add(`Rotunda_Pool_${i + 1}`, 'basin', x, z, 0, { seed: 60 + i }, 1));
@@ -48,11 +48,13 @@ const script = {
     ],
     steps: [
         { id: 'enter', do: [{ mood: { name: 'rotunda', secs: 0 } }, { setFlag: { name: 'act5', value: 'begun' } }, { cam: [{ from: [9, 7, 17], to: [4, 4, 9], look: [0, 3, -8], secs: 7 }, { from: [-3.4, 1.9, -1.6], to: [-2.2, 1.8, -3.2], look: 'Thessaly', secs: 7 }] }],
-          say: ['@Thessaly You’ve his satchel. Then he’s dead. …I had hoped to be wrong about that.', '@Thessaly He was the best of them, you know. He asked why, and he could never leave it alone.', '@you You cut the stones. You burned the East District. You put my face on it.', '@Thessaly Yes.'],
+          say: ['@Thessaly You’ve his satchel. Then he’s dead. …I had hoped to be wrong about that.', '@Thessaly He was the best of them, you know. He asked why, and he could never leave it alone.', '@you You cut the stones. You burned the East District. You put my face on it.', '@Thessaly Yes.',
+                '@you Veyra’s isn’t here. You cut that one too.', '@Thessaly Veyra’s I only loosened. A stone about to go will ring, and only a Conduit can hear it. How else was I to find you? You didn’t know yourself.',
+                '@Bram People LIVE there.', '@Thessaly I know. I chose the smallest town on the map. I want you to understand that I was careful.'],
           until: { talking: false } },
         { id: 'why',
-          say: ['@Thessaly I was nine when a Conduit came through my town. Kind, everybody said so. Lovely hands. She sneezed, and I had no town.', '@Thessaly I don’t hate you. I have read about forty of you, and every one was good, and every one ended in a field like that.',
-                '@Thessaly So. Four wedges, one seal, one person who carries all four to turn the key. And then no one ever carries anything again. The world goes quiet. Children grow up.'],
+          say: ['{act4.vow|why=@you I said I’d ask you why.|*=}', '@Thessaly I was nine when a Conduit came through my town. Kind, everybody said so. Lovely hands. She sneezed, and I had no town.', '@Thessaly I don’t hate you. I have read about forty of you, and every one was good, and every one ended in a field like that.',
+                '@Thessaly So I learned to open the lid they all put on it, and what to do once it’s open. Four wedges, one seal, one person who carries all four to turn the key. And then no one ever carries anything again. The world goes quiet. Children grow up.'],
           choices: [
               { label: 'You could have asked.', flag: { name: 'rotunda.said', value: 'asked' }, say: ['@Thessaly I did ask. I asked the last one. She said she’d be careful.'] },
               { label: 'Cael learned to be careful. You taught him.', flag: { name: 'rotunda.said', value: 'cael' }, say: ['@Thessaly And who killed him?', '@Thessaly …That was cruel. It was also the whole of my argument.'] },
@@ -74,7 +76,7 @@ const script = {
           ],
           until: boss('yielded') },
         { id: 'kneel', do: [{ mood: { name: 'dawn', secs: 14 } }, { sound: { name: 'shatter', k: 1 } }, { hide: ['Architect'] }, { reveal: ['Thessaly'] }, { cam: [{ from: [3.4, 1.7, -1.5], to: [2, 1.4, -3.4], look: 'Thessaly', secs: 6 }] }],
-          say: ['@Thessaly …Well.', '@Thessaly Go on, then. Finish the argument. Be what I said you were.'],
+          say: ['@Thessaly …Well.', '{rotunda.said|asked=@Thessaly You said I might have asked. So I’m asking. Finish it, or put it down. I can’t carry it any longer.|*=@Thessaly Go on, then. Finish the argument. Be what I said you were.}'],
           choices: [
               { label: 'No. You’re going to answer for it.', flag: { name: 'ending.thessaly', value: 'spared' }, say: ['@Thessaly To whom?', '@you To everyone. One at a time.', '@Thessaly …Cael would have said that. In exactly that voice.'], do: [{ ledger: { tally: 'spared', add: 1 } }] },
               { label: '(Walk past him.)', flag: { name: 'ending.thessaly', value: 'left' }, say: ['@Thessaly You’ve nothing to say to me?', '@Bram I think that was it.'] },
@@ -88,14 +90,14 @@ const script = {
               { label: 'Break it. No more lids. Teach them instead.', flag: { name: 'ending.choice', value: 'break' }, say: ['@you Everyone will have a bit of it. And somebody will have to teach them. Earth first. It waits for you to finish thinking.'] },
           ] },
         { id: 'end', do: [{ sound: { name: 'bell', k: 1 } }, { shake: 0.6 }, { mood: { name: 'golden', secs: 7 } }, { grant: { el: 'earth', track: 'control', amount: 0.1 } }, { cam: [{ from: [0, 2.4, -6], to: [0, 11, 13], look: 'First_Seal', lookTo: [0, 2, 0], secs: 11 }] }],
-          say: ['@Bram Is it over?', '@you It’s morning. Come on. You owe me a dance.'],
+          say: ['{bram.stay|promise=@Bram You said you’d come back for me. I got tired of waiting.|*=}', '@Bram Is it over?', '{veyra.tone|earnest=@you It’s morning. Come on. I owe you the first bread off Mira’s cart.|*=@you It’s morning. Come on. You owe me a dance.}'],
           until: { all: [{ talking: false }, { time: 8 }] }, then: { do: [{ setFlag: { name: 'act5', value: 'done' } }, { ending: true }] }, next: 'credits' },
         { id: 'credits', until: { time: 1e9 } },
     ],
     card: null,
 };
 script.talk = {
-    Bram: [{ say: [['I came down off that mountain in one day. My knees are never going to forgive you.']] }], Isolde: [{ say: [['I brought a pen. I don’t know why I brought a pen.']] }],
+    Bram: [{ say: [['I came down off that mountain in one day. My knees are never going to forgive you.'], ['{bram.stay|lucky=You said they were lucky to have me. I told them. They said they’d get back to me.|honest=You’ve done it without him. I said you had been. I didn’t want to be right like this.|*=He’d have hated this room. He’d have wanted to measure it.}']] }], Isolde: [{ say: [['I brought a pen. I don’t know why I brought a pen.']] }],
     Corvane: [{ say: [['I ought to be the one who does this. I find I’m glad I’m not.']] }], Nerys: [{ say: [['Cael paid for my supper once. I never paid him back.']] }],
 };
 const out = { ...scene('rotunda', 'Halcyra · the Great Rotunda', L, S, { region: 'capital', mood: 'rotunda', far: 90 }), script };

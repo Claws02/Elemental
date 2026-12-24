@@ -85,6 +85,7 @@ const script = {
           objective: 'Ask after Cael in Sarn', mark: 'Yessa', until: { signal: { obj: 'Zone_Yessa', name: 'inside' } } },
         { id: 'yessa', do: [{ checkpoint: true }],
           say: ['@Yessa Water first. Then talk.', '@Yessa Your friend came through yesterday, following a grey man. This morning the four Orders came through following you. I have never sold so much water.',
+                '{halcyra.fire|saved=@Yessa They’d a broadsheet that says you burned Halcyra. And a clerk’s letter that says you put it out, with forty names on it. They were arguing over which to believe.|*=@Yessa They’d a broadsheet that says you burned Halcyra. Nobody here has told them different.}',
                 '@Yessa They are at the Heart. The first stone anyone ever stood up. It has a voice now, and I don’t like what it’s saying.'],
           choices: [
               { label: 'What is it saying?', flag: { name: 'glass.yessa', value: 'asked' }, say: ['@Yessa “Enough.” Over and over. Like a parent.'] },
@@ -93,17 +94,20 @@ const script = {
         { id: 'cross', objective: 'Cross to the Heart, in the glass crater', mark: 'Heartstone', until: { signal: { obj: 'Zone_Heart', name: 'inside' } } },
         // The four Orders, and Cael between them and you.
         { id: 'orders', do: [{ checkpoint: true }, { cam: [{ from: [X - 11, 4, Z + 26], to: [X - 7, 3, Z + 24], look: [X, 2, Z + 13], secs: 5 }] }],
-          say: ['@Cael I told you not to follow.', '@you You told me where, Cael.', '@Dace That’s the one. Every seal on the map, and that one’s prints at each of them.',
-                '@Ren The Windstone fell silent the week it woke in Veyra.', '@Varn I said it at the Watchstone. I’ll say it here. It stops, or we stop it.', '@Cael Listen to me, all of you. It’s not them. I know who it is. I’ve known since—'],
+          say: ['@Cael I told you not to follow.', '@you You told me where, Cael.', '{ally.emberwall|pledged=@Dace I stood in Cindrel’s lower quarter and watched them save it. And I still have to ask. Every seal on the map, and their prints at each one.|*=@Dace That’s the one. Every seal on the map, and that one’s prints at each of them.}',
+                '{skyreach.choice|chase=@Ren We carried three monks up the mountain the night you left.|*=@Ren You stood between our monks and the lanterns. I know. And the Windstone still fell silent while you were on the road to it.}',
+                '{saltmere.told|shown=@Nerys_Scar I’ve seen the Tidestone. I’m here to listen first. I’m the only one.|honest=@Nerys_Scar You said it bothered you. It’s bothered me since.|*=@Nerys_Scar Five stones now. I stopped sleeping at three.}',
+                '{act1.varn|freed=@Varn You let us walk, at the Watchstone. I haven’t forgotten. But it stops here, or we stop it.|asked=@Varn You asked me what the grey man said. I’ve been asking myself since. It still stops here, or we stop it.|*=@Varn I said it at the Watchstone. I’ll say it here. It stops, or we stop it.}', '@Cael Listen to me, all of you. It’s not them. I know who it is. I’ve known since—'],
           choices: [
-              { label: 'Look at the base of the stone. He cut it.', flag: { name: 'glass.orders', value: 'show' }, do: [{ setFlag: { name: 'ally.tidekeepers', value: 'given' } }, { setFlag: { name: 'ally.stonebound', value: 'given' } }],
-                say: ['@Nerys_Scar Chisels. It’s true. I saw the Tidestone. Varn, look at it.', '@Varn …The Watchstone had the same. I thought it was age.', '@Dace A story and a scratch! Take them!'] },
+              { label: 'Look at the base of the stone. He cut it.', flag: { name: 'glass.orders', value: 'show' }, say: ['@Nerys_Scar Chisels. It’s true. It’s the same cut as ours. Varn, look at it.', '@Varn …The Watchstone had the same. I thought it was age.', '{ally.emberwall|pledged=@Dace Then we wait, and we— You three! I said HOLD!|*=@Dace A story and a scratch! Take them!}'] },
               { label: 'You want to stop me? Then stop me.', flag: { name: 'glass.orders', value: 'power' }, do: [{ ledger: { tally: 'excess', add: 1 } }],
                 say: ['@Cael No. No, that’s what he WANTS—', '@Varn So be it.'] },
           ] },
         { id: 'stand', do: [{ checkpoint: true }, { reveal: ['Order_Hotheads'] }, ...O.map(id => ({ npc: { id, role: 'cower' } })), { npc: { id: 'Cael', role: 'cast', target: { x: X, z: Z + 20 } } }, { protect: 15 }, { mood: { name: 'dusk', secs: 40 } }],
           say: ['@Cael Don’t kill them. Whatever they do. He’s counting on it.'],
           objective: 'Make them yield', mark: 'Order_Hotheads', fight: ['Order_Hotheads'],
+          // Shown the cut, the captains call it off; dared, they let it run.
+          waiting: [{ when: { all: [flag('glass.orders', 'show'), { time: 40 }] }, do: [{ do: { obj: 'Order_Hotheads', action: 'yieldAll' } }], say: ['@Varn Down! All of you! Look at the STONE, you fools!'] }],
           ends: [{ when: calm, next: 'enough' }, { when: { signal: { obj: 'Order_Hotheads', name: 'gone' } }, next: 'enough' }, { when: { time: 110 }, do: [{ do: { obj: 'Order_Hotheads', action: 'yieldAll' } }], next: 'enough' }] },
         // All of it, thrown about over a cracked stone. Something answers.
         { id: 'enough', do: [{ do: { obj: 'Heartstone', action: 'wake' } }, { sound: { name: 'resonance', k: 1 } }, { shake: 1 }, { mood: { name: 'night', secs: 8 } }, { hide: ['Order_Hotheads'] }, { reveal: ['Heart_Wellspawn'] },
@@ -132,9 +136,11 @@ const script = {
           say: ['@Cael There. Quiet.', '@you Don’t talk. Nerys! Somebody! There’s water, I can—', '@Cael You didn’t hurt anyone.', '@you I hurt YOU.', '@Cael …You didn’t hurt anyone else.', '@Cael You finally did it.', '@you Cael. Cael?'],
           until: { talking: false } },
         { id: 'orders2', do: [{ setFlag: { name: 'act4.cael', value: 'dead' } }],
-          say: ['@Varn He stepped into it. I saw. He walked straight into it, so it wouldn’t reach us.', '@Dace …We came here to kill you.', '@Nerys_Scar We came here because somebody told us to.'],
+          say: ['@Varn He stepped into it. I saw. He walked straight into it, so it wouldn’t reach us.', '@Dace …We came here to kill you.', '@Nerys_Scar We came here because somebody told us to. Paid for the paper it was printed on, I shouldn’t wonder.'],
           until: { talking: false } },
-        { id: 'satchel', say: ['@you His satchel. Maps. Every stone, every road, in his hand. He’d worked it out. He’d worked it out weeks ago.', '@you And letters. “My dear Cael. You were always the best of them. Stop asking. —Thessaly.”',
+        { id: 'satchel', do: [{ setFlag: { name: 'ally.tidekeepers', value: 'given' } }, { setFlag: { name: 'ally.stonebound', value: 'given' } }],
+          say: ['@you His satchel. Maps. Every stone, every road, in his hand. He’d worked it out. He’d worked it out weeks ago.', '{act2.camp|hero=@you There’s a page with the forge on it. “Asked if I meant a hero. Told them no. I think I meant yes.”|help=@you There’s a page with the forge on it. “Wants to help. So did the last one. This one listens.”|*=@you There’s a page with the forge on it. “Said nothing at all. Best answer I’ve had in forty years.”}',
+                               '@you And letters. “My dear Cael. You were always the best of them. Stop asking. —Thessaly.”',
                                '@Ren Master Thessaly? The scholar? He taught at Vaelmont when I was a boy.', '@you He taught Cael.', '@you There’s a drawing. A round room, under a lake. Four wedges in the floor and a place in the middle for—', '@you For me.'],
           choices: [
               { label: 'I’m going to stop him.', flag: { name: 'act4.vow', value: 'stop' }, say: ['@Varn Then you’ll not go alone. The Orders will come. All that will.'] },
