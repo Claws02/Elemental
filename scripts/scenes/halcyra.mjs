@@ -145,7 +145,7 @@ const script = {
                 '@Isolde There’s a likeness on every corner, and the order for it came down with the High Lantern’s seal. I file his seals. I’ve never seen him use that one.'],
           choices: [
               { label: 'Why would you help me?', flag: { name: 'halcyra.isolde', value: 'wary' }, say: ['@Isolde Because I read things before I file them. It’s ruined my career.'] },
-              { label: 'I’m looking for a man named Cael.', flag: { name: 'halcyra.isolde', value: 'cael' }, say: ['@Isolde Grey hair, sad eyes, walks like he’s late? He was at the records hall two days ago. He asked for one name and left without saying it.'] },
+              { label: 'I’m looking for a man named Cael.', flag: { name: 'halcyra.isolde', value: 'cael' }, say: ['@Isolde Grey hair, sad eyes, walks like he’s late? He was at the records hall two days ago. He asked for the tutors’ rolls, forty years of them, and went out white as paper.'] },
               { label: 'Is the nose really that bad?', flag: { name: 'halcyra.isolde', value: 'joke' }, say: ['@Isolde It’s a very fair nose. Keep it pointed at the lamp.'] },
           ] },
         { id: 'walk', do: [{ npc: { id: 'Isolde', role: 'lead', route: '46,-60; 47,-47' } }], say: ['@Isolde You want to know who’s signing for him? So do I. He’s at the Office now. Come and look him in the face.'],
@@ -176,13 +176,14 @@ const script = {
             { when: flag('halcyra.fire', 'saved'), say: ['@Isolde They’re going to say you did it. The broadsheet was already printed. I found it in the outbox, dated tomorrow.', '@Isolde But there are forty people in this street who just watched you put it out. I’m going to write down every name.'] },
             { when: { time: 0 }, say: ['@Isolde They’re going to say you did it. The broadsheet was already printed. I found it in the outbox, dated tomorrow.', '@Isolde We were too slow. All right. All right. Then we’re not slow again.'] } ] },
         { id: 'friend',
-          say: ['@Isolde I pulled the records Cael asked for. One name’s been cut out of every page. With a very sharp chisel.', '@Isolde And he signed out a rider’s pass. East gate, for the Glass Expanse. The Heart. The first stone.',
+          say: ['@Isolde I pulled the rolls Cael asked for. The tutors to this Office. One name’s been cut out of every page. With a very sharp chisel.',
+                '@Isolde I asked Corvane, through the door. He says they never called him anything but Master.', '@Isolde And Cael signed out a rider’s pass. East gate, for the Glass Expanse. The Heart. The first stone.',
                 '@you He went after the man in grey. Alone.', '@Isolde Then don’t you be. Here. My lantern. It opens the east road, and it means you’ve a friend at the third desk.'],
           choices: [
               { label: 'You’ll lose your post for this.', flag: { name: 'ally.isolde', value: 'friend' }, say: ['@Isolde I’ve got a better one. I’m the clerk who was right.'] },
               { label: 'Thank you, Isolde.', flag: { name: 'ally.isolde', value: 'friend' }, say: ['@Isolde Come back and say it again. That’s the condition.'] },
           ] },
-        { id: 'leave', do: [{ setFlag: { name: 'act3.halcyra', value: 'done' } }, { setFlag: { name: 'journey', value: 'glass' } }, { learn: ['mud'] }, { checkpoint: true }, { hint: 'Out by the east gate to the Glass Expanse. The compass shows the way.' }], next: 'gone', until: { time: 1 } },
+        { id: 'leave', do: [{ setFlag: { name: 'act3.halcyra', value: 'done' } }, { setFlag: { name: 'journey', value: 'glass' } }, { checkpoint: true }, { hint: 'Out by the east gate to the Glass Expanse. The compass shows the way.' }], next: 'gone', until: { time: 1 } },
         // Halcyra waits (and isn't told out) until you come back from the desert.
         { id: 'gone', do: [{ checkpoint: true }], until: { flag: { name: 'act4' } }, next: 'return' },
         // ---- back, without him ----
@@ -193,7 +194,7 @@ const script = {
           until: { talking: false } },
         { id: 'palace', do: [{ npc: { id: 'Isolde_Gate', role: 'follow' } }], objective: 'Cross the east bridge to the palace', mark: 'Ilvane', until: { signal: { obj: 'Zone_Palace', name: 'inside' } } },
         { id: 'empress', do: [{ checkpoint: true }],
-          say: ['@Ilvane Let them through.', '@Ilvane I have heard five accounts of you from five kingdoms, Conduit. No two agree, and every one of them says you stayed until it was over.',
+          say: ['@Ilvane Let them through.', '@Ilvane I have heard five accounts of you from five kingdoms, Conduit. No two agree. {skyreach.choice|chase=Four of them say you stayed until it was over. The Abbess says you ran.|*=But every one of them says you stayed until it was over.}',
                 '@Ilvane He taught me to read. He told me the world was a house on fire, and kindness was locking the doors.', '@Ilvane There’s a stair behind the throne. I’ve sent for everyone who’d come.'],
           choices: [
               { label: 'I’m ready.', flag: { name: 'halcyra.stair', value: 'ready' }, say: ['@Isolde_Gate I’m not. Let’s go.'] },

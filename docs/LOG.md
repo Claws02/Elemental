@@ -3,6 +3,56 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · The camp at the Cistern was Thessaly's (story PR 5)
+
+- **Why:** Lesson II's fire had no owner, and the man in grey was only ever met at the end. Caleb's call (2026-12-24): *"Yes, make it Thessaly's."*
+- **Did:** with the fire out and Cael up on the rim, an old man comes out from behind the tents in Bram's blanket. He asks *"does it ever get away from you?"* (three answers, `camp.answer`), leaves a silver coin with no face, and goes north. Cael misses him by a minute. Nobody says his name; the save calls him the traveller.
+- **Did, the clues:** Doran's coin (if you asked who paid him), Vorn's scholar asked her the same thing, Cael was asked it once, and the traveller speaks at Thessaly's pitch.
+- **Did, the end:** in the Rotunda he says you've met, and quotes your answer. If you spared him, the blanket comes back.
+- **Tool:** `story-graph.mjs` knows that `0` is what an unset flag reads as.
+- **Verified:** scenes, story graph, unit; `cistern` (the meeting, Cael gone and back, nobody names him), `ending` (each of the three answers quoted, and nothing said to someone who never met him), `emberwall`, `playthrough` (New Game to the credits, 151 steps); the rest by CI.
+- **Not verified:** a person: whether anyone works it out at the coin, and whether that's too early.
+- **Left:** his face is a block head, so the voice, the blanket and the question carry it. `MASTER_PLAN.md`, item 6.
+
+## 2026-12-24 · Act V: the Orders remember you, and Thessaly's plan adds up (story PR 4 of 4)
+
+- **Why:** four Orders judged you without a word about what you'd done in their countries; he had the wrong stone on his plinth and no reason to have cut Veyra's (D-040).
+- **Did:** each captain speaks to your choices; shown the cut, they end the fight early; both Orders come to the Rotunda whatever you vow (they promised to, and didn't); Cael's notebook has your answer at the forge in it; the Watchstone's wedge is on the plinth and Veyra's is explained; Isolde no longer contradicts herself; the Empress has heard if you ran; the last line remembers the first minute.
+- **Verified:** scenes, story graph; `glass`, `halcyra`, `ending`, `emberwall`, `talk`; the rest by CI.
+- **Not verified:** a person.
+- **Left:** the question about the camp, then the top of `MASTER_PLAN.md`.
+
+## 2026-12-24 · The Marches and Skyreach: the Fire and Air lessons are used (story PR 3 of 4)
+
+- **Why:** *"I can't bank it. Nobody can,"* and nobody asked you to, straight after the lesson about holding a fire. Skyreach's one fight was best won with Water (D-040).
+- **Did, Cindrel:** you bank the great forge after the Slagheart. The forge object can now *run*: it climbs by itself and Fire on its heart draws the heat off (`runs`). What Vorn says after depends on whether you marked it. The birds are explained; lava is taught by her, as a warning.
+- **Did, Skyreach:** the kites ride your wind and the cyclone brings them down; ice has its own short lesson; firestorm is a warning; two ways for Bram to leave; Cael's note depends on what you asked him at the Watchstone.
+- **Engine:** the forge's `runs`; the reaction `playerIce`; a variant of a line can change who speaks.
+- **Found by the playthrough and fixed:** Cael, standing by the forge, took the touch meant for it. What a step waits for now comes before a bystander however the step can end (`Story.asking`).
+- **Verified:** scenes, story graph; `emberwall` (the forge really banked with a held thumb), `skyreach`; the rest by CI.
+- **Not verified:** a person; whether drawing heat off reads at once after a lesson that put it in.
+- **Left:** PR 4.
+
+## 2026-12-24 · Act II: each place asks for what the last one taught (story PR 2 of 4)
+
+- **Why:** you left the Water lesson for a sea wall and closed it with Earth; the Fire lesson never said the two things the ending leans on (D-040).
+- **Did, Saltmere:** the three stones raise the wall short of the tide; its own wheel, driven with a stream, raises the sill. A Tidal Wave drives the flood back. The man in grey warned Lowtown to sleep uphill. Tide-Slide is taught here, by Nerys. Cael says why it's the Marches next.
+- **Did, the Cistern and the Cold Forge:** mud has a line of its own; *lids, not locks*; *put it down where it hurts nobody else*; the dash is taught in words.
+- **Verified:** scenes, story graph; `saltmere`, `cistern`, `forge`, and the rest by CI.
+- **Not verified:** a person; whether the extra minute under the tide is tense or a chore.
+- **Left:** PRs 3 and 4.
+
+## 2026-12-24 · The story read beat by beat; Act I made to follow (story PR 1 of 4)
+
+- **Why:** asked for: a deep look at everything Elemental could be, a master plan, and first the story, "from challenges to scripts".
+- **Did, the reading:** every step of all eleven scenes: `AUDIT_STORY_2026-12.md`. The plan, with a list of future moves: `MASTER_PLAN.md`. The rules the story now keeps, and its canon: D-040.
+- **Did, a check that stays:** `scripts/story-graph.mjs` (`npm run story`, and in CI). It walks the story with the least able and the most careful player and fails if a practice is over before it starts, a move is taught twice, or a flag is read that nothing sets. On the version before this it finds six faults, each a real one.
+- **Did, Act I:** Cael says who he is and why he's there; the stone, then the choice, then the charm; the Gate lends *raise* instead of teaching it, so the yard's drill happens (it was skipped: the Gate had given a higher Control than the drill asks for); the drill wants two soft set-downs whatever your level; Doran's silver has a reason (a cut stone under the slide); Varn's warning came before there was a Conduit, and somebody notices; slam moves to Cindrel; people answer what you chose with Maren, Doran and Varn; the epilogue's page for the Reach mixed up Doran and Hobb and read a flag nothing sets.
+- **Engine:** the action `lend`; a flag condition with `min`; lines that read the save now work for people you tap too (`story/fill.js`).
+- **Verified:** unit, scenes, story graph; the probes `prologue`, `gate`, `yard`, `thornwick`, `ruin`; the rest by CI.
+- **Not verified:** how it reads to a person. No one has been watched playing it.
+- **Left:** Act II, the Marches and Skyreach, Act V: PRs 2 to 4, each on top of the last. One question for Caleb: whose camp burns at the Cistern (`MASTER_PLAN.md`, last section).
+
 ## 2026-12-24 · The phone's own speed card
 
 - **Measured on an iPhone** (`?bench=arena`, PR #20's version, before the new moves): calm 59.4 fps (slowest 1% 45.5, 1.4% late), a fight 59.9 (45.5, 1.7%). The game itself takes about 3 ms a frame, a still picture 5 ms: of 16.7. Glow, people and scenery about 1 ms each; ground, grass, elements and sky under what the phone's clock can tell.

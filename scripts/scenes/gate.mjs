@@ -77,16 +77,17 @@ trial.ends.push({ when: { signal: { obj: 'Zone_Beyond', name: 'entered' } }, out
 s.id = 'Gate';
 s.steps = [
     { id: 'road', do: [{ npc: { id: 'Cael', role: 'lead', route: '-80,2; -60,2; -40,1; -26,0; -14,0' } }], objective: 'Follow Cael up the pass', mark: 'Cael',
-      say: ['The road climbs for an hour, then drops into the Reach.', 'There’s an Oruun ruin across the pass. Older than Veyra. Older than the Empire.', 'Nobody’s opened its passage in a long time. You will.'],
+      say: ['The road climbs for an hour, then drops into the Reach.', 'There’s an Oruun ruin across the pass. Older than Veyra. Older than the Empire.', 'Its passage has been shut since before there were carts. Folk climb over. Goods get handed across the wall.', 'You won’t climb. You’ll open it.'],
       until: { signal: { obj: 'Zone_Court', name: 'entered' } },
       then: { do: [{ npc: { id: 'Cael', role: 'walk', target: { x: -2.6, z: -0.4 } } }] } },
     ...s.steps.filter(st => st.id !== 'close'),
     { id: 'close', until: { talking: false }, then: { do: [{ npc: { id: 'Cael', role: 'lead', route: '10,0; 20,0; 32,0; 39,2' } }], next: 'beyond' } },
     { id: 'beyond', objective: 'Follow Cael through the passage', mark: 'Cael', until: { signal: { obj: 'Zone_Beyond', name: 'inside' } } },
-    // The slope comes down: somebody cut the stone that held it. Hold it off the carter.
-    { id: 'slide', do: [{ checkpoint: true }, { sound: { name: 'boom', k: 1, obj: 'Gate_Seal' } }, { shake: 0.9 }, { ash: 0.35 }, { npc: { id: 'Hob', role: 'cower' } }, { npc: { id: 'Cael', role: 'cast', target: { x: 42, z: 5 } } }, { learn: ['pull', 'raise'] },
+    // The slope comes down: somebody cut the stone that held it. Hold it off the carter. Raising the ground is LENT here
+    // (Cael steadies it): it is taught in Thornwick's yard, where the Control it needs is earned (scripts/story-graph.mjs checks).
+    { id: 'slide', do: [{ checkpoint: true }, { sound: { name: 'boom', k: 1, obj: 'Gate_Seal' } }, { shake: 0.9 }, { ash: 0.35 }, { npc: { id: 'Hob', role: 'cower' } }, { npc: { id: 'Cael', role: 'cast', target: { x: 42, z: 5 } } }, { lend: ['raise'] }, { hint: 'Hold your finger still on the bare ground in front of the carter: it rises. Keep holding, and it rises higher.' },
           { do: { obj: 'Slide', action: 'start' } }, { cam: [{ from: [37, 5, 9], to: [39, 4, 8], look: [47.5, 0.6, -8], secs: 3.6 }] }],
-      say: ['@Hob The hill! The hill’s coming down!', '@Cael Between them and the slope. Put your hand on the ground, and don’t let go of it.'],
+      say: ['@Hob You there! Are you from Veyra? I’ve been waiting since— The hill! The hill’s coming down!', '@Cael Get between them and the slope. Hand on the ground, and don’t let go of it. I’ll steady it from here. You lift.'],
       objective: 'Hold the ground between the carter and the slide until it rises', mark: 'Hob',
       waiting: [{ when: { signal: { obj: 'Slide', name: 'through' } }, say: ['@Hob My cart! Mind my CART!'] }, { when: { count: { name: 'raised', min: 1 } }, say: ['@Cael There. Let it break on that. Another beside it, if you can.'] }],
       ends: [{ when: { signal: { obj: 'Slide', name: 'held' } }, next: 'seal', do: [{ setFlag: { name: 'gate.slide', value: 'held' } }, { ledger: { tally: 'care', add: 1 } }],
@@ -95,13 +96,16 @@ s.steps = [
                say: ['@Hob I’m all right. I’m all right! It’s only my leg, I’ve got two.', '@Cael He’ll walk. You were slow, not careless. Know the difference.'] }] },
     { id: 'seal', do: [{ checkpoint: true }, { ash: 0 }, { npc: { id: 'Hob', role: 'idle' } }, { npc: { id: 'Cael', role: 'walk', target: { x: 50.5, z: 6 } } }],
       say: ['@Cael That stone has held this slope up since before there was a road.'], objective: 'Look at the seal stone', mark: 'Gate_Seal', until: { signal: { obj: 'Gate_Seal', name: 'touched' } } },
-    { id: 'cut', do: [{ setFlag: { name: 'clue.gate', value: true } }], say: ['@you There’s a piece gone from the bottom. It’s square.', '@Cael Hills don’t cut squares.', '@Cael Keep that to yourself for now. Walk.'],
+    { id: 'cut', do: [{ setFlag: { name: 'clue.gate', value: true } }], say: ['@you There’s a piece gone from the bottom. It’s square. Like ours.', '@Cael The old stones lean on each other. Every one of them carries a little of the next one’s weight.',
+            '@Cael When Veyra’s let go, that weight went looking for somewhere to stand. It tried here. And here had been cut too.',
+            '@you So the hill was me.', '@Cael The hill was whoever carries the chisel. You only woke up in the wrong village.', '@Cael Keep it to yourself for now. Walk.'],
       until: { talking: false }, then: { do: [{ npc: { id: 'Cael', role: 'lead', route: '60,0; 70,-2; 92,-1; 106,0' } }], next: 'onward' } },
     { id: 'onward', objective: 'Follow Cael on into the Verdant Reach', mark: 'Cael', until: { signal: { obj: 'Zone_East', name: 'entered' } } },
 ];
 s.card = null;
 s.reactions = [...(s.reactions || []), { on: 'earthRaised', count: 'raised' }];
-s.talk = { ...(s.talk || {}), Hob: [{ say: [['Grain for Thornwick. It was grain for Thornwick.'], ['You two walk on. I’ll wait for my horse. She’ll be embarrassed.']] }] };
+s.talk = { ...(s.talk || {}), Hob: [{ say: [['Flour for Veyra, out of Thornwick. First of the month I hand it over the old wall, and Veyra hands me nails.', 'Nobody came. Then I saw the smoke.'],
+                                               ['Last flour there’ll be for a bit. Thornwick’s mill has stopped.'], ['You two walk on. I’ll wait for my horse. She’ll be embarrassed.']] }] };
 
 const out = { ...scene('gate', 'The Oruun Gate', L, S, { region: 'verdant', mood: 'day', far: 150 }), script: s, wires: L1.wires };
 fs.writeFileSync('scenes/gate.json', JSON.stringify(out, null, 1) + '\n');

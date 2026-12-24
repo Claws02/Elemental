@@ -37,8 +37,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             window.__at = (x, z) => { const B = __EL.player.body; B.position.set(x, __EL.world.terrain.height(x, z) + 0.6, z); B.velocity.set(0, 0, 0); };
             window.__east = async ms => {
                 dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
-                const t = performance.now();
-                while (performance.now() - t < ms) { __EL.cam.yaw = -Math.PI / 2; await __W(40); }
+                const g0 = __EL.particles.t;                     // (game time: a busy machine walks as far)
+                while ((__EL.particles.t - g0) * 1000 < ms) { __EL.cam.yaw = -Math.PI / 2; await __W(40); }
                 dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
             };
             window.__skip = async until => { for (let i = 0; i < 120 && !until(); i++) { __EL.hud.skipLine = true; await __W(150); } };
@@ -88,15 +88,15 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
 
     // The rockslide: a wall of raised earth between it and the carter holds it; nothing raised, and it gets through.
     const slide = await ev(async () => {
-        const out = { can: __EL.prog.can('raise'), stones: 0 };
+        const out = { can: __EL.prog.can('raise'), learned: !!__EL.prog.flags['learned.raise'], stones: 0 };
         __at(43, 4);
         const G = (x, z) => ({ x, y: __EL.world.terrain.height(x, z), z });
         for (const x of [45.2, 46.6, 48, 49.4]) for (const z of [0.2]) { const c = __EL.works.raise(G(x, z)); out.col = !!c; if (c) for (let i = 0; i < 14; i++) __EL.works.grow(c, 0.1); }
         await __skip(() => __EL.story.step !== 'slide');
         for (let i = 0; i < 260 && __EL.story.step === 'slide'; i++) await __W(120);
-        return { ...out, step: __EL.story.step, slide: __EL.prog.flags['gate.slide'], through: __EL.world.objects.get('Slide').through };
+        return { ...out, after: __EL.prog.can('raise'), step: __EL.story.step, slide: __EL.prog.flags['gate.slide'], through: __EL.world.objects.get('Slide').through };
     });
-    check(slide.can && slide.slide === 'held' && slide.step === 'seal', `Raise taught, the slope breaks on what you raised, and the carter's safe (${JSON.stringify(slide)})`);
+    check(slide.can && !slide.learned && !slide.after && slide.slide === 'held' && slide.step === 'seal', `Raise lent for this step only (Thornwick teaches it), the slope breaks on what you raised, and the carter's safe (${JSON.stringify(slide)})`);
     const told = await ev(async () => { await __W(300); [...__EL.interactables.things].find(t => t.id === 'Gate_Seal')?.use?.(); await __skip(() => __EL.story.step === 'onward'); __at(60, 0); await __W(1200); return { clue: !!__EL.prog.flags['clue.gate'], end: __EL.story.step }; });
     check(told.clue && told.end === 'done', `the stone that held the slope was cut (${JSON.stringify(told)})`);
 

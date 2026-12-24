@@ -42,12 +42,19 @@ const { campaign } = require('./lib/campaign');
     await Q.wait(300);
     const whirl = await ev(async () => {
         const q = new __EL.THREE.Vector3(54, 0, -46); q.y = __EL.world.terrain.height(q.x, q.z);
-        const can = ['cyclone', 'spear', 'freeze'].map(a => __EL.prog.can(a));
+        const can = [__EL.prog.can('cyclone'), !__EL.prog.can('spear')];            // one at a time: ice comes after
         const p = __EL.player.body.position; __EL.interactables; __EL.combos.startCyclone?.(); for (let t = 0; t < 40 && !__EL.story.counters.whirls; t++) await __W(60);
         return { can, n: __EL.story.counters.whirls || 0 };
     });
     if (!whirl.n) await ev(() => { __EL.story.t = 80; });
-    check(whirl.can.every(Boolean), `Cyclone Pull, Ice and Frost Spear taught on the straw men (${JSON.stringify(whirl)})`);
+    await Q.at('frost');
+    const frost = await ev(async () => {
+        const can = ['spear', 'freeze'].map(a => __EL.prog.can(a)), C = __EL.combos;
+        __EL.EventBus.emit('Combo', { kind: 'spear', phase: 'made', cause: 'player', ...__EL.player.position });
+        await __W(500);
+        return { can, n: __EL.story.counters.ice, step: __EL.story.step };
+    });
+    check(whirl.can.every(Boolean) && frost.can.every(Boolean) && frost.n === 1 && frost.step !== 'frost', `Cyclone Pull on the straw men; then, by itself, Ice from the basin by the dock: one made, and on (${JSON.stringify({ whirl, frost })})`);
     // Protect the monks.
     const split = await Q.choose('bell', 0, 30000);
     await Q.at('protect');

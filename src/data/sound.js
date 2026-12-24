@@ -53,8 +53,8 @@ export const BY_MOOD = { twilight: 'evening', dusk: 'evening', embernight: 'raid
 export const BY_SCENE = { veyra: 'veyra', cistern: 'cavern', saltmere: 'sea', forge: 'forge', emberwall: 'caldera', skyreach: 'peaks', glass: 'glass', halcyra: 'capital', title: 'title' };
 
 export const CHORD = { earth: [98, 147, 196], water: [220, 330, 440], fire: [165, 247, 311], air: [294, 440, 587] };       // the hum of each element
-// How each voice is pitched, Hz.
-export const VOICE = { cael: 118, thessaly: 172, talia: 188, bram: 205, hollis: 104, mira: 248, 'elder wynn': 158, tam: 262, oriel: 222, nerys: 236, doran: 126, brask: 92, kestrel: 280, senn: 142, isolde: 214, corvane: 112, ilvane: 232, yessa: 176 };
+// How each voice is pitched, Hz. (The traveller at the Cistern has Thessaly's: for whoever is listening.)
+export const VOICE = { cael: 118, thessaly: 172, traveller: 172, talia: 188, bram: 205, hollis: 104, mira: 248, 'elder wynn': 158, tam: 262, oriel: 222, nerys: 236, doran: 126, brask: 92, kestrel: 280, senn: 142, isolde: 214, corvane: 112, ilvane: 232, yessa: 176 };
 
 /** The thud of an impact: pitch from mass, loudness from speed and mass (0..1). Pure, so unit tests can hold it. */
 export function impactVoice(mass = 1, speed = SOUND.impact.speedRef) {

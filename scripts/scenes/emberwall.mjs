@@ -57,6 +57,8 @@ VENTS.forEach(([x, z], i) => S.add(`Vent_${i + 1}`, 'magma_vent', x, z, 0, { rad
 S.add('Slagheart', 'creature', CAL.x, CAL.z + 6.5, 0, { species: 'golem', count: 1, spread: 0.5, aggressive: true, elite: true, tier: 'always', hidden: true });
 // The Kilnstone, in the court of the Queen's hall: the seal the furnace was built round.
 S.add('Kilnstone', 'standing_stone', hall.x + 6.5, hall.z + 9, 0, { height: 3.4, cracked: true, chiselled: true, seed: 12 }, 2);
+// The great forge itself, on the other side of the court: an Oruun hearth that has run too hot since the stone split.
+S.add('Great_Forge', 'forge', hall.x - 6.5, hall.z + 9, 0, { runs: true }, 3);
 S.add('Cael', 'npc', CAL.x + 2, CAL.z + CAL.r - 7, Math.PI, { name: 'Cael', look: 'cael', role: 'idle', showWhen: 'lesson3, !act2.cindrel' });
 S.add('Bram', 'npc', CAL.x - 2, CAL.z + CAL.r - 6, Math.PI, { name: 'Bram', look: 'bram', role: 'idle', showWhen: 'lesson3, !act2.cindrel' });
 S.add('Zone_Low', 'trigger', CAL.x, 24, 0, { width: 12, depth: 9, height: 6 });
@@ -97,6 +99,7 @@ L.paint((x, z, h, s, cur) => {
 });
 // ---- Act III: the furnace under the lower quarter ------------------------------------------------------------------
 const vent = (i, name) => ({ signal: { obj: `Vent_${i}`, name } });
+const forge = v => ({ signal: { obj: 'Great_Forge', name: v } });
 const sealed = n => ({ many: { prefix: 'Vent_', signal: 'sealed', min: n } });
 const lost = n => ({ many: { prefix: 'Lower_House', signal: 'burned', min: n } });
 const script = {
@@ -115,8 +118,8 @@ const script = {
           until: { talking: false } },
         { id: 'queen', objective: 'Speak with the Forge-Queen at her hall', mark: 'Vorn', until: { signal: { obj: 'Zone_Hall', name: 'inside' } } },
         { id: 'vorn', do: [{ checkpoint: true }],
-          say: ['@Vorn Talia Vorn. I run this fire.', '@Vorn My grandmothers built the great forge over a stone they couldn’t move. Eleven days ago the stone split, and the forge has been climbing ever since. I can’t bank it. Nobody can.',
-                '@Cael May we see the stone?', '@Vorn You’re the Conduit. The Stonebound wrote. So did Saltmere. Their letters don’t agree.'],
+          say: ['@Vorn Talia Vorn. I run this fire.', '@Vorn My grandmothers built the great forge over a stone they couldn’t move. On Lantern Night the stone split, and the forge has been climbing ever since. I can’t bank it. Nobody can.',
+                '@Bram Lantern Night? That’s when ours went.', '@Cael They lean on each other. One lets go, and the rest take the weight. May we see the stone?', '@Vorn You’re the Conduit. The Stonebound wrote. So did Saltmere. Their letters don’t agree.'],
           choices: [
               { label: 'I hold fire now. Let me hold yours.', flag: { name: 'cindrel.offer', value: 'offer' }, say: ['@Vorn Everyone who’s said that to me is a name on that wall.'] },
               { label: 'What did Saltmere say?', flag: { name: 'cindrel.offer', value: 'asked' }, say: ['@Vorn That you came for the wall and stayed for the people. We’ll see.'] },
@@ -143,19 +146,35 @@ const script = {
         // The heat, stopped below, goes up the only other way out: the forge itself.
         { id: 'heart', do: [{ checkpoint: true }, { protect: 0 }, { reveal: ['Slagheart'] }, { learn: ['slam'] }, { sound: { name: 'rise', k: 1, obj: 'Slagheart' } }, { shake: 0.9 }, { npc: { id: 'Cael', role: 'follow' } },
               { cam: [{ from: [10, 4, 7], to: [10, 2.6, 3.4], look: [10, 2, -4], secs: 3.4 }] }],
-          say: ['@Vorn The forge pool. Something’s standing up in the forge pool.', '@Cael Oruun plate, and no one inside it. Drown the joints and they set. Then hit it with everything the ground will give you.'],
+          say: ['@Vorn The forge pool. Something’s standing up in the forge pool.', '@Cael Oruun plate, and no one inside it. Drown the joints and they set. Then hit it with everything the ground will give you.',
+                '@Cael And if you’re in the air, bring the ground down with you. You’re strong enough for that now.'],
           objective: 'Break the Slagheart: water sets its joints, stone shatters them', mark: 'Slagheart', fight: ['Slagheart'],
           waiting: [{ when: { time: 22 }, say: ['@Cael When its arms go up, get out of the ring. Or get off the ground.'] },
                     { when: { time: 70 }, say: ['@Vorn Come down on it from above! Jump, and bring the ground with you!'] }],
           until: { signal: { obj: 'Slagheart', name: 'gone' } } },
-        { id: 'quiet', do: [{ douseAll: { by: 'cael' } }, { horizon: { k: 0, secs: 10 } }, { ash: 0.2 }, { sound: { name: 'resonance', k: 0.6 } }, { grant: { el: 'fire', track: 'control', amount: 0.1 } }, { npc: { id: 'Bram', role: 'follow' } }],
-          say: ['@Bram Is it… is that it? Is it just a forge now?', '@Vorn It’s just a forge now.'],
+        // The cause, not the symptom: the forge that made it. Lesson III turned round: a fire that wants to run, held back.
+        { id: 'bank', do: [{ checkpoint: true }, { douseAll: { by: 'cael' } }, { npc: { id: 'Cael', role: 'walk', target: { x: hall.x - 3, z: hall.z + 12 } } }, { npc: { id: 'Bram', role: 'follow' } },
+              { cam: [{ from: [hall.x - 2, 3.4, hall.z + 17], to: [hall.x - 5, 2.4, hall.z + 14.5], look: 'Great_Forge', secs: 3.2 }] }],
+          say: ['@Vorn That’s one. While the forge climbs, it’ll keep making them.', '{cindrel.offer|offer=@Vorn You asked to hold my fire. Nobody’s name has to go on the wall today.|*=@Vorn I said nobody could bank it. I’d like to be wrong.}',
+                '@Cael The one on the pass had gone cold, and you kept it warm. This one wants to run. Same hands. Take the heat off it, and keep it where it’s useful.',
+                '{lesson3.forge|cracked=@Cael You know what too much feels like now. Don’t let it get there.|*=@Cael You left no mark on the last one. Leave none on this.}'],
+          objective: 'Bank the great forge: hold Fire on its heart to draw the heat off, and keep it in the gold band', mark: 'Great_Forge',
+          waiting: [{ when: forge('cracked'), say: ['@Vorn It’s got away from you! Again. Take hold of it again!'] },
+                    { when: { time: 30 }, say: ['@Cael Draw, let go, draw. It breathes. Breathe with it.'] },
+                    { when: { time: 75 }, say: ['@Vorn A little hand on it, often. That’s all my grandmothers ever did.'] }],
+          ends: [{ when: { all: [forge('lit'), { not: forge('cracked') }] }, do: [{ setFlag: { name: 'cindrel.forge', value: 'banked' } }, { ledger: { tally: 'care', add: 1 } }, { grant: { el: 'fire', track: 'control', amount: 0.15 } }] },
+                 { when: forge('lit'), do: [{ setFlag: { name: 'cindrel.forge', value: 'scarred' } }, { grant: { el: 'fire', track: 'control', amount: 0.1 } }] },
+                 { when: { time: 150 }, do: [{ setFlag: { name: 'cindrel.forge', value: 'smothered' } }], say: ['@Vorn Enough! Shut the flues. All of them. Bury it if you have to!'] }] },
+        { id: 'quiet', do: [{ horizon: { k: 0, secs: 10 } }, { ash: 0.2 }, { sound: { name: 'resonance', k: 0.6 } }, { learn: ['lava'] }, { npc: { id: 'Cael', role: 'follow' } }],
+          say: ['@Bram Is it… is that it? Is it just a forge now?', '{cindrel.forge|smothered=@Vorn It’s a hole full of slag. But it’s a quiet one.|*=@Vorn It’s just a forge now.}',
+                '@Vorn You’ve the hands, so have the rest of it. Hold a stone still, keep the fire on it past the glow, and it runs. That’s a forge with no walls. Never do it where you want anything to grow.'],
           objective: 'Look at the Kilnstone, by the Queen’s hall', mark: 'Kilnstone', until: { signal: { obj: 'Kilnstone', name: 'touched' } } },
         { id: 'stone', do: [{ checkpoint: true }, { cam: [{ from: [19.5, 2, -13], to: [18, 1, -14.6], look: 'Kilnstone', lookTo: 'Kilnstone', secs: 4 }] }],
-          say: ['@Cael There. Same chisel. Same wedge, cut clean out of the base.', '@Cael Veyra, the Watchstone, the Tidestone, and this. He isn’t breaking them. He’s collecting them.',
-                '@Vorn He?', '@Cael Whoever has hands that patient.', '@Vorn A scholar came in spring. Grey coat, quiet voice. He asked leave to study my grandmothers’ stone. I gave it to him. I gave him lunch.'],
+          say: ['@Cael There. Same chisel. Same wedge, cut clean out of the base.', '@Cael Veyra’s he only loosened. But earth from the Watchstone, water from the wall, and now fire. One of each. He isn’t breaking them. He’s collecting them.',
+                '@Vorn The night it split, every emberwing off the vents went west. The whole roost, screaming.', '{veyra.after|hunt=@Bram West. That’s us. And you went after them with me. We thought they were hunting.|*=@Bram West. That’s us. They came to us.}', '@Cael They felt it before we did. They were trying to get away from it.',
+                '@Vorn You said “he”.', '@Cael Whoever has hands that patient.', '@Vorn A scholar came in spring. Grey coat, quiet voice. He asked leave to study my grandmothers’ stone. I gave it to him. I gave him lunch.', '@Vorn He asked me if the fire ever gets away from me. I took it for manners.', '{camp.answer|0=|*=@Bram …Oh.}'],
           choices: [
-              { label: 'What did he say?', flag: { name: 'cindrel.clue', value: 'said' }, say: ['@Vorn That power like mine ought to have a lid on it. I thought he meant the forge.'] },
+              { label: 'What did he say?', flag: { name: 'cindrel.clue', value: 'said' }, say: ['@Vorn That power like mine ought to have a lid on it. I thought he meant the forge.', '@Cael A lid. He used that word?', '@Vorn He did. It bothered you. Why does it bother you?'] },
               { label: 'You couldn’t have known.', flag: { name: 'cindrel.clue', value: 'kind' }, say: ['@Vorn That’s generous. The wall still has room on it.'] },
               { label: 'Cael. You’ve gone quiet.', flag: { name: 'cindrel.clue', value: 'cael' }, say: ['@Cael …I had a teacher who cut his own chisels. It’s nothing. It’s a common enough habit.'] },
           ] },
@@ -163,11 +182,11 @@ const script = {
         { id: 'verdict', ends: [
             { when: { all: [{ not: lost(2) }, { standing: { region: 'emberwall', atLeast: 2 } }] },
               do: [{ setFlag: { name: 'ally.emberwall', value: 'pledged' } }, { ledger: { tally: 'care', add: 2 } }],
-              say: ['@Vorn The lower quarter’s standing. I have stood on this rock for thirty years and never seen fire told no.', '@Vorn Hear it, all of you. When this one calls, the Ember Guard comes. That’s my word, and my word is iron.'] },
+              say: ['@Vorn The lower quarter’s standing. {cindrel.forge|banked=I have stood on this rock for thirty years and never seen that forge told no.|scarred=And there’s a crack in the hearth I’ll show my granddaughters. I’ll tell them who put it there, and what it saved.|*=I’ll build another forge. I couldn’t build another quarter.}', '@Vorn Hear it, all of you. When this one calls, the Ember Guard comes. That’s my word, and my word is iron.'] },
             { when: { time: 0 }, do: [{ setFlag: { name: 'ally.emberwall', value: 'sealed' } }],
               say: ['@Vorn The forge is quiet. The lower quarter’s ash. I can’t thank you and bury them in the same breath.', '@Vorn The Switchback’s open to you, going up. Behind you I’m shutting the pass. Don’t knock.'] } ] },
-        { id: 'leave', do: [{ setFlag: { name: 'act2.cindrel', value: 'done' } }, { setFlag: { name: 'clue.kilnstone', value: true } }, { setFlag: { name: 'journey', value: 'skyreach' } }, { learn: ['lava'] }, { checkpoint: true }],
-          say: ['@Cael Four stones, four elements. There’s only one kind left.', '@Bram Which kind?', '@Cael Up.', '@Vorn Vaelmont. Take the east gate and the Switchback. The monks don’t like fire, so mind your manners.'],
+        { id: 'leave', do: [{ setFlag: { name: 'act2.cindrel', value: 'done' } }, { setFlag: { name: 'clue.kilnstone', value: true } }, { setFlag: { name: 'journey', value: 'skyreach' } }, { checkpoint: true }],
+          say: ['@Cael Earth. Water. Fire. There’s only one kind left.', '@Bram Which kind?', '@Cael Up.', '@Vorn Vaelmont. Take the east gate and the Switchback. The monks don’t like fire, so mind your manners.'],
           until: { talking: false }, then: { do: [{ hint: 'East, by the Switchback, to the Skyreach Heights. The compass shows the way.' }] } },
         { id: 'after', until: { time: 0 } },
     ],

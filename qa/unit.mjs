@@ -175,6 +175,8 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(kind.kind === 'care' && /barn still stands/.test(text(kind)) && /You wear Cael/.test(text(kind)) && /gave the wedges back/.test(text(kind)) && kind.tally.length === 6
         && hard.kind === 'harm' && /barn went up again/.test(text(hard)) && /pass was shut/.test(text(hard)) && /three who didn/.test(text(hard)) && /You broke it/.test(text(hard)) && !/without killing/.test(text(hard)),
         'the epilogue: barn, charm, Emberwall, the monks, the seal and six kingdoms, told by what you did');
+    const met = epilogue(save({ 'camp.answer': 'honest', 'ending.thessaly': 'spared' }));
+    check(/his blanket/.test(text(met)) && !/his blanket/.test(text(kind)), 'the blanket comes back if you met him at the Cistern, and not from a save that never did');
     const s = save({ 'learned.glide': true, act4: 'done', charm: 'worn' }, { verdant: T({ care: 9 }) }); s.progress.els = { air: { state: 'trained', power: 0.5, control: 0.6 } };
     const n = newGamePlus(s);
     check(n.meta.name === 'Rowan' && n.meta.slot === 2 && n.progress.els.air.control === 0.6 && n.progress.flags['learned.glide'] && !n.progress.flags.act4 && !n.progress.flags.charm && n.progress.flags.ngplus === 1 && !(n.ledger.verdant?.care), 'New Game+ keeps what you learned and forgets what you did');
@@ -364,6 +366,14 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(busy < 1.3 && P.ratio >= calm - 0.1 && P.level === 0, `a heavy fight makes it plainer, and a calm minute gives it back (${calm}, ${busy}, ${P.ratio})`);
     const H = new Pace({ ratio: 1.5, min: 0.85, max: 2 }); for (let i = 0; i < 200; i++) H.frame(i === 50 ? 1.2 : B);
     check(H.ratio >= 1.5 && H.level === 0, 'one long stop, loading, is no reason to draw less');
+}
+
+// ---- a line that reads the save (the story's lines, and what people say when tapped) ---------------------
+{
+    const { fill } = await import('../src/story/fill.js');
+    const from = { prog: { flags: { barn: 'burned' }, level: () => 3, state: () => 'wild' }, counters: { n: 2 }, session: { work: { custom: { name: 'Ash' } } } };
+    const said = ['{name}, {barn|burned=it’s ash|*=it stands}.', '{never|a=x|*=nobody}', '{n|0=none|*=# times}', '{earth.control}{fire.state}', '{barn|saved=thanks}'].map(l => fill(l, from));
+    check(said.join('/') === 'Ash, it’s ash./nobody/2 times/3wild/', `a line says the words for what the save holds; a variant left out says nothing (${said.join('/')})`);
 }
 
 // ---- nothing left out of CI: every browser probe is in a group (.github/workflows/ci.yml), and of a split one, every part

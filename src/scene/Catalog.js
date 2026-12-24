@@ -785,13 +785,15 @@ export const CATALOG = {
     // An Oruun forge, cold a thousand years (Lesson III, "Fire, held"). Play Fire on it and its heat climbs;
     // stop and it cools. Held in the band (FORGE.lo..hi) long enough, it is LIT for good; driven past the top,
     // its heart-stone cracks and the heat drops away (try again, steadier). A gauge shows while you feed it.
+    // `runs` turns it round (Cindrel's great forge): it starts too hot and climbs by itself, and Fire on its heart
+    // draws the heat off into you. Left alone past the top it flares, then waits for your hand again.
     forge: {
         model: it => _forgeModel(it).group,
         spawn(ctx, it) {
             const F = _forgeModel(it);
             const inst = _static(ctx, it, { group: F.group, boxes: [{ x: 0, y: 0.55, z: 0, w: 2.6, h: 1.1, d: 1.9 }, { x: 0, y: 2.2, z: -0.55, w: 1.4, h: 2.2, d: 0.8 }] });
             const heartAt = _toWorld(it, new THREE.Vector3(0, 1.32, 0.15));
-            let heat = 0, fedT = 9, steadyT = 0, lit = false, cracks = 0, sys = null, wild = false, shown = false;
+            let heat = it.runs ? 0.94 : 0, held = false, fedT = 9, steadyT = 0, lit = false, cracks = 0, sys = null, wild = false, shown = false;
             const show = () => {
                 // The heart-stone: dull grey cold, deep red, orange, white-hot; the runes wake with it.
                 const k = lit ? 0.68 : heat;
@@ -802,7 +804,7 @@ export const CATALOG = {
             };
             const crack = () => {
                 cracks++;
-                heat = 0.25; steadyT = 0;
+                heat = it.runs ? 0.94 : 0.25; held = false; steadyT = 0;
                 ctx.world.onGate?.(it.id, `cracked:${cracks}`);
                 EventBus.emit(EV.IMPACT, { x: heartAt.x, y: heartAt.y, z: heartAt.z, speed: 14, mass: 3, element: 'fire', ground: false, cause: 'forge' });
                 EventBus.emit(EV.FORGE, { id: it.id, to: 'cracked', cracks });
@@ -818,8 +820,9 @@ export const CATALOG = {
                     fedT += dt;
                     const fed = fedT < 0.15;
                     if (!lit) {
-                        if (fed) heat += FORGE.rise * (wild ? 1.6 + Math.random() * 0.8 : 1) * dt;
-                        else heat -= FORGE.cool * dt;
+                        held ||= fed;                       // one that runs waits, over-hot, until it's first taken hold of
+                        const pull = FORGE.rise * (wild ? 1.6 + Math.random() * 0.8 : 1), idle = it.runs && !held ? 0 : FORGE.cool;
+                        heat += (fed ? pull : -idle) * (it.runs ? -1 : 1) * dt;
                         heat = Math.max(0, heat);
                         if (heat >= 1) crack();
                         const inBand = heat >= FORGE.lo && heat <= FORGE.hi;
@@ -830,7 +833,7 @@ export const CATALOG = {
                             EventBus.emit(EV.FORGE, { id: it.id, to: 'lit', cracks });
                         }
                         // The gauge, while it's being fed or still warm.
-                        const want = fed || heat > 0.05;
+                        const want = fed || (it.runs ? held : heat > 0.05);
                         if (want || shown) EventBus.emit(EV.GAUGE, want ? { id: it.id, label: 'Heat', value: Math.min(1, heat), lo: FORGE.lo, hi: FORGE.hi, progress: steadyT / FORGE.hold } : { id: it.id, off: true });
                         shown = want;
                     } else if (shown) { EventBus.emit(EV.GAUGE, { id: it.id, off: true }); shown = false; }

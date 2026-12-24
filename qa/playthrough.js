@@ -61,7 +61,9 @@ function driver(PICK) {
         'verdant:moving': async () => { at(18, -38); for (const i of [1, 2]) await lead('Yard_Mover_' + i, true); },
         'cistern:sluice': async () => { const E = __EL, w = E.world.objects.get('Sluice_Wheel').item, pool = [...E.interactables.things].find(t => t.id === 'Cistern_Pool'); at(3.5, 9); E.cam.yaw = Math.PI - 0.6; await W(600); E.water.beginStream(pool); for (let k = 0; k < 24 && !E.world.signal('Sluice_Wheel', 'spun'); k++) { E.water.aimStream(...scr(V(w.x, w.y, w.z))); await W(400); } E.water.endStream?.(); },
         'saltmere:tide': async () => { const st = rockNamed(/^Breach_Stone_/); [1, 2, 3].forEach((i, n) => { const p = __EL.world.objects.get('Breach_Socket_' + i).plate; put(st[n], p.pos.x, p.top + 0.5, p.pos.z); }); await W(2500); },
+        'saltmere:wheel': async () => { const E = __EL, w = E.world.objects.get('Wall_Wheel').item, tr = [...E.interactables.things].find(t => t.id === 'Wall_Trough'); at(-53.5, 6.5); E.cam.yaw = Math.PI - 0.43; await W(600); E.water.beginStream(tr); for (let k = 0; k < 24 && !E.world.signal('Wall_Wheel', 'spun'); k++) { E.water.aimStream(...scr(V(w.x, w.y, w.z))); await W(400); } E.water.endStream?.(); },
         'forge:forge': async () => { const E = __EL, F = E.world.objects.get('Oruun_Forge'), h = [...E.interactables.things].find(t => t.id === 'Oruun_Forge').pos(), I = E.intent; at(h.x, h.z + 4); E.cam.yaw = 0; await W(900); let on = false; for (let i = 0; i < 1200 && !F.signal('lit') && E.mode === 'forge'; i++) { const v = parseFloat(document.querySelector('#hud-gauge .needle')?.style.left || '0') / 100; if (!on && v < 0.62) { I.press(...scr(h)); on = true; } else if (on && v > 0.72) { I._cancel(); on = false; } await W(30); } I._cancel(); },
+        'emberwall:bank': async () => { const E = __EL, F = E.world.objects.get('Great_Forge'), h = [...E.interactables.things].find(t => t.id === 'Great_Forge').pos(), I = E.intent; at(h.x, h.z + 4); E.cam.yaw = 0; await W(900); let on = false; for (let i = 0; i < 1200 && !F.signal('lit') && E.story?.step === 'bank'; i++) { const G = document.getElementById('hud-gauge'), v = G?.classList.contains('on') ? parseFloat(G.querySelector('.needle').style.left) / 100 : 0.9; if (!on && v > 0.74) { I.press(...scr(h)); on = true; } else if (on && v < 0.64) { I._cancel(); on = false; } await W(30); } I._cancel(); },
     };
     let stay = 0, last = '', nudged = 0, busy = false;
     window.__pt = setInterval(() => {
@@ -180,7 +182,7 @@ function driver(PICK) {
     check(ended, 'and the credits roll');
     if (ended) {
         await page.waitForTimeout(1500);
-        const f = await ev(() => { const s = __EL.session.work, c = document.getElementById('credits'); return { flags: Object.fromEntries(['veyra.fire', 'bram.barn', 'charm', 'gate.slide', 'act1.judgement', 'saltmere.wall', 'ally.emberwall', 'skyreach.choice', 'halcyra.fire', 'act4.accident', 'ending.thessaly', 'ending.choice', 'ended'].map(k => [k, s.progress.flags[k]])), text: c.innerText.slice(0, 160) }; });
+        const f = await ev(() => { const s = __EL.session.work, c = document.getElementById('credits'); return { flags: Object.fromEntries(['veyra.fire', 'camp.answer', 'bram.barn', 'charm', 'gate.slide', 'act1.varn', 'saltmere.wall', 'ally.emberwall', 'skyreach.choice', 'halcyra.fire', 'act4.accident', 'ending.thessaly', 'ending.choice', 'ended'].map(k => [k, s.progress.flags[k]])), text: c.innerText.slice(0, 160) }; });
         console.log('  the save, at the end: ' + JSON.stringify(f.flags));
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/credits.png` });
     }

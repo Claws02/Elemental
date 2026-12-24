@@ -49,6 +49,25 @@ const { campaign } = require('./lib/campaign');
         return { wind, hurt: Math.round(hurt), plain: +plain.toFixed(1), set: +set.toFixed(1), dead: c.state === 'dead' };
     });
     check(heart && G.wind && G.hurt > 5 && G.set > G.plain * 2 && G.dead, `the Slagheart rises: it winds up and slams; wet, its joints set and stone breaks it (${JSON.stringify(G)})`);
+    // The forge that made it still climbs. Lesson III turned round: Fire on its heart draws the heat off.
+    await Q.at('bank'); await Q.goTo(0, 0);
+    const bank = await ev(async () => {
+        const E = __EL, F = E.world.objects.get('Great_Forge'), I = E.intent, h = [...E.interactables.things].find(t => t.id === 'Great_Forge').pos(), out = {};
+        const needle = () => parseFloat(document.querySelector('#hud-gauge .needle')?.style.left || '0') / 100;
+        const press = () => { const q = h.clone().project(E.cam.cam); I.press((q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight); };
+        E.player.body.position.set(h.x, E.world.terrain.height(h.x, h.z + 4) + 1, h.z + 4); E.player.body.velocity.set(0, 0, 0); E.cam.yaw = 0; E.cam.pitch = 0.2;
+        for (let t = 0; t < 200 && E.story.talking; t++) { E.hud.skipLine = true; await __W(50); }
+        await __W(1200);
+        out.waits = F.signal('hot') && !F.signal('cracked');                                    // over-hot, and it holds there until a hand is on it
+        E.world.objects.get('Cael').npc.placeAt(h.x + 0.6, h.z + 1.2);                             // a bystander, right in front of it, mustn't take the touch
+        press(); await __W(900); const a = needle(); await __W(900); out.drawn = +(a - needle()).toFixed(2);     // held: the needle falls
+        I._cancel(); await __W(300); const b = needle(); await __W(900); out.climbs = +(needle() - b).toFixed(2);  // let go: it climbs by itself
+        let on = false;
+        for (let i = 0; i < 1400 && !F.signal('lit'); i++) { const v = needle(); if (!on && v > 0.74) { press(); on = true; } else if (on && v < 0.64) { I._cancel(); on = false; } await __W(30); }
+        I._cancel(); await __W(400);
+        return { ...out, lit: F.signal('lit'), cracked: F.signal('cracked'), flag: E.prog.flags['cindrel.forge'] };
+    });
+    check(bank.waits && bank.drawn > 0.05 && bank.climbs > 0.02 && bank.lit && bank.flag === (bank.cracked ? 'scarred' : 'banked'), `the great forge runs hot by itself; Fire held on its heart draws the heat off, and kept in the band it's banked (${JSON.stringify(bank)})`);
     await Q.at('quiet'); await Q.wait(400); await Q.touch('Kilnstone');
     const stone = await Q.choose('stone', 2);
     await Q.at(['after', 'done']);

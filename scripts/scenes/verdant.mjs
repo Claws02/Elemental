@@ -129,6 +129,9 @@ const [DX, DZ] = RIVER[THROAT];
 S.add('Slide_Jam', 'barricade', DX - 1.5, DZ, 0, { cols: 12, rows: 3, posts: false, regenAfter: 0, owner: 'none' });
 for (let i = 0; i < 6; i++) S.add(`Slide_Rock_${i + 1}`, 'rock', DX - 6.5 + i * 1.75, DZ + 1.3, i * 1.3, { radius: 0.44 + (i % 3) * 0.01, seed: 300 + i * 7 });
 for (const [x, z, size, seed] of [[DX - 9, DZ - 0.5, 2.6, 1], [DX + 7.5, DZ - 0.5, 2.8, 2], [DX - 10.5, DZ - 3, 2.2, 3], [DX + 9.5, DZ + 2, 2, 4], [DX + 4, DZ - 2.5, 1.6, 5]]) S.add(`Slide_Boulder_${seed}`, 'boulder', x, z, seed, { kind: 'crag', size, seed: 400 + seed });
+// Why the hill came down: a small Oruun seal stood over the throat, cut at the foot like the one at the Gate. Doran was paid to
+// keep people off it, by the man who cut it.
+S.add('Throat_Seal', 'standing_stone', DX + 14, DZ - 5, 0.5, { height: 2.4, cracked: true, chiselled: true, seed: 15 }, 2);
 // The mill on the west bank, its wheel in the stream; the miller, the dockhand, the warden.
 S.add('Thornwick_Mill', 'timber_house', -44, -15, Math.PI / 2, { kind: 'house', cols: 4, depth: 3, rows: 2, seed: 12, owner: 'civilian' }, 6);
 S.add('Thornwick_Mill_Wheel', 'waterwheel', -33.5, -15, 0, { y: LEVEL + 1.6, radius: 2.2, width: 1, turning: true, owner: 'civilian' });
@@ -185,6 +188,7 @@ const script = {
         // The drill: a stone set down softly is Control (up to level 6: past that, the yard has nothing left to teach).
         { on: 'gentleSet', count: 'gentleSets', when: { not: { level: { el: 'earth', atLeast: 6 } } }, do: [{ grant: { el: 'earth', track: 'control', amount: 0.03 } }],
           lines: [['@Cael Softly. Like that.'], [], ['@Brask Steady hands.'], [], [], ['@Cael Again. The same.']], cycle: false },
+        { on: 'gentleSet', count: 'softly' },         // every one, however sure the hand (the drill asks for two)
         { on: 'roughSet', lines: [['@Cael That was a drop. A drop teaches nothing.'], ['@Cael Lower. Then let go.']], cycle: true, throttle: 6 },
         // The hunt: the boar in the north fields (optional; Brask asks).
         { on: 'creatureDown', match: { species: 'bristleback' }, when: { not: { flag: { name: 'hunt.boar' } } },
@@ -210,13 +214,13 @@ const script = {
           choices: [
               { label: 'We’ll clear it.', flag: { name: 'thornwick.ask', value: 'earnest' }, say: ['@Maren Good. The throat’s up the river road, north. You can’t miss it. There’s no river.'] },
               { label: 'What’s it worth to you?', flag: { name: 'thornwick.ask', value: 'paid' }, say: ['@Maren Bread for the winter. Mine, and yours.', '@Maren And I’ll remember it. I remember everything; it’s the job.'] },
-              { label: 'Why can’t your Wielders do it?', flag: { name: 'thornwick.ask', value: 'asked' }, say: ['@Maren The Stonebound keep ruins, not rivers.', '@Maren And their warden up there won’t let my men near the slide. Says it’s not his to move.'] },
+              { label: 'Why can’t your Wielders do it?', flag: { name: 'thornwick.ask', value: 'asked' }, say: ['@Maren The Stonebound keep old stones, not rivers.', '@Maren And their warden up there won’t let my men near the slide. He says there’s a stone on that bank he’s sworn to.'] },
           ] },
         { id: 'north', say: ['@Cael North, then. Up the river.'], do: [{ checkpoint: true }, { npc: { id: 'Cael', role: 'lead', route: ROUTES.up } }],
           objective: 'Go north up the river to the rockslide', mark: 'Slide_Jam', until: { signal: { obj: 'Zone_Slide', name: 'entered' } } },
         { id: 'doran',
           say: ['@Doran That’s far enough.', '@Doran The stones came down on their own. The night the hills shook. I watched them walk.', '@Cael Stones don’t walk.', '@Doran These did.',
-                '@Doran A man in grey came up the river road the morning after. Paid me good silver to keep folk off it. Said the river would find its own way.', '@Cael What did he look like?', '@Doran Like nobody. That’s what I remember about him.'],
+                '@Doran A man in grey came up the morning after. Said there’s an old stone on this bank that mustn’t be touched. That’s my oath anyway. He paid me good silver to keep it.', '@Cael What did he look like?', '@Doran Like nobody. That’s what I remember about him.'],
           choices: [
               { label: 'Step aside. Thornwick needs its river.', flag: { name: 'thornwick.doran', value: 'told' }, say: ['@Doran Then you clear it. I’ll not lift a hand to it.', '@Doran Or against you.'] },
               { label: 'Who paid you?', flag: { name: 'thornwick.doran', value: 'asked' }, say: ['@Doran Grey cloak. Grey eyes. Silver with no face on it. Not the Empire’s coin.', '@Cael …Not the Empire’s.'] },
@@ -228,7 +232,7 @@ const script = {
           objective: 'Open the river', mark: 'Slide_Rock_3',
           waiting: [{ when: { time: 45 }, say: ['@Cael The rocks. Lift them off the timber and set them on the bank. One at a time.'] }],
           ends: [
-              { when: { burned: { obj: 'Slide_Jam', min: 3 } }, outcome: 'burned', next: 'back',
+              { when: { burned: { obj: 'Slide_Jam', min: 3 } }, outcome: 'burned', next: 'foot',
                 say: ['@Cael Fire. Of course it was fire.', '@Cael It’s open. And the hillside’s smoking. They’ll see that from the square.'],
                 do: [{ water: { prefix: UP, level: LEVEL, secs: 15 } }, { water: { prefix: DOWN, level: LEVEL, secs: 20 } }, { do: { obj: 'Thornwick_Mill_Wheel', action: 'start' } },
                      { ledger: { tally: 'excess', add: 1 } }, { setFlag: { name: 'thornwick.mill', value: 'burned' } }, { flag: { name: 'caelTrust', add: -1 } }, { checkpoint: true }] },
@@ -236,7 +240,7 @@ const script = {
                 say: ['@Cael Down!', '@Cael …Listen. That’s the river. All of it at once.'],
                 do: [{ water: { prefix: UP, level: LEVEL, secs: 5 } }, { water: { prefix: DOWN, level: LEVEL + 1, secs: 4, settle: { level: LEVEL, secs: 25 } } },
                      { ledger: { tally: 'excess', add: 1 } }, { setFlag: { name: 'thornwick.mill', value: 'loud' } }, { flag: { name: 'caelTrust', add: -1 } }] },
-              { when: { many: { prefix: 'Slide_Rock_', type: 'rock', signal: 'moved', min: 5 } }, outcome: 'quiet', next: 'back',
+              { when: { many: { prefix: 'Slide_Rock_', type: 'rock', signal: 'moved', min: 5 } }, outcome: 'quiet', next: 'foot',
                 say: ['@Cael Feel that? The river took it from there.', '@Cael You moved a hillside and broke nothing. Thornwick will never know how close it came.'],
                 do: [{ do: { obj: 'Slide_Jam', action: 'sink' } }, { water: { prefix: UP, level: LEVEL, secs: 20 } }, { water: { prefix: DOWN, level: LEVEL, secs: 25 } },
                      { do: { obj: 'Thornwick_Mill_Wheel', action: 'start' } }, { ledger: { tally: 'care', add: 3 } }, { grant: { el: 'earth', track: 'control', amount: 0.2 } },
@@ -245,15 +249,19 @@ const script = {
         // The surge reaches town: the dock, and the mill's wheel, go with it.
         { id: 'surge', until: { time: 3 }, then: { do: [{ do: { obj: 'Thornwick_Dock', action: 'wreck' } }, { do: { obj: 'Thornwick_Mill_Wheel', action: 'wreck' } }, { checkpoint: true }],
           say: ['@Cael And that was the dock. And something else, by the sound of it. The mill.'] } },
-        { id: 'back', do: [{ npc: { id: 'Cael', role: 'lead', route: ROUTES.back } }], objective: 'Go back to the Lord-Warden', mark: 'Maren', until: { signal: { obj: 'Zone_Hall', name: 'inside' } } },
+        // What Doran was guarding: the same square cut as the Gate, and he never looked at its foot.
+        { id: 'foot', do: [{ npc: { id: 'Doran', role: 'walk', target: { x: DX + 11.6, z: DZ - 4.4 } } }, { cam: [{ from: [DX + 9, 2, DZ - 0.5], to: [DX + 11, 1.3, DZ - 2.6], look: 'Throat_Seal', secs: 7, hold: 1 }] }],
+          say: ['@Doran That’s the stone he had me mind. This one. I’ve been sat against it for three days.', '@you Look at its foot, Doran.', '@Doran …That’s a chisel did that.', '@Cael He didn’t pay you to keep it safe. He paid you so nobody would see it was already cut.'],
+          until: { talking: false }, then: { do: [{ setFlag: { name: 'clue.throat', value: true } }, { npc: { id: 'Doran', role: 'idle' } }] } },
+        { id: 'back', do: [{ checkpoint: true }, { npc: { id: 'Cael', role: 'lead', route: ROUTES.back } }], objective: 'Go back to the Lord-Warden', mark: 'Maren', until: { signal: { obj: 'Zone_Hall', name: 'inside' } } },
         { id: 'reckoning', ends: [
-            { when: mill('quiet'), say: ['@Maren The wheel’s turning. Hobb came running up the hill to tell me himself; I’ve never seen him run.', '@Maren The Reach owes you. I keep its accounts. You’re in them now, on the right side.'] },
+            { when: mill('quiet'), say: ['@Maren The wheel’s turning. Hobb came running up the hill to tell me himself; I’ve never seen him run.', '@Maren The Reach owes you. I keep its accounts. {thornwick.ask|paid=Bread for the winter, as agreed. I wrote it down the day you asked.|*=You’re in them now, on the right side.}'] },
             { when: mill('loud'), say: ['@Maren The river’s back. So is half the dock, in pieces, two miles down.', '@Maren Hobb’s wheel is kindling. He’ll mend it by spring. Maybe.', '@Maren I’ll pay for the dock. I don’t know yet what you’ll pay.'] },
             { when: mill('burned'), say: ['@Maren We saw the smoke from the square. Half the town thought the hills were on fire.', '@Maren Half the hills were. The river’s running, though. Through ash, but running.'] },
             { when: { time: 0 }, say: ['@Maren Well?'] } ] },
         { id: 'onward', do: [{ setFlag: { name: 'act1.mill', value: 'done' } }],
-          say: ['@Cael There’s an Oruun ruin north of here, past the fields.', '@Cael Doran’s stones didn’t walk on their own. And his man in grey didn’t pay in Empire silver.',
-                '@Cael Whoever we find up there won’t ask questions first. The Stonebound throw stone. So will you.',
+          say: ['@Cael The gate stone was small. Doran’s was small. The one that holds up the whole Reach is north of here, past the fields. The Watchstone.', '@Cael If he’s been to that one too, I want to see the cut.',
+                '@Cael The Stonebound keep it, and they’ve had a bad week. They won’t ask questions first. They throw stone. So will you.',
                 '@Cael Maren’s guards keep a yard east of the hall. Come. Show me you can hit what you aim at.'],
           until: { talking: false }, then: { do: [{ npc: { id: 'Cael', role: 'lead', route: ROUTES.yard } }] } },
         // Practice first: the yard's straw men and a pile of stones that never runs out.
@@ -274,17 +282,17 @@ const script = {
         { id: 'drill', do: [{ hint: 'Lift a stone and set it down on a plate: lower it close, then let go slowly. A drop doesn\u2019t count.' }],
           say: ['@Cael Throwing is the easy half.', '@Cael Out there you\u2019ll hold a stone over someone\u2019s head and not drop it. Set them on the plates. Softly.',
                 '@Brask And when your hands are steady, there\u2019s a boar tearing up the north fields. Nobody\u2019s paid to see to it.'],
-          objective: 'Set stones softly on the plates · Earth Control {earth.control} of 3', mark: 'Yard_Plate_2',
-          until: { level: { el: 'earth', atLeast: 3 } },
+          objective: 'Set two stones softly on the plates, and more until your hold is sure · {softly} down', mark: 'Yard_Plate_2',
+          until: { all: [{ count: { name: 'softly', min: 2 } }, { level: { el: 'earth', atLeast: 3 } }] },
           then: { say: ['@Cael There. Your hands are listening.'] } },
         // The ground is full of stones: pull one up and throw it; hold on, and the earth rises as cover.
         { id: 'ground', do: [{ setFlag: { name: 'learned.pull', value: 'yes' } }, { hint: 'Hold your finger still on open ground: a stone tears up into your hand. Flick to throw it.' }],
-          say: ['@Cael Good. Now, the pile is a crutch. Out there, nobody leaves you a pile.', '@Cael The ground is full of stones. Put your hand on it, hold still, and ask.'],
+          say: ['@Cael Now, the pile is a crutch. Out there, nobody leaves you a pile.', '@Cael The ground is full of stones. Put your hand on it, hold still, and ask.'],
           objective: 'Pull a stone from the ground and throw it', mark: 'Yard_Dummy_2',
           waiting: [{ when: { time: 30 }, say: ['@Cael Not on the pile. On the bare ground. Press, and hold still.'] }],
           until: { count: { name: 'pulledThrows', min: 1 } } },
         { id: 'cover', do: [{ setFlag: { name: 'learned.raise', value: 'yes' } }, { hint: 'Hold still longer: the stone sinks back and the ground rises as a column. Keep holding to raise it higher.' }],
-          say: ['@Cael And if you don\u2019t let go, the ground keeps coming.', '@Cael Hold still past the stone. Make a wall to stand behind.'],
+          say: ['@Cael At the Gate the ground came up for you. I was holding half of it.', '@Cael This time it\u2019s all yours. Hold still past the stone, and it keeps coming. Make a wall to stand behind.'],
           objective: 'Raise a column of earth', mark: 'Yard_Pile',
           // Raising needs Earth Control 4: not there yet, back to the plates.
           waiting: [{ when: { all: [{ time: 6 }, { not: { level: { el: 'earth', atLeast: 4 } } }] }, say: ['@Cael Your hold isn\u2019t sure enough for that yet. Back to the plates.'] }],
@@ -313,16 +321,16 @@ const script = {
           say: ['@Cael_Ruin You came. Good.', '@Cael_Ruin Look at the stone. Put your hand on it. Tell me what you feel.'],
           objective: 'Touch the cracked stone', mark: 'Watchstone', until: { signal: { obj: 'Watchstone', name: 'touched' } } },
         { id: 'chisel',
-          say: ['@Cael_Ruin It answered you. Even broken.', '@Cael_Ruin Now look closer. Inside the crack.', '@Cael_Ruin Chisel marks. Square, even, patient. Someone cracked this on purpose, with the right tools and all night to do it.',
-                '@Cael_Ruin And that, caught at the foot of it. A shred of cloth. Grey, with a silver thread.', '@Cael_Ruin …', '@Cael_Ruin I know this hand.'],
+          say: ['@Cael_Ruin It answered you. Even broken.', '@Cael_Ruin Now the foot of it. A wedge as long as my arm, gone. The little ones were practice. This one he took away with him.', '@Cael_Ruin Look at the marks. Square, even, patient. Somebody had the right tools, and all night.',
+                '@Cael_Ruin And that, caught in the cut. A shred of cloth. Grey, with a silver thread.', '@Cael_Ruin …', '@Cael_Ruin I know this hand.'],
           choices: [
               { label: 'Whose hand?', flag: { name: 'act1.chisel', value: 'asked' }, say: ['@Cael_Ruin Not yet. Not until I’m sure. If I say it and I’m wrong, I can’t unsay it.'] },
               { label: 'The man in grey. Doran’s.', flag: { name: 'act1.chisel', value: 'grey' }, say: ['@Cael_Ruin Maybe. I hope not.'] },
               { label: '(Say nothing.)', flag: { name: 'act1.chisel', value: 'silent' }, say: ['@Cael_Ruin …Thank you.'] },
           ] },
         { id: 'ambush', do: [{ checkpoint: true }, { reveal: ['Stonebound'] }, { protect: 20 }],
-          say: ['@Varn Step away from the stone.', '@Varn The Stonebound keep this place. Three stones cracked in the Reach since the hills shook, and here you are with your hand on the fourth.',
-                '@Cael_Ruin We didn’t crack it.', '@Varn Tell it to the stone.'],
+          say: ['@Varn Step away from the stone.', '@Varn The Stonebound keep this place. Two stones cracked in the Reach since the hills shook, and here you are with your hand on the third.',
+                '@Cael_Ruin We didn’t crack it.', '@Varn We were told you’d say that.'],
           until: { talking: false } },
         { id: 'fight', do: [{ do: { obj: 'Stonebound', action: 'hold' } }, { hint: 'A stone thrown at you can be caught: touch it in the air, then flick it back. Or hold the ground for one of your own.' }],
           say: ['@Cael_Ruin I’ll hold this one. The others are yours. Don’t kill them. Make them stop.', '@Cael_Ruin Stone answers stone. Throw.'],
@@ -333,18 +341,19 @@ const script = {
           then: { do: [{ do: { obj: 'Stonebound', action: 'yieldAll' } }, { protect: 0 }, { npc: { id: 'Cael_Ruin', role: 'walk', target: { x: WATCH.x, z: WATCH.z - 6 } } }] } },
         { id: 'ended',
           say: ['@Cael_Ruin Enough.', '@Varn …You held Hollin without a scratch on him. What are you?', '@Cael_Ruin Someone who doesn’t need to break anything to win.',
-                '@you Why are these people attacking us?', '@Cael_Ruin Because they think we’re the problem.', '@you Are we?', '@Cael_Ruin Not yet.'],
+                '@you Why are these people attacking us?', '@Cael_Ruin Because they think we’re the problem.', '@you Are we?', '@Cael_Ruin Not yet.',
+                '@Cael_Ruin Who told you we’d come, Varn?', '@Varn A grey man. At the Loom, ten days back. He said a Conduit would walk north and crack the Watchstone. He was very sure.', '@Cael_Ruin Ten days ago nobody had ever heard of a Conduit. Not even this one.'],
           do: [{ grant: { el: 'earth', track: 'control', amount: 0.05 } }],         // they yielded, nobody died: a clean fight is Control
           until: { talking: false } },
         { id: 'judgement', say: ['@Varn Well? We’re yours to deal with.'],
           choices: [
-              { label: 'Go. Keep your stones.', flag: { name: 'act1.varn', value: 'freed' }, do: [{ ledger: { tally: 'spared', add: 1 } }], say: ['@Varn …Doran said you were fair. I didn’t believe him.'] },
+              { label: 'Go. Keep your stones.', flag: { name: 'act1.varn', value: 'freed' }, do: [{ ledger: { tally: 'spared', add: 1 } }], say: ['@Varn …{thornwick.doran|told=Doran said you told him to step aside, and thanked him when he did.|asked=Doran said you asked him questions, and listened to the answers.|*=Doran said you let him keep his silver.} I didn’t believe him.'] },
               { label: 'The Lord-Warden can judge you.', flag: { name: 'act1.varn', value: 'maren' }, say: ['@Varn The Lord-Warden hasn’t a cell that holds a Stonebound. But we’ll go. We keep our word.'] },
-              { label: 'Who told you we’d come?', flag: { name: 'act1.varn', value: 'asked' }, say: ['@Varn Nobody tells the Stonebound anything.', '@Varn …A grey man, at the Loom, a week back. He said the Conduit would come north to crack the next stone. He was very sure.', '@Cael_Ruin Of course he was.'] },
+              { label: 'What else did the grey man say?', flag: { name: 'act1.varn', value: 'asked' }, say: ['@Varn That he was tired of burying towns.', '@Varn …I thought he meant the ones you’d burned. He never said that. I only thought it.'] },
           ] },
-        { id: 'act1', do: [{ setFlag: { name: 'clue.verdant', value: true } }, { learn: ['surf', 'slam'] }, { setFlag: { name: 'act1.ruin', value: 'done' } }, { hide: ['Roadkeeper_cistern'] }, { checkpoint: true }],     // the road south opens (data/world.js ROADS)
-          say: ['@Cael_Ruin There are more stones like this between here and the sea. If someone’s cracking them, someone’s counting on the cracks.',
-                '@Cael_Ruin South, then. Saltmere. There’s an Oruun cistern on the way, and you’ve a great deal to learn about water.'],
+        { id: 'act1', do: [{ setFlag: { name: 'clue.verdant', value: true } }, { learn: ['surf'] }, { setFlag: { name: 'act1.ruin', value: 'done' } }, { hide: ['Roadkeeper_cistern'] }, { checkpoint: true }],     // the road south opens (data/world.js ROADS)
+          say: ['@Cael_Ruin He cuts them first, and they stand until the weight finds them. So he knows the order they’ll go in. He knows it better than I do.', '@Cael_Ruin With this one gone, the weight runs downhill. To the sea. There’s a stone in Saltmere’s wall, with a town behind it.',
+                '@Cael_Ruin South, then. There’s an Oruun cistern on the way, and you’ve a great deal to learn about water.', '@Cael_Ruin It’s a long road. Run at it, put your hand to the ground at your feet, and let the ground do some of the walking.'],
           until: { talking: false }, then: { say: ['@Cael Meet me on the south road, past the river. I\u2019ll be waiting at the border.'], do: [{ hint: 'Act I is told: The Road and the Reach. Act II begins on the road south.' }] } },
         { id: 'south', do: [{ checkpoint: true }, { hide: ['Cael_Ruin'] }], objective: 'Take the road south, past the river, toward Saltmere', mark: 'Exit_cistern', until: { flag: { name: 'lesson2' } } },
     ],
@@ -365,7 +374,7 @@ script.talk = {
     ],
     Cael_Ruin: [
         { when: { flag: { name: 'act1.ruin' } }, say: [['South, when you\u2019re ready. The cistern won\u2019t teach itself.'], ['Varn will talk. Stonebound always talk, eventually. Mostly to stones.']] },
-        { say: [['Look at the crack. Then tell me stones walk.']] },
+        { say: [['Look at the cut. Then tell me stones walk.']] },
     ],
     Cael: [
         { when: mill('quiet'), say: [['The wheel. Listen to it. That’s what not breaking things sounds like.']] },
@@ -391,8 +400,8 @@ script.talk = {
         { when: started, say: [['Dock’s standing in mud. Boats on their bellies.'], ['Never seen the river this low. Not in a dry summer.']] },
     ],
     Doran: [
-        { when: { flag: { name: 'thornwick.mill' } }, say: [['I took his silver. I’ll not take it twice.'], ['The stones didn’t walk back. You moved them.']] },
-        { when: started, say: [['That’s far enough.'], ['Stonebound keep ruins. Not rivers.']] },
+        { when: { flag: { name: 'thornwick.mill' } }, say: [['I took his silver. {thornwick.doran|spared=You said keep it. I’ve buried it by the stone.|*=I’ll not take it twice.}'], ['I swore to mind that stone, and I never once looked at its foot.']] },
+        { when: started, say: [['That’s far enough.'], ['Stonebound keep stones. Not rivers.']] },
     ],
 };
 for (let i = 1; i <= 6; i++) script.talk[`Thornwick_Folk_${i}`] = folk;

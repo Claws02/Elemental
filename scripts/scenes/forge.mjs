@@ -67,7 +67,7 @@ const script = {
     ],
     steps: [
         { id: 'road', do: [{ setFlag: { name: 'journey', value: '' } }, { npc: { id: 'Cael', role: 'lead', route: '1,80; 1,50; 0,24; 1,14' } }, { npc: { id: 'Bram', role: 'follow' } }],
-          say: ['@Bram So that’s Emberwall up there? The black bit?', '@Cael The Marches. Over the pass.', '@Cael There’s a forge on this road older than Cindrel. Before the Marches, one more lesson.'],
+          say: ['@Bram So that’s Emberwall up there? The black bit?', '@Cael The Marches. Over the pass.', '@Cael There’s a forge on this road older than Cindrel. Every furnace in the Marches is a copy of it. Learn to hold this one before you go near theirs.'],
           objective: 'Follow Cael up the pass', mark: 'Cael', until: { signal: { obj: 'Zone_Forge', name: 'inside' } } },
         { id: 'forge', do: [{ checkpoint: true }, { setElement: { el: 'fire', state: 'trained' } }, { npc: { id: 'Cael', role: 'walk', target: { x: 4, z: 5 } } },
                             { hint: 'Hold Fire on the forge’s heart: it heats while you hold, cools when you stop. Keep it in the gold band until it catches. Too much, and the stone cracks.' }],
@@ -86,7 +86,7 @@ const script = {
               do: [{ setFlag: { name: 'lesson3.forge', value: 'clean' } }, { grant: { el: 'fire', track: 'control', amount: 0.2 } }, { ledger: { tally: 'care', add: 0.5 } }] } ] },
         // The night at the forge.
         { id: 'camp', do: [{ mood: { name: 'dusk', secs: 6 } }, { npc: { id: 'Cael', role: 'walk', target: { x: -4, z: 9 } } }, { npc: { id: 'Bram', role: 'walk', target: { x: -8, z: 7 } } }, { checkpoint: true }],
-          say: ['@Bram I’ll take first watch. I won’t. But I’ll say I will.', '@Cael You held it. You wanted to give it more, and you didn’t.', '@Cael You could become something incredible.'],
+          say: ['@Bram I’ll take first watch. I won’t. But I’ll say I will.', '@Cael You held it. You wanted to give it more, and you didn’t.', '@Cael One day all of it will come at once. Everything you carry. If you can put it down where it hurts nobody else, you’ll have finished. There’s no lesson after that one.', '@Cael You could become something incredible.'],
           choices: [
               { label: 'A hero?', flag: { name: 'act2.camp', value: 'hero' },
                 say: ['@Cael Something more important than that.', '@you What’s more important than being a hero?', '@Cael Knowing when not to be one.'] },
@@ -96,12 +96,12 @@ const script = {
                 say: ['@Cael Good. Sometimes that’s the answer.'] },
           ] },
         { id: 'stones', say: ['@you The chisel marks. You know whose they are.', '@Cael I think I do. I hope I’m wrong.', '@Bram Why would anybody want bits of old rock, though?',
-              '@Cael Every seal has a wedge at its foot. It’s what the Oruun turned to close it. Take the wedge and the seal cracks. Keep the wedge, and you’ve a key.', '@Bram A key to what?',
-              '@Cael …If there’s another cut in the Marches, that makes one from every element but the wind. Go to sleep, Bram.'],
+              '@Cael Because it isn’t old rock. The wedge is what the Oruun turned to close the seal. Take one, and you’ve a quarter of a key. Four kinds of stone. Four quarters.', '@Bram A key to what?',
+              '@Cael My teacher called them locks. I always thought they looked more like lids.', '@Bram What’s the difference?', '@Cael You put a lock on what’s yours. You put a lid on what frightens you. Go to sleep, Bram.'],
           until: { talking: false } },
         { id: 'onward', do: [{ mood: { name: 'day', secs: 4 } }, { setFlag: { name: 'lesson3', value: 'done' } }, { learn: ['dash'] }, { setFlag: { name: 'journey', value: 'emberwall' } }, { checkpoint: true },
                              { npc: { id: 'Cael', role: 'lead', route: `0,-10; 0,${GATE_Z}; -1,${GATE_Z - 16}` } }, { npc: { id: 'Bram', role: 'follow' } }],
-          say: ['@Cael Morning. The Marches are through the door.'],
+          say: ['@Cael Morning. The Marches are through the door.', '@Cael And since you can hold it now: fire in your hand, and a hard swipe from your feet. It’ll throw you as far as a horse jumps. Not indoors.'],
           objective: 'Take the pass north to the Emberwall Marches', mark: 'Cael', until: { signal: { obj: 'Zone_North', name: 'inside' } } },
     ],
     card: null,

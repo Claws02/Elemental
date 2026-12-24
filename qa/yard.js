@@ -134,13 +134,16 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const c0 = __EL.prog.control('earth'), canPull0 = __EL.prog.can('pull');
         const dropped = await set(false), c1 = __EL.prog.control('earth');
         const soft = await set(true), c2 = __EL.prog.control('earth');
+        // However sure the hand already is (a careful hero comes from the mill at Control 5), it asks for two.
+        __EL.prog.els.earth.control = 0.4; await __W(700); const one = __EL.story.step; __EL.prog.els.earth.control = c2;
+        await set(true); const c3 = __EL.prog.control('earth');
         const objective = document.querySelector('#hud-objective .text')?.textContent, bar = document.querySelector('#hud-objective .bar i')?.style.width;
         __EL.prog.els.earth.control = 0.2;                 // the rest of the drill (level 3)
         await __W(800);
-        return { c0, dropped, c1, soft, c2: +c2.toFixed(3), canPull0, objective, bar, step: __EL.story.step };
+        return { c0, dropped, c1, soft, c2: +c2.toFixed(3), one, c3: +c3.toFixed(3), canPull0, objective, bar, step: __EL.story.step };
     });
-    check(!drill.dropped && drill.c1 === drill.c0 && drill.soft && Math.abs(drill.c2 - drill.c0 - 0.03) < 0.001 && !drill.canPull0 && /Earth Control \d+ of 3/.test(drill.objective || '') && drill.step === 'ground',
-        `the drill: a drop on the plate teaches nothing, a soft set-down is Earth Control (+0.03); the objective counts the level; at Control 3 the pull unlocks (${JSON.stringify(drill)})`);
+    check(!drill.dropped && drill.c1 === drill.c0 && drill.soft && Math.abs(drill.c2 - drill.c0 - 0.03) < 0.001 && !drill.canPull0 && drill.one === 'drill' && drill.c3 > drill.c2 && /2 down/.test(drill.objective || '') && drill.step === 'ground',
+        `the drill: a drop on the plate teaches nothing, a soft set-down is Earth Control (+0.03); it asks for two however sure you are, and says how many; at Control 3 the pull unlocks (${JSON.stringify(drill)})`);
 
     // Pull a stone up out of the ground (hold still on open ground), and throw it.
     const pull = await ev(async () => {

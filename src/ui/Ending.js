@@ -37,8 +37,12 @@ export function epilogue(save) {
         f['bram.barn'] === 'burned' ? 'Bram’s barn went up again in spring, on the same stones. There is one black beam in it. Bram wouldn’t have it out.' : 'Bram’s barn still stands. There is a new lantern over the door, on an iron hoop.',
         f['veyra.fire'] === 'ruin' ? 'Half the square is new timber. People still count the houses when they cross it.' : f['veyra.fire'] === 'none' ? 'The village stands as it stood, and the children play at being you.' : 'The burned roofs are thatched again, a paler yellow than the rest.',
         'At Lantern Night they light the first one from the Standing Stone. It has been warm ever since.');
-    page('The Verdant Reach', _word(T.verdant).includes('broken') ? 'Thornwick bars its doors when the ground shakes. It never used to have bars.' : 'The river is back up to the bridge’s knees, and Doran grinds other people’s corn for nothing one day a week.',
-        f['act1.judgement'] === 'asked' || f['ally.stonebound'] ? 'The Stonebound have taken down their gates. They say they’re watching. They say it more kindly.' : null);
+    page('The Verdant Reach', _word(T.verdant).includes('broken') ? 'Thornwick bars its doors when the ground shakes. It never used to have bars.'
+        : f['thornwick.mill'] === 'loud' ? 'Hobb had his wheel back by spring, as Maren said he might. Pell built the new dock two planks wider than the old one, out of spite.'
+        : f['thornwick.mill'] === 'burned' ? 'The river is up to the bridge’s knees. The hillside over the throat is coming back green, from the bottom up.'
+        : 'The river is up to the bridge’s knees, and Hobb’s wheel hasn’t stopped since. He complains about the noise. Nobody believes him.',
+        'Doran still minds the stone on the bank. He looks at its foot every morning now.',
+        f['act1.varn'] === 'asked' || f['ally.stonebound'] ? 'The Stonebound have taken down their gates. They say they’re watching. They say it more kindly.' : null);
     page('Saltmere', _word(T.saltmere).includes('broken') ? 'Nerys keeps a list of what the sea took, and another of what you did.' : 'Oriel counts the tides again, and now and then they come when she says.');
     page('The Emberwall', f['ally.emberwall'] === 'pledged' ? 'Talia Vorn put the Ember Guard to digging out the lower quarter, and dug with them.' : 'The pass was shut for a year. When it opened, nobody made a speech.',
         T.emberwall.harm > 4 ? 'There are names on the forge wall. You know some of them.' : 'The great forge burns lower than it did, and nobody is sorry.');
@@ -47,6 +51,7 @@ export function epilogue(save) {
     page('The Glass Expanse', 'At the Scar the four orders put up one stone between them, after arguing a season about the wording.',
         'It says: CAEL. HE CAME BACK FOR US.', f['act4.accident'] === 'power' ? 'You go once a year. You haven’t yet stayed long.' : 'You go once a year, and tell him how it’s going.');
     page('Halcyra', f['ending.thessaly'] === 'spared' ? 'Master Thessaly was asked, by people from every village whose stone was cut, to explain it to them one at a time. It is expected to take the rest of his life.' : 'Nobody went down for Master Thessaly until morning. There was a silver coin on the floor, face up. There was a face on it.',
+        f['camp.answer'] && f['ending.thessaly'] === 'spared' ? 'A parcel came for Bram, with no letter in it. It was his blanket. It had been washed, and mended.' : null,
         'High Lantern Corvane resigned an office he had never quite been running. Isolde Marr has it now. The window is open and the posters are down.');
     page('The seal', seal === 'mend' ? 'You gave the wedges back, one at a time, to the stones they were cut from. It took two years, and you walked it.' : 'You broke it. The wind has opinions now, and the rivers wander. In every kingdom there are children who can hum a pebble off the ground, and somebody to teach them.');
     page('You', f.charm === 'worn' ? 'You wear Cael’s charm. It hasn’t had anything to quiet for a long time.' : f.charm === 'refused' ? 'You never did put Cael’s charm on. You keep it in your pocket, and it’s worn smooth.' : null,

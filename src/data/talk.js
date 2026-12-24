@@ -134,11 +134,12 @@ export const NEWS = {
         { when: is('act4'), say: [['The Stonebound went by, all four gates’ worth, with their hoods down. I took my hat off. I don’t know why.']] },
         { when: is('act1.ruin'), say: [['The Stonebound were seen walking home. Walking. They usually march.']] },
         { when: is('gate.slide', 'held'), say: [['Hob the carter won’t shut up about you. He’s added a dragon.']] },
+        { when: is('gate.slide', 'lost'), say: [['Hob the carter’s on a stick. He says the hill did it, and that you were quick. Not quick enough, he says. But quick.']] },
     ],
     saltmere: [
         { when: is('ended'), say: [['The tide came in when Oriel said it would. She cried. Don’t tell her I said.']] },
         { when: is('saltmere.wall', 'held'), say: [['They’ve put your three stones on the harbour board. Under “Friends”.']] },
-        { when: is('act2.saltmere'), say: [['A man paid for his fish in silver with no face on it. Who trusts money that won’t look at you?']] },
+        { when: is('act2.saltmere'), say: [['My cousin in Lowtown slept up the hill that night, because a man in a grey coat told her to. She’d like to thank him. I’d like to ask him how he knew.']] },
     ],
     emberwall: [
         { when: is('ended'), say: [['The forge went quiet the same hour. We all just stood there. You could hear birds.']] },

@@ -2761,6 +2761,10 @@
     "count": "whirls"
    },
    {
+    "on": "playerIce",
+    "count": "ice"
+   },
+   {
     "on": "moved",
     "match": {
      "kind": "vault"
@@ -2872,9 +2876,11 @@
     "id": "senn",
     "say": [
      "@Senn The wind stopped nine days ago. We rang the bells to call it, and the bells didn’t carry.",
+     "@Cael Nine days. That’s Saltmere. The wall let go of its share, and it landed here.",
      "@Senn You are the one who carries all four. Three of them are loud in you. The last is holding its breath.",
      "@Cael There’s a Windstone.",
-     "@Senn There is a Windstone with a piece cut out of it."
+     "@Senn There is a Windstone with a piece cut out of it. A scholar came in spring to hear the bells. He wept. I took it for piety.",
+     "@Cael …It might have been."
     ],
     "choices": [
      {
@@ -2894,7 +2900,7 @@
        "value": "wary"
       },
       "say": [
-       "@Senn So does every wound, when you clean it."
+       "@Senn So does every wound, when you clean it. Go and clean this one."
       ]
      }
     ]
@@ -3011,6 +3017,7 @@
     "say": [
      "@Kestrel There it is. Oh, there it IS.",
      "@Cael Air is the last lesson, and the hardest for people like us. Earth you hold. Water you lead. Fire you keep. Air you let go of.",
+     "@Cael I was never any good at it.",
      "@Kestrel What he means is: jump off the dock. Jump again in the air, and hold on."
     ],
     "until": {
@@ -3126,9 +3133,7 @@
     "do": [
      {
       "learn": [
-       "cyclone",
-       "freeze",
-       "spear"
+       "cyclone"
       ]
      },
      {
@@ -3157,6 +3162,36 @@
     "then": {
      "say": [
       "@Kestrel Ha! There’s straw in my teeth."
+     ]
+    }
+   },
+   {
+    "id": "frost",
+    "do": [
+     {
+      "learn": [
+       "freeze",
+       "spear"
+      ]
+     }
+    ],
+    "say": [
+     "@Kestrel And this one’ll save your neck. Water doesn’t stay water up here. Take some from the basin, and while you’ve got it, put the wind through it.",
+     "@Bram That’s ice. You made ice. Do you know what we’d have given for ice in Veyra?"
+    ],
+    "objective": "Draw water from the basin by the dock and freeze it",
+    "mark": "Practice_Pool",
+    "until": {
+     "any": [
+      {
+       "count": {
+        "name": "ice",
+        "min": 1
+       }
+      },
+      {
+       "time": 60
+      }
      ]
     }
    },
@@ -3336,6 +3371,14 @@
      },
      {
       "when": {
+       "time": 9
+      },
+      "say": [
+       "@Kestrel The kites are riding YOUR wind! Turn it on them. Pull them out of the sky!"
+      ]
+     },
+     {
+      "when": {
        "time": 30
       },
       "say": [
@@ -3441,7 +3484,7 @@
     "say": [
      "@Senn Every one of them. You kept every one of them.",
      "@Kestrel I went over the stair twice. There’s no grey cloak and there’s no Cael. The door’s shut. This was on the step.",
-     "@you “He’s going to the capital. I know the road he’ll take, because he taught it to me. Don’t follow. C.”",
+     "{act1.chisel|asked=@you “You asked me at the Watchstone if I knew the hand. I did. He’s gone to the capital, by a road he taught me. Don’t follow. C.”|grey=@you “You said it first, at the Watchstone. A man in grey. He’s gone to the capital, by a road he taught me. Don’t follow. C.”|*=@you “You never asked me whose hand it was, and I let you not ask. He’s gone to the capital, by a road he taught me. Don’t follow. C.”}",
      "@Bram Taught it to him? What does that mean, taught it to him?"
     ],
     "until": {
@@ -3543,7 +3586,7 @@
      "@you The door’s shut. There’s nobody. There’s a coin on the step. Silver. No face on it.",
      "@Bram You were gone a long time.",
      "@Bram Three of them didn’t get to the temple. Cael had two sentinels on him and he couldn’t…",
-     "@Bram He’s gone. He left this. “I know the road he’ll take, because he taught it to me. Don’t follow. C.”",
+     "@Bram He’s gone. He left this. “It’s my teacher’s hand. I know the road he’ll take, because he taught it to me. Don’t follow. C.”",
      "@Bram He wouldn’t look at me."
     ],
     "until": {
@@ -3562,7 +3605,8 @@
      }
     ],
     "say": [
-     "@Bram I’m staying. They need hands, and I’ve got hands. And you walk faster when you’re not waiting for me."
+     "{skyreach.choice|chase=@Bram I’m staying. There are three places to dig, and I’ve got hands. You didn’t look back. I kept thinking you’d look back.|*=@Bram I’m staying. They need hands, and I’ve got hands. And you walk faster when you’re not waiting for me.}",
+     "{bram.joined|sent=@Bram You tried to send me home, once. At the Cistern. You were nearly right.|hug=@Bram I came all this way for one person. Turns out there’s more of them.|*=@Bram I said I’d come as far as I was useful. This is it. This is where.}"
     ],
     "choices": [
      {
@@ -3576,13 +3620,13 @@
       ]
      },
      {
-      "label": "You should have been a monk.",
+      "label": "They’re lucky to have you.",
       "flag": {
        "name": "bram.stay",
-       "value": "joke"
+       "value": "lucky"
       },
       "say": [
-       "@Bram In these boots?"
+       "@Bram They’ve not tried my bread yet."
       ]
      },
      {
@@ -3628,6 +3672,7 @@
      }
     ],
     "say": [
+     "@Kestrel Before you go. Never put wind through a fire. It doesn’t get bigger, it gets everywhere. …You’re going to, aren’t you. Then do it a long way from my rope.",
      "@Senn The capital road is open. I have written to a clerk in the Lantern Office. Isolde Marr. She answers her letters, which in Halcyra is a kind of heroism."
     ],
     "until": {
@@ -3695,7 +3740,7 @@
      },
      "say": [
       [
-       "Race you to Halcyra. I’ll give you a day’s start."
+       "Race you to Halcyra. I’ll give you a day’s start.{skyreach.rings|flown= You’ll want it even less than you did a week ago.|*=}"
       ],
       [
        "If you ever need something dropped on somebody from a great height, you know where I live."

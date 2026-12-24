@@ -3,8 +3,15 @@
 const { campaign, TRAINED } = require('./lib/campaign');
 (async () => {
     const Q = await campaign('ending'), { ev, check } = Q;
-    const F = { 'act2.cindrel': 'done', act3: 'done', 'act3.halcyra': 'done', act4: 'done', 'act4.accident': 'control', 'ally.emberwall': 'pledged', 'ally.skyreach': 'given', 'ally.stonebound': 'given', 'skyreach.choice': 'protect' };
+    const F = { 'act2.cindrel': 'done', act3: 'done', 'act3.halcyra': 'done', act4: 'done', 'act4.accident': 'control', 'ally.emberwall': 'pledged', 'ally.skyreach': 'given', 'ally.stonebound': 'given', 'skyreach.choice': 'protect', 'camp.answer': 'honest' };
     await Q.open('rotunda', F, { els: { air: { ...TRAINED } }, ledger: { verdant: { harm: 1, care: 8, excess: 0, spared: 4, killed: 0 }, capital: { harm: 0, care: 5, excess: 0, spared: 0, killed: 0 } } });
+    // What he says he remembers: your answer at the Cistern, and nothing at all to someone who never met him.
+    const told = await ev(async () => {
+        const { fill } = await import(new URL('src/story/fill.js', location.href)), step = __EL.story.steps.find(s => s.id === 'why');
+        const as = v => { const flags = { ...__EL.prog.flags }; if (v) flags['camp.answer'] = v; else delete flags['camp.answer']; return step.say.map(l => fill(l, { prog: { flags } })).filter(l => /We’ve met|MY blanket|gets away from you/.test(l)); };
+        return { honest: as('honest'), learning: as('learning'), back: as('back'), never: as(undefined) };
+    });
+    check(told.honest.length === 3 && /told me the truth/.test(told.honest[2]) && /I’m learning/.test(told.learning[2]) && /asked me the same/.test(told.back[2]) && !told.never.length, `he quotes what you said at the Cistern (${JSON.stringify(told)})`);
     const why = await Q.choose('why', 0);
     await Q.at('stand'); await Q.until(() => __EL.creatures.all.some(c => c.sp.behaviour === 'architect'), 10000);
     const B = await ev(async () => {

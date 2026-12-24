@@ -47,6 +47,7 @@
     "look": "node qa/look.js",
     "bench": "node qa/bench.js",
     "unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON qa/unit.mjs",
+    "story": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/story-graph.mjs --table",
     "scenes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/validate-scenes.mjs",
     "scene:veyra": "node scripts/scenes/veyra.mjs",
     "scenes:build": "for s in veyra gate verdant cistern forge emberwall saltmere skyreach glass halcyra rotunda testlands gallery bestiary training; do node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/scenes/$s.mjs || exit 1; done",

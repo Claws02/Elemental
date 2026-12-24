@@ -51,7 +51,7 @@ export class Progression {
     can(ability) {
         const a = ABILITIES[ability];
         if (!a || !a.needs.every(el => this.has(el))) return false;
-        if (this.profile === 'sandbox') return true;
+        if (this.profile === 'sandbox' || this.lent?.includes(ability)) return true;      // lent: somebody is steadying your hold (Story, `lend`)
         if (a.control && this.level(a.needs[0], 'control') < a.control) return false;      // not sure enough yet
         return !!this.flags['learned.' + ability];
     }

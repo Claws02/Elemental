@@ -122,13 +122,13 @@ export function validateScene(data) {
                 if (k === 'do') act(where, v?.obj, v?.action);
                 if (k === 'reveal' || k === 'hide') [].concat(v).forEach(id => { if (!isObj(id)) err(where, `${k}: no object "${id}"`); });
                 if (k === 'npc' && !isObj(v?.id)) err(where, `npc: no character "${v?.id}"`);
-                if (k === 'learn') [].concat(v).forEach(id => { if (!ABILITIES[id]) err(where, `learn: no technique "${id}"`); });
+                if (k === 'learn' || k === 'lend') [].concat(v).forEach(id => { if (!ABILITIES[id]) err(where, `${k}: no technique "${id}"`); });
                 if (k === 'cam') [].concat(v).forEach(sh => [sh.from, sh.to, sh.look, sh.lookTo].forEach(q => { if (typeof q === 'string' && q !== 'hero' && !isObj(q)) err(where, `cam: no object "${q}"`); }));
                 if (k === 'card' && v && !s.card) warn(where, 'shows the end card, but the script has none');
             }
         };
         // Whoever speaks a line ("@Bram …") must be in the scene.
-        const lines = (where, l) => { for (const x of l || []) { const m = /^@(\S+)\s/.exec(x); if (m && m[1] !== 'you' && !isObj(m[1]) && !data.script.voices?.includes(m[1])) err(where, `"${m[1]}" speaks, but isn't in the scene`); } };
+        const lines = (where, l) => { for (const x of l || []) for (const m of x.matchAll(/(?:^|=)@(\S+)\s/g)) if (m[1] !== 'you' && !isObj(m[1]) && !data.script.voices?.includes(m[1])) err(where, `"${m[1]}" speaks, but isn't in the scene`); };      // ("=@Bram": a variant's speaker)
         const next = (where, n) => { if (n && n !== 'done' && !stepIds.has(n)) err(where, `goes to "${n}", which isn't a step`); };
         const seen = new Set();
         for (const st of s.steps || []) {

@@ -2263,7 +2263,8 @@
     "say": [
      "The road climbs for an hour, then drops into the Reach.",
      "There’s an Oruun ruin across the pass. Older than Veyra. Older than the Empire.",
-     "Nobody’s opened its passage in a long time. You will."
+     "Its passage has been shut since before there were carts. Folk climb over. Goods get handed across the wall.",
+     "You won’t climb. You’ll open it."
     ],
     "until": {
      "signal": {
@@ -2720,10 +2721,12 @@
       }
      },
      {
-      "learn": [
-       "pull",
+      "lend": [
        "raise"
       ]
+     },
+     {
+      "hint": "Hold your finger still on the bare ground in front of the carter: it rises. Keep holding, and it rises higher."
      },
      {
       "do": {
@@ -2755,8 +2758,8 @@
      }
     ],
     "say": [
-     "@Hob The hill! The hill’s coming down!",
-     "@Cael Between them and the slope. Put your hand on the ground, and don’t let go of it."
+     "@Hob You there! Are you from Veyra? I’ve been waiting since— The hill! The hill’s coming down!",
+     "@Cael Get between them and the slope. Hand on the ground, and don’t let go of it. I’ll steady it from here. You lift."
     ],
     "objective": "Hold the ground between the carter and the slide until it rises",
     "mark": "Hob",
@@ -2883,9 +2886,12 @@
      }
     ],
     "say": [
-     "@you There’s a piece gone from the bottom. It’s square.",
-     "@Cael Hills don’t cut squares.",
-     "@Cael Keep that to yourself for now. Walk."
+     "@you There’s a piece gone from the bottom. It’s square. Like ours.",
+     "@Cael The old stones lean on each other. Every one of them carries a little of the next one’s weight.",
+     "@Cael When Veyra’s let go, that weight went looking for somewhere to stand. It tried here. And here had been cut too.",
+     "@you So the hill was me.",
+     "@Cael The hill was whoever carries the chisel. You only woke up in the wrong village.",
+     "@Cael Keep it to yourself for now. Walk."
     ],
     "until": {
      "talking": false
@@ -2921,7 +2927,11 @@
     {
      "say": [
       [
-       "Grain for Thornwick. It was grain for Thornwick."
+       "Flour for Veyra, out of Thornwick. First of the month I hand it over the old wall, and Veyra hands me nails.",
+       "Nobody came. Then I saw the smoke."
+      ],
+      [
+       "Last flour there’ll be for a bit. Thornwick’s mill has stopped."
       ],
       [
        "You two walk on. I’ll wait for my horse. She’ll be embarrassed."
