@@ -40,7 +40,8 @@ L.paint((x, z) => Math.abs(x - POOL.x) < POOL.w / 2 + 3 && Math.abs(z - POOL.z) 
 // The sluice across the throat, and the wheel that works it.
 S.add('Sluice_Gate', 'gate', 0, 20, 0, { width: 6.4, height: 4.6, open: false });
 S.add('Sluice_Wheel', 'waterwheel', 6, 13, 0, { y: FLOOR + 1.9, radius: 1.8, width: 0.9, turning: false, driven: true, owner: 'none' });
-// A travellers' camp by the pool: tents, a cart, hay. Someone left a fire.
+// A traveller's camp by the pool: tents, a cart, hay. It is Thessaly's, on his way back north from Saltmere, and the fire
+// got away from him. He is kind, nobody gets his name, and Cael misses him by a minute. He quotes your answer in the Rotunda.
 S.add('Camp_Tent_1', 'tent', -10, -1, 0.4, { size: 3.2, colour: 'ochre', seed: 3, owner: 'civilian' }, 2);
 S.add('Camp_Tent_2', 'tent', -10.5, 6, -0.3, { size: 3, colour: 'blue', seed: 4, owner: 'civilian' }, 2);
 S.add('Camp_Cart', 'stall', -8, 2.6, 1.3, { width: 2, awning: 'green', seed: 5, owner: 'civilian' }, 1);
@@ -53,6 +54,7 @@ S.add('Cistern_Flock', 'creature', -4, -16, 0, { species: 'emberwing', count: 4,
 // Cael and Bram: Bram caught up with you at the border.
 S.add('Cael', 'npc', 2.5, -98, 0, { name: 'Cael', look: 'cael', role: 'idle', showWhen: 'act1.ruin, !lesson2' });
 S.add('Bram', 'npc', -2.5, -99, 0, { name: 'Bram', look: 'bram', role: 'idle', showWhen: 'act1.ruin' });
+S.add('Traveller', 'npc', -13, 2.6, Math.PI / 2, { name: 'The traveller', look: 'traveller', role: 'idle', hidden: true });
 S.add('Zone_Cistern', 'trigger', 0, -2, 0, { width: 34, depth: 30, height: 6 });
 S.add('Zone_South', 'trigger', 0, 46, 0, { width: 20, depth: 6, height: 6 });
 S.add('Spawn', 'spawn', 0, -100, 0, { name: 'start' });
@@ -105,9 +107,32 @@ const script = {
                     { when: { time: 45 }, say: ['@Cael Stand between the pool and the fire. The water won’t reach further than it’s let.'] }],
           ends: [{ when: { all: [{ time: 3 }, { many: { prefix: 'Camp_', signal: 'burning', max: 0 } }] }, next: 'camp' }] },
         { id: 'camp', ends: [
-            { when: { many: { prefix: 'Camp_Tent', signal: 'burned', min: 1 } }, say: ['@Cael Some of it’s gone. You saved the rest. That counts.', '@Bram Whoever owns that tent is going to be furious. Not at us. Probably.'], do: [{ setFlag: { name: 'lesson2.camp', value: 'some' } }] },
-            { when: { time: 0 }, say: ['@Cael All of it, and nothing drowned that didn’t need to be. Good.', '@Bram That was… that was amazing. You were amazing. Don’t let it go to your head.'],
+            { when: { many: { prefix: 'Camp_Tent', signal: 'burned', min: 1 } }, say: ['@Cael Some of it’s gone. You saved the rest. That counts.', '@Bram Whoever owns that tent is going to be furious. Not at us. Probably.', '@Cael Stay by the water. Sparks climb. I’ll walk the rim.'], do: [{ setFlag: { name: 'lesson2.camp', value: 'some' } }] },
+            { when: { time: 0 }, say: ['@Cael All of it, and nothing drowned that didn’t need to be. Good.', '@Bram That was… that was amazing. You were amazing. Don’t let it go to your head.', '@Cael Stay by the water. Sparks climb. I’ll walk the rim.'],
               do: [{ setFlag: { name: 'lesson2.camp', value: 'saved' } }, { grant: { el: 'water', track: 'control', amount: 0.05 } }] } ] },
+        // Whose camp it was. Cael is up on the rim, and would know him.
+        { id: 'stranger', do: [{ checkpoint: true }, { npc: { id: 'Cael', role: 'walk', target: { x: 16, z: 8 } } }, { reveal: ['Traveller'] }, { npc: { id: 'Traveller', role: 'walk', target: { x: -7.4, z: -0.6 } } }],
+          say: ['@Bram There’s somebody here! It’s all right, he’s all right. I’ve given him my blanket.'],
+          objective: 'Talk to the old man by the tents', mark: 'Traveller',
+          waiting: [{ when: { time: 5 }, do: [{ hide: ['Cael'] }] }],
+          until: { near: { obj: 'Traveller', r: 3.6 } } },
+        { id: 'traveller', do: [{ hide: ['Cael'] }, { npc: { id: 'Traveller', role: 'idle' } }],
+          say: ['@Traveller Is it out? All of it? Oh, well done. Well done, you.', '{lesson2.camp|some=@Traveller Never mind the tent. My good coat’s in it, but it’s only a coat.|*=@Traveller Not one tent. I’ve seen that go the other way so many times. You’ve even washed my coat.}',
+                '@Bram Was anybody with you? Are you burned?', '@Traveller Singed. And it’s my own fault. I lit a very small fire, and it had other ideas.',
+                '@Traveller You asked that pool, and it came. I’ve met only a few who could do that. May I ask you what I asked them?', '@Traveller Does it ever get away from you?'],
+          choices: [
+              { label: '{veyra.fire|none=Yes. It nearly burned my village.|*=Yes. It burned my village.}', flag: { name: 'camp.answer', value: 'honest' }, say: ['@Traveller …Thank you. They nearly always say no.'] },
+              { label: 'It used to. I’m learning.', flag: { name: 'camp.answer', value: 'learning' }, say: ['@Traveller Of course you are. So was she. …Somebody I knew, a long time ago. She was learning beautifully.'] },
+              { label: 'Does it ever get away from you?', flag: { name: 'camp.answer', value: 'back' }, say: ['@Traveller …', '@Traveller This morning. As you see.'] },
+          ] },
+        { id: 'coin', do: [{ setFlag: { name: 'clue.cistern', value: true } }],
+          say: ['@Traveller Well. I’ve a long walk north, and you’ve a lesson to finish. No, take it, please. For your trouble. It’s only silver.', '@Bram Keep the blanket!', '@Traveller That’s kind. That’s very kind. …Do be careful, won’t you?'],
+          until: { talking: false } },
+        { id: 'missed', do: [{ npc: { id: 'Traveller', role: 'walk', target: { x: -9, z: -30 } } }, { reveal: ['Cael'] }, { npc: { id: 'Cael', at: { x: 14, z: -4 }, role: 'walk', target: { x: -5, z: -9 } } }],
+          say: ['@Cael Rim’s clear. Who was that?', '@Bram It was his camp. Ever so polite. He left us a coin. Look, there’s nothing on it. No Empress, no bird, nothing.', '{thornwick.doran|asked=@you Silver, with no face on it. That’s what Doran said.|*=}',
+                '@Cael …Which way did he go?', '@Bram North, over the top. Why? Do you know him?', '@Cael What did he say to you?', '@you He asked if it ever gets away from me.', '@Cael …I was asked that, once. A long time ago.', '@Cael Stay here. Both of you. I have to—'],
+          waiting: [{ when: { time: 7 }, do: [{ hide: ['Traveller'] }] }],
+          until: { talking: false }, then: { do: [{ hide: ['Traveller'] }] } },
         // The smoke draws a flock (the first fight on this road: required). A stream grounds them.
         { id: 'flock', do: [{ checkpoint: true }, { reveal: ['Cistern_Flock'] }, { hint: 'Hold the stream on a bird: wet wings don\u2019t fly. Then finish it.' }],
           say: ['@Bram Birds! Those are the ones from home!', '@Cael The smoke drew them. They follow fire.', '@Cael Wet wings don\u2019t fly. Ground them before they light the tents again.'],
@@ -153,6 +178,7 @@ script.talk = {
         { say: [['Mira sent bread. I ate some. Most. The bread is a story now.'], ['Dad says hello. He didn’t. But he would have.'], ['You’re different. Not bad different. Taller, somehow.']] },
     ],
     Cael: [
+        { when: { flag: { name: 'camp.answer' } }, say: [['The coin? Keep it. Don’t spend it.', 'I’ll tell you when I’m sure. I’ve said that before. I know.'], ['Water remembers the shape of everything it touched. Be careful what you teach it.']] },
         { when: { flag: { name: 'lesson2' } }, say: [['Water remembers the shape of everything it touched. Be careful what you teach it.']] },
         { say: [['Your friend talks a great deal.'], ['I like him. Don’t tell him.']] },
     ],

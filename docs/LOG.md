@@ -3,6 +3,17 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · The camp at the Cistern was Thessaly's (story PR 5)
+
+- **Why:** Lesson II's fire had no owner, and the man in grey was only ever met at the end. Caleb's call (2026-12-24): *"Yes, make it Thessaly's."*
+- **Did:** with the fire out and Cael up on the rim, an old man comes out from behind the tents in Bram's blanket. He asks *"does it ever get away from you?"* (three answers, `camp.answer`), leaves a silver coin with no face, and goes north. Cael misses him by a minute. Nobody says his name; the save calls him the traveller.
+- **Did, the clues:** Doran's coin (if you asked who paid him), Vorn's scholar asked her the same thing, Cael was asked it once, and the traveller speaks at Thessaly's pitch.
+- **Did, the end:** in the Rotunda he says you've met, and quotes your answer. If you spared him, the blanket comes back.
+- **Tool:** `story-graph.mjs` knows that `0` is what an unset flag reads as.
+- **Verified:** scenes, story graph, unit; `cistern` (the meeting, Cael gone and back, nobody names him), `ending` (each of the three answers quoted, and nothing said to someone who never met him), `emberwall`, `playthrough` (New Game to the credits, 151 steps); the rest by CI.
+- **Not verified:** a person: whether anyone works it out at the coin, and whether that's too early.
+- **Left:** his face is a block head, so the voice, the blanket and the question carry it. `MASTER_PLAN.md`, item 6.
+
 ## 2026-12-24 · Act V: the Orders remember you, and Thessaly's plan adds up (story PR 4 of 4)
 
 - **Why:** four Orders judged you without a word about what you'd done in their countries; he had the wrong stone on his plinth and no reason to have cut Veyra's (D-040).

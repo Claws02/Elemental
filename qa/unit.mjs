@@ -175,6 +175,8 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(kind.kind === 'care' && /barn still stands/.test(text(kind)) && /You wear Cael/.test(text(kind)) && /gave the wedges back/.test(text(kind)) && kind.tally.length === 6
         && hard.kind === 'harm' && /barn went up again/.test(text(hard)) && /pass was shut/.test(text(hard)) && /three who didn/.test(text(hard)) && /You broke it/.test(text(hard)) && !/without killing/.test(text(hard)),
         'the epilogue: barn, charm, Emberwall, the monks, the seal and six kingdoms, told by what you did');
+    const met = epilogue(save({ 'camp.answer': 'honest', 'ending.thessaly': 'spared' }));
+    check(/his blanket/.test(text(met)) && !/his blanket/.test(text(kind)), 'the blanket comes back if you met him at the Cistern, and not from a save that never did');
     const s = save({ 'learned.glide': true, act4: 'done', charm: 'worn' }, { verdant: T({ care: 9 }) }); s.progress.els = { air: { state: 'trained', power: 0.5, control: 0.6 } };
     const n = newGamePlus(s);
     check(n.meta.name === 'Rowan' && n.meta.slot === 2 && n.progress.els.air.control === 0.6 && n.progress.flags['learned.glide'] && !n.progress.flags.act4 && !n.progress.flags.charm && n.progress.flags.ngplus === 1 && !(n.ledger.verdant?.care), 'New Game+ keeps what you learned and forgets what you did');

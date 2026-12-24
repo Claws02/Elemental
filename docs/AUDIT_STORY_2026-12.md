@@ -44,7 +44,7 @@ Told: the river's stopped. Asked: open it, report, train, go north, fight. Learn
 
 ### The Sunken Cistern (Lesson II: Water)
 Told: the Oruun used water, not hands. Asked: put out a camp, ground the birds, drill, turn a wheel. Learned: stream, orb, driving a wheel. The best-made lesson in the game: every part of it is used within a minute.
-- **P1** Whose camp is burning, and how it caught, is never said. **Open: Caleb's to decide** (see the plan, "The one question").
+- **P1** Whose camp is burning, and how it caught, is never said. *Now:* it's Thessaly's, and it got away from him (Caleb, 2026-12-24).
 - **P2** Slide and mud given on the way out. *Now:* mud, with a line; slide moves to where there's sea.
 
 ### Saltmere
@@ -88,8 +88,6 @@ Told: why. Asked: everything at once. Learned: anything you missed.
 
 ## What's still open
 
-- **The burning camp** (the Cistern): the one question.
-- Thessaly is only met at the end, except as a cloak. The same question answers it.
 - `caelTrust` is counted and never read. It should pick what he says at the Forge and what's in his notebook.
 - The Loom, the Vaults, the Windless Stair and the scar's glass-wights are places with nothing to do in them.
 - Halcyra is two long talks before anything happens.

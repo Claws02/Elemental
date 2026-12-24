@@ -261,6 +261,18 @@
    "showWhen": "act1.ruin"
   },
   {
+   "id": "Traveller",
+   "type": "npc",
+   "x": -13,
+   "y": 0,
+   "z": 2.6,
+   "rotY": 1.571,
+   "name": "The traveller",
+   "look": "traveller",
+   "role": "idle",
+   "hidden": true
+  },
+  {
    "id": "Zone_Cistern",
    "type": "trigger",
    "x": 0,
@@ -2148,7 +2160,8 @@
       },
       "say": [
        "@Cael Some of it’s gone. You saved the rest. That counts.",
-       "@Bram Whoever owns that tent is going to be furious. Not at us. Probably."
+       "@Bram Whoever owns that tent is going to be furious. Not at us. Probably.",
+       "@Cael Stay by the water. Sparks climb. I’ll walk the rim."
       ],
       "do": [
        {
@@ -2165,7 +2178,8 @@
       },
       "say": [
        "@Cael All of it, and nothing drowned that didn’t need to be. Good.",
-       "@Bram That was… that was amazing. You were amazing. Don’t let it go to your head."
+       "@Bram That was… that was amazing. You were amazing. Don’t let it go to your head.",
+       "@Cael Stay by the water. Sparks climb. I’ll walk the rim."
       ],
       "do": [
        {
@@ -2184,6 +2198,211 @@
       ]
      }
     ]
+   },
+   {
+    "id": "stranger",
+    "do": [
+     {
+      "checkpoint": true
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "role": "walk",
+       "target": {
+        "x": 16,
+        "z": 8
+       }
+      }
+     },
+     {
+      "reveal": [
+       "Traveller"
+      ]
+     },
+     {
+      "npc": {
+       "id": "Traveller",
+       "role": "walk",
+       "target": {
+        "x": -7.4,
+        "z": -0.6
+       }
+      }
+     }
+    ],
+    "say": [
+     "@Bram There’s somebody here! It’s all right, he’s all right. I’ve given him my blanket."
+    ],
+    "objective": "Talk to the old man by the tents",
+    "mark": "Traveller",
+    "waiting": [
+     {
+      "when": {
+       "time": 5
+      },
+      "do": [
+       {
+        "hide": [
+         "Cael"
+        ]
+       }
+      ]
+     }
+    ],
+    "until": {
+     "near": {
+      "obj": "Traveller",
+      "r": 3.6
+     }
+    }
+   },
+   {
+    "id": "traveller",
+    "do": [
+     {
+      "hide": [
+       "Cael"
+      ]
+     },
+     {
+      "npc": {
+       "id": "Traveller",
+       "role": "idle"
+      }
+     }
+    ],
+    "say": [
+     "@Traveller Is it out? All of it? Oh, well done. Well done, you.",
+     "{lesson2.camp|some=@Traveller Never mind the tent. My good coat’s in it, but it’s only a coat.|*=@Traveller Not one tent. I’ve seen that go the other way so many times. You’ve even washed my coat.}",
+     "@Bram Was anybody with you? Are you burned?",
+     "@Traveller Singed. And it’s my own fault. I lit a very small fire, and it had other ideas.",
+     "@Traveller You asked that pool, and it came. I’ve met only a few who could do that. May I ask you what I asked them?",
+     "@Traveller Does it ever get away from you?"
+    ],
+    "choices": [
+     {
+      "label": "{veyra.fire|none=Yes. It nearly burned my village.|*=Yes. It burned my village.}",
+      "flag": {
+       "name": "camp.answer",
+       "value": "honest"
+      },
+      "say": [
+       "@Traveller …Thank you. They nearly always say no."
+      ]
+     },
+     {
+      "label": "It used to. I’m learning.",
+      "flag": {
+       "name": "camp.answer",
+       "value": "learning"
+      },
+      "say": [
+       "@Traveller Of course you are. So was she. …Somebody I knew, a long time ago. She was learning beautifully."
+      ]
+     },
+     {
+      "label": "Does it ever get away from you?",
+      "flag": {
+       "name": "camp.answer",
+       "value": "back"
+      },
+      "say": [
+       "@Traveller …",
+       "@Traveller This morning. As you see."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "coin",
+    "do": [
+     {
+      "setFlag": {
+       "name": "clue.cistern",
+       "value": true
+      }
+     }
+    ],
+    "say": [
+     "@Traveller Well. I’ve a long walk north, and you’ve a lesson to finish. No, take it, please. For your trouble. It’s only silver.",
+     "@Bram Keep the blanket!",
+     "@Traveller That’s kind. That’s very kind. …Do be careful, won’t you?"
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
+    "id": "missed",
+    "do": [
+     {
+      "npc": {
+       "id": "Traveller",
+       "role": "walk",
+       "target": {
+        "x": -9,
+        "z": -30
+       }
+      }
+     },
+     {
+      "reveal": [
+       "Cael"
+      ]
+     },
+     {
+      "npc": {
+       "id": "Cael",
+       "at": {
+        "x": 14,
+        "z": -4
+       },
+       "role": "walk",
+       "target": {
+        "x": -5,
+        "z": -9
+       }
+      }
+     }
+    ],
+    "say": [
+     "@Cael Rim’s clear. Who was that?",
+     "@Bram It was his camp. Ever so polite. He left us a coin. Look, there’s nothing on it. No Empress, no bird, nothing.",
+     "{thornwick.doran|asked=@you Silver, with no face on it. That’s what Doran said.|*=}",
+     "@Cael …Which way did he go?",
+     "@Bram North, over the top. Why? Do you know him?",
+     "@Cael What did he say to you?",
+     "@you He asked if it ever gets away from me.",
+     "@Cael …I was asked that, once. A long time ago.",
+     "@Cael Stay here. Both of you. I have to—"
+    ],
+    "waiting": [
+     {
+      "when": {
+       "time": 7
+      },
+      "do": [
+       {
+        "hide": [
+         "Traveller"
+        ]
+       }
+      ]
+     }
+    ],
+    "until": {
+     "talking": false
+    },
+    "then": {
+     "do": [
+      {
+       "hide": [
+        "Traveller"
+       ]
+      }
+     ]
+    }
    },
    {
     "id": "flock",
@@ -4532,6 +4751,22 @@
     }
    ],
    "Cael": [
+    {
+     "when": {
+      "flag": {
+       "name": "camp.answer"
+      }
+     },
+     "say": [
+      [
+       "The coin? Keep it. Don’t spend it.",
+       "I’ll tell you when I’m sure. I’ve said that before. I know."
+      ],
+      [
+       "Water remembers the shape of everything it touched. Be careful what you teach it."
+      ]
+     ]
+    },
     {
      "when": {
       "flag": {

@@ -125,7 +125,8 @@ export function check(load = id => JSON.parse(fs.readFileSync(path.join(ROOT, 's
     for (const r of read) {
         const s = setTo(r.name);
         if (!s) bad.push(`${r.where}: reads the flag "${r.name}", which nothing sets`);
-        else if (r.is && r.is !== 'null' && !s.has('*') && !s.has(r.is) && !(r.is === 'true' && s.has('true'))) bad.push(`${r.where}: waits for ${r.name} to be "${r.is}"; it is only ever ${[...s.keys()].map(k => `"${k}"`).join(', ')}`);
+        // ('0' is what an unset flag reads as in a line: "{camp.answer|0=|*=We’ve met.}")
+        else if (r.is && r.is !== 'null' && r.is !== '0' && !s.has('*') && !s.has(r.is) && !(r.is === 'true' && s.has('true'))) bad.push(`${r.where}: waits for ${r.name} to be "${r.is}"; it is only ever ${[...s.keys()].map(k => `"${k}"`).join(', ')}`);
     }
     const isRead = new Set(read.map(r => r.name));
     const unread = [...set].filter(([k]) => !isRead.has(k) && !k.endsWith('*') && !UNREAD_OK.has(k) && !/^learned\./.test(k)).map(([k, v]) => [k, [...v.values()][0], [...v.keys()]]);

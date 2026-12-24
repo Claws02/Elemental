@@ -155,14 +155,11 @@ Water that runs ─────┬─> Current, floods, boats
 
 **What I'd leave alone:** more arena moves, a bigger map, crafting, a sixth kingdom. None of them makes anyone care more about Cael.
 
-## The one question
+## The one question, answered
 
-**The burning camp at the Cistern.** You put it out in Lesson II and nobody ever says whose it was.
+**The burning camp at the Cistern is Thessaly's** (Caleb, 2026-12-24: *"Yes, make it Thessaly's."*). Built in story PR 5: an old man, kind and a little singed, asks *"does it ever get away from you?"*, leaves a silver coin with no face on it, and goes before Cael is back. In the Rotunda he quotes your answer.
 
-**My pick: it's Thessaly's.** An old scholar in grey, travelling alone, kind and a little singed. He thanks you, asks *"does it ever get away from you?"*, and leaves a silver coin with no face on it. You don't get his name, and neither does Cael, who's gone to look at the sluice and comes back a minute too late. In the Rotunda he quotes your answer back to you.
-
-- **For:** the villain becomes someone you liked. The coin is a clue a careful player can catch. It explains the fire: he was testing you, or it got away from *him*, and he won't say which.
-- **Against:** a player who works it out carries that through three acts, and it only pays off if his face is remembered, which is another reason for item 6.
-- **If not:** the camp belongs to a tinker family going to Saltmere, and you meet them again in Lowtown.
+- **What it buys:** the villain is someone you liked, and the fire has a reason: it got away from him.
+- **What to watch for in a playtest:** who works it out at the coin. If most people do, the coin is what to cut. If nobody remembers him at the Rotunda, that's item 6 (faces).
 
 Later, not now: what each ending costs; whether Bram can be talked into leaving Vaelmont.

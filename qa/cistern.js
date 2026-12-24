@@ -5,6 +5,7 @@
 //   2. Cael leads south to the Sunken Cistern, Bram follows
 //   3. a travellers' cart catches: Water answers now (trained, charm or no);
 //      a stream drawn from the pool and aimed puts it out, and it's care
+//      whose camp it was: the traveller, his question, his coin; Cael misses him
 //   4. a stream held on the sluice wheel turns it and raises the gate
 //   5. on south, through the throat: the lesson told (lesson2)
 //
@@ -61,9 +62,20 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const s = scr(f.thing.pos()); E.water.aimStream(s.x, s.y); await W(500);
   }
   E.water.endStream?.();
+  await skip(() => E.story.step === 'stranger');
+  const camp = { flag: E.prog.flags['lesson2.camp'], care: E.ledger.get('care'), step: E.story.step };
+  // Whose camp it was: an old man in Bram's blanket, met while Cael is up on the rim; your answer is kept.
+  const N = id => E.world.objects.get(id), old = N('Traveller'), G = id => E.world.signal(id, 'visible');
+  await skip(() => !E.story.talking); await W(5500);
+  out.stranger = { there: G('Traveller'), cael: G('Cael'), look: old.item.look, name: old.item.name };
+  { const p = old.npc.position; at(p.x + 1.5, p.z + 1); }
+  await skip(() => E.story.choosing); out.stranger.step = E.story.step; E.story.choose(1);
+  await skip(() => E.story.step === 'missed'); await W(300);
+  out.stranger.back = G('Cael');
   await skip(() => E.story.step === 'flock');
+  Object.assign(out.stranger, { answer: E.prog.flags['camp.answer'], gone: !G('Traveller'), named: E.story.steps.some(s => /Thessaly/.test(JSON.stringify(s))) });
   out.outs = outs; out.dist = [...E.fire.flammables.values()].filter(f => /Camp/.test(f.thing.id)).slice(0,3).map(f => +f.thing.pos().distanceTo(E.player.position).toFixed(1));
-  out.camp = { flag: E.prog.flags['lesson2.camp'], care: E.ledger.get('care'), step: E.story.step };
+  out.camp = camp;
   // The flock the smoke drew: revealed, and the story waits until it's gone.
   await skip(() => !E.story.talking);
   const birds = E.creatures.all.filter(c => c.group.item.id === 'Cistern_Flock');
@@ -118,6 +130,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     check(r.road.cael === 'lead' && r.road.bram === 'follow', `Cael leads south to the cistern, Bram follows (${JSON.stringify(r.road)})`);
     check(r.smoke.step === 'smoke' && r.smoke.burning >= 1 && r.smoke.canWater && r.smoke.water === 'trained', `at the cistern the cart catches; Water answers now, trained (${JSON.stringify(r.smoke)})`);
     check(r.began && r.outs.some(o => o.startsWith('D:Camp_')) && r.camp.flag === 'saved' && r.camp.care > 0, `a stream drawn from the pool and aimed puts the fire out: the camp saved, and it's care (${JSON.stringify({ outs: r.outs, camp: r.camp })})`);
+    check(r.stranger.there && !r.stranger.cael && r.stranger.step === 'traveller' && r.stranger.answer === 'learning' && r.stranger.back && r.stranger.gone && !r.stranger.named,
+        `the camp was an old man's: he asks if it ever gets away from you, and goes; Cael misses him, and nobody has his name (${JSON.stringify(r.stranger)})`);
     check(r.flock.step === 'flock' && r.flock.birds >= 2 && r.flock.up && r.flock.after === 'drill', `the smoke draws a flock of Emberwings: a fight, and the lesson waits until they're grounded (${JSON.stringify(r.flock)})`);
     check(r.drill.doused && Math.abs(r.drill.c - 0.03) < 0.001 && r.drill.next.length === 1 && 'D:' + r.drill.next[0] !== r.drill.doused && !r.drill.orb0 && /Water Control \d+ of 3/.test(r.drill.objective || ''),
         `the drill: Cael lights a bundle; put out, it's Water Control (+0.03) and the next one catches (a burned one is renewed); no orb yet (${JSON.stringify(r.drill)})`);

@@ -3375,7 +3375,9 @@
      "@Cael They felt it before we did. They were trying to get away from it.",
      "@Vorn You said “he”.",
      "@Cael Whoever has hands that patient.",
-     "@Vorn A scholar came in spring. Grey coat, quiet voice. He asked leave to study my grandmothers’ stone. I gave it to him. I gave him lunch."
+     "@Vorn A scholar came in spring. Grey coat, quiet voice. He asked leave to study my grandmothers’ stone. I gave it to him. I gave him lunch.",
+     "@Vorn He asked me if the fire ever gets away from me. I took it for manners.",
+     "{camp.answer|0=|*=@Bram …Oh.}"
     ],
     "choices": [
      {

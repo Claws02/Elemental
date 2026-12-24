@@ -53,7 +53,11 @@ const script = {
                 '@Bram People LIVE there.', '@Thessaly I know. I chose the smallest town on the map. I want you to understand that I was careful.'],
           until: { talking: false } },
         { id: 'why',
-          say: ['{act4.vow|why=@you I said I’d ask you why.|*=}', '@Thessaly I was nine when a Conduit came through my town. Kind, everybody said so. Lovely hands. She sneezed, and I had no town.', '@Thessaly I don’t hate you. I have read about forty of you, and every one was good, and every one ended in a field like that.',
+          say: ['{act4.vow|why=@you I said I’d ask you why.|*=}',
+                // The camp at the Cistern: the old man with the blanket, and what you told him.
+                '{camp.answer|0=|*=@Thessaly We’ve met. You wouldn’t know me with the mask on. You put my fire out, and your friend gave me a blanket.}', '{camp.answer|0=|*=@Bram …That was MY blanket.}',
+                '{camp.answer|honest=@Thessaly I asked if it ever gets away from you, and you told me the truth. They never do. I walked all night, wishing you’d lied.|learning=@Thessaly I asked if it ever gets away from you. “I’m learning,” you said. She said that, too.|back=@Thessaly I asked if it ever gets away from you, and you asked me the same. Nobody had. It does. I’d been lighting a lamp to read by.|*=}',
+                '@Thessaly I was nine when a Conduit came through my town. Kind, everybody said so. Lovely hands. She sneezed, and I had no town.', '@Thessaly I don’t hate you. I have read about forty of you, and every one was good, and every one ended in a field like that.',
                 '@Thessaly So I learned to open the lid they all put on it, and what to do once it’s open. Four wedges, one seal, one person who carries all four to turn the key. And then no one ever carries anything again. The world goes quiet. Children grow up.'],
           choices: [
               { label: 'You could have asked.', flag: { name: 'rotunda.said', value: 'asked' }, say: ['@Thessaly I did ask. I asked the last one. She said she’d be careful.'] },

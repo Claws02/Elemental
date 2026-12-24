@@ -27,6 +27,8 @@ export const CHARACTER_LOOKS = {
     kestrel: look({ scale: 0.9, skin: 0xd4a888, hair: 0xd88a3a, tunic: 0xd8e4ec, trim: 0x7aa8c8, cloak: 0x7aa8c8, trouser: 0x8a9aa8, extras: ['goggles', 'scarf'] }),          // Kestrel
     // ---- the Architect: Master Thessaly, Cael's old teacher. Grey cloak, a silver face with nothing on it ----
     thessaly: look({ scale: 1.14, skin: 0xc8b8a8, hair: 0xd8d8dc, tunic: 0x4e525a, trim: 0xb8c0ca, cloak: 0x8a919c, cloakIn: 0x3a3e48, trouser: 0x34363c, boot: 0x22242a, bracer: 0x9aa4b0, belt: 0x2a2c32, conduit: true, extras: ['hood', 'silvermask', 'robe'] }),
+    // The same man with his coat in the wash: no hood, no mask, Bram's blanket round him (the camp at the Cistern). Nobody says so.
+    traveller: look({ scale: 1.14, skin: 0xc8b8a8, hair: 0xd8d8dc, tunic: 0x6e675a, trim: 0x8a8274, cloak: 0x7a5030, trouser: 0x34363c, boot: 0x22242a }),
     // ---- the Wielder orders ----
     emberward: look({ scale: 1.04, skin: 0xa07050, hair: 0x1e1612, tunic: 0x5a2a1e, trim: 0xb06a3a, cloak: 0x3a1e1a, trouser: 0x2e2220, bracer: 0x8a5a3a, conduit: true, extras: ['hood', 'halfmask'] }),       // the Emberwards (Fire; the Cindrel caldera)
     galesworn: look({ scale: 1.0, skin: 0xdcb498, hair: 0xe0dcd4, tunic: 0xd4dce0, trim: 0x8ab0c4, cloak: 0x9ab8c8, trouser: 0x8a98a4, conduit: true, extras: ['halfmask', 'scarf', 'staff'] }),                // the Galesworn (Air; the high abbeys)
