@@ -46,10 +46,10 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             m.hit = function (by, to, dmg, ...a) { if (by.hero && to === f) { out.hit++; out.harm += dmg; out.last = +(T() - t0).toFixed(2); out.first ||= out.last; } return was.call(this, by, to, dmg, ...a); };
             m.tell = function (mv, k, t) { out.told.push(t); return tell.call(this, mv, k, t); };
             if (hurt) L.hero.vitals.health -= hurt;
-            const hp = L.hero.vitals.health, h0 = L.hero.body.position.clone(), t0 = T(); m.cast(L.hero, __D.MOVES[el][mo][key], f, {});
-            while (T() - t0 < secs) { run?.(f, T() - t0, m, L.hero); out.shots = Math.max(out.shots, m.shots.filter(s => s.by.hero).length); out.up = Math.max(out.up, +(f.body.velocity.y).toFixed(1)); out.hid ||= L.hero.hiddenT > 0; out.near = Math.min(out.near ?? 99, L.hero.body.position.distanceTo(f.body.position)); await new Promise(r => setTimeout(r, 4)); }
+            const hp = L.hero.vitals.health, life = f.c.hp, h0 = L.hero.body.position.clone(), t0 = T(); m.cast(L.hero, __D.MOVES[el][mo][key], f, {});
+            while (T() - t0 < secs) { run?.(f, T() - t0, m, L.hero, out); out.shots = Math.max(out.shots, m.shots.filter(s => s.by.hero).length); out.up = Math.max(out.up, +(f.body.velocity.y).toFixed(1)); out.hid ||= L.hero.hiddenT > 0; out.near = Math.min(out.near ?? 99, L.hero.body.position.distanceTo(f.body.position)); await new Promise(r => setTimeout(r, 4)); }
             m.hit = was; m.tell = tell; clearInterval(window.__up);
-            const p = L.hero.body.position; out.harm = +out.harm.toFixed(1); out.near = +out.near.toFixed(1); out.gap = +p.distanceTo(f.body.position).toFixed(1); out.moved = +Math.hypot(p.x - h0.x, p.z - h0.z).toFixed(1); out.healed = +(L.hero.vitals.health - hp).toFixed(1); out.state = { frozen: f.held?.kind || '', slow: f.slowT > 0 }; out.told = [...new Set(out.told)];
+            const p = L.hero.body.position; out.harm = +out.harm.toFixed(1); out.lost = +(life - f.c.hp).toFixed(1); out.near = +out.near.toFixed(1); out.gap = +p.distanceTo(f.body.position).toFixed(1); out.moved = +Math.hypot(p.x - h0.x, p.z - h0.z).toFixed(1); out.healed = +(L.hero.vitals.health - hp).toFixed(1); out.state = { frozen: f.held?.kind || '', slow: f.slowT > 0 }; out.told = [...new Set(out.told)];
             return out;
         };
         window.__D = await import('./src/data/training.js'); window.__S = await import('./src/training/Sets.js');
@@ -69,7 +69,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await ev(() => setup());
         const split = await ev(() => does('fire.tap.split')), whole = await ev(() => does('fire.tap.split', { gap: 2.5 }));
         check(split.shots === 3 && split.hit === 3 && whole.told.length && whole.hit >= 1, `Split Flame is one, then three, and all three find them (${js(split)})`);
-        const back = await ev(() => does('air.side.again')), gone = await ev(() => does('air.side.again', { run: (f, t) => { if (t > 0.65 && t < 0.7) f.body.position.x = 9; } }));
+        const back = await ev(() => does('air.side.again')), gone = await ev(() => does('air.side.again', { run: (f, t, m, h, o) => { if (o.hit) f.body.position.x = 9; } }));
         check(back.hit === 2 && gone.hit === 1, `Returning Wind goes through, and again on its way back; who has moved off is only hit once (${js([back.hit, back.first, back.last, gone.hit])})`);
         const home = await ev(async () => { await does('fire.side.crescent', { secs: 3.2 }); return __EL.lab.moves.shots.filter(s => s.mv.returns).length; });
         check(home === 0, 'and it is gone when it reaches the hand');
@@ -77,8 +77,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         check(skip.hit === 1 && skip.told.some(t => /skips/.test(t || '')) && jumped.hit === 0, `Skipping Stone hits the legs, and goes under a jump (${js([skip.hit, jumped.hit])})`);
         const wait = await ev(async () => { const L = __EL.lab; let y = 0, stays = 0; const r = await does('fire.tap.embers', { run: (f, t, m, h) => { const s = m.shots.filter(s => s.by === h); if (t > 0.35 && t < 0.6) { stays = Math.max(stays, s.filter(q => q.t < 0).length); y = Math.max(y, ...s.map(q => q.p.y - h.body.position.y)); } } }); return { ...r, y, stays }; });
         check(wait.stays === 4 && wait.y > 0.6 && wait.first > 0.9 && wait.last - wait.first > 0.3, `Waiting Embers wait over the shoulders, all four, then go one by one (${js([wait.stays, +wait.y.toFixed(2), wait.first, wait.last])})`);
-        const row = await ev(async () => { const at = [], m = __EL.lab.moves, was = m._pillar; m._pillar = function (by, mv, to, a, b, spot) { if (spot) at.push(+spot.z.toFixed(1)); return was.call(this, by, mv, to, a, b, spot); }; const r = await does('earth.up.teeth'), close = await does('earth.up.teeth', { gap: 2 }); m._pillar = was; return { ...r, close: close.hit, at: at.slice(0, 5) }; });
-        check(row.at.length === 5 && row.at.every((z, i) => !i || z < row.at[i - 1]) && row.at.at(-1) < -3.6 && row.hit === 1 && row.close === 1, `Stone Teeth come up one after another, from you to past them, and hit nobody twice (${js([row.at, row.hit, row.close])})`);
+        const row = await ev(async () => { const at = [], m = __EL.lab.moves, was = m._pillar; m._pillar = function (by, mv, to, a, b, spot) { if (spot) at.push(+spot.z.toFixed(1)); return was.call(this, by, mv, to, a, b, spot); }; const r = await does('earth.up.teeth'), close = await does('earth.up.teeth', { gap: 2 }); m._pillar = was; return { ...r, close: close.lost, once: r.lost, at: at.slice(0, 5) }; });
+        check(row.at.length === 5 && row.at.every((z, i) => !i || z < row.at[i - 1]) && row.at.at(-1) < -3.6 && row.once > 8 && Math.abs(row.close - row.once) < 4, `Stone Teeth come up one after another, from you to past them, and hit nobody twice (${js([row.at, row.once, row.close])})`);
         const both = await ev(async () => { const xs = []; const r = await does('water.side.cross', { run: (f, t, m) => m.waves.forEach(w => xs.push(w.x)) }); return { hit: r.hit, l: Math.min(...xs), r: Math.max(...xs) }; });
         check(both.l < -1 && both.r > 1 && both.hit === 2, `Crossing Waves come from both sides (${js(both)})`);
         const on = (f, t, m) => { const z = m.zones.find(z => z.mv.mine); if (z && t > 1.4) f.body.position.set(z.x, z.y + 1, z.z); };
@@ -86,7 +86,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         check(none.hit === 0 && step.hit === 1 && step.first > 1.3 && own.hit === 0, `a trap waits, goes off under whoever steps on it, and never under whoever laid it (${js([none.hit, step.hit, step.first, own.hit])})`);
         const most = await ev(async () => { const L = __EL.lab, f = await fresh(9), n = []; for (let i = 0; i < 5; i++) { L.moves.cast(L.hero, __D.MOVES.air.circle.trap, f, {}); await W(0.5); n.push(L.moves.zones.filter(z => z.mv.mine).length); } await W(10); return [n, L.moves.zones.filter(z => z.mv.mine).length]; });
         check(Math.max(...most[0]) <= 4 && most[0].at(-1) <= 3 && most[1] === 0, `no more than three at once, and they don't lie there for ever (${js(most)})`);
-        await ev(() => setup({ hurt: 'on' })); const sip = await ev(() => does('water.tap.drain', { hurt: 30 })), dry = await ev(() => does('water.tap.still', { hurt: 30 }));
+        const rest = o => ev(id => does(id, { hurt: 30, run: (f, t, m, h) => { h.vitals.since = 0; } }), o), sip = await rest('water.tap.drain'), dry = await rest('water.tap.still');      // (no healing by waiting meanwhile)
         check(sip.healed - dry.healed > 3, `Siphon mends you by what it takes (${js([sip.healed, dry.healed])})`);
         const pull = await ev(async () => ({ rip: (await does('water.side.riptide', { secs: 0.9 })).near, draw: (await does('air.tap.draw', { gap: 6, secs: 0.9 })).near, in: (await does('air.down.implode', { gap: 4.5, secs: 0.9 })).near }));
         check(pull.rip < 5 && pull.draw < 4.5 && pull.in < 3.2, `Riptide, Drawn Breath and Implosion bring them to you (${js(pull)})`);

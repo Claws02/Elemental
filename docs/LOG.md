@@ -9,6 +9,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Did, moves:** two more for every stroke of every element. They split, come back, skip, wait, lie there as traps, walk in a row, come from both sides, drain, hide you, or pull (`Moves.js`; the numbers in `data/training.js`, `N` and `MORE`).
 - **Did, sets:** the match → *My moves*. Any place takes any move of its own stroke, a stroke can be another of your elements', three sets are kept, *Surprise me* deals them (`Sets.js`, `MySet.js`).
 - **Did, the others:** *Same as you* has your set; better bots bring new moves of their own and know what each is for; a duel online sends the move you put there. An older page ignores a move it doesn't know, so both phones should have reloaded.
+- **Fixed on the way:** nothing as heavy as Boulder Drop had fallen from straight above before, and a Crosswind let it through untouched (`stories above` found it). It is shoved out from over whoever stands there now.
 - **Verified:** `sets` (new, in CI: each of the forty cast at somebody standing there; each new thing it does; a set chosen by touch, thrown, and kept after a reload; bots and Lessons), unit (120 names, every place with every move, the harm of the new ones held near the others'), `online` (a chosen move and a trap cross over), `training`, `stories`, `ui`. All forty filmed and looked at.
 - **Not verified:** a thumb. Whether the new moves are as good as each other is arithmetic so far.
 - **Left:** `PLAYTEST_10.md`.

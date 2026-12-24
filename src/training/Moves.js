@@ -270,7 +270,7 @@ export class Moves {
                 s.v.copy(d.normalize().multiplyScalar(sp)).applyAxisAngle(Y, (mv.spread || 0) * turn * (i - (n - 1) / 2) * (by.hero || mv.seek ? 1 : 1.2));
                 if (mv.arc) s.v.y += G * far / sp / 2;
                 if (mv.skips) { s.v.setY(0).setLength(sp).setY(-1.5); s.g = MORE.g; }
-                if (mv.splits) s.split = far * MORE.split;
+                if (mv.splits) s.split = far > MORE.whole ? far * MORE.split : 0;
                 if (mv.returns) s.turn = Math.min(MORE.turn, (far + MORE.past) / sp);
                 if (l && !mv.low && !mv.skips) this._thrown(s, mv, d, far, sp);
                 this.sound({ fire: 'whoosh', water: 'splash', earth: 'throw', air: 'gust' }[mv.el], 0.5, s.p);

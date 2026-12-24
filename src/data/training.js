@@ -345,8 +345,8 @@ export const MOVES = Object.fromEntries(ELEMENTS.map(el => [el, Object.fromEntri
     ...Object.fromEntries(STANCES.map((s, i) => [s, { ...M[el][m][i], id: `${el}.${m}.${s}`, el }])),
     ...Object.fromEntries(Object.entries(N[el][m]).map(([k, mv]) => [k, { ...mv, id: `${el}.${m}.${k}`, el, spare: true }])),
 }]))]));
-/** What the new ones share. `turn`: s out before it comes back, past them by `past` m · `split`: that share of the way · `bounce` m/s up · `arm` s before a trap is live, `beat` s between its rings of light, `most` of them, `ahead` that share of the way to them. */
-export const MORE = { past: 3, turn: 1.1, split: 0.45, fan: 0.16, bounce: 3.4, g: 14, row: 0.13, arm: 0.6, beat: 1.2, most: 3, ahead: 0.5, veil: { r: 2.2, secs: 1.5 } };
+/** What the new ones share. `turn`: s out before it comes back, past them by `past` m · `split`: that share of the way (nearer than `whole` m it stays in one piece) · `bounce` m/s up · `arm` s before a trap is live, `beat` s between its rings of light, `most` of them, `ahead` that share of the way to them. */
+export const MORE = { past: 3, turn: 1.1, split: 0.45, whole: 3, fan: 0.16, bounce: 3.4, g: 14, row: 0.13, arm: 0.6, beat: 1.2, most: 3, ahead: 0.5, veil: { r: 2.2, secs: 1.5 } };
 
 /** Kept up while the finger stays down. */
 export const HOLDS = {
@@ -426,6 +426,7 @@ export const CLASH = {
     wall: { earth: 95, fire: 26, air: 30 },                     // what a wall takes before it falls
     column: 45,                                                 // …and a raised column
     heavy: 0.4,                                                 // m: a stone this big isn't turned by wind, only pushed aside
+    shove: 14,                                                  // m/s it is pushed so when it comes from straight above
     aside: 0.6,                                                 // radians
 };
 /** Power (Training.js, Moves.js): what a move is worth grows as its element lands, and with a real source at hand. */
