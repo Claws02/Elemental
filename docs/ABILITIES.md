@@ -34,7 +34,7 @@ Same grammar, no buttons. The drawer's guide (`ui/Guide.js`) says each of these 
 | Ability | Elements | Gesture | Learned |
 |---|---|---|---|
 | Earth Surf | Earth, Control 3 | Running, hold the ground at your feet | the Watchstone |
-| Tectonic Slam | Earth, Control 4 | In the air, hold the ground | the Watchstone |
+| Tectonic Slam | Earth, Control 4 | In the air, hold the ground | Cindrel |
 | Tide-Slide | Water | Move over water with a stream in hand | the Cistern |
 | Tidal Wave | Water, Control 4 | Two fingers on the water, swept together | Saltmere |
 | Flame Dash | Fire | Fire in hand, swipe quickly from your feet | the Cold Forge |

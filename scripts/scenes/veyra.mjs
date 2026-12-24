@@ -210,7 +210,9 @@ const script = {
       mark: 'Cael',
       until: { talking: false } },
     // Wynn tells Cael what the stone did; he answers what you said to her.
-    { id: 'witness', say: ['@Wynn The stone answered their hand. Before any of this. I saw it.', '@Cael Did it.'],
+    // (and why he is here at all: he walks from stone to stone, and Veyra's was the next one.)
+    { id: 'witness', say: ['@Wynn And who are you, to stand my road on its end?', '@Cael Cael. I walk the old stones and write down how they are. Yours was next. I saw the smoke from the ridge.',
+            '@Wynn Then write this down. It answered their hand. Before any of this. I saw it.', '@Cael Did it.'],
       ends: [
         { when: { flag: { name: 'veyra.stone', is: 'asked' } }, say: ['@Cael You asked her what it meant. Good. Keep asking.'] },
         { when: { flag: { name: 'veyra.stone', is: 'drawn' } }, say: ['@Cael You didn\'t want to let go. Nor would I.'] },
@@ -232,6 +234,17 @@ const script = {
       say: ['@Cael Look at the stone. Not at me.', '@Cael It\'s calling back what it spilled. The water in you has gone quiet already. The wind never got out.', '@Cael They\'ll wake again, each in its own place.', '@Cael The fire it can\'t reach. The fire\'s yours now.'],
       until: { talking: false },
       then: { do: [{ do: { obj: 'StandingStone', action: 'sleep' } }, { setElement: { el: 'water', state: 'locked' } }, { setElement: { el: 'air', state: 'locked' } }] } },
+    // First where you're going, and why; then the lesson; only then the charm, which is about both.
+    { id: 'choice', say: ['@Cael You can\'t stay in the village. It will come out of you again, and they\'ve had one night of it.', '@Cael I\'m going east. Walk with me, and I\'ll teach you to hold it.'],
+      choices: [
+        { label: 'Help clear the ashes first.', flag: { name: 'veyra.after', value: 'help' }, do: [{ ledger: { tally: 'care', add: 2 } }], say: ['@Cael Good. Then we go.'] },
+        { label: 'Find the birds that did this.', flag: { name: 'veyra.after', value: 'hunt' }, say: ['@Cael They\'re long gone. And something drove them off their roost before they ever saw you.'] },
+        { label: '(Say nothing.)', flag: { name: 'veyra.after', value: 'silent' }, say: ['@Cael Then walk and don\'t talk. Silence is fine.'] },
+      ] },
+    { id: 'offer',
+      say: ['@Cael Fire is the loudest thing in you. So I\'ll teach you something quieter first. Earth. It waits for you to finish thinking.'],
+      do: [{ setElement: { el: 'earth', state: 'trained' } }],
+      until: { talking: false } },
     { id: 'charm',
       do: [{ sound: { name: 'charm', k: 1, obj: 'StandingStone' } }],
       say: ['@Cael Here. Old silver, older than me. I\'ll set it against the stone. Hear that hum? Now listen.', '@Cael …Nothing. It damps the noise.',
@@ -240,20 +253,10 @@ const script = {
         { label: 'Put it on.', flag: { name: 'charm', value: 'worn' }, say: ['@Cael It isn\'t a cage. It\'s a quiet room.'] },
         { label: 'Not yet.', flag: { name: 'charm', value: 'refused' }, say: ['@Cael Then keep it close. The day you want it, put it on.'] },
       ] },
-    { id: 'choice', say: ['@Cael You can\'t stay in the village. Not like this.'],
-      choices: [
-        { label: 'Help clear the ashes first.', flag: { name: 'veyra.after', value: 'help' }, do: [{ ledger: { tally: 'care', add: 2 } }], say: ['@Cael Good. Then we go.'] },
-        { label: 'Find the birds that did this.', flag: { name: 'veyra.after', value: 'hunt' }, say: ['@Cael They\'re long gone. And something sent them up in the first place.'] },
-        { label: '(Say nothing.)', flag: { name: 'veyra.after', value: 'silent' }, say: ['@Cael Then walk with me. Silence is fine.'] },
-      ] },
-    { id: 'offer',
-      say: ['@Cael My name is Cael. I read old stones for a living.', '@Cael Fire is the loudest thing in you. So I\'ll teach you something quieter first. Earth. It waits for you to finish thinking.'],
-      do: [{ setElement: { el: 'earth', state: 'trained' } }],
-      until: { talking: false } },
     { id: 'wedge',
       do: [{ cam: [{ from: [2.2, 1.1, 0.8], to: [1.1, 0.5, -0.5], look: [0, 0.9, -2], lookTo: [0.1, 0.35, -2], secs: 6, hold: 1 }] }],
-      say: ['@Cael One more thing, before the light\'s up. Down here, at the base.', '@Cael It wasn\'t cracked by age, or by the birds. Those are chisel marks.', '@Cael Someone cut a clean wedge out of it. Weeks ago.',
-            '@you Who cuts a piece out of a stone?', '@Cael Someone who knew exactly what it was for. There\'s another like it at the Oruun Gate. Let\'s go and ask that one.'],
+      say: ['@Cael One more thing, before the light\'s up. Down here, at the base.', '@Cael It wasn\'t cracked by age, or by the birds. Those are chisel marks.', '@Cael Someone cut a clean wedge out of its foot. There\'s moss in the cut. Since spring, I\'d say.',
+            '@you Then it wasn\'t me.', '@Cael It was waiting for a hand. Yours is the one it woke for.', '@you Who cuts a piece out of a stone?', '@Cael Someone who knew exactly what it was for. There\'s another like it at the Oruun Gate. Let\'s go and ask that one.'],
       until: { talking: false },
       then: { do: [{ setFlag: { name: 'clue.veyra', value: true } }, { setFlag: { name: 'prologue', value: 'done' } }, { ash: 0.08 }, { npc: { id: 'Cael', role: 'lead', route: '3,4; 8,5; 18,5; 34,5; 60,2; 86,1; 104,0' } }, { reveal: ['Exit_gate'] }], next: 'road' } },
     // Dawn: out of the valley on foot, Cael leading the way. The east road leads to the Oruun Gate (scenes/gate.json).

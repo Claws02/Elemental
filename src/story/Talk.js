@@ -24,6 +24,7 @@
 
 import { EventBus, EV } from '../core/EventBus.js';
 import { Story } from './Story.js';
+import { fill } from './fill.js';
 import { FOLK, HOME, NAMED, NEWS, GROUPS, NAMELESS } from '../data/talk.js';
 import { PREFABS } from '../data/prefabs.js';
 
@@ -154,7 +155,7 @@ export class Talk {
             if (this.sayT <= 0 || this.hud.skipLine) { this.hud.skipLine = false; this.sayT = 0; this.hud.say(null); }
             return;
         }
-        const line = this.queue.shift();
+        const line = fill(this.queue.shift() || '', this).trim();        // (this: prog and session, which a line may read)
         if (!line) return;
         this.hud.say(this.who, line);
         this.sayT = 1.6 + line.length * 0.055;

@@ -23,6 +23,7 @@
 //   {outcome|quiet=…|loud=…}   {fireSeen|0=…|1=…|*=You did it # times}   {earth.power}
 // ============================================================
 
+import { fill } from './fill.js';
 import { THREE } from '../engine/lib.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
@@ -94,7 +95,7 @@ export class Story {
         if (first) this.go(first);
     }
 
-    dispose() { this.off.forEach(f => f()); }
+    dispose() { this.off.forEach(f => f()); this.prog.lent = null; }
 
     // ---- dialogue ----------------------------------------------------------------
 
@@ -183,7 +184,7 @@ export class Story {
         case 'burned': return (this.world.objects.get(v.obj)?.count?.('burned') || 0) >= (v.min ?? 1);
         case 'burning': return (this.fire.burningCount() > 0) === !!v;
         case 'count': return (this.counters[v.name] || 0) >= (v.min ?? 1);
-        case 'flag': { const f = this.prog.flags[v.name]; return v.is === undefined || v.is === '' ? !!f : String(f) === String(v.is); }
+        case 'flag': { const f = this.prog.flags[v.name]; if (v.min !== undefined) return (+f || 0) >= v.min; return v.is === undefined || v.is === '' ? !!f : String(f) === String(v.is); }
         case 'state': return String(this.hooks.session?.state(v.id) ?? '') === String(v.is ?? '');
         case 'ledger': return (this.hooks.ledger?.get(v.tally, v.region) || 0) >= (v.min ?? 1);
         case 'standing': return (this.hooks.ledger?.standing(v.region) ?? 2) >= (v.atLeast ?? 0);
@@ -250,6 +251,7 @@ export class Story {
         case 'sound': { const o = v.obj && this.world.objects.get(v.obj)?.item; EventBus.emit(EV.SOUND, { name: v.name, k: v.k ?? 1, ...(o ? { x: o.x, z: o.z } : {}) }); break; }
         case 'shake': this.hooks.shake?.(v); break;
         case 'learn': for (const id of [].concat(v)) this._learn(id); break;
+        case 'lend': this.prog.lent = [].concat(v || []); break;      // for this step only: it answers, and nothing is learned
         case 'ending': if (v) this.hooks.ending?.(); break;
         default: console.warn('[story] unknown action', a);
         }
@@ -294,6 +296,7 @@ export class Story {
         this.heldT = 0;
         this.edges.clear();
         this.spokeTo.clear();
+        this.prog.lent = null;
         const s = this.current;
         this._objective(s);
         this._mark(null);
@@ -424,23 +427,7 @@ export class Story {
 
     // ---- the end card ---------------------------------------------------------------------------
 
-    fill(text) {
-        return text.replace(/\{([^{}]+)\}/g, (_, body) => {
-            const [key, ...cases] = body.split('|');
-            let val;
-            if (key === 'outcome') val = this.outcome;
-            else if (key === 'name') val = this.hooks.session?.work.custom?.name || 'you';
-            else if (/^(earth|fire|water|air)\.(power|control)$/.test(key)) { const [el, tr] = key.split('.'); val = this.prog.level(el, tr); }
-            else if (/^(earth|fire|water|air)\.state$/.test(key)) val = this.prog.state(key.split('.')[0]);
-            else if (key in this.counters) val = this.counters[key];
-            else if (key in this.prog.flags) val = this.prog.flags[key];
-            else val = 0;
-            if (!cases.length) return String(val);
-            const map = cases.map(c => c.split('=')).map(([k, ...r]) => [k, r.join('=')]);
-            const hit = map.find(([k]) => k === String(val)) || map.find(([k]) => k === '*');
-            return hit ? hit[1].replace(/#/g, String(val)) : '';
-        });
-    }
+    fill(text) { return fill(text, { prog: this.prog, session: this.hooks.session, counters: this.counters, outcome: this.outcome }); }
 
     _card() {
         const c = this.script.card;

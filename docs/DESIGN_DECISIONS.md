@@ -75,6 +75,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-034 | In the arena: carried by your element (a ride for each), and doing things well opens deeper moves | decided | 2026-12-23 |
 | D-035 | In the arena: you read the opponent, not a ring | decided | 2026-12-23 |
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
+| D-040 | The story: one load the stones share, one new fact in each place, every move taught where it's needed, every choice answered | proposed (built in the story PRs) | 2026-12-24 |
 
 ---
 
@@ -502,3 +503,18 @@ Tradeoffs:   everybody learns the list again. A led shot flies at 0.6 of its spe
 Mobile fit:  one thumb casts and leads; the other moves. A thumb that rests 0.15 s and then drags leads a tapped move; at 0.38 s the jet starts (it was 0.26).
 Flips:       steering that happens when nobody meant it (raise `MOTION.corner`), or led shots that can't be dodged (`STEER.home`, `STEER.turn`).
 Verify by:   `qa/steer.js`, `qa/unit.mjs`, `qa/training.js`, `qa/stories.js`, `qa/online.js` · `playtests/PLAYTEST_08.md` [unverified]
+
+### D-040 The story's joints            Status: proposed 2026-12-24 (asked for: "make the story mode make even more sense, from challenges to scripts"); built in four PRs, unplayed by a person. (037 to 039 are left free for the fights.)
+Question:    Why does each place ask for this, now, from you?
+Player fantasy served:   I understand what's going on, and what I learned is what's needed
+Loop level:  session → campaign
+Options:     (a) leave the plot, fix lines · (b) rules every beat has to pass, and mend what fails them · (c) restructure the acts
+Evidence:    `AUDIT_STORY_2026-12.md`: a drill already finished when you reach it, two lessons never used in the place they lead to, 35 flags set and never read (20 of them choices), 9 moves given with no lesson
+Rules:       1. A place asks for what the last one taught. 2. A move is taught once, by someone, in words, in the place that needs it; before that it can be **lent** for a step. 3. Each place adds one new fact about the man in grey, and never repeats the last. 4. If the player chose it, somebody mentions it. 5. Whoever turns up has a reason.
+Canon:       The Oruun stones share one load. He cut them in spring. A cut stone stands until the weight finds it: Veyra's went first and the weight moved to the next, so each fails about when you arrive, and whoever cut them knows the order. He kept four wedges, one of each kind (the Watchstone, the Tidestone, the Kilnstone, the Windstone); Veyra's he only loosened, because a stone about to go rings for a Conduit and he needed to find one.
+The facts:   Veyra: it was cut · the Gate: the stones lean on each other · the river: he hides the cut · the Watchstone: he knew about you before you did, and Cael knows the hand · Saltmere: he knows the night, and warns people · the Cold Forge: what a wedge is for · Cindrel: a scholar, one of each · Skyreach: Cael's teacher · Halcyra: inside the palace, his name cut out · the Heart: his name · the Rotunda: why
+Decision:    (b)
+Tradeoffs:   more variants of lines to keep true; `scripts/story-graph.mjs` keeps them honest in CI. Someone who skips dialogue loses more than before (the "What we know" page is the answer to that).
+Mobile fit:  no new gestures; one more short task in Saltmere, Cindrel and Skyreach.
+Flips:       players who feel led by the hand, or a place that drags with the extra task
+Verify by:   `scripts/story-graph.mjs`, the story's probes, `qa/playthrough.js`; then a person [unverified]

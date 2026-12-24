@@ -4335,7 +4335,9 @@
    {
     "id": "witness",
     "say": [
-     "@Wynn The stone answered their hand. Before any of this. I saw it.",
+     "@Wynn And who are you, to stand my road on its end?",
+     "@Cael Cael. I walk the old stones and write down how they are. Yours was next. I saw the smoke from the ridge.",
+     "@Wynn Then write this down. It answered their hand. Before any of this. I saw it.",
      "@Cael Did it."
     ],
     "ends": [
@@ -4613,6 +4615,70 @@
     }
    },
    {
+    "id": "choice",
+    "say": [
+     "@Cael You can't stay in the village. It will come out of you again, and they've had one night of it.",
+     "@Cael I'm going east. Walk with me, and I'll teach you to hold it."
+    ],
+    "choices": [
+     {
+      "label": "Help clear the ashes first.",
+      "flag": {
+       "name": "veyra.after",
+       "value": "help"
+      },
+      "do": [
+       {
+        "ledger": {
+         "tally": "care",
+         "add": 2
+        }
+       }
+      ],
+      "say": [
+       "@Cael Good. Then we go."
+      ]
+     },
+     {
+      "label": "Find the birds that did this.",
+      "flag": {
+       "name": "veyra.after",
+       "value": "hunt"
+      },
+      "say": [
+       "@Cael They're long gone. And something drove them off their roost before they ever saw you."
+      ]
+     },
+     {
+      "label": "(Say nothing.)",
+      "flag": {
+       "name": "veyra.after",
+       "value": "silent"
+      },
+      "say": [
+       "@Cael Then walk and don't talk. Silence is fine."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "offer",
+    "say": [
+     "@Cael Fire is the loudest thing in you. So I'll teach you something quieter first. Earth. It waits for you to finish thinking."
+    ],
+    "do": [
+     {
+      "setElement": {
+       "el": "earth",
+       "state": "trained"
+      }
+     }
+    ],
+    "until": {
+     "talking": false
+    }
+   },
+   {
     "id": "charm",
     "do": [
      {
@@ -4653,70 +4719,6 @@
     ]
    },
    {
-    "id": "choice",
-    "say": [
-     "@Cael You can't stay in the village. Not like this."
-    ],
-    "choices": [
-     {
-      "label": "Help clear the ashes first.",
-      "flag": {
-       "name": "veyra.after",
-       "value": "help"
-      },
-      "do": [
-       {
-        "ledger": {
-         "tally": "care",
-         "add": 2
-        }
-       }
-      ],
-      "say": [
-       "@Cael Good. Then we go."
-      ]
-     },
-     {
-      "label": "Find the birds that did this.",
-      "flag": {
-       "name": "veyra.after",
-       "value": "hunt"
-      },
-      "say": [
-       "@Cael They're long gone. And something sent them up in the first place."
-      ]
-     },
-     {
-      "label": "(Say nothing.)",
-      "flag": {
-       "name": "veyra.after",
-       "value": "silent"
-      },
-      "say": [
-       "@Cael Then walk with me. Silence is fine."
-      ]
-     }
-    ]
-   },
-   {
-    "id": "offer",
-    "say": [
-     "@Cael My name is Cael. I read old stones for a living.",
-     "@Cael Fire is the loudest thing in you. So I'll teach you something quieter first. Earth. It waits for you to finish thinking."
-    ],
-    "do": [
-     {
-      "setElement": {
-       "el": "earth",
-       "state": "trained"
-      }
-     }
-    ],
-    "until": {
-     "talking": false
-    }
-   },
-   {
     "id": "wedge",
     "do": [
      {
@@ -4751,7 +4753,9 @@
     "say": [
      "@Cael One more thing, before the light's up. Down here, at the base.",
      "@Cael It wasn't cracked by age, or by the birds. Those are chisel marks.",
-     "@Cael Someone cut a clean wedge out of it. Weeks ago.",
+     "@Cael Someone cut a clean wedge out of its foot. There's moss in the cut. Since spring, I'd say.",
+     "@you Then it wasn't me.",
+     "@Cael It was waiting for a hand. Yours is the one it woke for.",
      "@you Who cuts a piece out of a stone?",
      "@Cael Someone who knew exactly what it was for. There's another like it at the Oruun Gate. Let's go and ask that one."
     ],

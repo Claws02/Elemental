@@ -367,7 +367,7 @@ export const CONDITIONS = {
     burned:   { label: 'Pieces burned ≥', arg: { obj: 'ref', min: 'int' } },
     burning:  { label: 'Anything is burning', arg: 'bool' },
     count:    { label: 'Counter ≥', arg: { name: 'text', min: 'int' } },
-    flag:     { label: 'Saved flag', arg: { name: 'text', is: 'text' } },
+    flag:     { label: 'Saved flag', arg: { name: 'text', is: 'text', min: 'number' } },
     state:    { label: 'World state', arg: { id: 'ref', is: 'text' } },
     level:    { label: 'Element level ≥', arg: { el: 'text', track: 'text', atLeast: 'int' } },
     ledger:   { label: 'The ledger', arg: { tally: 'tally', min: 'number' } },
@@ -414,6 +414,7 @@ export const ACTIONS = {
     sound:    { label: 'Play a sound', arg: { name: 'text', k: 'number', obj: 'ref' } },
     shake:    { label: 'Shake the ground (0..1)', arg: 'number' },
     learn:    { label: 'Teach techniques', arg: 'abilities' },  // ids from data/growth.js ABILITIES
+    lend:     { label: 'Lend techniques for this step', arg: 'abilities' },  // they answer until the step is over; nothing is learned
     ending:   { label: 'The epilogue and the credits', arg: 'bool' },
 };
 

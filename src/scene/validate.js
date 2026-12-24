@@ -122,7 +122,7 @@ export function validateScene(data) {
                 if (k === 'do') act(where, v?.obj, v?.action);
                 if (k === 'reveal' || k === 'hide') [].concat(v).forEach(id => { if (!isObj(id)) err(where, `${k}: no object "${id}"`); });
                 if (k === 'npc' && !isObj(v?.id)) err(where, `npc: no character "${v?.id}"`);
-                if (k === 'learn') [].concat(v).forEach(id => { if (!ABILITIES[id]) err(where, `learn: no technique "${id}"`); });
+                if (k === 'learn' || k === 'lend') [].concat(v).forEach(id => { if (!ABILITIES[id]) err(where, `${k}: no technique "${id}"`); });
                 if (k === 'cam') [].concat(v).forEach(sh => [sh.from, sh.to, sh.look, sh.lookTo].forEach(q => { if (typeof q === 'string' && q !== 'hero' && !isObj(q)) err(where, `cam: no object "${q}"`); }));
                 if (k === 'card' && v && !s.card) warn(where, 'shows the end card, but the script has none');
             }

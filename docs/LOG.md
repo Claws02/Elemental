@@ -3,6 +3,17 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · The story read beat by beat; Act I made to follow (story PR 1 of 4)
+
+- **Why:** asked for: a deep look at everything Elemental could be, a master plan, and first the story, "from challenges to scripts".
+- **Did, the reading:** every step of all eleven scenes: `AUDIT_STORY_2026-12.md`. The plan, with a list of future moves: `MASTER_PLAN.md`. The rules the story now keeps, and its canon: D-040.
+- **Did, a check that stays:** `scripts/story-graph.mjs` (`npm run story`, and in CI). It walks the story with the least able and the most careful player and fails if a practice is over before it starts, a move is taught twice, or a flag is read that nothing sets. On the version before this it finds six faults, each a real one.
+- **Did, Act I:** Cael says who he is and why he's there; the stone, then the choice, then the charm; the Gate lends *raise* instead of teaching it, so the yard's drill happens (it was skipped: the Gate had given a higher Control than the drill asks for); the drill wants two soft set-downs whatever your level; Doran's silver has a reason (a cut stone under the slide); Varn's warning came before there was a Conduit, and somebody notices; slam moves to Cindrel; people answer what you chose with Maren, Doran and Varn; the epilogue's page for the Reach mixed up Doran and Hobb and read a flag nothing sets.
+- **Engine:** the action `lend`; a flag condition with `min`; lines that read the save now work for people you tap too (`story/fill.js`).
+- **Verified:** unit, scenes, story graph; the probes `prologue`, `gate`, `yard`, `thornwick`, `ruin`; the rest by CI.
+- **Not verified:** how it reads to a person. No one has been watched playing it.
+- **Left:** Act II, the Marches and Skyreach, Act V: PRs 2 to 4, each on top of the last. One question for Caleb: whose camp burns at the Cistern (`MASTER_PLAN.md`, last section).
+
 ## 2026-12-24 · The phone's own speed card
 
 - **Measured on an iPhone** (`?bench=arena`, PR #20's version, before the new moves): calm 59.4 fps (slowest 1% 45.5, 1.4% late), a fight 59.9 (45.5, 1.7%). The game itself takes about 3 ms a frame, a still picture 5 ms: of 16.7. Glow, people and scenery about 1 ms each; ground, grass, elements and sky under what the phone's clock can tell.

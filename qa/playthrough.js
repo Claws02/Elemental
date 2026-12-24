@@ -180,7 +180,7 @@ function driver(PICK) {
     check(ended, 'and the credits roll');
     if (ended) {
         await page.waitForTimeout(1500);
-        const f = await ev(() => { const s = __EL.session.work, c = document.getElementById('credits'); return { flags: Object.fromEntries(['veyra.fire', 'bram.barn', 'charm', 'gate.slide', 'act1.judgement', 'saltmere.wall', 'ally.emberwall', 'skyreach.choice', 'halcyra.fire', 'act4.accident', 'ending.thessaly', 'ending.choice', 'ended'].map(k => [k, s.progress.flags[k]])), text: c.innerText.slice(0, 160) }; });
+        const f = await ev(() => { const s = __EL.session.work, c = document.getElementById('credits'); return { flags: Object.fromEntries(['veyra.fire', 'bram.barn', 'charm', 'gate.slide', 'act1.varn', 'saltmere.wall', 'ally.emberwall', 'skyreach.choice', 'halcyra.fire', 'act4.accident', 'ending.thessaly', 'ending.choice', 'ended'].map(k => [k, s.progress.flags[k]])), text: c.innerText.slice(0, 160) }; });
         console.log('  the save, at the end: ' + JSON.stringify(f.flags));
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/credits.png` });
     }

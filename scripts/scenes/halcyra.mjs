@@ -182,7 +182,7 @@ const script = {
               { label: 'You’ll lose your post for this.', flag: { name: 'ally.isolde', value: 'friend' }, say: ['@Isolde I’ve got a better one. I’m the clerk who was right.'] },
               { label: 'Thank you, Isolde.', flag: { name: 'ally.isolde', value: 'friend' }, say: ['@Isolde Come back and say it again. That’s the condition.'] },
           ] },
-        { id: 'leave', do: [{ setFlag: { name: 'act3.halcyra', value: 'done' } }, { setFlag: { name: 'journey', value: 'glass' } }, { learn: ['mud'] }, { checkpoint: true }, { hint: 'Out by the east gate to the Glass Expanse. The compass shows the way.' }], next: 'gone', until: { time: 1 } },
+        { id: 'leave', do: [{ setFlag: { name: 'act3.halcyra', value: 'done' } }, { setFlag: { name: 'journey', value: 'glass' } }, { checkpoint: true }, { hint: 'Out by the east gate to the Glass Expanse. The compass shows the way.' }], next: 'gone', until: { time: 1 } },
         // Halcyra waits (and isn't told out) until you come back from the desert.
         { id: 'gone', do: [{ checkpoint: true }], until: { flag: { name: 'act4' } }, next: 'return' },
         // ---- back, without him ----

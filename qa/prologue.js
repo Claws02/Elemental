@@ -197,15 +197,15 @@ const SHOTS = path.join(__dirname, 'shots');
     });
     const caelCame = await until(() => ['cael', 'damage', 'barn', 'blame', 'charm', 'choice'].includes(__EL.story.step), 60000);      // he may already be offering the charm
     await shot('P2-cael');
-    const offered = await until(() => __EL.story.step === 'charm' && !!__EL.story.choosing, 30000);
-    await ev(() => __EL.story.choose(0));                              // put it on
-    const chose = offered && await until(() => __EL.story.step === 'choice' && !!__EL.story.choosing, 30000);
+    const offered = await until(() => __EL.story.step === 'choice' && !!__EL.story.choosing, 30000);      // where you're going, and why, before the charm
+    await ev(() => __EL.story.choose(0));                              // help clear the ashes
+    const chose = offered && await until(() => __EL.story.step === 'charm' && !!__EL.story.choosing, 30000);
     const after = await ev(() => ({ fire: __EL.prog.flags['veyra.fire'], barn: __EL.prog.flags['bram.barn'], blame: __EL.prog.flags['veyra.blame'], care: __EL.ledger.get('care'), harm: __EL.ledger.get('harm'), mood: __EL.EventBus.recent().length >= 0 }));
     if (!(caelCame && chose) && process.env.QA_LOUD) console.log('  debug', JSON.stringify({ caelCame, offered, chose }), JSON.stringify(await ev(() => ({ fps: __EL.renderInfo?.().fps, step: __EL.story.step, t: __EL.story.t, choosing: !!__EL.story.choosing, burning: [...__EL.fire.flammables.values()].filter(f => f.burning).map(f => f.thing.id).slice(0, 6), birds: __EL.creatures.all.filter(c => !c.dead).length, talking: __EL.story.talking }))));
-    check(caelCame && chose, 'the fires out and the birds gone, the night is over: Cael, the charm, a choice');
+    check(caelCame && chose, 'the fires out and the birds gone, the night is over: Cael, a choice, the charm');
     check(after.fire !== 'ruin' && after.barn === 'saved' && after.blame !== 'you' && after.care > after.harm,
         `the careful night: little burned, Bram's barn saved, nobody blames you (${JSON.stringify(after)})`);
-    await ev(() => __EL.story.choose(0));                              // help clear the ashes
+    await ev(() => __EL.story.choose(0));                              // put it on
     const road = await walkOut();
     const lesson = await until(() => __EL.mode === 'gate' && __EL.story?.step, 60000);
     const carried = await ev(() => ({ mode: __EL.mode, fire: __EL.prog.state('fire'), earth: __EL.prog.state('earth'), water: __EL.prog.state('water'), air: __EL.prog.state('air'), charm: __EL.prog.flags.charm, canFire: __EL.prog.has('fire'), canEarth: __EL.prog.has('earth'), surges: __EL.surges.active, after: __EL.prog.flags['veyra.after'], prologue: __EL.prog.flags.prologue, clue: __EL.prog.flags['clue.veyra'], saved: JSON.parse(localStorage.getItem('elemental.save.1')).meta.scene, name: __EL.session.work.custom.name }));
@@ -221,15 +221,15 @@ const SHOTS = path.join(__dirname, 'shots');
     await shot('P3-reckless');
     await until(() => [...__EL.world.objects.keys()].filter(id => /^Veyra_(House|Barn)/.test(id) && __EL.world.signal(id, 'burned')).length >= 3, 150000);
     await ev(() => { if (['awaken', 'rampart'].includes(__EL.story.step)) __EL.story.t = 150; }); await until(() => __EL.story.step !== 'awaken', 8000); await ev(() => { if (__EL.story.step === 'rampart') __EL.story.t = 150; });   // the fire's time is up: Cael comes
-    const refusedAt = await until(() => __EL.story.step === 'charm' && !!__EL.story.choosing, 60000);
-    await ev(() => __EL.story.choose(1));                              // not yet
-    const ruin = refusedAt && await until(() => __EL.story.step === 'choice' && !!__EL.story.choosing, 60000);     // (asked, not only about to be)
+    const refusedAt = await until(() => __EL.story.step === 'choice' && !!__EL.story.choosing, 60000);
+    await ev(() => __EL.story.choose(2));                              // say nothing
+    const ruin = refusedAt && await until(() => __EL.story.step === 'charm' && !!__EL.story.choosing, 60000);     // (asked, not only about to be)
     const after2 = await ev(() => ({ fire: __EL.prog.flags['veyra.fire'], blame: __EL.prog.flags['veyra.blame'], harm: __EL.ledger.get('harm'), standing: __EL.ledger.standingWord(), burned: [...__EL.world.objects.keys()].filter(id => /^Veyra_(House|Barn)/.test(id) && __EL.world.signal(id, 'burned')).length }));
     check(ruin && after2.blame === 'you' && after2.burned >= 3 && ['ruin', 'some'].includes(after2.fire),
         `the reckless night: houses burn, the village blames you, the kingdom's view of you drops (${JSON.stringify(after2)})`);
     await shot('P4-ruin');
     // The world remembers: come back to Veyra and it is still burned.
-    await ev(() => __EL.story.choose(2));
+    await ev(() => __EL.story.choose(1));
     await walkOut();
     await until(() => __EL.mode === 'gate' && __EL.story?.step, 60000);
     await wait(800);

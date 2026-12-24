@@ -366,6 +366,14 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(H.ratio >= 1.5 && H.level === 0, 'one long stop, loading, is no reason to draw less');
 }
 
+// ---- a line that reads the save (the story's lines, and what people say when tapped) ---------------------
+{
+    const { fill } = await import('../src/story/fill.js');
+    const from = { prog: { flags: { barn: 'burned' }, level: () => 3, state: () => 'wild' }, counters: { n: 2 }, session: { work: { custom: { name: 'Ash' } } } };
+    const said = ['{name}, {barn|burned=it’s ash|*=it stands}.', '{never|a=x|*=nobody}', '{n|0=none|*=# times}', '{earth.control}{fire.state}', '{barn|saved=thanks}'].map(l => fill(l, from));
+    check(said.join('/') === 'Ash, it’s ash./nobody/2 times/3wild/', `a line says the words for what the save holds; a variant left out says nothing (${said.join('/')})`);
+}
+
 // ---- nothing left out of CI: every browser probe is in a group (.github/workflows/ci.yml), and of a split one, every part
 {
     const fs = await import('node:fs'), at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');

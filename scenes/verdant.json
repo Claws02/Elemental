@@ -6555,6 +6555,18 @@
    "seed": 405
   },
   {
+   "id": "Throat_Seal",
+   "type": "standing_stone",
+   "x": -8,
+   "y": 0,
+   "z": -35,
+   "rotY": 0.5,
+   "height": 2.4,
+   "cracked": true,
+   "chiselled": true,
+   "seed": 15
+  },
+  {
    "id": "Thornwick_Mill",
    "type": "timber_house",
    "x": -44,
@@ -7164,6 +7176,10 @@
     "cycle": false
    },
    {
+    "on": "gentleSet",
+    "count": "softly"
+   },
+   {
     "on": "roughSet",
     "lines": [
      [
@@ -7376,8 +7392,8 @@
        "value": "asked"
       },
       "say": [
-       "@Maren The Stonebound keep ruins, not rivers.",
-       "@Maren And their warden up there won’t let my men near the slide. Says it’s not his to move."
+       "@Maren The Stonebound keep old stones, not rivers.",
+       "@Maren And their warden up there won’t let my men near the slide. He says there’s a stone on that bank he’s sworn to."
       ]
      }
     ]
@@ -7415,7 +7431,7 @@
      "@Doran The stones came down on their own. The night the hills shook. I watched them walk.",
      "@Cael Stones don’t walk.",
      "@Doran These did.",
-     "@Doran A man in grey came up the river road the morning after. Paid me good silver to keep folk off it. Said the river would find its own way.",
+     "@Doran A man in grey came up the morning after. Said there’s an old stone on this bank that mustn’t be touched. That’s my oath anyway. He paid me good silver to keep it.",
      "@Cael What did he look like?",
      "@Doran Like nobody. That’s what I remember about him."
     ],
@@ -7508,7 +7524,7 @@
        }
       },
       "outcome": "burned",
-      "next": "back",
+      "next": "foot",
       "say": [
        "@Cael Fire. Of course it was fire.",
        "@Cael It’s open. And the hillside’s smoking. They’ll see that from the square."
@@ -7629,7 +7645,7 @@
        }
       },
       "outcome": "quiet",
-      "next": "back",
+      "next": "foot",
       "say": [
        "@Cael Feel that? The river took it from there.",
        "@Cael You moved a hillside and broke nothing. Thornwick will never know how close it came."
@@ -7722,8 +7738,70 @@
     }
    },
    {
+    "id": "foot",
+    "do": [
+     {
+      "npc": {
+       "id": "Doran",
+       "role": "walk",
+       "target": {
+        "x": -10.4,
+        "z": -34.4
+       }
+      }
+     },
+     {
+      "cam": [
+       {
+        "from": [
+         -13,
+         2,
+         -30.5
+        ],
+        "to": [
+         -11,
+         1.3,
+         -32.6
+        ],
+        "look": "Throat_Seal",
+        "secs": 7,
+        "hold": 1
+       }
+      ]
+     }
+    ],
+    "say": [
+     "@Doran That’s the stone he had me mind. This one. I’ve been sat against it for three days.",
+     "@you Look at its foot, Doran.",
+     "@Doran …That’s a chisel did that.",
+     "@Cael He didn’t pay you to keep it safe. He paid you so nobody would see it was already cut."
+    ],
+    "until": {
+     "talking": false
+    },
+    "then": {
+     "do": [
+      {
+       "setFlag": {
+        "name": "clue.throat",
+        "value": true
+       }
+      },
+      {
+       "npc": {
+        "id": "Doran",
+        "role": "idle"
+       }
+      }
+     ]
+    }
+   },
+   {
     "id": "back",
     "do": [
+     {
+      "checkpoint": true
+     },
      {
       "npc": {
        "id": "Cael",
@@ -7753,7 +7831,7 @@
       },
       "say": [
        "@Maren The wheel’s turning. Hobb came running up the hill to tell me himself; I’ve never seen him run.",
-       "@Maren The Reach owes you. I keep its accounts. You’re in them now, on the right side."
+       "@Maren The Reach owes you. I keep its accounts. {thornwick.ask|paid=Bread for the winter, as agreed. I wrote it down the day you asked.|*=You’re in them now, on the right side.}"
       ]
      },
      {
@@ -7802,9 +7880,9 @@
      }
     ],
     "say": [
-     "@Cael There’s an Oruun ruin north of here, past the fields.",
-     "@Cael Doran’s stones didn’t walk on their own. And his man in grey didn’t pay in Empire silver.",
-     "@Cael Whoever we find up there won’t ask questions first. The Stonebound throw stone. So will you.",
+     "@Cael The gate stone was small. Doran’s was small. The one that holds up the whole Reach is north of here, past the fields. The Watchstone.",
+     "@Cael If he’s been to that one too, I want to see the cut.",
+     "@Cael The Stonebound keep it, and they’ve had a bad week. They won’t ask questions first. They throw stone. So will you.",
      "@Cael Maren’s guards keep a yard east of the hall. Come. Show me you can hit what you aim at."
     ],
     "until": {
@@ -7930,13 +8008,23 @@
      "@Cael Out there you’ll hold a stone over someone’s head and not drop it. Set them on the plates. Softly.",
      "@Brask And when your hands are steady, there’s a boar tearing up the north fields. Nobody’s paid to see to it."
     ],
-    "objective": "Set stones softly on the plates · Earth Control {earth.control} of 3",
+    "objective": "Set two stones softly on the plates, and more until your hold is sure · {softly} down",
     "mark": "Yard_Plate_2",
     "until": {
-     "level": {
-      "el": "earth",
-      "atLeast": 3
-     }
+     "all": [
+      {
+       "count": {
+        "name": "softly",
+        "min": 2
+       }
+      },
+      {
+       "level": {
+        "el": "earth",
+        "atLeast": 3
+       }
+      }
+     ]
     },
     "then": {
      "say": [
@@ -7958,7 +8046,7 @@
      }
     ],
     "say": [
-     "@Cael Good. Now, the pile is a crutch. Out there, nobody leaves you a pile.",
+     "@Cael Now, the pile is a crutch. Out there, nobody leaves you a pile.",
      "@Cael The ground is full of stones. Put your hand on it, hold still, and ask."
     ],
     "objective": "Pull a stone from the ground and throw it",
@@ -7994,8 +8082,8 @@
      }
     ],
     "say": [
-     "@Cael And if you don’t let go, the ground keeps coming.",
-     "@Cael Hold still past the stone. Make a wall to stand behind."
+     "@Cael At the Gate the ground came up for you. I was holding half of it.",
+     "@Cael This time it’s all yours. Hold still past the stone, and it keeps coming. Make a wall to stand behind."
     ],
     "objective": "Raise a column of earth",
     "mark": "Yard_Pile",
@@ -8220,9 +8308,9 @@
     "id": "chisel",
     "say": [
      "@Cael_Ruin It answered you. Even broken.",
-     "@Cael_Ruin Now look closer. Inside the crack.",
-     "@Cael_Ruin Chisel marks. Square, even, patient. Someone cracked this on purpose, with the right tools and all night to do it.",
-     "@Cael_Ruin And that, caught at the foot of it. A shred of cloth. Grey, with a silver thread.",
+     "@Cael_Ruin Now the foot of it. A wedge as long as my arm, gone. The little ones were practice. This one he took away with him.",
+     "@Cael_Ruin Look at the marks. Square, even, patient. Somebody had the right tools, and all night.",
+     "@Cael_Ruin And that, caught in the cut. A shred of cloth. Grey, with a silver thread.",
      "@Cael_Ruin …",
      "@Cael_Ruin I know this hand."
     ],
@@ -8276,9 +8364,9 @@
     ],
     "say": [
      "@Varn Step away from the stone.",
-     "@Varn The Stonebound keep this place. Three stones cracked in the Reach since the hills shook, and here you are with your hand on the fourth.",
+     "@Varn The Stonebound keep this place. Two stones cracked in the Reach since the hills shook, and here you are with your hand on the third.",
      "@Cael_Ruin We didn’t crack it.",
-     "@Varn Tell it to the stone."
+     "@Varn We were told you’d say that."
     ],
     "until": {
      "talking": false
@@ -8362,7 +8450,10 @@
      "@you Why are these people attacking us?",
      "@Cael_Ruin Because they think we’re the problem.",
      "@you Are we?",
-     "@Cael_Ruin Not yet."
+     "@Cael_Ruin Not yet.",
+     "@Cael_Ruin Who told you we’d come, Varn?",
+     "@Varn A grey man. At the Loom, ten days back. He said a Conduit would walk north and crack the Watchstone. He was very sure.",
+     "@Cael_Ruin Ten days ago nobody had ever heard of a Conduit. Not even this one."
     ],
     "do": [
      {
@@ -8398,7 +8489,7 @@
        }
       ],
       "say": [
-       "@Varn …Doran said you were fair. I didn’t believe him."
+       "@Varn …{thornwick.doran|told=Doran said you told him to step aside, and thanked him when he did.|asked=Doran said you asked him questions, and listened to the answers.|*=Doran said you let him keep his silver.} I didn’t believe him."
       ]
      },
      {
@@ -8412,15 +8503,14 @@
       ]
      },
      {
-      "label": "Who told you we’d come?",
+      "label": "What else did the grey man say?",
       "flag": {
        "name": "act1.varn",
        "value": "asked"
       },
       "say": [
-       "@Varn Nobody tells the Stonebound anything.",
-       "@Varn …A grey man, at the Loom, a week back. He said the Conduit would come north to crack the next stone. He was very sure.",
-       "@Cael_Ruin Of course he was."
+       "@Varn That he was tired of burying towns.",
+       "@Varn …I thought he meant the ones you’d burned. He never said that. I only thought it."
       ]
      }
     ]
@@ -8436,8 +8526,7 @@
      },
      {
       "learn": [
-       "surf",
-       "slam"
+       "surf"
       ]
      },
      {
@@ -8456,8 +8545,10 @@
      }
     ],
     "say": [
-     "@Cael_Ruin There are more stones like this between here and the sea. If someone’s cracking them, someone’s counting on the cracks.",
-     "@Cael_Ruin South, then. Saltmere. There’s an Oruun cistern on the way, and you’ve a great deal to learn about water."
+     "@Cael_Ruin He cuts them first, and they stand until the weight finds them. So he knows the order they’ll go in. He knows it better than I do.",
+     "@Cael_Ruin With this one gone, the weight runs downhill. To the sea. There’s a stone in Saltmere’s wall, with a town behind it.",
+     "@Cael_Ruin South, then. There’s an Oruun cistern on the way, and you’ve a great deal to learn about water.",
+     "@Cael_Ruin It’s a long road. Run at it, put your hand to the ground at your feet, and let the ground do some of the walking."
     ],
     "until": {
      "talking": false
@@ -8560,7 +8651,7 @@
     {
      "say": [
       [
-       "Look at the crack. Then tell me stones walk."
+       "Look at the cut. Then tell me stones walk."
       ]
      ]
     }
@@ -8807,10 +8898,10 @@
      },
      "say": [
       [
-       "I took his silver. I’ll not take it twice."
+       "I took his silver. {thornwick.doran|spared=You said keep it. I’ve buried it by the stone.|*=I’ll not take it twice.}"
       ],
       [
-       "The stones didn’t walk back. You moved them."
+       "I swore to mind that stone, and I never once looked at its foot."
       ]
      ]
     },
@@ -8825,7 +8916,7 @@
        "That’s far enough."
       ],
       [
-       "Stonebound keep ruins. Not rivers."
+       "Stonebound keep stones. Not rivers."
       ]
      ]
     }

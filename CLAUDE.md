@@ -12,6 +12,7 @@ cannon-es 0.20 as vendored ES modules, no build, Capacitor 8. Scenes are data
 npm run serve                 # python3 -m http.server 8140 → ?scene=courtyard | village | verdant …
 bash qa/parsecheck.sh src     # parse + dead _refs (CI step 1)
 node scripts/validate-scenes.mjs   # every scenes/*.json against the schema
+node scripts/story-graph.mjs       # the story: flags set before read, moves taught before asked (--table: every beat)
 node qa/unit.mjs              # saves, ledger, scene conditions
 node qa/smoke.js              # boot, move, grab, flick, break, budget (needs server on :8140)
 node qa/playthrough.js        # New Game to the credits on one save (~10 min headless)
@@ -67,7 +68,7 @@ about 10. Something that moves should pass at both. A gameplay change gets a pro
 | Any design change (controls, feel, story, UX) | `docs/DESIGN_DECISIONS.md`: write the D-### entry first; *Decided* items change only through a new entry |
 | Vision (rarely) | `docs/DESIGN_BRIEF.md` (36 KB, written for Unity) |
 
-`archive/AUDIT_2026-10.md` is history; `AUDIT_2026-12.md` is the current audit, `AUDIT_BATTLE_2026-12.md` the fights' and `playtests/` holds device playtest cards. `GROWTH_AND_COMBAT.md` is a proposal, not a decision.
+`archive/AUDIT_2026-10.md` is history; `AUDIT_2026-12.md` is the current audit, `AUDIT_BATTLE_2026-12.md` the fights', `AUDIT_STORY_2026-12.md` the story's; `MASTER_PLAN.md` is what comes next, ranked; and `playtests/` holds device playtest cards. `GROWTH_AND_COMBAT.md` is a proposal, not a decision.
 
 ## Shared kit
 
