@@ -317,17 +317,25 @@ export function buildHero(look = null) {
 // ============================================================
 
 const DAMP = 14;
-// The wind-ups, left and right: shoulders (-1.57 level ahead, -3 overhead, above 0 behind), elbows, spine [lean, twist], how far the hips sink.
+// A move, by the way the element will go (data/training.js wayOf): the wind-up, then the follow-through. Left and right: shoulders (-1.57 level ahead,
+// -3 overhead, above 0 behind), elbows, spine [lean, twist], how far the hips sink. A stroke to the other side is the mirror of it.
 const _WINDS = {
-    cocked: { shX: [-1.45, -0.5], shZ: [-0.1, 1.75], elX: [-0.05, -0.75], spine: [-0.15, 0.35], neck: 0, sink: 0.05, thigh: [-0.55, 0.4], knee: [0.4, 0.35] },          // one arm at you, the other far back
-    coiled: { shX: [0.95, 0.95], shZ: [-0.35, 0.35], elX: [-0.15, -0.15], spine: [0.75, 0], neck: -0.6, sink: 0.24, thigh: [-1.25, 0.25], knee: [1.45, 1.05] },         // a runner's start
-    rooted: { shX: [-0.75, -0.75], shZ: [-0.55, 0.55], elX: [-0.1, -0.1], spine: [0.6, 0], neck: -0.45, sink: 0.3, thigh: [-1.15, -1.15], knee: [1.7, 1.7] },             // squatting, both hands to the ground
-    curled: { shX: [-0.95, -0.95], shZ: [0.35, -0.35], elX: [-1.9, -1.9], spine: [0.5, 0], neck: 0.35, sink: 0.14, thigh: [-0.65, -0.65], knee: [0.95, 0.95] },         // closed up round it
-    skyward: { shX: [-2.85, -2.85], shZ: [-0.35, 0.35], elX: [-0.1, -0.1], spine: [-0.25, 0], neck: -0.45, sink: 0, thigh: [-0.15, 0.2], knee: [0.15, 0.1] },            // both arms straight up
-    drawn: { shX: [-0.35, 0.45], shZ: [0.45, 0.2], elX: [-1.5, -1.25], spine: [0.1, 0.8], neck: 0, sink: 0.14, thigh: [-0.7, 0.4], knee: [0.8, 0.6] },                  // both hands at one hip
-    sweeping: { shX: [-0.9, -0.9], shZ: [-1.3, 1.3], elX: [-0.1, -0.1], spine: [0, 0], neck: 0, sink: 0.08, thigh: [-0.3, 0.25], knee: [0.4, 0.35], turn: 7 },         // arms wide, going round
-    braced: { shX: [-1.35, -1.35], shZ: [0.4, -0.4], elX: [-1.3, -1.3], spine: [-0.12, 0], neck: 0.1, sink: 0.12, thigh: [-0.4, 0.4], knee: [0.6, 0.45] },               // forearms crossed in front
+    tap: { shX: [-1.45, -0.5], shZ: [-0.1, 1.75], elX: [-0.05, -0.75], spine: [-0.15, 0.35], neck: 0, sink: 0.05, thigh: [-0.55, 0.4], knee: [0.4, 0.35] },             // one arm at you, the other far back
+    up: { shX: [-0.75, -0.75], shZ: [-0.55, 0.55], elX: [-0.1, -0.1], spine: [0.6, 0], neck: -0.45, sink: 0.3, thigh: [-1.15, -1.15], knee: [1.7, 1.7] },                // squatting, both hands to the ground
+    side: { shX: [-0.35, 0.45], shZ: [0.45, 0.2], elX: [-1.5, -1.25], spine: [0.1, 0.8], neck: 0, sink: 0.14, thigh: [-0.7, 0.4], knee: [0.8, 0.6] },                    // both hands at one hip
+    circle: { shX: [-0.9, -0.9], shZ: [-1.3, 1.3], elX: [-0.1, -0.1], spine: [0, 0], neck: 0, sink: 0.08, thigh: [-0.3, 0.25], knee: [0.4, 0.35], turn: 7 },            // arms wide, going round
+    down: { shX: [-2.6, -2.6], shZ: [0.1, -0.1], elX: [-1.5, -1.5], spine: [-0.32, 0], neck: -0.3, sink: 0, thigh: [-1.05, 0.12], knee: [1.45, 0.1] },                       // both hands back over the head, a knee up
 };
+const _ENDS = {
+    tap: { shX: [0.35, -1.62], shZ: [-0.35, 0.05], elX: [-1.5, -0.02], spine: [0.2, -0.45], neck: 0, sink: 0.12, thigh: [0.45, -0.75], knee: [0.3, 0.7] },               // that arm driven at them
+    up: { shX: [-2.75, -2.75], shZ: [-0.6, 0.6], elX: [-0.05, -0.05], spine: [-0.32, 0], neck: -0.4, sink: -0.03, thigh: [-0.1, 0.12], knee: [0.05, 0.05] },             // both flung up
+    side: { shX: [-1.35, -1.5], shZ: [-1.2, -0.75], elX: [-0.1, -0.1], spine: [0.1, -0.95], neck: 0, sink: 0.12, thigh: [0.35, -0.7], knee: [0.35, 0.75] },             // both swept across, the body after them
+    circle: { shX: [0.15, 0.15], shZ: [-1.5, 1.5], elX: [-0.05, -0.05], spine: [-0.18, 0], neck: -0.1, sink: 0.05, thigh: [-0.3, 0.3], knee: [0.3, 0.3], turn: 3 }, // thrown open
+    down: { shX: [-1.05, -1.05], shZ: [-0.05, 0.05], elX: [-0.05, -0.05], spine: [0.95, 0], neck: -0.5, sink: 0.36, thigh: [-1.6, 0.6], knee: [1.7, 1.1] },               // brought down to the ground, on one knee
+};
+// How they stand to it, over that: with it, behind it, in the air. And whose element it is: planted, or light on the feet.
+const _LEANS = { toward: { spine: 0.24, elX: 0, sink: 0.03, thigh: [-0.3, 0.25], knee: [0.1, 0.2] }, back: { spine: -0.2, elX: -0.6, sink: 0.08, thigh: [0.12, -0.12], knee: [0.25, 0.25] }, air: { spine: 0.08, elX: 0, sink: 0, thigh: [-0.75, -0.35], knee: [1.05, 0.85] } };
+const _WEIGHT = { earth: 0.08, fire: 0.02, water: 0, air: -0.05 };
 const _lerp = (a, b, k) => a + (b - a) * k;
 
 export class HeroAnimator {
@@ -418,7 +426,7 @@ export class HeroAnimator {
 
         // Channelling: the lead arm reaches toward the held object, the other
         // braces. Pitch 0 is level; positive pitch is up. Each element has its own stance.
-        if (channel && this._stance(T, channel, run)) { T.spineY += channel.yaw * 0.35; snap = channel.mode === 'jet' ? 2.6 : _WINDS[channel.mode] ? 2.2 : 1.3; }
+        if (channel && this._stance(T, channel, run)) { T.spineY += channel.yaw * 0.35; snap = channel.mode === 'jet' ? 2.6 : channel.mode?.includes('.end') ? 3 : channel.mode?.includes('.wind') ? 2.2 : 1.3; }
         else if (channel) {
             const reach = -(Math.PI / 2) - channel.pitch;
             T.shX[1] = reach;
@@ -636,18 +644,23 @@ export class HeroAnimator {
      * holding · stream · jet · wind · raising · ground (the hold before a stone comes up).
      */
     // Winding up a move (data/training.js WINDUP): held big and still enough to be known by its outline, straining as it fills.
-    _windup(T, mode, low) {
-        const W = _WINDS[mode], w = this.clock, q = Math.sin(w * 24) * 0.03, turn = W.turn ? w * W.turn : 0;
-        T.shX = [W.shX[0] + q + Math.sin(turn) * (W.turn ? 0.5 : 0), W.shX[1] + q + Math.sin(turn + Math.PI) * (W.turn ? 0.5 : 0)]; T.shZ = [...W.shZ]; T.elX = [...W.elX];
-        T.spineX = W.spine[0]; T.spineY += W.spine[1]; T.neckX = W.neck; T.hipsY -= W.sink * low;
-        T.thighX = T.thighX.map((v, i) => _lerp(v, W.thigh[i], low)); T.kneeX = T.kneeX.map((v, i) => _lerp(v, W.knee[i], low));
+    // `mode`: 'side.back.wind', or '.end', and '.l' to the left.
+    _move(T, mode, el, low) {
+        const [m, stance, part, left] = mode.split('.'), W = (part === 'end' ? _ENDS : _WINDS)[m], L = _LEANS[stance], w = this.clock, q = part === 'end' ? 0 : Math.sin(w * 24) * 0.03, turn = W.turn ? w * W.turn * (left ? -1 : 1) : 0, o = left ? 1 : 0, g = left ? -1 : 1;
+        const sway = W.turn ? 0.5 : 0, in_ = L && (m !== 'up' || part === 'end') ? L.elX : 0;
+        for (let i = 0; i < 2; i++) {
+            const k = i ^ o;
+            T.shX[i] = W.shX[k] + q + Math.sin(turn + i * Math.PI) * sway; T.shZ[i] = W.shZ[k] * g; T.elX[i] = W.elX[k] + in_;
+            T.thighX[i] = _lerp(T.thighX[i], W.thigh[k] + (L ? L.thigh[k] : 0), low); T.kneeX[i] = _lerp(T.kneeX[i], W.knee[k] + (L ? L.knee[k] : 0), low);
+        }
+        T.spineX = W.spine[0] + (L ? L.spine : 0); T.spineY += W.spine[1] * g; T.neckX = W.neck; T.hipsY -= (W.sink + (L ? L.sink : 0) + (_WEIGHT[el] || 0)) * low;
         return true;
     }
     _stance(T, ch, run) {
         const reach = -(Math.PI / 2) - ch.pitch, t = this.modeT, w = this.clock, low = 1 - run;
         const ease = Math.min(1, t / 0.2);
         const brace = (front, back, knee) => { T.thighX = [_lerp(T.thighX[0], front, low), _lerp(T.thighX[1], back, low)]; T.kneeX = T.kneeX.map(v => Math.max(v, knee * low)); };
-        if (_WINDS[ch.mode]) return this._windup(T, ch.mode, low);
+        if (ch.mode?.includes('.')) return this._move(T, ch.mode, ch.element, low);
         switch (ch.mode) {
         case 'ground': {                                 // bent to the ground, the lead hand down on it
             T.shX[1] = _lerp(T.shX[1], -0.55, ease); T.elX[1] = -0.1; T.shZ[1] = 0.1;

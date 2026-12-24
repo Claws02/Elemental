@@ -13,9 +13,9 @@
 // 'answer'|'free', what). Any step can be skipped.
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { COMBOS, HOLDS, LESSON, MOTIONS, MOVES, RIDES, STATE, STRING, THROUGH } from '../data/training.js';
+import { COMBOS, FINISH, HOLDS, LESSON, MOTIONS, MOVES, RIDES, STATE, STRING, THROUGH } from '../data/training.js';
 
-import { elementsOf, homes } from './Motions.js';
+import { elementFor, elementsOf, homes } from './Motions.js';
 
 const up1 = s => s[0].toUpperCase() + s.slice(1);
 
@@ -27,7 +27,7 @@ export function wayOut(mix) {
     return { text: [say('fire', 'melt'), say('water', 'throw')].filter(Boolean).join(' \u00b7 ') || 'Tap, tap, tap: it cracks sooner', draw: of('fire')[0] || of('water')[0] };
 }
 export function lessons(element = 'all', moving = true) {
-    const els = elementsOf(element), many = els.length > 1, home = homes(element), of = m => home[m], S = LESSON.stroke, steps = [], say = m => ELEMENT[of(m)].name;
+    const els = elementsOf(element), many = els.length > 1, home = homes(element), of = m => elementFor(home, m, home.circle), S = LESSON.stroke, steps = [], say = m => ELEMENT[of(m)].name;
     const add = (chapter, o) => steps.push({ chapter, ...o });
     // How a move of each stance is asked for: with the left thumb, or without it.
     const how = (m, stance) => {
@@ -39,11 +39,13 @@ export function lessons(element = 'all', moving = true) {
     add(0, { title: 'Lock on', text: 'Tap your partner.', need: ['lock'] });
     for (const [i, stance] of ['still', 'toward', 'back', 'air'].entries()) {
         for (const m of MOTIONS) {
+            if (m === 'down' && !moving) continue;                        // there, it is the guard
             const mv = MOVES[of(m)][m][stance], h = how(m, stance);
-            add(i, { title: many ? `${say(m)}: ${mv.name}` : mv.name, el: of(m), draw: m, stick: h.stick, jump: h.jump, text: `${h.text} ${mv.hide ? 'Nobody sees you in it.' : LESSON.does[mv.kind]}`, need: ['move', `${m}.${stance}`] });
+            add(i, { title: many ? `${say(m)}: ${mv.name}` : mv.name, el: of(m), draw: m, stick: h.stick, jump: h.jump, text: `${h.text} ${many && m === 'down' && !i ? 'Down is whichever element you used last. ' : ''}${mv.hide ? 'Nobody sees you in it.' : mv.away ? 'Low, under what comes, and clear of it.' : LESSON.does[mv.kind]}`, need: ['move', `${m}.${stance}`] });
         }
         const hm = els.length === 4 ? 'side' : 'tap';
-        if (!i) add(0, { title: `Keep it going: ${HOLDS[of(hm)].name}`, el: of(hm), draw: hm, hold: true, text: `${up1(S[hm])}, and keep your thumb down. It uses your breath: the ring round the crosshair.`, need: ['hold'] });
+        if (!i) add(0, { title: 'Lead it', el: of('side'), draw: 'side', then: 'up', text: `${up1(S.side)}, and with your thumb still down, drag: it goes where you lead it. Any move, any way.`, need: ['steer'] });
+        if (!i) add(0, { title: `Keep it going: ${HOLDS[of(hm)].name}`, el: of(hm), draw: hm, hold: true, text: `${up1(S[hm])}, and keep your thumb down. It uses your breath: the ring round the crosshair. Drag to aim it.`, need: ['hold'] });
     }
     add(3, { title: many ? 'Ride your element' : `Ride: ${RIDES[els[0]].name}`, el: of('up'), draw: 'up', ride: true, text: `${up1(S.up)} and keep your thumb down. ${many ? 'Whatever is in your hands carries you. ' : ''}Left thumb steers, right thumb goes up and down. Let go to drop off.`, need: ['ride'] });
     // What comes at you.
@@ -56,6 +58,14 @@ export function lessons(element = 'all', moving = true) {
     for (const [a, b, k] of Object.values(LESSON.walls).flat().filter(([a, b, k]) => `${of(a)}+${of(b)}` === k)) add(5, { title: THROUGH[k].name, el: of(b), draw: a, then: b, stick: moving ? 'down' : null, text: moving ? `Stick back: ${S[a]}, and a wall stands. Let go of the stick, face it, and ${S[b]}.` : `${up1(S[a])}, swipe down, and a wall stands. Now ${S[b]}.`, need: ['combo', THROUGH[k].name] });
     const made = new Set();
     for (const [a, b] of LESSON.combos) { const c = COMBOS[[of(a), of(b)].sort().join('+')]; if (!c || made.has(c)) continue; made.add(c); add(5, { title: `${say(a)} and ${say(b)}: ${c.name}`, draw: a, then: b, text: `${up1(S[a])}, then ${S[b]}.`, need: ['combo', c.name] }); }
+    // Moves that go on from one another, and a pair ended.
+    for (const [a, b, name, text] of LESSON.chains) {
+        if (!moving && b === 'down') continue;
+        const push = a === 'up' && of('up') === 'earth';                  // a boulder throws nobody up; the ground breaking under them does
+        add(5, { title: name, el: of(b), draw: a, then: a === b ? 'back' : b, stick: push ? 'up' : null, text: `${push ? `Stick toward them: ${S[a]}` : up1(S[a])}, then ${a === b ? 'swipe back the other way' : S[b]}. ${text}`, need: ['combo', name] });
+    }
+    const first = [...made][0];
+    if (first && moving) { const [a, b] = LESSON.combos.find(([a, b]) => COMBOS[[of(a), of(b)].sort().join('+')] === first); add(5, { title: `End it: ${FINISH[first.name].name}`, el: of(b), before: a, draw: b, then: 'down', text: `${up1(S[a])}, ${S[b]}, then ${S.down}. Every pair ends its own way.`, need: ['combo', FINISH[first.name].name] }); }
     return steps;
 }
 
@@ -75,7 +85,7 @@ export class Coach {
     /** On to the next without doing it; or to the first of a chapter. */
     skip() { this.rest = 0; this._to(this.i + 1); }
     chapter(n) { const i = this.steps.findIndex(s => s.chapter === n); this.rest = 0; this._to(this.arena.target ? Math.max(1, i) : i); }
-    _to(i) { this.i = Math.max(0, i); this.arena.together(14); this.show(); if (!this.step) this.arena.panel.say('That\u2019s all of them', null, 'Setup \u2192 Duel, when you\u2019re ready', 4); }
+    _to(i) { this.i = Math.max(0, i); this.arena.moves.tidy(this.arena.hero); this.arena.together(14); this.show(); if (!this.step) this.arena.panel.say('That\u2019s all of them', null, 'Setup \u2192 Duel, when you\u2019re ready', 4); }
     update(dt) {
         const A = this.arena, s = this.step;
         A.g.vitals.health = Math.max(A.g.vitals.health, 60);                 // nobody is beaten in a lesson

@@ -87,12 +87,17 @@ export class Clash {
         for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
             const f = F[i], g = F[j];
             if (!f.rush || !g.rush || !this.m.enemy(f, g) || f.at(_a).distanceTo(g.at(_b)) > 1.9) continue;
-            const A = this._of(f.rush.mv, 'rush'), B = this._of(g.rush.mv, 'rush'), r = meet(A, B), d = _b.sub(_a).setY(0).normalize().clone();
-            this._tell(A, B, f.at(new THREE.Vector3()).lerp(g.at(_c), 0.5), 1.6);
-            if (r.a) this.m.hit(f, g, f.rush.mv.dmg * r.a, f.rush.mv.el, { ...f.rush.mv, push: 9, dir: d }); else f.shove = { x: -d.x * 7, z: -d.z * 7, t: 0.2 };
-            if (r.b) this.m.hit(g, f, g.rush.mv.dmg * r.b, g.rush.mv.el, { ...g.rush.mv, push: 9, dir: d.clone().negate() }); else g.shove = { x: d.x * 7, z: d.z * 7, t: 0.2 };
-            f.rush = g.rush = null;
+            this.charge(f, g);
         }
+    }
+    /** Two people, each on a rush, have met. */
+    charge(f, g) {
+        f.at(_a); g.at(_b);
+        const A = this._of(f.rush.mv, 'rush'), B = this._of(g.rush.mv, 'rush'), r = meet(A, B), d = _b.sub(_a).setY(0).normalize().clone();
+        this._tell(A, B, f.at(new THREE.Vector3()).lerp(g.at(_c), 0.5), 1.6);
+        if (r.a) this.m.hit(f, g, f.rush.mv.dmg * r.a, f.rush.mv.el, { ...f.rush.mv, push: 9, dir: d }); else f.shove = { x: -d.x * 7, z: -d.z * 7, t: 0.2 };
+        if (r.b) this.m.hit(g, f, g.rush.mv.dmg * r.b, g.rush.mv.el, { ...g.rush.mv, push: 9, dir: d.clone().negate() }); else g.shove = { x: d.x * 7, z: d.z * 7, t: 0.2 };
+        f.rush = g.rush = null;
     }
     _inWave(w, p) { const dx = p.x - w.x, dz = p.z - w.z, s = dx * w.d.x + dz * w.d.z; return Math.abs(s) < 1 && Math.abs(dx * w.d.z - dz * w.d.x) < w.mv.wide + 0.2 && p.y - w.y < (w.mv.el === 'water' ? 2 : 2.4); }
     _left(s, k) { if (!k) s.dead = true; else { s.mv = { ...s.mv, dmg: s.mv.dmg * k }; s.r *= Math.max(0.7, Math.sqrt(k)); } }
@@ -177,6 +182,7 @@ export class Clash {
             if (A.el === 'air' && d && s.r < CLASH.heavy + 0.2) { s.by = by; s.t = 0; s.g = 0; s.hit.clear(); s.seen = null; s.v.copy(d).multiplyScalar(Math.max(16, s.v.length())); }       // blown back where it came from
             else s.dead = true;
         }
+        if (kind === 'shots') return;
         for (const w of this.m.waves) if (!w.dead && this.m.enemy(by, w.by) && inside(_a.set(w.x, w.y + 0.6, w.z))) { const W = this._of(w.mv, 'wave'), r = meet(A, W); this._tell(A, W, _a.clone(), 1.2); if (r.b) this._weaken(w.mv, r.b); else w.dead = true; }
         for (const w of this.m.walls) if (w !== met && w.t < w.mv.secs && (this.m.enemy(by, w.by) || mv.el === 'water') && inside(_a.set(w.x, w.y + 0.8, w.z)) && !(w.mv.el === 'fire' && mv.el === 'fire')) this.wear(w, A, _a.clone());
         for (const z of this.m.zones) if (inside(_a.set(z.x, z.y + 0.2, z.z))) this.zone(mv, z);

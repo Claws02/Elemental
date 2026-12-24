@@ -9,20 +9,20 @@
 //   the setup        a drawer (the pause menu's look): what is on trial, and who against
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { ELEMENTS, MOTIONS, STANCES, MOVES, RIDES, OPPONENTS, SKILL, HOLDS, COMBOS, STRING, LESSON, WARN } from '../data/training.js';
+import { ELEMENTS, MOTIONS, STANCES, MOVES, RIDES, OPPONENTS, SKILL, HOLDS, COMBOS, FINISH, STRING, LESSON, WARN } from '../data/training.js';
 import { wayOut } from './Coach.js';
-import { elementsOf, homes, mixOf } from './Motions.js';
+import { elementFor, elementsOf, homes, mixOf } from './Motions.js';
 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const colour = el => el === 'combo' ? '#ffe08a' : el ? hex(ELEMENT[el].rune) : '#f4ecdc';
 const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 const GLYPH = {
     tap: '<circle cx="12" cy="12" r="4" fill="currentColor"/>', up: '<path d="M12 20V5M6 11l6-6 6 6"/>',
-    side: '<path d="M4 12h16M8 7l-5 5 5 5M16 7l5 5-5 5"/>', circle: '<path d="M18.5 7.5A8 8 0 1 0 20 12M20 4v4h-4"/>',
+    side: '<path d="M4 12h16M8 7l-5 5 5 5M16 7l5 5-5 5"/>', circle: '<path d="M18.5 7.5A8 8 0 1 0 20 12M20 4v4h-4"/>', down: '<path d="M12 4v15M6 13l6 6 6-6"/>',
 };
 const glyph = m => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${GLYPH[m]}</svg>`;
-const STROKE = { tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20' };
-const MOTION_NAME = { tap: 'Tap', up: 'Swipe up', side: 'Swipe sideways', circle: 'Circle' };
+const STROKE = { tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20', down: 'M60 15L62 105', back: 'M105 60h-90' };
+const MOTION_NAME = { tap: 'Tap', up: 'Swipe up', side: 'Swipe sideways', circle: 'Circle', down: 'Swipe down' };
 
 /**
  * All four, or any few. From all, a touch picks that one alone; after that each touch adds one or takes it away (never the last).
@@ -34,7 +34,7 @@ export function elementPicker(mix, pick) {
     btn('All four', all, () => pick('all'));
     for (const k of ELEMENTS) btn(ELEMENT[k].name, !all && on.includes(k), () => pick(all ? k : on.includes(k) ? on.length > 1 ? mixOf(on.filter(e => e !== k)) : mix : mixOf([...on, k])), k);
     const h = homes(mix), box = el('div'), say = on.map(k => `${ELEMENT[k].name}: ${MOTIONS.filter(m => h[m] === k).map(m => MOTION_NAME[m].toLowerCase()).join(', ')}`).join('. ');
-    box.append(row, el('div', 'note', on.length === 1 ? `Every motion is ${ELEMENT[on[0]].name}: sixteen moves.` : `${say}.`));
+    box.append(row, el('div', 'note', on.length === 1 ? `Every motion is ${ELEMENT[on[0]].name}: twenty moves.` : `${say}. Swipe down: the one you used last.`));
     return box;
 }
 const LOCK_HOLD = 350;            // ms
@@ -129,17 +129,21 @@ export class Panel {
     }
     _moves() {
         const S = this.t.set, on = S.movement === 'on', box = el('div', 'tr-moves'), els = elementsOf(S.element), home = homes(S.element);
-        for (const m of MOTIONS) {
-            const k = home[m], row = el('div', 'tr-move');
+        // Down is any of theirs: with a few elements, one list for each.
+        for (const [m, k] of MOTIONS.filter(m => on || m !== 'down').flatMap(m => m === 'down' ? els.map(e => [m, e]) : [[m, elementFor(home, m)]])) {
+            const row = el('div', 'tr-move');
             row.style.setProperty('--rune', colour(k));
-            row.innerHTML = `<h3>${glyph(m)} ${MOTION_NAME[m]}</h3>`;
+            row.innerHTML = `<h3>${glyph(m)} ${MOTION_NAME[m]}${m === 'down' && els.length > 1 ? `, after ${ELEMENT[k].name}` : ''}</h3>`;
             const ways = on ? { still: 'Standing or sideways', toward: 'Toward them', back: 'Back', air: 'In the air' } : { [STRING.order[0]]: 'First', [STRING.order[1]]: 'Again', [STRING.order[2]]: 'And again', back: 'Then swipe down' };
             for (const s of Object.keys(ways)) { const p = el('p'); p.append(el('span', '', ways[s]), el('b', '', MOVES[k][m][s].name)); row.append(p); }
-            if (els.length > 1) { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', m === 'up' ? RIDES[k].name : HOLDS[k].name)); row.append(p); }
+            if (els.length > 1 && m !== 'down') { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', m === 'up' ? RIDES[k].name : HOLDS[k].name)); row.append(p); }
             box.append(row);
         }
         if (els.length === 1) box.append(el('div', 'note', `Swipe up and keep holding: ${RIDES[els[0]].name}. Keep holding after any other motion: ${HOLDS[els[0]].name}.`));
-        else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements: any move, then a hit with another')); for (const [k, o] of Object.entries(COMBOS)) if (k.split('+').every(e => els.includes(e))) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', o.name)); c.append(p); } box.append(c); }
+        else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements: any move, then a hit with another')); for (const [k, o] of Object.entries(COMBOS)) if (k.split('+').every(e => els.includes(e))) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', on ? `${o.name}, then down: ${FINISH[o.name].name}` : o.name)); c.append(p); } box.append(c); }
+        const c = el('div', 'tr-move'); c.append(el('h3', '', 'One after another'));
+        for (const [a, b, name] of LESSON.chains) if (on || b !== 'down') { const p = el('p'); p.append(el('span', '', `${MOTION_NAME[a]}, then ${a === b ? 'the other way' : MOTION_NAME[b].toLowerCase()}`), el('b', '', name)); c.append(p); }
+        box.append(c, el('div', 'note', 'After any stroke, keep your thumb down and drag: across, it bends; up, it lifts or hurries; down, it slows, stops and comes back.'));
         return box;
     }
 
@@ -174,8 +178,9 @@ export class Panel {
         show.innerHTML = '';
         if (!s) return;
         c.querySelector('small').textContent = `${s.part} · ${s.n} of ${s.of}`; c.querySelector('b').textContent = s.title; c.querySelector('span').textContent = s.text;
-        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(this.t._elementOf(m))}" d="${STROKE[m]}"/>`;
-        if (s.draw) show.innerHTML = draw(s.draw, s.then ? 'first' : 'one') + (s.then ? draw(s.then, 'second') : '');
+        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(this.t._elementOf(m === 'back' ? 'side' : m))}" d="${STROKE[m]}"/>`;
+        const all = [s.before, s.draw, s.then].filter(Boolean), cls = [['one'], ['first', 'second'], ['turn', 'turn b', 'turn c']][all.length - 1];
+        show.innerHTML = all.map((m, i) => draw(m, cls[i])).join('');
         document.getElementById('hud').dataset.trStick = s.stick || '';
     }
     coachDone() { this.$('.tr-coach').classList.add('done'); this.$('.tr-show').innerHTML = ''; }

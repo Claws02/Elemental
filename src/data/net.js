@@ -8,6 +8,7 @@ export const NET = {
     v: 1,                       // the protocol; the server refuses another
     code: /^[BCDFGHJKMNPQRSTVWXYZ2-9]{5}$/,
     send: 1 / 12, idle: 1 / 3,  // s between words on where you are: moving · standing still
+    bend: 0.08,                 // s between words on where a thumb leads what it threw
     behind: 0.1,                // s: the other is shown as they were this long ago, so their steps can be smoothed
     recall: 4,                  // s a shot of ours is remembered once it has gone, and word that they turned one before it has left our hand: it can come that late, or that soon
     snap: 2.5,                  // m out of place: put right at once, not walked there

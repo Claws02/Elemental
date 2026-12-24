@@ -234,7 +234,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
 // ---- the Training Arena: what a thumb drew, and the table of moves ----------
 {
     const T = await import('../src/data/training.js');
-    const { readMotion, readStance, nextInString } = await import('../src/training/Motions.js');
+    const { readMotion, readStance, nextInString, strokeEnd, beat, elementFor } = await import('../src/training/Motions.js');
     const line = (dx, dy, n = 8) => Array.from({ length: n + 1 }, (_, i) => ({ x: 600 + dx * i / n, y: 200 + dy * i / n }));
     const ring = (r, dir, turns = 1, n = 16) => Array.from({ length: n + 1 }, (_, i) => ({ x: 600 + Math.cos(dir * i / n * turns * 6.283) * r, y: 200 + Math.sin(dir * i / n * turns * 6.283) * r }));
     const bow = Array.from({ length: 9 }, (_, i) => ({ x: 560 + i * 14, y: 200 - Math.sin(i / 8 * Math.PI) * 18 }));          // a thumb's sideways swipe is an arc
@@ -246,7 +246,20 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     let l = null; const s = []; for (let i = 0; i < 4; i++) { l = nextInString(l, 'tap', i * 0.5); s.push(l.stance); }
     check(s.join() === 'still,toward,air,still' && nextInString(l, 'up', 2).stance === 'still' && nextInString(l, 'tap', 60).stance === 'still', `the same motion again is the next of its string; another motion, or a wait, starts over (${s})`);
     const all = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => T.STANCES.map(k => T.MOVES[e][m][k])));
-    check(all.length === 64 && all.every(m => m?.name && m.kind) && new Set(all.map(m => m.name)).size === 64 && Object.keys(T.COMBOS).length === 6, `sixty-four moves, no two the same name, and six combinations (${new Set(all.map(m => m.name)).size})`);
+    check(all.length === 80 && all.every(m => m?.name && m.kind) && new Set(all.map(m => m.name)).size === 80 && Object.keys(T.COMBOS).length === 6, `eighty moves, no two the same name, and six combinations (${new Set(all.map(m => m.name)).size})`);
+    // The thumb that stays down: where the stroke ended, and what comes after leads it.
+    const then = (a, dx, dy, n = 8) => { const e = a[a.length - 1]; return a.concat(Array.from({ length: n }, (_, i) => ({ x: e.x + dx * (i + 1) / n, y: e.y + dy * (i + 1) / n }))); };
+    const wrong = [];
+    for (const [k, a, dx, dy] of [['up', line(6, -90), 60, 0], ['up', line(0, -90), 0, 70], ['side', line(90, 5), 0, -60], ['down', line(3, 90), -60, 0], ['side', bow, 5, -50], ['side', bow, -60, 0]]) { const p = then(a, dx, dy), n = strokeEnd(p); if (!n || readMotion(p.slice(0, n)) !== k || Math.hypot(p[n - 1].x - a.at(-1).x, p[n - 1].y - a.at(-1).y) > 24) wrong.push([k, dx, dy, n]); }
+    // No part of a stroke or a circle, of any size, either way, drawn fast or slow, looks like the end of one.
+    const never = [line(5, -120), line(130, 12), bow, ...[22, 30, 45, 60, 90, 140].flatMap(q => [1, -1].flatMap(d => [10, 16, 40].map(n => ring(q, d, 0.92, n)))),
+        ...[[60, 30], [30, 60], [75, 40], [45, 28], [90, 42]].flatMap(([a, b]) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap(k => [1, -1].flatMap(d => [20, 40].map(n => Array.from({ length: n + 1 }, (_, i) => ({ x: 600 + Math.cos(d * i / n * 5.9 + k * 0.785) * a, y: 200 + Math.sin(d * i / n * 5.9 + k * 0.785) * b })))))),
+    ].filter(p => p.some((_, i) => (e => e && readMotion(p.slice(0, e)) !== 'circle')(strokeEnd(p.slice(0, i + 1)))));
+    check(!wrong.length && !never.length && strokeEnd(then(ring(45, 1, 1.0, 24), 0, 80)) > 0, `a corner ends a stroke, and a circle never looks like one (${JSON.stringify(wrong)}, ${never.length})`);
+    check(beat(line(0, -80)) && !beat(ring(45, 1, 0.5)) && beat(ring(45, 1, 0.95)) && !beat(line(3, 3)), 'a stroke that stops a moment is one; half a circle is not');
+    const H = { tap: 'fire', up: 'earth', side: 'water', circle: 'air' };
+    check(elementFor(H, 'down', 'water') === 'water' && elementFor(H, 'down', null) === 'fire' && elementFor({ ...H, side: 'fire' }, 'down', 'water') === 'fire' && elementFor(H, 'up', 'water') === 'earth', 'a swipe down is the element used last, if it is still one of yours');
+    check(all.every(m => { const w = T.wayOf(m); return m.id === `${m.id.split('.')[0]}.${w.join('.')}`; }) && Object.values(T.COMBOS).every(c => T.FINISH[c.name]?.name) && new Set(Object.values(T.FINISH).map(f => f.name)).size === 6, 'every move knows which way it goes, and every pair has an end of its own');
 }
 
 // ---- the arena: what a move takes, and what the lessons teach ----------------------------
@@ -254,7 +267,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     const T = await import('../src/data/training.js'), { takes, breathe, heft, made } = await import('../src/training/Tempo.js'), { lessons } = await import('../src/training/Coach.js');
     const all = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => T.STANCES.map(k => ({ ...T.MOVES[e][m][k], el: e }))));
     const slow = all.every(m => { const t = takes(m); return t.wind > 0 && t.rest >= 0.4 && t.breath > 0; }), bolt = takes(all.find(m => m.kind === 'bolt')), wave = takes(all.find(m => m.kind === 'wave' && !m.heft));
-    check(slow && wave.wind > bolt.wind && wave.rest > bolt.rest && wave.breath > bolt.breath && all.every(m => T.TEMPO[heft(m)]), 'every one of the sixty-four moves takes time and breath, and heavy ones more');
+    check(slow && wave.wind > bolt.wind && wave.rest > bolt.rest && wave.breath > bolt.breath && all.every(m => T.TEMPO[heft(m)]), 'every one of the eighty moves takes time and breath, and heavy ones more');
     // The same move as fast as it goes, for a minute; then different ones.
     const minute = pick => { const f = { breath: 1, winded: false, last: null }; let t = 0, n = 0; while (t < 60) { const mv = pick(n++), k = takes(mv, f, t), d = k.wind + k.rest; breathe(f, k.breath); f.last = made(mv, f, t); breathe(f, -T.TEMPO.back * d); t += d; } return n / 60; };
     const one = { id: 'a', kind: 'bolt' }, two = [{ id: 'a', kind: 'bolt', el: 'fire' }, { id: 'b', kind: 'lash', el: 'water' }], same = minute(() => one), mixed = minute(n => two[n % 2]);
@@ -263,10 +276,10 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(same < 1.4 && same < mixed, `nobody can spam: one light move over and over ${same.toFixed(2)} a second, two in turn ${mixed.toFixed(2)}`);
     for (const el of T.MIXES) for (const moving of [true, false]) {
         const L = lessons(el, moving), taught = new Set(L.filter(s => s.need[0] === 'move').map(s => s.need[1])), kinds = new Set(L.map(s => s.need[0]));
-        check(taught.size === 16 && ['lock', 'hold', 'ride', 'block', 'meet', 'answer', 'free'].every(k => kinds.has(k)) && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)) && (moving || !L.some(s => s.stick)), `the lessons for ${el}${moving ? '' : ', without moving'}: all sixteen moves, and what to do when hit (${L.length} steps)`);
+        check(taught.size === (moving ? 20 : 16) && ['lock', 'steer', 'hold', 'ride', 'block', 'meet', 'answer', 'free'].every(k => kinds.has(k)) && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)) && (moving || !L.some(s => s.stick)), `the lessons for ${el}${moving ? '' : ', without moving'}: every move, and what to do when hit (${L.length} steps)`);
     }
     const falls = all.filter(m => m.kind === 'rain' || m.dive || m.then?.dive), up = T.ABOVE.from / T.ABOVE.speed;
-    check(falls.length === 10 && up > T.TEMPO.mid.wind + T.TEMPO.light.rest, `ten moves come from above, and there is time to answer (${up.toFixed(2)} s in the air)`);
+    check(falls.length === 11 && up > T.TEMPO.mid.wind + T.TEMPO.light.rest, `eleven moves come from above, and there is time to answer (${up.toFixed(2)} s in the air)`);
 }
 
 // ---- the arena: what doing a thing well opens ---------------------------------------------
@@ -304,7 +317,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     const T = await import('../src/data/training.js'), { elementsOf, homes, mixOf } = await import('../src/training/Motions.js');
     const { DUEL, NET } = await import('../src/data/net.js'), { RULES, isCode, newCode } = await import('../server/src/rules.js'), { Room, Meter } = await import('../server/src/room.js');
     check(T.MIXES.length === 15 && new Set(T.MIXES).size === 15 && T.MIXES.every(m => mixOf(elementsOf(m)) === m), 'all four elements, or any of them: fifteen choices');
-    check(JSON.stringify(homes('all')) === JSON.stringify(T.HOME) && T.MIXES.every(m => { const h = homes(m), els = elementsOf(m); return T.MOTIONS.every(k => els.includes(h[k]) && (!els.includes(T.HOME[k]) || h[k] === T.HOME[k])) && els.every(e => Object.values(h).filter(x => x === e).length >= Math.floor(4 / els.length)); }), 'each element keeps its own motion, and those left over are shared out evenly');
+    check(JSON.stringify(homes('all')) === JSON.stringify(T.HOME) && T.MIXES.every(m => { const h = homes(m), els = elementsOf(m); return Object.keys(T.HOME).every(k => els.includes(h[k]) && (!els.includes(T.HOME[k]) || h[k] === T.HOME[k])) && els.every(e => Object.values(h).filter(x => x === e).length >= Math.floor(4 / els.length)); }), 'each element keeps its own motion, and those left over are shared out evenly');
     check(NET.v === RULES.v && ['wins', 'round', 'silent', 'gone', 'pick'].every(k => DUEL[k] === RULES[k]) && Array.from({ length: 200 }, () => newCode()).every(c => isCode(c) && NET.code.test(c)), 'the game and the server have the same rules and the same codes');
 
     // A room, by a clock we move.

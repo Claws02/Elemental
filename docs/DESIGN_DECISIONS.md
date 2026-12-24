@@ -73,6 +73,8 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-032 | Story creatures warn before they strike, take turns, and show a blow | proposed (built; unverified under a thumb) | 2026-12-23 |
 | D-033 | In the arena: breath stays and punishes repetition; blows are announced; Fire and Water have their own way out of the ice | decided | 2026-12-23 |
 | D-034 | In the arena: carried by your element (a ride for each), and doing things well opens deeper moves | decided | 2026-12-23 |
+| D-035 | In the arena: you read the opponent, not a ring | decided | 2026-12-23 |
+| D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 
 ---
 
@@ -460,3 +462,43 @@ Tradeoffs:   (c) is harder at first, on purpose. A computer Wielder now makes it
 Mobile fit:  outlines first, colour second: a phone shows a figure about 80 px tall. The element gathers in the hand and where the move will come from.
 Decision:    (c). **Replaces D-033's rings as the default**; breath and the ways out of ice stand. Eight wind-ups by what is coming (`WINDUP`, `GATHER`), the same for you, the bots and whoever you duel online. Flips: longer wind-ups or bigger shapes if people can't tell a charge from a throw; the rings on by themselves in the Lessons if beginners quit.
 Verify by:   `qa/training.js 18` · `playtests/PLAYTEST_06.md` [unverified]
+
+### D-036 The arena: the way your thumb goes is the way the element goes            Status: decided (direction, steering, the down swipe and the list chosen 2026-12-23; the numbers unplayed)
+Question:    What does each swipe mean, so that a move can be guessed before it is learned, and led once it has gone?
+Player fantasy served:   I can do anything with it, and more the longer I practise
+Loop level:  moment → encounter → long term
+Options:     (a) keep the list, moves placed as they came · (b) direction means direction, for every element · (c) steer by tilting or a second finger · (d) steer with the thumb that is already down
+Evidence:    a phone playtest: moves should make sense, swiping down did nothing, "control anything in the 3d space". Two thumbs only, no element menu.
+Rule:        tap = straight at them · up = rises · sideways = sweeps across · circle = goes round · down = comes down. The stick: still = the plain move · toward = you go with it · back = it defends · in the air = the move made from above. One element: every direction is its own. All four: tap, up, sideways and circle pick the element as before, and down is the element used last.
+Decision:    (b) and (d). Eighty moves, 16 of them new:
+
+| | still | toward | back | in the air |
+|---|---|---|---|---|
+| Fire tap | Fireball | Flame Dash | Backdraft | Dragon Breath |
+| Fire up | Flame Pillar | Rising Fist | Fire Wall | Rocket Jump (new) |
+| Fire side | Flame Whip | Wheel of Fire | Fire Fan (new) | Twin Crescents |
+| Fire circle | Ring of Fire | Ember Burst | Flame Cloak | Fire Swarm (new) |
+| Fire down | Meteor | Axe Kick (new) | Fire Rain, as a curtain | Inferno |
+| Earth tap | Stone Shot | Stone Ram | Gravel Spray | Stone Javelin (new) |
+| Earth up | Boulder | Fissure | Stone Wall | Stepping Stone (new) |
+| Earth side | Swinging Stone (new) | Rolling Boulder | Mud Pit | Shard Fan |
+| Earth circle | Sinkhole | Quake | Stone Armour | Orbiting Stones (new) |
+| Earth down | Falling Stones | Rock Fist | Stone Slide | Earth Slam |
+| Water tap | Water Bolt | Water Drill | Water Cannon (new) | Ice Spears |
+| Water up | Geyser | Tidal Wave | Healing Spring | Waterspout (new) |
+| Water side | Water Whip | Wave Ride | Water Shield | Water Sickle (new) |
+| Water circle | Whirlpool | Ice Ring | Mist Veil | Bursting Orb |
+| Water down | Waterfall | Splash Kick | Undertow (new) | Downpour |
+| Air tap | Air Bullet | Palm Strike | Backstep Shot | Gust |
+| Air up | Lift | Rising Gale (new) | Wind Leap | Updraft |
+| Air side | Wind Blade | Slipstream | Crosswind | Blade Storm |
+| Air circle | Whirlwind (new) | Rush Past | Deflect | Eye of the Storm (new) |
+| Air down | Downburst | Leap Strike | Pressure (new) | Falling Gale |
+
+Combos:      Spike (up, then down: thrown up, then driven down) · Closing Ring (circle, then tap: the ring shuts) · Return Cut (sideways, then sideways the other way). A pair, then down, ends it: Freeze → Shatter · Firestorm → Fire Tornado · Lava → Eruption · Steam → Scalding Rain · Mud → Swallowed · Sandstorm → Buried. The 6 pairs and 6 wall combos stay.
+Steering:    a stroke is done when it turns a corner, stops a moment and goes on, or is lifted. After that the thumb leads: across, it bends that way; up, it lifts or hurries; down, it slows, stops, comes back. Let go and it turns in at them. Held still: the jets and rides, as before; a jet follows the thumb.
+Body:        a wind-up and a follow-through for each direction, changed by how you stand (replaces D-035's eight by kind of move).
+Tradeoffs:   everybody learns the list again. A led shot flies at 0.6 of its speed, so there is time to lead it and to answer it. With all four elements Fire Wall can't be reached (up is Earth), so Walking Fire and Scalding Cloud need a mix without Earth. A swipe in the shape of an arc that goes on bending is taken for the start of a circle, not for steering: stop a moment, or turn the other way. With "moving doesn't change the move", down is still the guard.
+Mobile fit:  one thumb casts and leads; the other moves. A thumb that rests 0.15 s and then drags leads a tapped move; at 0.38 s the jet starts (it was 0.26).
+Flips:       steering that happens when nobody meant it (raise `MOTION.corner`), or led shots that can't be dodged (`STEER.home`, `STEER.turn`).
+Verify by:   `qa/steer.js`, `qa/unit.mjs`, `qa/training.js`, `qa/stories.js`, `qa/online.js` · `playtests/PLAYTEST_08.md` [unverified]

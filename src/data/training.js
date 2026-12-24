@@ -5,15 +5,16 @@
 // A place to try controls before the game takes them (docs/TRAINING.md).
 // Nothing here is read outside scene "training".
 //
-// MOVES[element][motion][stance]. With all four elements, the motion picks the
-// element (HOME) and the stance picks its move: 16. With one element, the
-// motion picks a row of that element's list: also 16.
+// MOVES[element][motion][stance]: 80. With one element, five motions of four:
+// 20. With all four, tap, up, side and circle pick the element (HOME) and down
+// is the element used last: 32.
 //
 // A move is data, a `kind` (src/training/Moves.js casts it) and its numbers:
 //   bolt   flies at the target: n, spread, speed, r, dmg, arc, pierce, blast, every (s between)
 //   lash   a line to the target, at once: reach, dmg
 //   rush   the caster goes there: speed, secs, hit, dmg, past (ends behind them)
-//   burst  round the caster: r, dmg, up · dive: from the air, on landing
+//   sweep  swung round in front of the caster: reach, arc (radians, all told), secs, dmg · tip: only its end strikes, that thick
+//   burst  round the caster: r, dmg, up · dive: from the air, on landing · flat: shots that near are pressed into the ground
 //   cone   ahead: len, angle, dmg
 //   wave   travels along the ground: speed, len, wide, dmg
 //   pillar out of the ground under the target: delay, r, dmg, up
@@ -21,27 +22,43 @@
 //   zone   stays: at ('target'|'self'), r, secs, dps, pull, slow, hide
 //   wall   in front of the caster: secs, wide, turns (sends bolts back), dps
 //   guard  on the caster: secs, cut (share let through), turns, thorns
-//   leap   the caster jumps: up, go (toward +, back −), then `then` (another move)
+//   leap   the caster jumps: up, go (toward +, back −), `under` (another move as they leave), then `then` (another)
+//   seek   (bolt, wave) turns toward the target as it goes, that fast · round: a wave that starts that far to the side
 //   heal   health back: hp
 // ============================================================
 
 export const ELEMENTS = ['fire', 'earth', 'water', 'air'];
-export const MOTIONS = ['tap', 'up', 'side', 'circle'];
+export const MOTIONS = ['tap', 'up', 'side', 'circle', 'down'];
 export const STANCES = ['still', 'toward', 'back', 'air'];
-/** With all four elements, the motion that is each one's. */
+/** With all four elements, the motion that is each one's. Down is nobody's: it is the element you used last. */
 export const HOME = { tap: 'fire', up: 'earth', side: 'water', circle: 'air' };
 /** What can be chosen: all four, or any of them: 'fire', 'earth+air', 'fire+earth+water' … (Motions.js reads them) */
 export const MIXES = ['all', ...Array.from({ length: 14 }, (_, i) => ELEMENTS.filter((e, k) => i + 1 & 1 << k).join('+'))];
 
 export const MOTION = {
     tapPx: 20,            // moved less than this: a tap
-    holdMs: 260,          // a finger down and still this long: a hold
+    holdMs: 380,          // a finger down and still this long: a hold
+    waits: 5,             // and at least this many frames after it rested: time to begin to lead, on a slow phone too
+    beatMs: 150,          // …and still this long, then moved: the tap's move, steered (STEER)
+    pauseMs: 80,          // a stroke that stops this long and goes on: its move, steered
+    corner: { from: 55, past: 22, angle: 1.2, bow: 0.6 },   // …or that turns: px it had gone, px since, radians it turned by, and how bowed it may have been that way already
     restMs: 200,          // …or resting this long at the end of a stroke
     restPx: 7,            // how still is still
     step: 9,              // px between the points the turning is measured at
     turn: 3.5,            // radians turned, all told, to be a circle (a full one is 6.28)
     closed: 0.62,         // …with the ends no further apart than this share of the path
     upLean: 1.0,          // a stroke is up (or down) when it goes this many times more up than across
+};
+/**
+ * Steering (Steer.js): the thumb stays down after the stroke and leads. `px` of it for all of it, `slack` of that does nothing. Across: that way.
+ * Up: it lifts, or goes on faster. Down: it slows, stops, comes back. Let go, or back in the middle: it turns in at them for `home` s.
+ */
+export const STEER = {
+    px: 62, slack: 0.18, most: 3.6, home: 0.9, turn: 6, slow: 0.6,        // most: s a steered shot can live · turn: 1/s, how fast it takes the way home · slow: of its speed, led
+    shot: { light: 7.5, mid: 5.5, heavy: 4 }, fall: 5,         // 1/s · m/s a falling thing drifts
+    wave: 2.6, zone: 4.5, wall: 2.6, rush: 4.5, body: 6,       // rad/s · m/s · m/s · rad/s · m/s in the air
+    lash: { secs: 0.9, arc: 1.35, share: 0.55, again: 0.45 },  // a whip kept going: s, radians to each side, its harm against the first, s before it can strike the same one again
+    beam: [0.95, 0.7], cone: { wait: 0.2, turn: 0.75, share: 0.5 },      // radians across and up · a breath turned: s after, radians, its share
 };
 export const STANCE = { push: 0.45, lean: 1.15, height: 0.45 };      // stick pushed this far, and more to/from the target than across it; feet this high is "in the air"
 export const STRING = { gap: 1.3, order: ['still', 'toward', 'air'] };      // thumb-only: the same motion again within gap s goes on to the next
@@ -57,7 +74,7 @@ export const ROUND = { again: 3, heroHp: 100, from: 5 };
  */
 export const TEMPO = {
     light: { wind: 0.12, rest: 0.5, breath: 0.17 }, mid: { wind: 0.22, rest: 0.68, breath: 0.23 }, heavy: { wind: 0.4, rest: 0.95, breath: 0.32 },
-    kind: { bolt: 'light', lash: 'light', leap: 'light', rush: 'mid', cone: 'mid', pillar: 'mid', zone: 'mid', wall: 'mid', guard: 'mid', rain: 'mid', burst: 'heavy', wave: 'heavy', heal: 'heavy' },
+    kind: { bolt: 'light', lash: 'light', leap: 'light', rush: 'mid', cone: 'mid', sweep: 'mid', pillar: 'mid', zone: 'mid', wall: 'mid', guard: 'mid', rain: 'mid', burst: 'heavy', wave: 'heavy', heal: 'heavy' },
     dive: 0.14, guard: 0.06,                                    // s: a dive's wind-up is the fall itself; a guard goes up at once, and is paid for after
     back: 0.2,                                                  // breath regained a second
     again: { secs: 3, cost: 1.5, step: 0.5, most: 3 },          // the same move again this soon costs that much more, and `step` more each time after
@@ -69,83 +86,105 @@ export const TEMPO = {
     breaks: 9,                                                  // a blow this hard loses whoever takes it the move they were winding up
 };
 
+/**
+ * The way the thumb goes is the way the element goes (D-036): tap, straight at them · up, it rises · side, it sweeps across ·
+ * circle, it goes round · down, it comes down. In each row: standing · toward them (you go with it) · back (it defends) · in the air.
+ */
 const M = {
     fire: {
         tap: [
             { name: 'Fireball', kind: 'bolt', speed: 24, r: 0.3, dmg: 11, burn: 2 },
             { name: 'Flame Dash', kind: 'rush', speed: 17, secs: 0.42, hit: 1.5, dmg: 15, burn: 2 },
-            { name: 'Fire Wall', kind: 'wall', secs: 5, wide: 4.4, dps: 12 },
-            { name: 'Fire Rain', kind: 'rain', n: 7, over: 1, r: 1.5, dmg: 7, burn: 2 },
+            { name: 'Backdraft', kind: 'leap', up: 4, go: -9, then: { kind: 'cone', len: 6, angle: 0.55, dmg: 11, push: 7, burn: 2 } },
+            { name: 'Dragon Breath', kind: 'cone', len: 8, angle: 0.4, dmg: 15, push: 4, burn: 3 },
         ],
         up: [
-            { name: 'Flame Pillar', kind: 'pillar', delay: 0.4, r: 1.5, dmg: 15, up: 5, burn: 2 },
-            { name: 'Rising Fist', kind: 'rush', speed: 14, secs: 0.35, hit: 1.6, dmg: 13, up: 7 },
-            { name: 'Ember Burst', kind: 'burst', r: 3.6, dmg: 11, push: 8, burn: 2 },
-            { name: 'Meteor', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 24, big: 1, burn: 3, fells: 1 },
+            { name: 'Flame Pillar', kind: 'pillar', delay: 0.4, r: 1.5, dmg: 15, up: 8, burn: 2 },
+            { name: 'Rising Fist', kind: 'rush', speed: 14, secs: 0.35, hit: 1.6, dmg: 13, up: 7, rise: 5 },
+            { name: 'Fire Wall', kind: 'wall', secs: 5, wide: 4.4, dps: 12 },
+            { name: 'Rocket Jump', kind: 'leap', up: 13, go: 1, heft: 'mid', under: { kind: 'burst', r: 3.9, tall: 6, dmg: 12, push: 7, burn: 2 } },
         ],
         side: [
             { name: 'Flame Whip', kind: 'lash', reach: 17, dmg: 10, burn: 2 },
             { name: 'Wheel of Fire', kind: 'wave', speed: 14, len: 15, wide: 0.9, dmg: 14, burn: 2, heft: 'mid' },
-            { name: 'Backdraft', kind: 'leap', up: 4, go: -9, then: { kind: 'cone', len: 6, angle: 0.55, dmg: 11, push: 7, burn: 2 } },
+            { name: 'Fire Fan', kind: 'sweep', reach: 5, arc: 2.4, secs: 0.38, dmg: 11, push: 9, burn: 2 },
             { name: 'Twin Crescents', kind: 'bolt', n: 2, spread: 0.16, speed: 22, r: 0.55, dmg: 9, burn: 2 },
         ],
         circle: [
             { name: 'Ring of Fire', kind: 'zone', at: 'target', r: 2.2, secs: 3, dps: 8 },
-            { name: 'Dragon Breath', kind: 'cone', len: 8, angle: 0.4, dmg: 15, push: 4, burn: 3 },
+            { name: 'Ember Burst', kind: 'burst', r: 3.6, dmg: 11, push: 8, burn: 2 },
             { name: 'Flame Cloak', kind: 'guard', secs: 3, cut: 0.45, thorns: 9 },
+            { name: 'Fire Swarm', kind: 'bolt', n: 6, every: 0.05, spread: 0.55, seek: 7, speed: 15, r: 0.22, dmg: 4, burn: 1, heft: 'mid' },
+        ],
+        down: [
+            { name: 'Meteor', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 24, big: 1, burn: 3, fells: 1 },
+            { name: 'Axe Kick', kind: 'leap', up: 7, go: 10, heft: 'mid', then: { kind: 'burst', r: 2.8, dmg: 16, burn: 2, push: 5, fells: 1, dive: true } },
+            { name: 'Fire Rain', kind: 'rain', n: 9, over: 0.9, r: 1.5, dmg: 7, burn: 2, curtain: 5.4 },
             { name: 'Inferno', kind: 'burst', r: 5, dmg: 17, push: 9, dive: true, burn: 3 },
         ],
     },
     earth: {
         tap: [
             { name: 'Stone Shot', kind: 'bolt', n: 3, every: 0.1, spread: 0.03, speed: 30, r: 0.17, dmg: 5 },
-            { name: 'Rock Fist', kind: 'rush', speed: 12, secs: 0.4, hit: 1.5, dmg: 16, push: 9 },
+            { name: 'Stone Ram', kind: 'rush', speed: 14, secs: 0.6, hit: 1.7, dmg: 18, push: 11, up: 3, fells: 1 },
             { name: 'Gravel Spray', kind: 'cone', len: 6, angle: 0.55, dmg: 9, push: 7 },
-            { name: 'Falling Stones', kind: 'rain', n: 5, over: 0.9, r: 1.4, dmg: 10 },
+            { name: 'Stone Javelin', kind: 'bolt', speed: 36, r: 0.28, dmg: 16, push: 6, pierce: true, long: 1.9, heft: 'mid' },
         ],
         up: [
             { name: 'Boulder', kind: 'bolt', speed: 19, r: 0.55, dmg: 18, push: 8, arc: true, heft: 'mid' },
-            { name: 'Rolling Boulder', kind: 'wave', speed: 14, len: 19, wide: 1.25, dmg: 18, push: 11, up: 3, fells: 1 },
+            { name: 'Fissure', kind: 'wave', speed: 20, len: 18, wide: 1.4, dmg: 13, up: 10 },
             { name: 'Stone Wall', kind: 'wall', secs: 6, wide: 4 },
-            { name: 'Earth Slam', kind: 'burst', r: 5, dmg: 18, push: 8, up: 5, dive: true, fells: 1 },
+            { name: 'Stepping Stone', kind: 'leap', up: 9.5, go: 0, stone: 3.2 },
         ],
         side: [
-            { name: 'Stone Ram', kind: 'rush', speed: 14, secs: 0.6, hit: 1.7, dmg: 18, push: 11, up: 3, fells: 1 },
-            { name: 'Stone Slide', kind: 'rush', speed: 16, secs: 0.55, hit: 1.5, dmg: 11, past: true },
-            { name: 'Mud Pit', kind: 'zone', at: 'target', r: 2.8, secs: 4, dps: 2, slow: true },
+            { name: 'Swinging Stone', kind: 'sweep', tip: 1.3, reach: 11, arc: 2.6, secs: 0.46, dmg: 15, push: 9, r: 0.5 },
+            { name: 'Rolling Boulder', kind: 'wave', speed: 14, len: 19, wide: 1.25, dmg: 18, push: 11, up: 3, fells: 1, round: 3.4, seek: 2.6 },
+            { name: 'Mud Pit', kind: 'zone', at: 'target', r: 2, across: 2.6, secs: 4, dps: 2, slow: true },
             { name: 'Shard Fan', kind: 'bolt', n: 5, spread: 0.15, speed: 26, r: 0.18, dmg: 6 },
         ],
         circle: [
-            { name: 'Quake', kind: 'burst', r: 5.5, dmg: 12, push: 5, up: 4 },
-            { name: 'Fissure', kind: 'wave', speed: 20, len: 18, wide: 1.4, dmg: 13, up: 6 },
-            { name: 'Stone Armour', kind: 'guard', secs: 4, cut: 0.25 },
             { name: 'Sinkhole', kind: 'zone', at: 'target', r: 3.4, secs: 2.2, dps: 6, pull: 13, slow: true, roots: 1.8, heft: 'heavy' },
+            { name: 'Quake', kind: 'burst', r: 5.5, dmg: 12, push: 5, up: 4 },
+            { name: 'Stone Armour', kind: 'guard', secs: 4, cut: 0.25 },
+            { name: 'Orbiting Stones', kind: 'guard', secs: 5, cut: 0.4, orbit: { n: 6, r: 1.7, dmg: 7, every: 0.4, push: 6, loose: 3 } },
+        ],
+        down: [
+            { name: 'Falling Stones', kind: 'rain', n: 5, over: 0.9, r: 1.4, dmg: 10 },
+            { name: 'Rock Fist', kind: 'rush', speed: 12, secs: 0.45, hit: 1.6, dmg: 16, push: 7, hop: 4.5, fells: 1 },
+            { name: 'Stone Slide', kind: 'rush', speed: 16, secs: 0.45, hit: 1.5, dmg: 11, away: true },
+            { name: 'Earth Slam', kind: 'burst', r: 5, dmg: 18, push: 8, up: 5, dive: true, fells: 1 },
         ],
     },
     water: {
         tap: [
             { name: 'Water Bolt', kind: 'bolt', speed: 27, r: 0.26, dmg: 9 },
-            { name: 'Splash Kick', kind: 'rush', speed: 15, secs: 0.36, hit: 1.6, dmg: 12, push: 7 },
-            { name: 'Mist Veil', kind: 'zone', at: 'self', r: 3.2, secs: 3.5, dps: 0, hide: true },
-            { name: 'Downpour', kind: 'rain', n: 9, over: 1.2, r: 1.5, dmg: 4 },
+            { name: 'Water Drill', kind: 'rush', speed: 19, secs: 0.45, hit: 1.4, dmg: 13, past: true },
+            { name: 'Water Cannon', kind: 'cone', len: 9, angle: 0.3, dmg: 9, push: 14, kick: 7 },
+            { name: 'Ice Spears', kind: 'bolt', n: 3, spread: 0.1, speed: 30, r: 0.2, dmg: 7, chill: 0.36, ice: true },
         ],
         up: [
             { name: 'Geyser', kind: 'pillar', delay: 0.4, r: 1.6, dmg: 12, up: 8, lifts: 1 },
             { name: 'Tidal Wave', kind: 'wave', speed: 13, len: 18, wide: 3.2, dmg: 13, push: 9, fells: 1 },
             { name: 'Healing Spring', kind: 'heal', hp: 24 },
-            { name: 'Waterfall', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 18, big: 1, fells: 1 },
+            { name: 'Waterspout', kind: 'leap', up: 11, go: 0, hang: 1.1, spout: 1, heft: 'mid', under: { kind: 'burst', r: 3.9, tall: 6, dmg: 8, up: 6 } },
         ],
         side: [
             { name: 'Water Whip', kind: 'lash', reach: 19, dmg: 11 },
             { name: 'Wave Ride', kind: 'rush', speed: 16, secs: 0.6, hit: 1.8, dmg: 14, push: 9 },
             { name: 'Water Shield', kind: 'guard', secs: 2.6, cut: 0.15 },
-            { name: 'Bursting Orb', kind: 'bolt', speed: 18, r: 0.5, dmg: 13, blast: 3, heft: 'mid' },
+            { name: 'Water Sickle', kind: 'sweep', reach: 10, arc: 2.8, secs: 0.32, dmg: 12, push: 4, tall: 5 },
         ],
         circle: [
             { name: 'Whirlpool', kind: 'zone', at: 'target', r: 3.4, secs: 2.8, dps: 6, pull: 12 },
-            { name: 'Water Drill', kind: 'rush', speed: 19, secs: 0.45, hit: 1.4, dmg: 13, past: true },
             { name: 'Ice Ring', kind: 'burst', r: 3.8, dmg: 7, freeze: 2 },
-            { name: 'Ice Spears', kind: 'bolt', n: 3, spread: 0.1, speed: 30, r: 0.2, dmg: 7, chill: 0.36, ice: true },
+            { name: 'Mist Veil', kind: 'zone', at: 'self', r: 3.2, secs: 3.5, dps: 0, hide: true },
+            { name: 'Bursting Orb', kind: 'bolt', speed: 18, r: 0.5, dmg: 13, blast: 3, heft: 'mid' },
+        ],
+        down: [
+            { name: 'Waterfall', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 18, big: 1, fells: 1 },
+            { name: 'Splash Kick', kind: 'rush', speed: 15, secs: 0.36, hit: 1.6, dmg: 12, push: 7, hop: 3.5 },
+            { name: 'Undertow', kind: 'wave', speed: 15, len: 13, wide: 2.2, dmg: 8, push: -7, fells: 1, low: 0.45, mires: 1.6, heft: 'mid' },
+            { name: 'Downpour', kind: 'rain', n: 9, over: 1.2, r: 1.5, dmg: 4 },
         ],
     },
     air: {
@@ -153,13 +192,13 @@ const M = {
             { name: 'Air Bullet', kind: 'bolt', speed: 34, r: 0.3, dmg: 8, push: 5 },
             { name: 'Palm Strike', kind: 'rush', speed: 16, secs: 0.3, hit: 1.5, dmg: 11, push: 13 },
             { name: 'Backstep Shot', kind: 'leap', up: 4, go: -11, then: { kind: 'bolt', speed: 30, r: 0.35, dmg: 9, push: 6 } },
-            { name: 'Falling Gale', kind: 'burst', r: 4.5, dmg: 12, push: 13, dive: true },
+            { name: 'Gust', kind: 'cone', len: 11, angle: 0.4, dmg: 8, push: 13 },
         ],
         up: [
             { name: 'Lift', kind: 'pillar', delay: 0.25, r: 1.7, dmg: 8, up: 10, lifts: 1 },
-            { name: 'Leap Strike', kind: 'leap', up: 7, go: 11, then: { kind: 'burst', r: 3.6, dmg: 13, push: 8, dive: true } },
+            { name: 'Rising Gale', kind: 'rush', speed: 15, secs: 0.38, hit: 1.7, dmg: 9, up: 10, lifts: 1, rise: 8 },
             { name: 'Wind Leap', kind: 'leap', up: 11, go: -3 },
-            { name: 'Downburst', kind: 'rain', n: 1, over: 0.1, r: 3.6, dmg: 13, big: 1, down: true, fells: 1 },
+            { name: 'Updraft', kind: 'pillar', delay: 0.2, r: 2.4, dmg: 9, up: 12, lifts: 1 },
         ],
         side: [
             { name: 'Wind Blade', kind: 'bolt', speed: 25, r: 0.7, dmg: 10, pierce: true },
@@ -168,10 +207,16 @@ const M = {
             { name: 'Blade Storm', kind: 'bolt', n: 5, every: 0.09, spread: 0.13, speed: 26, r: 0.45, dmg: 5 },
         ],
         circle: [
-            { name: 'Gust', kind: 'cone', len: 11, angle: 0.4, dmg: 8, push: 13 },
+            { name: 'Whirlwind', kind: 'zone', at: 'target', r: 2.8, secs: 2.6, dps: 7, pull: 10 },
             { name: 'Rush Past', kind: 'rush', speed: 20, secs: 0.6, hit: 1.4, dmg: 9, past: true },
             { name: 'Deflect', kind: 'guard', secs: 1.4, cut: 0.1, turns: true },
-            { name: 'Updraft', kind: 'pillar', delay: 0.2, r: 2.4, dmg: 9, up: 12, lifts: 1 },
+            { name: 'Eye of the Storm', kind: 'zone', at: 'self', follow: true, eye: 1.2, r: 4.8, secs: 3, dps: 8, pull: -8, hang: 2.6, aside: 1.2, heft: 'heavy' },
+        ],
+        down: [
+            { name: 'Downburst', kind: 'rain', n: 1, over: 0.1, r: 3.6, dmg: 13, big: 1, down: true, fells: 1 },
+            { name: 'Leap Strike', kind: 'leap', up: 7, go: 11, then: { kind: 'burst', r: 3.6, dmg: 13, push: 8, dive: true } },
+            { name: 'Pressure', kind: 'burst', r: 4.6, dmg: 7, push: 13, flat: 2.5, heft: 'mid' },
+            { name: 'Falling Gale', kind: 'burst', r: 4.5, dmg: 12, push: 13, dive: true },
         ],
     },
 };
@@ -227,6 +272,20 @@ export const COMBOS = {
     'air+earth': { name: 'Sandstorm', dmg: 6, daze: 1, r: 3 },
 };
 
+/**
+ * More made of what you have (Chains.js). Spike: thrown up, then a swipe down within `spike.secs` (at the top they hang for up to `hang` s; a swipe begun while they are up counts for `late` s, however long the phone takes to read it) · Closing Ring: something turning round them, then a tap ·
+ * Return Cut: sideways, then sideways the other way. And a pair of elements (COMBOS), then a swipe down within `end` s: FINISH.
+ */
+export const CHAIN = { end: 3, spike: { name: 'Spike', secs: 1.9, hang: 0.55, late: 1, wind: 0.22, dmg: 13, r: 2.4, fall: 20 }, ring: { name: 'Closing Ring', dmg: 12, secs: 0.28 }, cut: { name: 'Return Cut', secs: 2.4, more: 1.35, back: 1.2 } };
+export const FINISH = {
+    Freeze: { name: 'Shatter', dmg: 17, r: 3.4, push: 9 },
+    Firestorm: { name: 'Fire Tornado', dmg: 5, burn: 2, zone: { el: 'fire', r: 2.5, secs: 2.4, dps: 9, pull: 9, tornado: 5 } },
+    Lava: { name: 'Eruption', dmg: 17, r: 3, up: 9, burn: 3, wait: 0.25 },
+    Steam: { name: 'Scalding Rain', dmg: 3, rain: { n: 9, over: 0.9, r: 1.6, dmg: 3 }, daze: 1.6 },
+    Mud: { name: 'Swallowed', dmg: 13, r: 2.4, roots: 2 },
+    Sandstorm: { name: 'Buried', dmg: 14, r: 2.6, fells: 1, slow: 3 },
+};
+
 /** A wall of wind, as seen: its body, its brightest. */
 export const LOOK = { air: [0xe6f2ee, 0xffffff] };
 
@@ -278,11 +337,8 @@ export const MATTER = {
 /** The gourd at the hip (Flask.js): where on the hips, how it leans. `pour`: the share of a whip that runs from it (or the pond) up to the hand. */
 export const FLASK = { at: [-0.25, -0.05, 0.03], lean: [0.12, 0, 0.16], pour: 0.2 };
 
-/** How the body carries a kind of move, for `secs`: a channelling pose (HeroModel._stance) or a way of moving (_moving). */
-export const POSES = {
-    secs: 0.42, cone: { fire: 'jet', water: 'stream', earth: 'raising', air: 'wind' }, rush: { fire: 'dash', water: 'slide', earth: 'surf', air: 'dash' },
-    lash: 'stream', wave: 'raising', pillar: 'raising', rain: 'raising', zone: 'wind', wall: 'raising', guard: 'wind', heal: 'raising',
-};
+/** How the body carries a rush (HeroModel._moving), and for how many `secs` it follows through after any other move. */
+export const POSES = { secs: 0.42, rush: { fire: 'dash', water: 'slide', earth: 'surf', air: 'dash' } };
 
 /**
  * What falls (Moves._rain), and what stops it. A wall with something coming down on whoever stands behind it bends over them:
@@ -316,17 +372,19 @@ export const STATE = {
  */
 export const LESSON = {
     chapters: ['Standing', 'Attacking', 'Defending', 'In the air', 'Being hit', 'Together'],
-    stroke: { tap: 'tap', up: 'swipe up', side: 'swipe sideways', circle: 'draw a circle' },
+    stroke: { tap: 'tap', up: 'swipe up', side: 'swipe sideways', circle: 'draw a circle', down: 'swipe down' },
     does: {
-        bolt: 'It flies at them.', lash: 'It strikes at once, and stops what it touches on the way.', rush: 'It carries you to them.', burst: 'All round you.', cone: 'Everything in front of you.',
+        bolt: 'It flies at them.', lash: 'It strikes at once, and stops what it touches on the way.', sweep: 'It swings round across them.', rush: 'It carries you to them.', burst: 'All round you.', cone: 'Everything in front of you.',
         wave: 'It runs along the ground.', pillar: 'It comes up under them.', rain: 'It falls on them out of the sky.', zone: 'It stays there a while.', wall: 'It stops what comes, and bends over you if something falls.',
         guard: 'It takes the blows for you.', leap: 'It throws you clear.', heal: 'It mends you.',
     },
-    block: { all: ['up', 'fire.up.air'], fire: ['tap', 'water.tap.air'], earth: ['up', 'fire.up.air'], water: ['side', 'fire.up.air'], air: ['side', 'earth.tap.air'] },
-    meet: { all: ['tap', 'water.tap.air'], fire: ['tap', 'water.tap.air'], earth: ['tap', 'fire.tap.air'], water: ['tap', 'fire.tap.air'], air: ['tap', 'fire.tap.air'] },
+    block: { all: ['up', 'fire.down.still'], fire: ['up', 'water.down.air'], earth: ['up', 'fire.down.still'], water: ['side', 'fire.down.still'], air: ['side', 'earth.down.still'] },
+    meet: { all: ['tap', 'water.down.air'], fire: ['tap', 'water.down.air'], earth: ['tap', 'fire.down.back'], water: ['tap', 'fire.down.back'], air: ['tap', 'fire.down.back'] },
     answer: { all: ['tap', 'fire.tap.still'], fire: ['tap', 'fire.tap.still'], earth: ['tap', 'earth.tap.still'], water: ['tap', 'water.tap.still'], air: ['tap', 'fire.tap.still'] },
     combos: [['circle', 'side'], ['circle', 'tap'], ['up', 'tap'], ['side', 'tap'], ['side', 'up'], ['circle', 'up']],
-    walls: { all: [['up', 'side', 'earth+water'], ['up', 'circle', 'earth+air'], ['up', 'tap', 'earth+fire'], ['tap', 'circle', 'fire+air']], earth: [['up', 'tap', 'earth+earth']] },
+    walls: { all: [['up', 'side', 'earth+water'], ['up', 'circle', 'earth+air'], ['up', 'tap', 'earth+fire'], ['up', 'circle', 'fire+air'], ['up', 'side', 'fire+water']], earth: [['up', 'tap', 'earth+earth']] },
+    // Three by the way the thumb goes, and one that ends a pair: what to draw, and what it is called (Chains.js).
+    chains: [['up', 'down', 'Spike', 'They go up. Drive them down again.'], ['circle', 'tap', 'Closing Ring', 'The ring round them shuts.'], ['side', 'side', 'Return Cut', 'The second one the other way.']],
     every: 3.8, dmg: 0.15, slow: 6, fall: 0.48,                            // s between what your partner throws · its harm · its speed, m/s · how fast it falls, against a real one
 };
 
@@ -341,35 +399,36 @@ export const OPPONENTS = {
     golem: { name: 'Golem', sub: 'slow, heavy, hits hard', creatures: [{ species: 'golem', count: 1, spread: 1 }] },
 };
 /**
- * How the whole body winds up, by what is coming: the same for everybody, so it can be learned (HeroModel.WINDS draws them).
- * Straight at you · a charge · along or out of the ground · all round them · out of the sky · a breath · something that stays · a defence.
+ * How the whole body winds up and follows through: by the way the element will go, and by how they stand (HeroModel WINDS, ENDS, LEANS draw them),
+ * the same for everybody, so it can be learned. tap: one arm cocked back · up: low, hands to the ground · side: both hands at one hip, turned ·
+ * circle: arms wide, going round · down: both arms overhead. A move with no motion of its own (the end of a ride) is read by its kind.
  */
-export const WINDUP = {
-    bolt: 'cocked', lash: 'cocked', volley: 'cocked', beam: 'cocked', rush: 'coiled', leap: 'coiled', pillar: 'rooted', wave: 'rooted', burst: 'curled',
-    rain: 'skyward', dive: 'skyward', cone: 'drawn', zone: 'sweeping', vortex: 'sweeping', wall: 'braced', guard: 'braced', heal: 'braced',
-};
+export const WINDUP = { bolt: 'tap', wave: 'side', burst: 'down' };
+/** → [motion, stance] of a move */
+export const wayOf = mv => { const [, m, s] = (mv.id || '').split('.'); return MOTIONS.includes(m) && STANCES.includes(s) ? [m, s] : [WINDUP[mv.kind] || 'tap', 'still']; };
 /**
  * The element while a move is made: m from the middle out at first, and how much more by the end (Stories._gathering). `at`: besides the hand,
- * where that kind of move comes from: `n` of them, `r` m off, `up` m over the middle of the body (else on the ground), `size` against the hand's.
+ * where that way of going comes from: `n` of them, `r` m off, `up` m over the middle of the body (else on the ground), `size` against the hand's.
  */
 export const GATHER = { from: 0.15, grow: 0.2, at: {
-    coiled: { n: 2, r: 0.4, size: 0.8, back: true }, rooted: { n: 5, r: 1.15, size: 0.65, rise: 0.35 }, skyward: { n: 1, r: 0, up: 1.75, size: 1.7 },
-    sweeping: { n: 4, r: 1.1, up: 0.1, size: 0.75, spin: 5 }, curled: { n: 3, r: 0.6, up: 0.1, size: 0.8, spin: 8 },
+    up: { n: 5, r: 1.15, size: 0.65, rise: 0.35 }, side: { n: 3, r: 0.75, up: -0.25, size: 0.75, aside: true }, down: { n: 1, r: 0, up: 1.75, size: 1.7 },
+    circle: { n: 4, r: 1.1, up: 0.1, size: 0.75, spin: 5 },
 } };
 /** The beginner's warnings (CHOICES.rings, off unless asked for): a ring closing on whoever is about to strike (from `from` to 1 times its size), and one closing on you when it is time to answer. */
 export const WARN = { from: 2.6, least: 0.02, now: 0.5, rider: 0.55 };          // `now`: s between two of those; `rider`: s before somebody riding at you is there
-/** Computer Wielders. `ride`: how often, a second, one takes to its element; `opens`: which of MASTERY they have. */
+/** Computer Wielders. `bend`: how often they steer what they throw; `chain`: how often they go on to what a move sets up. `ride`: how often, a second, one takes to its element; `opens`: which of MASTERY they have. */
 export const SKILL = {
-    easy: { name: 'Easy', out: 0.3, ride: 0.03, opens: [], every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
-    normal: { name: 'Normal', out: 0.6, ride: 0.08, opens: ['ride'], every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
-    hard: { name: 'Hard', out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
+    easy: { name: 'Easy', bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
+    normal: { name: 'Normal', bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
+    hard: { name: 'Hard', bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
 };
-/** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all sixteen: your list is theirs. */
+/** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all twenty: your list is theirs. */
 export const BOT = {
+    lead: 0.42,                 // s a bot leads what it threw, when it does
     range: [6, 10], leash: 21, partner: 9, regular: 0.25, speed: 4.4, dodgeSpeed: 8, hop: 6.8, rise: 0.3, careful: 0.12,
-    near: ['tap.toward', 'side.toward', 'up.toward', 'circle.toward', 'circle.still', 'tap.air', 'up.air', 'tap.still', 'side.still'],
-    far: ['tap.still', 'up.still', 'side.still', 'circle.still', 'up.toward', 'side.toward', 'side.air', 'tap.air', 'circle.air', 'up.air'],
-    guard: ['tap.back', 'up.back', 'side.back', 'circle.back'],
+    near: ['tap.toward', 'side.toward', 'up.toward', 'circle.toward', 'down.toward', 'circle.still', 'circle.air', 'up.air', 'down.air', 'tap.still', 'side.still'],
+    far: ['tap.still', 'up.still', 'side.still', 'circle.still', 'down.still', 'up.toward', 'side.toward', 'side.air', 'tap.air', 'circle.air', 'down.air'],
+    guard: ['tap.back', 'up.back', 'side.back', 'circle.back', 'down.back'],
     names: { all: 'Rival', fire: 'Ember', earth: 'Stone', water: 'Tide', air: 'Gale' },
     looks: { fire: 'emberward', earth: 'stonebound', water: 'tidekeeper', air: 'galesworn' },
 };

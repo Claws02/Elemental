@@ -18,8 +18,8 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { MOVES, HOLDS, MOTION, MOTIONS, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY } from '../data/training.js';
-import { elementsOf, homes, readMotion, readStance, nextInString } from './Motions.js';
+import { MOVES, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY } from '../data/training.js';
+import { beat, elementFor, elementsOf, homes, readMotion, readStance, nextInString, strokeEnd } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
 import { Moves } from './Moves.js';
 import { Hands } from './Hands.js';
@@ -163,7 +163,7 @@ class Training {
         this.letGo();
         this.target = f;
         this.coach?.did('lock');
-        if (first) { this.g.intent.release?.({ flick: false, vx: 0, vy: 0, x: 0, y: 0 }); if (!this.coach) this.panel.hint(this.set.element === 'all' ? 'Right thumb: tap, swipe up, swipe sideways or draw a circle. Swipe up and hold to ride.' : 'Right thumb: four motions, four moves. Swipe up and hold to ride.'); }
+        if (first) { this.g.intent.release?.({ flick: false, vx: 0, vy: 0, x: 0, y: 0 }); if (!this.coach) this.panel.hint(this.set.element === 'all' ? 'Right thumb: tap, swipe up, sideways or down, or draw a circle. Keep your thumb down and lead what you threw.' : 'Right thumb: tap, swipe up, sideways or down, or draw a circle. Keep your thumb down and lead it.'); }
         this.sound('menu');
     }
     unlock() {
@@ -225,6 +225,7 @@ class Training {
         }
         this.letGo();
         const t = performance.now();
+        if (this.target) this.moves.chains.begin(this.hero, this.target);
         this.touch = { pts: [{ x, y }], t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t };
         return true;
     }
@@ -237,11 +238,16 @@ class Training {
         if (!t) return this.on;
         if (t.spent) return true;
         if (t.ride) { this._thumb(t.ride, x, y); return true; }
-        const l = t.pts[t.pts.length - 1];
+        if (t.lead) { this._lead(t.lead, x, y); return true; }
+        const l = t.pts[t.pts.length - 1], had = t.pts.length;
+        // It stopped a moment, and goes on: that was the move, and this leads it.
+        if (t.beat && !t.grip && Math.hypot(x - t.beat.x, y - t.beat.y) > MOTION.restPx) { this._took(t, t.pts, t.beat, x, y); return true; }
         for (const e of way) { t.pts.push({ x: e.clientX, y: e.clientY }); t.far = Math.max(t.far, Math.hypot(e.clientX - t.pts[0].x, e.clientY - t.pts[0].y)); }
         t.pts.push({ x, y });
-        if (Math.hypot(x - (t.rest?.x ?? t.pts[0].x), y - (t.rest?.y ?? t.pts[0].y)) > MOTION.restPx) { t.moved = performance.now(); t.still = 0; t.rest = { x, y }; }
+        if (Math.hypot(x - (t.rest?.x ?? t.pts[0].x), y - (t.rest?.y ?? t.pts[0].y)) > MOTION.restPx) { t.moved = performance.now(); t.still = 0; t.beat = null; t.rest = { x, y }; }
         t.far = Math.max(t.far, Math.hypot(x - t.pts[0].x, y - t.pts[0].y));
+        const n = t.grip || t.far < MOTION.corner.from ? 0 : strokeEnd(t.pts, had);
+        if (n) { this._took(t, t.pts.slice(0, n), t.pts[n - 1], x, y); return true; }
         if (t.far >= MOTION.tapPx && l) { t.motion = readMotion(t.pts); this.panel.trail(t.pts, this._elementOf(t.motion)); }
         return true;
     }
@@ -255,34 +261,55 @@ class Training {
         this.panel.trail(null);
         if (t.spent) return true;
         if (t.ride) { this.moves.rides.off(this.hero, 'let'); return true; }
+        if (t.lead && !this.holdOn) { this._unlead(); return true; }
         if (this.holdOn) { this.letGo(); return true; }
         if (r.x !== undefined) t.pts.push({ x: r.x, y: r.y });
         const m = readMotion(t.pts);
         if (t.grip) { this._getOut(m); return true; }
         // A tap right on somebody else: them, instead.
         if (m === 'tap') { const f = this._under(r.x ?? t.pts[0].x, r.y ?? t.pts[0].y, CAST.switchPx, this.target); if (f) { this.lock(f); return true; } }
-        this.motion(m, t.air ? 'air' : this.stance, t.at);          // begun in the air, it is meant for the air, though the jump may end first
+        this.motion(m, t.air ? 'air' : this.stance, t.at, { way: _side(t.pts) });          // begun in the air, it is meant for the air, though the jump may end first
         return true;
     }
-    _elementOf(m) { const H = homes(this.set.element); return H[m] || (this.last && this.last.el) || H.tap; }
+    // ---- the thumb that stays down (Steer.js) ------------------------------------------------------------------
+
+    // The stroke `pts` is done: cast it, and from `at` on the thumb leads it.
+    _took(t, pts, at, x, y) {
+        const m = readMotion(pts);
+        if (m === 'tap' && this.set.movement === 'off' && !this.hero.ready) { t.spent = true; return; }
+        this._leading(t, at);
+        this.motion(m, t.air ? 'air' : this.stance, t.at, { way: _side(pts), bend: this.bend });
+        this._lead(t.lead, x, y);
+    }
+    // From here on, whatever `t` does leads.
+    _leading(t, at) { this._unlead(); this.bend = { x: 0, y: 0, on: true }; t.lead = { x: at.x, y: at.y }; if (this.live) this.versus.bent(this.bend); return this.bend; }
+    _lead(a, x, y) {
+        const B = this.bend, T = STEER.px; if (!B) return;
+        // Its middle follows a long reach, so turning back is as quick as setting out.
+        const dx = x - a.x, dy = y - a.y, l = Math.hypot(dx, dy); if (l > T) { a.x = x - dx / l * T; a.y = y - dy / l * T; }
+        B.x = (x - a.x) / T; B.y = (a.y - y) / T;
+        if (Math.hypot(B.x, B.y) > 0.5) this.coach?.did('steer');
+        this.panel.trail([{ x: a.x, y: a.y }, { x, y }], this.hero.used);
+        if (this.live) this.versus.bent(B);
+    }
+    _unlead() { const B = this.bend; if (!B) return; B.on = false; B.x = B.y = 0; this.bend = null; this.panel?.trail(null); if (this.live) this.versus.bent(B); }
+    _elementOf(m) { return elementFor(homes(this.set.element), m, this.hero.used); }
 
     get stance() { return readStance(this.g.input.moveVector(), this.g.player.grounded ? 0 : this.hero.height); }
 
-    /** The motion `m` was made: what it casts now. (Probes and keys come in here too.) */
-    motion(m, meant = this.stance, at = this.t) {
+    /** The motion `m` was made: what it casts now. `o`: { way, bend } (Moves.cast). (Probes and keys come in here too.) */
+    motion(m, meant = this.stance, at = this.t, o = {}) {
         if (!this.target || this.over || this.versus?.waiting) return null;
         if (this.hero.held) { this.moves.states.struggle(this.hero); this._getOut(m); return null; }
-        if (!this.hero.ready) { this.queued = { m, meant, at, t: CAST.buffer }; return null; }
+        if (!this.hero.ready) { this.queued = { m, meant, at, o, t: CAST.buffer }; return null; }
         let stance;
-        if (m === 'down') {
-            // Down guards, whatever you last used; only where moving doesn't already choose.
-            if (this.set.movement === 'on') { this.panel.hint('Swipe down is the guard when movement doesn\u2019t change the move. Here, pull the stick back and use any motion.'); return null; }
+        if (m === 'down' && this.set.movement === 'off') {
+            // Where moving doesn't choose, down is the guard, whatever you last used.
             m = this.last?.motion || 'tap'; stance = 'back';
             this.last = { ...(this.last || {}), motion: m, i: -1, t: this.t };
         } else if (this.set.movement === 'on') { stance = meant; this.last = { motion: m }; }
         else { this.last = nextInString(this.last, m, at); stance = this.last.stance; }
         const el = this._elementOf(m);
-        this.last.el = el;
         const mv = MOVES[el][m][stance];
         // Moving never picks the move there, so a rush goes the way you were already dodging.
         let dir = null;
@@ -292,7 +319,7 @@ class Training {
         }
         this.panel.say(mv.name, el);                     // before the cast: what that sets off has the last word
         const T = takes(mv, this.hero, this.moves.M.t);
-        this.cast(this.hero, el, m, stance, this.target, { dir });
+        this.cast(this.hero, el, m, stance, this.target, { ...o, dir });
         if (T.dear > 1) this.panel.dear();
         if (T.dear >= 2 && !this.told && !this.coach) { this.told = true; this.panel.hint('The same move again takes more breath each time. Change it.'); }
         if (this.last.t !== undefined) this.last.t = this.t + T.wind + T.rest;             // the string's gap is counted from when the next could be made
@@ -300,17 +327,17 @@ class Training {
         return mv;
     }
     // A motion made in the ice: Fire's melts it, Water's bends it off. The others only crack it.
-    _getOut(m) { if (m !== 'down') this.moves.states.escape(this.hero, this._elementOf(m)); }
+    _getOut(m) { this.moves.states.escape(this.hero, this._elementOf(m)); }
     /** Anyone casts (Fighters.js: the computer Wielders come in here). */
     moveOf(el, motion, stance) { return MOVES[el][motion][stance]; }
-    cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(`${el}.${motion}.${stance}`, o.dir); return mv; }
+    cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(`${el}.${motion}.${stance}`, o.dir, by.casting?.mv.way ?? 1); return mv; }
 
     /** The finger stayed down after motion `m`: its element, kept up. */
     startHold(m) {
-        if (!this.target || this.over || m === 'down' || !this.hero.ready || this.hero.winded) return;
+        if (!this.target || this.over || (m === 'down' && this.set.movement === 'off') || !this.hero.ready || this.hero.winded) return;
         if (m === 'up') return this.startRide();
         const el = this._elementOf(m);
-        this.holdOn = this.moves.hold(this.hero, HOLDS[el], el, this.target);
+        this.holdOn = this.moves.hold(this.hero, HOLDS[el], el, this.target, this.touch ? this._leading(this.touch, this.touch.pts?.at(-1) || { x: innerWidth * 0.75, y: innerHeight * 0.5 }) : null);
         this.holdOn.tag = this.onCast(this.hero, HOLDS[el]);
         if (this.live) this.versus.held(this.holdOn);
         this.panel.trail(null);
@@ -360,7 +387,7 @@ class Training {
     onEnding(f, el, E) { if (f.hero) { this.panel.say(E.name, el); if (this.live) this.versus.cast(`${el}.up.ride`); } }
     /** What a deed opened has just been used. */
     onEdge(f, id) { if (f.hero) this.panel.combo(MASTERY[id].name, []); }
-    letGo() { if (this.hero.ride) this.moves.rides.off(this.hero, 'lost'); if (this.holdOn) { this.moves.letGo(this.holdOn); this.holdOn = null; if (this.live) this.versus.held(null); this.hero.restT = TEMPO.hold.rest; } }
+    letGo() { this._unlead(); if (this.hero.ride) this.moves.rides.off(this.hero, 'lost'); if (this.holdOn) { this.moves.letGo(this.holdOn); this.holdOn = null; if (this.live) this.versus.held(null); this.hero.restT = TEMPO.hold.rest; } }
     /** The breath has gone out of something held. */
     spent() { this.panel.say('Out of breath', null, 'slower until the ring fills'); this.sound('gust'); }
     /** Whatever is in the hands, by motion or by the game's own controls, is dropped: the hero has been taken hold of. */
@@ -446,11 +473,14 @@ class Training {
         this.moves.update(dt);
         // The thumb resting: a hold. Over a few frames too: one long frame is not a rest.
         const t = this.touch, now = performance.now();
-        if (t && !t.spent && !t.grip && !this.holdOn && this.target && this.hero.ready && ++t.still > 3) {
-            if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs : now - t.moved > MOTION.restMs) this.startHold(readMotion(t.pts));
+        if (t && !t.spent && !t.grip && !t.lead && !this.holdOn && this.target && this.hero.ready && ++t.still > 3) {
+            if (!t.beat && (t.far < MOTION.tapPx ? now - t.t0 > MOTION.beatMs : now - t.moved > MOTION.pauseMs && beat(t.pts))) t.beat = { ...(t.rest || t.pts[0]) };
+            // A thumb that rested may be about to lead: it has a few frames for that, however slow they are.
+            if (t.beat) t.waited = (t.waited || 0) + 1;
+            if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs && t.waited > MOTION.waits : now - t.moved > MOTION.restMs) this.startHold(readMotion(t.pts));
         }
         if (this.holdOn) { breathe(this.hero, (TEMPO.hold.cost + TEMPO.back) * dt); this.moves.holding(this.holdOn, dt); if (this.hero.breath <= 0) { this.letGo(); if (this.touch) this.touch.spent = true; this.spent(); } }
-        if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; else if (this.hero.ready) { const { m, meant, at } = this.queued; this.queued = null; this.motion(m, meant, at); } }
+        if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; else if (this.hero.ready) { const { m, meant, at, o } = this.queued; this.queued = null; this.motion(m, meant, at, o); } }
         this.coach?.update(dt);
         this.versus?.update(dt);
         // Who is left.
@@ -485,11 +515,11 @@ class Training {
     }
     /** What each motion casts now, for the list on screen: [{ motion, el, name }]. */
     list() {
-        const st = this.set.movement === 'on' ? this.stance : null, held = this.hero.charge?.el;
-        return MOTIONS.map(m => {
+        const st = this.set.movement === 'on' ? this.stance : null, next = this.target ? this.moves.chains.next(this.hero, this.target) : null, held = this.hero.charge?.el;
+        return MOTIONS.filter(m => st || m !== 'down').map(m => {
             const el = this._elementOf(m), s = st || nextInString(this.last, m, this.t).stance;
             const mv = MOVES[el][m][s], c = held && held !== el && _hurts(mv) ? COMBOS[[held, el].sort().join('+')] : null;
-            return { motion: m, el, name: mv.name, combo: c?.name || '', rank: this.rank(this.hero, el) };
+            return { motion: m, el, name: mv.name, combo: next?.motion === m ? next.name : c?.name || '', rank: this.rank(this.hero, el) };
         });
     }
 
@@ -506,7 +536,9 @@ class Training {
 }
 const _aim = new THREE.Vector3();
 
-const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !(mv.kind === 'leap' && !mv.then);
+// The side a stroke went to: 1 to the right.
+const _side = pts => pts.at(-1).x < pts[0].x ? -1 : 1;
+const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !mv.away && !(mv.kind === 'leap' && !mv.then && !mv.under);
 
 function _read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, list: t.set.list } : t.set, results: t.results, mastery: t.mastery.n })); } catch (e) { /* private mode: this visit only */ } }
