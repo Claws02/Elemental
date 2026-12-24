@@ -59,6 +59,7 @@ const { campaign } = require('./lib/campaign');
         for (let t = 0; t < 200 && E.story.talking; t++) { E.hud.skipLine = true; await __W(50); }
         await __W(1200);
         out.waits = F.signal('hot') && !F.signal('cracked');                                    // over-hot, and it holds there until a hand is on it
+        E.world.objects.get('Cael').npc.placeAt(h.x + 0.6, h.z + 1.2);                             // a bystander, right in front of it, mustn't take the touch
         press(); await __W(900); const a = needle(); await __W(900); out.drawn = +(a - needle()).toFixed(2);     // held: the needle falls
         I._cancel(); await __W(300); const b = needle(); await __W(900); out.climbs = +(needle() - b).toFixed(2);  // let go: it climbs by itself
         let on = false;
