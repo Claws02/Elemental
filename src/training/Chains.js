@@ -38,7 +38,7 @@ export class Chains {
     up(by, to) { return to?.tossed?.by === by && this.now - to.tossed.t < CHAIN.spike.secs && (to.height > 0.6 || this.now - (to.tossed.begun ?? -9) < CHAIN.spike.late); }
     /** A thumb has come down: what it is about to do counts from here. */
     begin(by, to) { if (this.up(by, to) && to.height > 0.6) to.tossed.begun = this.now; }
-    _ring(by) { return this.m.zones.find(z => z.by === by && !z.shut && !z.mv.hide && !z.mv.lava && !z.mv.tornado && !z.mv.follow && !z.mv.across && z.t > 0.1 && z.t < z.mv.secs - 0.1); }
+    _ring(by) { return this.m.zones.find(z => z.by === by && !z.shut && !z.mv.mine && !z.mv.hide && !z.mv.lava && !z.mv.tornado && !z.mv.follow && !z.mv.across && z.t > 0.1 && z.t < z.mv.secs - 0.1); }
 
     /** `mv` leaves `by`'s hands. → true: it became something else, and is done */
     go(by, mv, target) {
@@ -67,7 +67,7 @@ export class Chains {
     // Whatever went out sideways turns round, and comes at them again.
     _back(by, target, C) {
         const m = this.m, side = q => q.by === by && wayOf(q.mv)[0] === 'side';
-        for (const s of m.shots) if (side(s) && s.t >= 0 && !s.dead) { const v = s.v.length() * C.back; s.v.copy(target.at(_a)).sub(s.p).setLength(v); s.g = 0; s.hit.clear(); s.life = s.t + 1.6; s.wall = null; m.M.gust(s.p, 1.6, 4, null, []); }
+        for (const s of m.shots) if (side(s) && s.t >= 0 && !s.dead) { const v = s.v.length() * C.back; s.v.copy(target.at(_a)).sub(s.p).setLength(v); s.g = 0; s.back = s.turn = s.split = null; s.hit.clear(); s.life = s.t + 1.6; s.wall = null; m.M.gust(s.p, 1.6, 4, null, []); }
         for (const w of m.waves) if (side(w) && !w.dead) { const p = target.body.position; w.d.set(p.x - w.x, 0, p.z - w.z).normalize(); w.k = 1; w.s = Math.min(w.s, 1.5); w.hit.clear(); }
     }
     _spike(by, mv, to) {

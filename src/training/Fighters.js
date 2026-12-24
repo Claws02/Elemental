@@ -16,7 +16,8 @@ import { BEHAVIOURS } from '../creatures/Behaviours.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { elementFor } from './Motions.js';
-import { BOT, MOTIONS, ELEMENTS, MARK, MOVES, POSES, SKILL, TEMPO, wayOf } from '../data/training.js';
+import { BOT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, TEMPO, wayOf } from '../data/training.js';
+import { moveAt, places } from './Sets.js';
 import { breathe, takes } from './Tempo.js';
 import { swung } from './Swing.js';
 import { mouth, palm, wear } from './Flask.js';
@@ -183,12 +184,12 @@ export function think(arena, { passive = false } = {}) {
         if (shot && shot.seen !== c.id) {
             shot.seen = c.id;
             const r = Math.random(), falls = shot.v.y < -6;
-            if (falls && me.ready && r < S.guard * 1.6) { if (_cast(arena, me, _covers(me), foe)) c.cover = 1.1; }       // out from under it, or under cover
+            if (falls && me.ready && r < S.guard * 1.6) { if (_cover(arena, me, foe)) c.cover = 1.1; }       // out from under it, or under cover
             else if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: falls ? (c.pos.x - shot.p.x || rnd()) : -shot.v.z * s, z: falls ? (c.pos.z - shot.p.z || rnd()) : shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
             else if (r < S.dodge + S.guard) {
                 // In kind, if they have that element, timed as you would have to; or behind a guard.
                 const el = shot.look === 'ice' ? 'water' : shot.mv.el, motion = MOTIONS.find(m => _el(me, m) === el);
-                if (Math.random() < 0.5 && motion) _cast(arena, me, null, foe, { motion, stance: 'still', el }); else if (!me.guard) _cast(arena, me, BOT.guard, foe);
+                if (Math.random() < 0.5 && motion) _cast(arena, me, null, foe, { motion, stance: 'still', el }); else if (!me.guard) _cast(arena, me, 'guard', foe);
             }
         }
         if (c.dodge && (c.dodge.t -= dt) > 0) { b.velocity.x = c.dodge.x * BOT.dodgeSpeed; b.velocity.z = c.dodge.z * BOT.dodgeSpeed; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
@@ -204,7 +205,7 @@ export function think(arena, { passive = false } = {}) {
         const next = arena.moves.chains.next(me, foe);
         if (next?.name !== c.saw) { c.saw = next?.name; c.go = !!next && Math.random() < S.chain; }
         if (c.go && next && me.ready && !me.winded && d < 14) { c.go = false; const stance = next.motion === 'down' && d < 4.5 && Math.random() < 0.5 ? 'toward' : 'still'; if (_cast(arena, me, null, foe, { motion: next.motion, stance, el: _el(me, next.motion) }, S.windup, next.motion === 'side' ? -me.sided.way : 0)) { c.wait = S.every * (0.75 + Math.random() * 0.5); return; } }
-        if (c.wait <= 0 && me.ready && !me.winded && d < 20 && _cast(arena, me, Math.random() < BOT.careful ? BOT.guard : d < 5 ? BOT.near : BOT.far, foe, undefined, S.windup)) c.wait = S.every * (0.75 + Math.random() * 0.5);
+        if (c.wait <= 0 && me.ready && !me.winded && d < 20 && _cast(arena, me, Math.random() < BOT.careful ? 'guard' : d < 5 ? 'near' : 'far', foe, undefined, S.windup)) c.wait = S.every * (0.75 + Math.random() * 0.5);
     };
 }
 
@@ -226,14 +227,14 @@ function _getOut(arena, me, S) {
     h.plan ??= Math.random() < S.out ? 0.35 + S.windup + Math.random() * 0.4 : Infinity;
     if (h.t > h.plan) arena.moves.states.escape(me, el[Math.random() * el.length | 0]);
 }
-// One of `list`, in the element that motion is for them: `home` (Motions.js), as yours is.
-function _pick(me, list) {
-    const [motion, stance] = list[Math.random() * list.length | 0].split('.');
+// Something that does that `job` ('near', 'far', 'guard'), in the element its motion is for them: their list may be one you made (Sets.js).
+function _pick(me, job) {
+    const list = places(me.moves, job, m => _el(me, m)), all = list.length ? list : BOT[job], [motion, stance] = all[Math.random() * all.length | 0].split('.');
     return { motion, stance, el: _el(me, motion) };
 }
-function _cast(arena, me, list, foe, q = _pick(me, list), least = 0, way = 0) {
+function _cast(arena, me, job, foe, q = _pick(me, job), least = 0, way = 0) {
     // Made as yours is, in plain sight from the start, and never quicker than `least` s: what you see is the move itself, and it can be knocked out of their hands.
-    const up = q.stance === 'air' && me.height <= 0.5, S = SKILL[arena.set.skill], swing = _swing(S.swing), wind = Math.max(least, takes(swung(MOVES[q.el][q.motion][q.stance], swing), me).wind, up ? BOT.rise : 0);
+    const up = q.stance === 'air' && me.height <= 0.5, S = SKILL[arena.set.skill], swing = _swing(S.swing), wind = Math.max(least, takes(swung(moveAt(me.moves, q.el, q.motion, q.stance), swing), me).wind, up ? BOT.rise : 0);
     if (!me.alive || !foe.alive || !me.ready) return false;
     // Now and then it is led, as yours can be: wide, and in at the end.
     const bend = Math.random() < S.bend && q.stance !== 'back' ? { x: 0, y: 0, on: true } : null;
@@ -251,4 +252,9 @@ function _lead(c, dt) { const L = c.lead; if ((L.t += dt) < 0.06) return; const 
 const _el = (me, m) => elementFor(me.home, m, me.used);
 const rnd = () => Math.random() - 0.5;
 // Of its guards, those that stop what falls.
-const _covers = me => BOT.guard.filter(id => { const [m, s] = id.split('.'), mv = MOVES[_el(me, m)][m][s]; return ['wall', 'guard'].includes(mv.kind); });
+function _cover(arena, me, foe) {
+    const all = places(me.moves, 'guard', m => _el(me, m)).map(id => id.split('.')).filter(([m, s]) => ['wall', 'guard'].includes(moveAt(me.moves, _el(me, m), m, s).kind));
+    if (!all.length) return false;
+    const [motion, stance] = all[Math.random() * all.length | 0];
+    return _cast(arena, me, null, foe, { motion, stance, el: _el(me, motion) });
+}

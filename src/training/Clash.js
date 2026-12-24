@@ -125,6 +125,8 @@ export class Clash {
         }
         this._tell(S, W, s.p.clone(), 0.6 + s.r);
         w.hp -= S.force * 0.5; if (w.hp <= 0) w.t = w.mv.secs;
+        // A great stone coming down: too heavy to throw back, so it is shoved out from over whoever stands there, and has less left.
+        if (S.el === 'earth' && s.r >= CLASH.heavy && s.v.y < -6) { _a.copy(s.by.body.position).sub(w.by.body.position).setY(0); if (_a.lengthSq() < 0.1) _a.set(1, 0, 0); s.v.addScaledVector(_a.normalize(), CLASH.shove).setY(s.v.y * 0.6); s.mv = { ...s.mv, dmg: s.mv.dmg * 0.6 }; return 'on'; }
         if (S.el === 'earth' && s.r >= CLASH.heavy) { s.v.applyAxisAngle(_a.set(0, 1, 0), (Math.random() < 0.5 ? -1 : 1) * CLASH.aside); s.v.multiplyScalar(0.7); return 'on'; }
         return 'turn';
     }

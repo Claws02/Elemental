@@ -88,6 +88,25 @@ Every one of the eighty was held against what a body would do to make it (2026-1
 
 The list on screen names the one you could make now, beside its stroke.
 
+## Your own moves (D-042)
+
+The match → *My moves*. Every stroke is a row, every way to stand a column, and what is in the box is what that swipe does. Touch a box, and what else it could be is beside it; touch one, and it is there.
+
+- **What can go in a box:** the six moves that element has for that stroke: the four of the usual list and two new ones. Never one of another stroke: up still rises, a circle still goes round. A dive only from the air.
+- **The stroke's own name** (far left) gives it to another of your elements. If one would be left without a stroke, they trade.
+- **Three sets**, each with its own elements. *Surprise me* deals every stroke again; *Undo all* is the usual list.
+- *Same as you* fights with your set. Other bots bring some new moves of their own, more the better they are. The Lessons teach the usual list.
+
+| | Fire | Earth | Water | Air |
+|---|---|---|---|---|
+| **Tap** | Split Flame · Waiting Embers | Skipping Stone · Splitting Rock | Siphon · Waiting Ice | Wind Needle · Drawn Breath |
+| **Up** | Fire Walk · Fire Lob | Stone Teeth · Catapult | Geyser Row · Lobbed Orb | Dust Devils · Vanish |
+| **Sideways** | Returning Crescent · Twin Wheels | Returning Disc · Grinding Stones | Riptide · Crossing Waves | Returning Wind · Crossing Gales |
+| **Circle** | Ember Trap · Pinwheel | Stone Grip · Buried Trap | Frost Trap · Breaker | Caught Breath · Blade Ring |
+| **Down** | Creeping Rain · Ember Stomp | Boulder Drop · Ground Stomp | Hail · Dragging Kick | Hammer Row · Implosion |
+
+What they do that the others don't: **split** on the way · **come back** through whoever is in between · **skip** along the ground, under a jump · **wait** over your shoulders, then go one by one · **lie there** until somebody steps on them (they glint, and a ring of light goes out from them; the one who laid it can walk over it) · **walk** from you to them and one past · come **from both sides** · **drain** · **hide** you · **pull** (a push the other way).
+
 ## A move takes time
 
 | | light (bolt, whip, leap) | middling (rush, cone, pillar, rain, wall, guard) | heavy (wave, burst, anything big) |
@@ -254,7 +273,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 
 | File | What |
 |---|---|
-| `src/data/training.js` | every number: 80 moves, holds, combinations, opponents, skill, camera |
+| `src/data/training.js` | every number: 80 moves and 40 to choose from, holds, combinations, opponents, skill, camera |
 | `src/training/Motions.js` | reads the thumb and the stick (pure, unit-tested) |
 | `src/training/Moves.js` | does a move, for any fighter against any other |
 | `src/training/Swing.js` | how a stroke was made, and what that does to a move (pure, unit-tested) |
@@ -269,6 +288,8 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/training/Tempo.js` | what a move takes: wind-up, rest, breath (pure, unit-tested) |
 | `src/training/Above.js` | what falls, the roofs that stop it, and meeting it on the way |
 | `src/training/States.js` | what an element does to a body, and what is seen on it |
+| `src/training/Sets.js` | which move is on which stroke; what a move is for (pure, unit-tested) |
+| `src/training/MySet.js` | the screen where you choose them |
 | `src/training/Setup.js` | the match and the options (`Panel.js` is what shows during a fight) |
 | `src/training/Coach.js` | the Lessons, built from the move lists |
 | `src/training/Fighters.js` | the hero, creatures and computer Wielders behind one interface; how a bot thinks |
@@ -277,6 +298,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `scripts/scenes/training.mjs` | the place: a 48 m ring, a pond, a stone yard, things to break, ruins to climb |
 | `qa/training.js` | the probe (`node qa/training.js 5 9` runs only those checks; 12 to 17 are the Lessons) |
 | `qa/steer.js` | proof of steering, of the nine combinations, of the bots at both, of thirty body shapes |
+| `qa/sets.js` | proof of the forty new moves, of choosing them by touch, and of who else uses them |
 | `qa/stories.js` | proof of the stories, the meetings, the wall moves, the hands, power, time, what falls and what holds (`node qa/stories.js fire above`) |
 
 The game's side is four small hooks: `lab` in `Game.js`, `Creatures.spawn`, `Vitals.soften`, and the scene's name in `main.js`.

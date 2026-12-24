@@ -95,7 +95,7 @@ export function swung(mv, g) {
         if (mv.kind === 'wall') { out.high = 1 + T.tall * s; out.tough = thin; }
     }
     // What comes of it afterwards is made the same way.
-    for (const k of ['then', 'under']) if (mv[k]) { const { takes, ...r } = swung(mv[k], { w, s: k === 'under' ? s : 0, l: 0 }); out[k] = r; }
+    for (const k of ['then', 'under', 'mine']) if (mv[k]) { const { takes, ...r } = swung(k === 'mine' ? { ...mv[k], kind: 'burst' } : mv[k], { w, s: k === 'then' ? 0 : s, l: 0 }); out[k] = r; }
     return out;
 }
 

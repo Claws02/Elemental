@@ -18,8 +18,8 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { MOVES, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY } from '../data/training.js';
-import { beat, elementFor, elementsOf, homes, readMotion, readStance, nextInString, strokeEnd } from './Motions.js';
+import { HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS } from '../data/training.js';
+import { beat, elementFor, elementsOf, readMotion, readStance, nextInString, strokeEnd } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
 import { Moves } from './Moves.js';
 import { Hands } from './Hands.js';
@@ -30,6 +30,7 @@ import { Coach } from './Coach.js';
 import { Versus, ONLINE } from './Versus.js';
 import { Mastery } from './Mastery.js';
 import { readSwing, swung, told, usual } from './Swing.js';
+import { blank, homeOf, moveAt, NOTHING, shuffled, tidy } from './Sets.js';
 
 const KEY = 'elemental.training';
 const _v = new THREE.Vector3(), _f = new THREE.Vector3();
@@ -44,6 +45,8 @@ class Training {
         this.set = Object.fromEntries(Object.entries(CHOICES).map(([k, all]) => [k, all.includes(saved.set?.[k]) ? saved.set[k] : all[0]]));
         this.results = saved.results || {};
         this.mastery = new Mastery(saved.mastery);
+        this.sets = Array.from({ length: SETS.n }, (_, i) => tidy(saved.sets?.[i] || (i ? blank() : { mix: this.set.element })));
+        this.slot = this.sets[saved.slot] ? saved.slot : 0;
         this.mine = usual(saved.mine);                        // how fast this thumb usually is (Swing.js)
         this.centre = { x: 0, z: 0 };
         this.hero = new HeroFighter(g.player, g.vitals);
@@ -77,6 +80,16 @@ class Training {
     get live() { return !!this.versus?.fighting; }
     /** The elements they fight with: the ones named, or yours. */
     get theirs() { return this.set.theirs === 'same' ? this.set.element : this.set.theirs; }
+    /** The moves you chose (Sets.js). The Lessons teach the list as it is written. */
+    get chosen() { return this.against.lessons ? NOTHING : this.sets[this.slot]; }
+    /** Which element each of your strokes is. */
+    get home() { return homeOf(this.chosen, this.set.element); }
+    /** Change the set you have on: `s` is all of it (Sets.js `put`, `give`). */
+    choosing(s) { this.sets[this.slot] = s; this.last = null; _write(this); this._share(); this.panel.refresh(); }
+    /** Another of your sets, and the elements it fights with. */
+    wear(i) { if (!this.sets[i]) return; this.slot = i; const mix = this.sets[i].mix; if (mix !== this.set.element && !this.live) this.choose('element', mix); else this.choosing(this.sets[i]); }
+    // Whoever fights as you do has it at once.
+    _share() { if (this.set.theirs === 'same') for (const f of this.fighters) if (!f.hero && f.home) { f.moves = this.chosen; f.home = this.home; } }
     online() { this.versus ||= new Versus(this); this.versus.open(); }
 
     // ---- a round ---------------------------------------------------------------------------------------
@@ -104,7 +117,7 @@ class Training {
             const x = Math.sin(a) * r, z = Math.cos(a) * r, group = g.creatures.spawn({ id: `Bot_${this.round}_${i + 1}`, species: `duelist_${el}`, x, y: g.world.terrain.height(x, z), z, count: 1, spread: 0.01, aggressive: true });
             for (const c of group.members) {
                 const f = new CreatureFighter(c, O.passive ? 'Partner' : own ? c.sp.name : BOT.names.all, O.ffa ? c.id : 'bots');
-                f.lead = S.lead; f.dmgK = S.dmg; f.home = homes(mix);
+                f.lead = S.lead; f.dmgK = S.dmg; f.moves = this.set.theirs === 'same' ? this.chosen : O.passive ? NOTHING : shuffled(blank(mix), SETS.bots[this.set.skill]); f.home = homeOf(f.moves, mix);
                 c.hp = c.maxHp = S.hp;
                 c.mind = think(this, { passive: O.passive });
                 this.fighters.push(f);
@@ -140,6 +153,7 @@ class Training {
     choose(key, value) {
         if (!CHOICES[key].includes(value)) return;
         this.set[key] = value;
+        if (key === 'element') this.sets[this.slot] = { ...this.sets[this.slot], mix: value };
         _write(this);
         this.last = null; this.told = false; this.due = null;
         if (key === 'lock' && value === 'off') this.unlock();
@@ -299,7 +313,7 @@ class Training {
         if (this.live) this.versus.bent(B);
     }
     _unlead() { const B = this.bend; if (!B) return; B.on = false; B.x = B.y = 0; this.bend = null; this.panel?.trail(null); if (this.live) this.versus.bent(B); }
-    _elementOf(m) { return elementFor(homes(this.set.element), m, this.hero.used); }
+    _elementOf(m) { return elementFor(this.home, m, this.hero.used); }
 
     get stance() { return readStance(this.g.input.moveVector(), this.g.player.grounded ? 0 : this.hero.height); }
 
@@ -316,7 +330,7 @@ class Training {
         } else if (this.set.movement === 'on') { stance = meant; this.last = { motion: m }; }
         else { this.last = nextInString(this.last, m, at); stance = this.last.stance; }
         const el = this._elementOf(m);
-        const mv = MOVES[el][m][stance];
+        const mv = this.moveOf(el, m, stance);
         // Moving never picks the move there, so a rush goes the way you were already dodging.
         let dir = null;
         if (this.set.movement === 'off' && mv.kind === 'rush') {
@@ -336,8 +350,8 @@ class Training {
     // A motion made in the ice: Fire's melts it, Water's bends it off. The others only crack it.
     _getOut(m) { this.moves.states.escape(this.hero, this._elementOf(m)); }
     /** Anyone casts (Fighters.js: the computer Wielders come in here). */
-    moveOf(el, motion, stance) { return MOVES[el][motion][stance]; }
-    cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(`${el}.${motion}.${stance}`, o.dir, by.casting?.mv.way ?? 1, o.swing); return mv; }
+    moveOf(el, motion, stance, f = this.hero) { return moveAt(f.hero ? this.chosen : f.moves, el, motion, stance); }
+    cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance, by); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(mv.id, o.dir, by.casting?.mv.way ?? 1, o.swing); return mv; }
 
     /** The finger stayed down after motion `m`: its element, kept up. */
     startHold(m) {
@@ -354,7 +368,7 @@ class Training {
     // ---- carried by it (Ride.js) ------------------------------------------------------------------------------
 
     /** What somebody rides: the element in their hands, if it is one of theirs; or the one a swipe up is. */
-    rideOf(f) { const H = f.home || homes(this.set.element), el = f.charge?.el; return el && Object.values(H).includes(el) ? el : H.up; }
+    rideOf(f) { const H = f.home || this.home, el = f.charge?.el; return el && Object.values(H).includes(el) ? el : H.up; }
     startRide(el = this.rideOf(this.hero)) {
         if (!this.target || this.over || this.versus?.waiting) return null;
         const r = this.moves.rides.start(this.hero, el, this.target);
@@ -526,7 +540,7 @@ class Training {
         const st = this.set.movement === 'on' ? this.stance : null, next = this.target ? this.moves.chains.next(this.hero, this.target) : null, held = this.hero.charge?.el;
         return MOTIONS.filter(m => st || m !== 'down').map(m => {
             const el = this._elementOf(m), s = st || nextInString(this.last, m, this.t).stance;
-            const mv = MOVES[el][m][s], c = held && held !== el && _hurts(mv) ? COMBOS[[held, el].sort().join('+')] : null;
+            const mv = this.moveOf(el, m, s), c = held && held !== el && _hurts(mv) ? COMBOS[[held, el].sort().join('+')] : null;
             return { motion: m, el, name: mv.name, combo: next?.motion === m ? next.name : c?.name || '', rank: this.rank(this.hero, el) };
         });
     }
@@ -546,7 +560,7 @@ const _aim = new THREE.Vector3();
 
 // The side a stroke went to: 1 to the right.
 const _side = pts => pts.at(-1).x < pts[0].x ? -1 : 1;
-const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !mv.away && !(mv.kind === 'leap' && !mv.then && !mv.under);
+const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !mv.hides && !mv.away && !(mv.kind === 'leap' && !mv.then && !mv.under);
 
 function _read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list } : t.set, results: t.results, mastery: t.mastery.n, mine: t.mine })); } catch (e) { /* private mode: this visit only */ } }
+function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list } : t.set, results: t.results, sets: t.sets, slot: t.slot, mastery: t.mastery.n, mine: t.mine })); } catch (e) { /* private mode: this visit only */ } }

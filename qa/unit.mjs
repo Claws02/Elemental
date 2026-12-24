@@ -264,6 +264,39 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(all.every(m => { const w = T.wayOf(m); return m.id === `${m.id.split('.')[0]}.${w.join('.')}`; }) && Object.values(T.COMBOS).every(c => T.FINISH[c.name]?.name) && new Set(Object.values(T.FINISH).map(f => f.name)).size === 6, 'every move knows which way it goes, and every pair has an end of its own');
 }
 
+// ---- the arena: the moves you choose (D-042) ------------------------------------------------
+{
+    const T = await import('../src/data/training.js'), S = await import('../src/training/Sets.js'), { homes } = await import('../src/training/Motions.js'), { takes } = await import('../src/training/Tempo.js'), { swung } = await import('../src/training/Swing.js'), { scale } = await import('../src/training/Power.js');
+    const js = JSON.stringify, each = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => Object.entries(T.MOVES[e][m]).map(([k, v]) => ({ e, m, k, v })))), spare = each.filter(q => q.v.spare);
+    check(each.length === 120 && spare.length === 40 && new Set(each.map(q => q.v.name)).size === 120 && T.ELEMENTS.every(e => T.MOTIONS.every(m => Object.keys(T.MOVES[e][m]).length === 6)) && each.every(q => q.v.id === `${q.e}.${q.m}.${q.k}` && T.wayOf(q.v)[0] === q.m && T.STANCES.includes(T.wayOf(q.v)[1])),
+        `forty more moves, two for every stroke of every element, and no two of the hundred and twenty the same name (${each.length})`);
+    const harm = v => (v.dmg || 0) * (v.splits ? v.splits.n * v.splits.share : v.returns || v.both ? 2 : v.ring || v.row ? 1 : v.kind === 'rain' ? 1 : v.n || 1) || v.mine?.dmg || (v.dps || 0) * v.secs || 0;
+    const wild = spare.filter(({ v }) => v.name !== 'Vanish' && (harm(v) < 5 || harm(v) > 26)), long = spare.filter(({ v }) => !v.says || v.says.length > 60);
+    check(!wild.length && !long.length, `none of them is worth much more or less than the others, and each says what it does in a line (${js([wild.map(q => [q.v.name, harm(q.v)]), long.map(q => q.v.name)])})`);
+    check(scale(T.MOVES.fire.circle.trap, 1.5).mine.dmg === 24 && swung(T.MOVES.fire.circle.trap, { w: 1, s: 0, l: 0 }).mine.dmg > 16 && T.MOVES.fire.circle.trap.mine.dmg === 16, 'what lies in a trap grows as the rest does');
+    // Every place, everything it can be.
+    let n = 0; const odd = [];
+    for (const e of T.ELEMENTS) for (const m of T.MOTIONS) for (const s of T.STANCES) { const c = S.choices(e, m, s); n += c.length; if (c[0].key !== s || c.some(q => q.mv.dive && s !== 'air')) odd.push([e, m, s]); for (const q of c) { const w = S.put(S.blank(), e, m, s, q.key); if (S.moveAt(w, e, m, s) !== q.mv || S.changed(w, 'all') !== (q.key === s ? 0 : 1) || js(S.tidy(JSON.parse(js(w)))) !== js(w)) odd.push([e, m, s, q.key]); } }
+    const dives = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => Object.values(T.MOVES[e][m]).filter(v => v.dive)));
+    check(!odd.length && n === 480 - dives.length * 3 && dives.length > 0, `any place takes any move of its stroke, its own first, keeps it, and gives it back; a dive only from the air (${n}, ${js(odd.slice(0, 4))})`);
+    const junk = S.tidy({ mix: 'lava', home: { tap: 'mud', up: 'water', down: 'fire' }, moves: { 'fire.tap.still': 'constructor', 'fire.tap.back': 'lob', 'x.y.z': 'split', 'earth.down.still': 'air', 'air.tap.air': 'needle', 'fire.up.still': 3 } });
+    check(js(junk) === js({ mix: 'all', home: { up: 'water' }, moves: { 'air.tap.air': 'needle' } }) && js(S.tidy(null)) === js(S.blank()) && S.moveAt(null, 'fire', 'tap', 'still').name === 'Fireball', `an old or broken save is what is left of it, and nothing worse (${js(junk)})`);
+    // Whose stroke is whose.
+    const bad = [];
+    for (const mix of T.MIXES) for (const m of ['tap', 'up', 'side', 'circle']) for (const e of mix === 'all' ? T.ELEMENTS : mix.split('+')) { const w = S.give(S.blank(mix), mix, m, e), h = S.homeOf(w, mix), els = mix === 'all' ? T.ELEMENTS : mix.split('+'); if (h[m] !== e || !els.every(q => Object.values(h).includes(q)) || Object.values(h).some(q => !els.includes(q))) bad.push([mix, m, e, h]); }
+    const sw = S.give(S.blank(), 'all', 'tap', 'air'), again = S.give(sw, 'all', 'tap', 'fire');
+    check(!bad.length && js(S.homeOf(sw, 'all')) === js({ ...homes('all'), tap: 'air', circle: 'fire' }) && js(again.home) === '{}' && js(S.homeOf(sw, 'fire')) === js(homes('fire')), `any stroke can be any of your elements, and none is ever left without one (${js([S.homeOf(sw, 'all'), bad[0] || ''])})`);
+    // Dealt: no move twice in a stroke, a guard still where there was one; and a bot's, which knows what each is for.
+    const twice = [], lost = [];
+    for (let i = 0; i < 200; i++) { const w = S.surprise(S.blank(T.MIXES[i % T.MIXES.length])); if (js(S.tidy(w)) !== js(w)) lost.push(w); for (const m of T.MOTIONS) for (const e of T.ELEMENTS) { const L = T.STANCES.map(s => S.moveAt(w, e, m, s)); if (new Set(L).size < 4) twice.push(L.map(q => q.name)); if (S.role(T.MOVES[e][m].back) === 'guard' && S.role(L[2]) !== 'guard') lost.push(L[2].name); } }
+    check(!twice.length && !lost.length && Object.keys(S.surprise(S.blank()).moves).length > 8, `Surprise me deals every stroke again, nothing twice, and stepping back still guards (${js([twice[0] || '', lost[0] || ''])})`);
+    const own = T.ELEMENTS.flatMap(e => ['near', 'far', 'guard'].map(j => [e, j, S.places(S.NOTHING, j, () => e)]));
+    const trap = S.put(S.blank(), 'fire', 'tap', 'still', 'toward'), b = S.shuffled(S.blank(), 1);
+    check(own.every(([, j, p]) => js([...p].sort()) === js([...T.BOT[j]].sort())) && S.places(trap, 'near', () => 'fire').includes('tap.still') && !S.places(trap, 'far', () => 'fire').includes('tap.still') && Object.keys(b.moves).length > 20 && Object.entries(b.moves).every(([at, k]) => { const [e, m, s] = at.split('.'); return T.MOVES[e][m][k].spare && S.role(T.MOVES[e][m][k]) === S.role(T.MOVES[e][m][s]); }) && !Object.keys(S.shuffled(S.blank(), 0).moves).length,
+        `a bot plays the usual list as it did, and knows what a changed one is for (${Object.keys(b.moves).length})`);
+    check(spare.every(({ v }) => { const t = takes(v); return t.wind > 0 && t.breath > 0; }), 'the new ones take time and breath too');
+}
+
 // ---- the arena: what a move takes, and what the lessons teach ----------------------------
 {
     const T = await import('../src/data/training.js'), { takes, breathe, heft, made } = await import('../src/training/Tempo.js'), { lessons } = await import('../src/training/Coach.js');

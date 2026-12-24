@@ -127,6 +127,17 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const mine = await a.ev(() => { const L = __EL.lab; L.cast(L.hero, 'earth', 'up', 'still', L.target, { swing: { w: 1, s: 0.5, l: -0.8 } }); const q = L.hero.casting.mv; return { w: q.w, s: q.s, lean: q.lean, dmg: q.dmg }; }), theirSwing = await swung;
     check(theirSwing && theirSwing.w === 1 && theirSwing.s === 0.5 && theirSwing.lean === -0.8 && Math.abs(theirSwing.dmg - mine.dmg) < 0.3, `a move is as hard, and comes from the same side, on both screens (${JSON.stringify([mine, theirSwing])})`);
 
+    // A move of your own set is that move on their screen too; and a trap laid here goes off under them there.
+    await fresh();
+    const crossed = b.ev(async () => { const m = __EL.lab.moves, c = m.cast, out = []; m.cast = function (by, mv, ...r) { if (!by.hero) out.push(mv.name); return c.call(this, by, mv, ...r); }; await new Promise(r => { const t = performance.now(), i = setInterval(() => { if (out.length >= 2 || performance.now() - t > 9000) { clearInterval(i); r(); } }, 50); }); m.cast = c; return out; });
+    await a.ev(async () => { const L = __EL.lab, S = await import('./src/training/Sets.js'), was = L.sets[L.slot]; L.sets[L.slot] = S.put(S.put(was, 'fire', 'tap', 'still', 'split'), 'fire', 'circle', 'still', 'trap'); L.cast(L.hero, 'fire', 'tap', 'still', L.target); await new Promise(r => setTimeout(r, 1500)); L.cast(L.hero, 'fire', 'circle', 'still', L.target); L.sets[L.slot] = was; });
+    const heardOf = await crossed; await b.ev(() => { __EL.vitals.health = 100; });
+    const lies = await b.until(() => __EL.lab.moves.zones.some(z => z.by.net && z.mv.mine && z.t > 0.8), null, 6000);
+    await b.ev(() => { const L = __EL.lab, z = L.moves.zones.find(z => z.mv.mine); if (z) L.hero.body.position.set(z.x, z.y + 1, z.z); });
+    const sprung = await b.until(() => __EL.vitals.health < 95, null, 4000); let P, R2;
+    await settle(async () => { [P, R2] = [await state(a), await state(b)]; return Math.abs(P.them - R2.me) < 2 && await a.ev(() => !__EL.lab.moves.zones.some(z => z.mv.mine)); });
+    check(JSON.stringify(heardOf) === JSON.stringify(['Split Flame', 'Ember Trap']) && lies && sprung && Math.abs(P.them - R2.me) < 2, `the moves you put in your set cross over, and a trap goes off under whoever stands on it there (${JSON.stringify([heardOf, lies, sprung, P.them, R2.me])})`);
+
     // The same word come before the shot has left the hand here: a slow phone against a quick one.
     await fresh();
     const soon = await a.ev(() => { const L = __EL.lab, V = L.versus, h = L.hero.at(L.hero.body.position.clone ? L.hero.body.position.clone() : { ...L.hero.body.position }); V.gone = []; L.cast(L.hero, 'fire', 'tap', 'still', L.target); const n = L.moves.shots.length; V._do(['t', 'Fireball', h.x, h.y, h.z > 0 ? h.z - 5 : h.z + 5, 0, 0, h.z > 0 ? 24 : -24]); return n; });

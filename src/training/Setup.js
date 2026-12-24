@@ -1,18 +1,21 @@
 // ============================================================
-// SETUP — the arena's two screens: the match, and the options
+// SETUP — the arena's screens: the match, your moves, and the options
 // ============================================================
 //
 //   match      you on the left, them on the right, who they are under it, and Fight. Opened by either side's
 //              elements on screen (Panel.js), and first thing when you come in from the title
+//   my moves   which move each stroke makes (MySet.js)
 //   options    the gear's drawer: how it plays, every move, the sound, and the way out
 //
 // A choice counts at once and is kept (Training.js `choose`); closing either goes on with the fight.
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { ELEMENTS, MOTIONS, MOVES, RIDES, OPPONENTS, SKILL, HOLDS, COMBOS, FINISH, STRING, LESSON } from '../data/training.js';
+import { ELEMENTS, MOTIONS, RIDES, OPPONENTS, SKILL, HOLDS, COMBOS, FINISH, STRING, LESSON } from '../data/training.js';
 import { icon } from '../ui/Icons.js';
 import { elementFor, elementsOf, homes, mixOf } from './Motions.js';
 import { colour, el, glyph, MOTION_NAME } from './Draw.js';
+import { changed, moveAt } from './Sets.js';
+import { MySet } from './MySet.js';
 
 const btn = (text, sub, fn, cls = '') => { const b = el('button', cls, text); b.type = 'button'; if (sub) b.append(el('small', '', sub)); b.onclick = e => { e.stopPropagation(); fn(b); }; return b; };
 const press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); return b; };
@@ -22,10 +25,10 @@ const label = s => el('div', 'label', s), note = s => el('div', 'note', s);
  * Which elements somebody fights with. A touch on one is that one alone, whatever it was before: one touch to change.
  * All four is one touch too. With Mix on, each touch adds one or takes it away (never the last).
  * `mix` what it is now; `pick(mix)` hears of a change; `ui` keeps whether Mix is on (yours to hold between drawings), `redraw()` draws again.
- * `first`: buttons to go before those two. `idle`: none is chosen (whoever it is has no elements).
+ * `first`, `last`: buttons to go before and after those two. `idle`: none is chosen (whoever it is has no elements). `home`: whose stroke is whose.
  */
-export function elementPicker(mix, pick, { ui = {}, redraw = () => {}, first = [], idle = false } = {}) {
-    const on = idle ? [] : elementsOf(mix), h = homes(mix), box = el('div', 'tr-pick'), tiles = el('div', 'tr-tiles'), more = el('div', 'tr-few');
+export function elementPicker(mix, pick, { ui = {}, redraw = () => {}, first = [], last = [], idle = false, home = null } = {}) {
+    const on = idle ? [] : elementsOf(mix), h = home || homes(mix), box = el('div', 'tr-pick'), tiles = el('div', 'tr-tiles'), more = el('div', 'tr-few');
     ui.mixing ??= on.length === 2 || on.length === 3;
     for (const k of ELEMENTS) {
         const b = btn('', '', () => {
@@ -38,7 +41,7 @@ export function elementPicker(mix, pick, { ui = {}, redraw = () => {}, first = [
         tiles.append(press(b, on.includes(k)));
     }
     more.append(...first, press(btn('All four', '', () => { ui.mixing = false; pick('all'); }), !idle && mix === 'all' && !first.some(b => b.classList.contains('on'))),
-        press(btn('Mix', '', () => { ui.mixing = !ui.mixing; if (!ui.mixing && on.length < 4 && on.length > 1) pick(on[0]); else redraw(); }), ui.mixing));
+        press(btn('Mix', '', () => { ui.mixing = !ui.mixing; if (!ui.mixing && on.length < 4 && on.length > 1) pick(on[0]); else redraw(); }), ui.mixing), ...last);
     box.append(tiles, more);
     return box;
 }
@@ -50,15 +53,17 @@ export class Setup {
         this.root = el('div', 'tr-screens');
         this.root.innerHTML = `
             <div class="hud-menu tr-match" role="dialog" aria-label="The match"><div class="panel"></div></div>
+            <div class="hud-menu tr-match tr-mine" role="dialog" aria-label="My moves"><div class="panel"></div></div>
             <div class="hud-menu tr-menu" role="dialog" aria-label="Options"><div class="panel"><h2>Paused</h2><div class="items"></div></div></div>`;
         root.append(this.root);
-        [this.matchEl, this.menuEl] = this.root.children;
+        [this.matchEl, this.mineEl, this.menuEl] = this.root.children;
+        this.mine = new MySet(t, this.mineEl.firstElementChild, { btn, press, back: () => this.match() });
         for (const m of this.root.children) m.onpointerdown = e => { e.stopPropagation(); if (e.target === m) this.close(); };
         // Escape: out of whatever is open, or into the options. (Before the story's own menu hears of it.)
         this._esc = e => { if (e.code !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); this.shown ? this.close() : this.options(); };
         addEventListener('keydown', this._esc, true);
     }
-    get shown() { return this.matchEl.classList.contains('on') || this.menuEl.classList.contains('on'); }
+    get shown() { return [...this.root.children].some(m => m.classList.contains('on')); }
     _show(which) { for (const m of this.root.children) m.classList.toggle('on', m === which); this.t.g.pause(!!which && !this.t.live); }
     close() { this._show(null); }
 
@@ -69,9 +74,9 @@ export class Setup {
     _match() {
         const t = this.t, S = t.set, O = OPPONENTS[S.opponent], again = () => this._match(), then = (k, v) => { t.choose(k, v); again(); };
         const side = (name, sub, body) => { const s = el('section', 'tr-half'), h = el('h3', '', name); h.append(el('small', '', sub)); s.append(h, body); return s; };
-        const mine = elementsOf(S.element), same = press(btn('Same as you', '', () => { this.ui.them.mixing = false; then('theirs', 'same'); }), !!O.wielders && S.theirs === 'same');
+        const yours = changed(t.sets[t.slot], S.element), mine = elementsOf(S.element), same = press(btn('Same as you', '', () => { this.ui.them.mixing = false; then('theirs', 'same'); }), !!O.wielders && S.theirs === 'same');
         const you = side('You', mine.length === 1 ? `every stroke is ${ELEMENT[mine[0]].name}` : 'the stroke picks the element',
-            elementPicker(S.element, m => then('element', m), { ui: this.ui.you, redraw: again }));
+            elementPicker(S.element, m => then('element', m), { ui: this.ui.you, redraw: again, home: t.home, last: [btn(yours ? `My moves (${yours})` : 'My moves', '', () => this.moves(), 'tr-own')] }));
         // Whoever has no elements of their own: an element chosen here is a duel with somebody who has it.
         const them = side(O.wielders ? 'Them' : O.name, O.wielders ? (t.theirs === 'all' ? 'all four' : elementsOf(t.theirs).map(k => ELEMENT[k].name).join(' and ')) : 'pick an element for a duel instead',
             elementPicker(t.theirs, m => { if (!O.wielders) t.set.opponent = 'duel'; then('theirs', m); }, { ui: this.ui.them, redraw: again, first: [same], idle: !O.wielders }));
@@ -90,6 +95,9 @@ export class Setup {
         this.matchEl.firstElementChild.replaceChildren(you, them, mid, foot);
     }
 
+    /** Your own moves on your strokes. (Not in the middle of an online duel: the other side is fighting.) */
+    moves() { if (this.t.live) return; this.mine.draw(); this._show(this.mineEl); }
+
     // ---- the options ----------------------------------------------------------------------------------------
 
     options() { this.page = ''; this._options(); this.menuEl.firstElementChild.scrollTop = 0; this._show(this.menuEl); }
@@ -97,7 +105,7 @@ export class Setup {
         const t = this.t, S = t.set, live = t.live, hud = t.g.hud, box = this.menuEl.firstElementChild, items = box.lastElementChild, at = box.scrollTop;
         const flip = (key, name, sub) => { const b = btn(name, sub, () => { t.choose(key, S[key] === 'on' ? 'off' : 'on'); this._options(); }, 'tr-switch'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(S[key] === 'on')); return b; };
         box.firstElementChild.textContent = this.page === 'moves' ? 'Moves' : live ? 'Online duel' : 'Paused';
-        if (this.page === 'moves') items.replaceChildren(btn('Back', '', () => { this.page = ''; this._options(); box.scrollTop = 0; }), this._moves(), label('What you have learned'), this._learned(), note(this._tally()));
+        if (this.page === 'moves') items.replaceChildren(btn('Back', '', () => { this.page = ''; this._options(); box.scrollTop = 0; }), ...(live ? [] : [btn('Change my moves', '', () => this.moves(), 'primary')]), this._moves(), label('What you have learned'), this._learned(), note(this._tally()));
         else {
             const power = el('div', 'seg four');
             for (const [k, name] of [['rising', 'Grows'], ['one', 'I'], ['two', 'II'], ['three', 'III']]) power.append(press(btn(name, '', () => { t.choose('power', k); this._options(); }), S.power === k));
@@ -127,14 +135,14 @@ export class Setup {
         return box;
     }
     _moves() {
-        const S = this.t.set, on = S.movement === 'on', box = el('div', 'tr-moves'), els = elementsOf(S.element), home = homes(S.element);
+        const S = this.t.set, on = S.movement === 'on', box = el('div', 'tr-moves'), els = elementsOf(S.element), home = this.t.home;
         // Down is any of theirs: with a few elements, one list for each.
         for (const [m, k] of MOTIONS.filter(m => on || m !== 'down').flatMap(m => m === 'down' ? els.map(e => [m, e]) : [[m, elementFor(home, m)]])) {
             const row = el('div', 'tr-move');
             row.style.setProperty('--rune', colour(k));
             row.innerHTML = `<h3>${glyph(m)} ${MOTION_NAME[m]}${m === 'down' && els.length > 1 ? `, after ${ELEMENT[k].name}` : ''}</h3>`;
             const ways = on ? { still: 'Standing or sideways', toward: 'Toward them', back: 'Back', air: 'In the air' } : { [STRING.order[0]]: 'First', [STRING.order[1]]: 'Again', [STRING.order[2]]: 'And again', back: 'Then swipe down' };
-            for (const s of Object.keys(ways)) { const p = el('p'); p.append(el('span', '', ways[s]), el('b', '', MOVES[k][m][s].name)); row.append(p); }
+            for (const s of Object.keys(ways)) { const p = el('p'); p.append(el('span', '', ways[s]), el('b', '', moveAt(this.t.chosen, k, m, s).name)); row.append(p); }
             if (els.length > 1 && m !== 'down') { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', m === 'up' ? RIDES[k].name : HOLDS[k].name)); row.append(p); }
             box.append(row);
         }
