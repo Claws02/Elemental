@@ -4471,7 +4471,6 @@
      },
      {
       "learn": [
-       "slide",
        "mud"
       ]
      },
@@ -4487,7 +4486,8 @@
      }
     ],
     "say": [
-     "@Cael Saltmere’s past the throat. The sea, and a town that lives with it."
+     "@Cael One more, while the ground’s wet. A stream in one hand, and the other on the bare earth. Mud. Nothing that charges likes mud.",
+     "@Cael Saltmere’s past the throat. The sea, and a town that lives behind a wall from it."
     ],
     "objective": "Follow Cael south to Saltmere",
     "mark": "Cael",

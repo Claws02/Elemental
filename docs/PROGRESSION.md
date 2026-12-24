@@ -70,7 +70,7 @@ The story opens facing Cael, with only three stones out: the small one he points
 
 ## When each thing is learned
 
-The Gate **lends** raise for the slide (Cael steadies your hand; nothing is learned). Thornwick's yard: pull, raise, catch. The Watchstone: surf. The Cistern: orb, slide, mud. Saltmere: wave. The Cold Forge: dash. Cindrel: steam, slam, lava. Skyreach: glide, vault, cyclone, freeze, spear, firestorm. The Rotunda gives anything still missing, so nobody meets Thessaly without a way through his seal. New Game+ keeps all of it.
+The Gate **lends** raise for the slide (Cael steadies your hand; nothing is learned). Thornwick's yard: pull, raise, catch. The Watchstone: surf. The Cistern: orb, mud. Saltmere: wave, slide. The Cold Forge: dash. Cindrel: steam, slam, lava. Skyreach: glide, vault, cyclone, freeze, spear, firestorm. The Rotunda gives anything still missing, so nobody meets Thessaly without a way through his seal. New Game+ keeps all of it.
 
 ## Still to decide
 

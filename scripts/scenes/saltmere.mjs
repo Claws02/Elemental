@@ -47,6 +47,10 @@ for (const [x, side] of [[LOW.x0 - 2, 'W'], [LOW.x1 + 2, 'E']]) for (const z of 
 // The breach: three Oruun sockets in the gap; set a stone on each and the wall closes itself (Breach_Seal rises).
 for (let i = 0; i < 3; i++) S.add(`Breach_Socket_${i + 1}`, 'plate', -60 + i * 2, LOW.z1 + 0.4, 0, { radius: 0.75, height: 1.1 }, 1);
 S.add('Breach_Seal', 'ruin_wall', -58, LOW.z1 + 2, 0, { length: 7.4, height: 1.6, runes: true, seed: 21, hidden: true });
+// …and the wheel that turns it shut, on the inside of the wall, a trough beside it: the Oruun closed it with water, as at the
+// Cistern (Lesson II). Stones to give the wall its shape, then a stream to turn it.
+S.add('Wall_Wheel', 'waterwheel', -51.6, LOW.z1 - 1.4, 0, { y: FLOOR + 1.9, radius: 1.5, width: 0.9, turning: false, driven: true, owner: 'none' }, 2);
+S.add('Wall_Trough', 'basin', -50.2, LOW.z1 - 6, 0, { seed: 8, owner: 'none' }, 2);
 S.add('Tidestone', 'standing_stone', -63.5, LOW.z1 + 0.8, 0.2, { height: 3.2, cracked: true, chiselled: true, seed: 17 }, 2);
 [[-63, 7, 0.45], [-60, 4.5, 0.44], [-55.5, 6, 0.46], [-52.5, 8.5, 0.44], [-58, 2.5, 0.45]].forEach(([x, z, r], i) => S.add(`Breach_Stone_${i + 1}`, 'rock', x, z, i, { radius: r, seed: 600 + i * 5 }));
 // Lowtown's houses, on the floor (not stilts: the wall was their stilts).
@@ -54,7 +58,7 @@ S.add('Tidestone', 'standing_stone', -63.5, LOW.z1 + 0.8, 0.2, { height: 3.2, cr
 people(S, { id: 'Lowtown', x: -58, z: -2, folk: 'salt_folk', guard: 'salt_guard', n: 3, r: 5 });
 // The story's people: the Tide-Regent at her wall, the Tidekeepers at the gap, Cael and Bram on the road down.
 S.add('Oriel_Wall', 'npc', -51, 7, Math.PI, { name: 'Tide-Regent Oriel Sand', look: 'oriel', role: 'idle', showWhen: 'lesson2, !saltmere.wall' });
-S.add('Nerys', 'npc', -54, 9.5, Math.PI, { name: 'Nerys, Tidekeeper', look: 'tidekeeper', role: 'idle', showWhen: 'lesson2' });
+S.add('Nerys', 'npc', -54.6, 8.6, Math.PI, { name: 'Nerys, Tidekeeper', look: 'tidekeeper', role: 'idle', showWhen: 'lesson2' });
 S.add('Tidekeeper_1', 'npc', -63, 9.5, Math.PI, { name: 'Tidekeeper', look: 'tidekeeper', role: 'idle', showWhen: 'lesson2' });
 S.add('Cael', 'npc', -24, -98, Math.PI, { name: 'Cael', look: 'cael', role: 'idle', showWhen: 'lesson2' });
 S.add('Bram', 'npc', -29, -99, Math.PI, { name: 'Bram', look: 'bram', role: 'idle', showWhen: 'lesson2' });
@@ -110,17 +114,20 @@ const script = {
     id: 'Saltmere', speaker: 'Cael', face: 'Oriel_Wall', when: 'lesson2, !act2.saltmere', flags: {},
     reactions: [
         { on: 'playerFire', count: 'fires', throttle: 16, lines: [['@Nerys Not fire. Not here. Not ever, here.'], ['@Cael Wrong element. Very wrong.']] },
+        // A wave swept at it drives the water back out of the gap, and buys time.
+        { on: 'combo', match: { kind: 'wave' }, when: { all: [{ count: { name: 'tideIn', min: 1 } }, { not: { flag: { name: 'saltmere.wall' } } }] }, count: 'waves', throttle: 12,
+          do: [{ water: { prefix: 'Lowtown_Flood', level: FLOOR - 0.25, secs: 5, settle: { level: TIDE - 0.05, secs: 70 } } }], lines: [['@Nerys Yes! Like that! It’s going back out!'], ['@Nerys Again! Every one of those is a minute!']] },
     ],
     steps: [
         { id: 'shore', do: [{ setFlag: { name: 'saltmere.away', value: 'yes' } }, { hide: ['Oriel'] }, { npc: { id: 'Cael', role: 'lead', route: '-24,-80; -22,-52; -32,-26; -48,-16; -55,-6' } }, { npc: { id: 'Bram', role: 'follow' } }],
           say: ['@Bram Is that… is that all water? All of it?', '@Cael Saltmere. Lanthe’s on the islands; the Tide-Regent keeps a wall on this shore older than the Empire.',
-                '@Cael She wrote to me. The wall’s open, and the spring tide is tonight.'],
+                '@Cael I wrote to her from Thornwick that the weight was coming this way. I was too late. The wall’s open, and the spring tide is tonight.'],
           objective: 'Follow Cael down to Lowtown and the sea wall', mark: 'Cael', until: { signal: { obj: 'Zone_Lowtown', name: 'inside' } } },
         { id: 'wall', do: [{ checkpoint: true }, { npc: { id: 'Cael', role: 'walk', target: { x: -57, z: 6 } } }],
           say: ['@Oriel_Wall Cael. And you’ll be the Conduit. The Stonebound’s letter came the day before his.', '@Nerys Regent, they say every stone it touches cracks.',
                 '@Oriel_Wall The Stonebound say a great many things, Nerys.', '@Oriel_Wall Lowtown has lived under the sea for eight hundred years. The wall is what lets it be a town.',
                 '@Oriel_Wall Three nights ago the stone in it split, and the wall opened. The Tidekeepers have held the water since. They can’t hold a spring tide.',
-                '@Cael The Oruun built it to close itself. There are sockets in the gap: give it stones and it remembers its shape.'],
+                '@Cael The Oruun built it to close itself. Give it back its stones, three of them, in the sockets. Then turn it shut. There’s a wheel.', '@Nerys That wheel hasn’t moved in eight hundred years.', '@Cael They turned theirs with water. So will we.'],
           choices: [
               { label: 'I’ll close it.', flag: { name: 'saltmere.offer', value: 'help' }, say: ['@Oriel_Wall Then close it. Quickly.'] },
               { label: 'They think I did this.', flag: { name: 'saltmere.offer', value: 'doubt' }, say: ['@Oriel_Wall Then show them otherwise. Lowtown drowns either way; help, and they’ll have to decide what you are.'] },
@@ -128,16 +135,23 @@ const script = {
           ] },
         // The tide comes in: the sea rises; Lowtown fills through the gap unless the wall closes first.
         { id: 'tide', do: [{ checkpoint: true }, { water: { prefix: 'Sea', level: TIDE, secs: 90 } }, { water: { prefix: 'Lowtown_Flood', level: TIDE - 0.05, secs: 100 } },
-                           { hint: 'Lift the fallen wall stones and set one on each of the three sockets in the gap.' }, { learn: ['wave'] }],
-          say: ['@Nerys The tide’s turned in. Here it comes.', '@Cael Three sockets, three stones. Set them. Don’t drop them.', '@Nerys And if it comes over at you, push it back! Both hands, like you mean it!'],
+                           { hint: 'Lift the fallen wall stones and set one on each of the three sockets in the gap.' }, { learn: ['wave'] }, { count: { name: 'tideIn' } }],
+          say: ['@Nerys The tide’s turned in. Here it comes.', '@Cael Three sockets, three stones. Set them. Don’t drop them.', '@Nerys And if it comes in at you, push it back out! Both hands on the water, and sweep! It’ll buy you a minute!'],
           objective: 'Set a stone on each of the wall’s three sockets', mark: 'Breach_Socket_2',
           waiting: [{ when: sockets(1), say: ['@Cael One.'] }, { when: sockets(2), say: ['@Bram Two! One more!'] },
                     { when: { all: [{ flag: { name: 'lesson2.unready' } }, { time: 4 }] }, say: ['@Cael Stay close. You left the cistern before you were sure.'] },      // the soft gate, remembered
                     { when: { time: 45 }, say: ['@Nerys It’s over the sill! Lowtown’s taking water!'] },
                     { when: { time: 75 }, say: ['@Oriel_Wall Faster, Conduit, or there’ll be no Lowtown left to argue about.'] }],
-          ends: [{ when: { all: [sockets(3), { not: { time: 50 } }] }, do: [{ setFlag: { name: 'saltmere.wall', value: 'held' } }], next: 'sealed' },
-                 { when: sockets(3), do: [{ setFlag: { name: 'saltmere.wall', value: 'wet' } }], next: 'sealed' }] },
-        { id: 'sealed', do: [{ reveal: ['Breach_Seal'] }, { water: { prefix: 'Lowtown_Flood', level: FLOOR - 0.8, secs: 25 } }, { grant: { el: 'earth', track: 'control', amount: 0.15 } }],
+          ends: [{ when: { all: [sockets(3), { not: { time: 50 } }] }, do: [{ setFlag: { name: 'saltmere.sill', value: 'dry' } }], next: 'wheel' },
+                 { when: sockets(3), do: [{ setFlag: { name: 'saltmere.sill', value: 'over' } }], next: 'wheel' }] },
+        // The stones give it its shape; water turns it shut: what the Cistern taught, with a town behind it.
+        { id: 'wheel', do: [{ checkpoint: true }, { count: { name: 'tideIn' } }, { npc: { id: 'Cael', role: 'cast', target: { x: -58, z: 16 } } }, { hint: 'Draw water from the trough, or from the flood, and hold the stream on the wheel.' }],
+          say: ['@Cael It has its shape back. Now turn it. I’ll hold the gap.', '@Bram The wheel! It’s the same as the other wheel!'],
+          objective: 'Hold a stream of water on the wall’s wheel', mark: 'Wall_Wheel',
+          waiting: [{ when: { time: 30 }, say: ['@Nerys It’s in the street! Keep the water on it!'] }],
+          ends: [{ when: { all: [{ signal: { obj: 'Wall_Wheel', name: 'spun' } }, { flag: { name: 'saltmere.sill', is: 'dry' } }, { not: { time: 30 } }] }, do: [{ setFlag: { name: 'saltmere.wall', value: 'held' } }], next: 'sealed' },
+                 { when: { signal: { obj: 'Wall_Wheel', name: 'spun' } }, do: [{ setFlag: { name: 'saltmere.wall', value: 'wet' } }], next: 'sealed' }] },
+        { id: 'sealed', do: [{ reveal: ['Breach_Seal'] }, { water: { prefix: 'Lowtown_Flood', level: FLOOR - 0.8, secs: 25 } }, { grant: { el: 'earth', track: 'control', amount: 0.1 } }, { grant: { el: 'water', track: 'control', amount: 0.05 } }, { npc: { id: 'Cael', role: 'idle' } }],
           ends: [
               { when: wall('wet'), say: ['@Bram It’s closing! It’s actually closing itself!', '@Oriel_Wall Lowtown’s wet to the knee. It would have been the roofs.', '@Nerys We’ll draw it out. That much we’re good at.'], do: [{ ledger: { tally: 'care', add: 0.5 } }] },
               { when: { time: 0 }, say: ['@Bram It’s closing! It’s actually closing itself!', '@Oriel_Wall Not a floorboard wet. Eight hundred years, and I’ve never seen the wall do that.', '@Nerys …Neither have I.'], do: [{ ledger: { tally: 'care', add: 1 } }] } ] },
@@ -146,27 +160,27 @@ const script = {
           say: ['@Cael The stone that split. Put your hand on it. I need to know.'],
           objective: 'Touch the Tidestone', mark: 'Tidestone', until: { signal: { obj: 'Tidestone', name: 'touched' } } },
         { id: 'marks', do: [{ setFlag: { name: 'clue.saltmere', value: true } }],
-          say: ['@Cael Chisel marks. Square, patient. The same hand as the Watchstone, and a wedge gone from the base.', '@you And a thread. Grey, with silver in it.', '@Cael Once is a grudge. This is a pattern.',
-                '@Nerys Every stone that breaks, the Conduit’s just been, or is on the way. Doesn’t that bother you?'],
+          say: ['@Cael Chisel marks. Square, patient. The same hand as the Watchstone, and a wedge gone from the base.', '@you And a thread. Grey, with silver in it.', '@Cael Earth, at the Watchstone. Water, here. Once is a grudge. This is a list.',
+                '@Oriel_Wall Nerys. Tell them about the man in the grey coat.', '@Nerys He went door to door in Lowtown, the day before it split. Told people to sleep up the hill that night. We thought he was drunk.', '@Cael …He knew which night.',
+                '@Nerys Or he knew when you’d be on the road. Every stone that breaks, the Conduit’s just been, or is on the way. Doesn’t that bother you?'],
           choices: [
               { label: 'Look at the marks. Someone cut it.', flag: { name: 'saltmere.told', value: 'shown' }, do: [{ ledger: { tally: 'care', add: 0.5 } }],
                 say: ['@Nerys …Chisels. Not hands.', '@Nerys I’ll tell the Tidekeepers. They won’t like it. They’ll like it better than the other story.'] },
               { label: 'It bothers me.', flag: { name: 'saltmere.told', value: 'honest' }, say: ['@Nerys Good. It should.'] },
               { label: 'Who told you that?', flag: { name: 'saltmere.told', value: 'asked' },
-                say: ['@Nerys A man at the fish market. Grey coat. Paid for his fish in silver with no face on it.', '@Cael …Of course he did.'] },
+                say: ['@Nerys He did. The same man. He bought his supper at the fish market and paid in silver with no face on it.', '@Nerys …So he warned the town, and then he told us who to blame. In that order.'] },
           ] },
-        { id: 'regent', do: [{ water: { prefix: 'Sea', level: SEA, secs: 60 } }, { setFlag: { name: 'saltmere.away', value: '' } }, { setFlag: { name: 'act2.saltmere', value: 'done' } }, { setFlag: { name: 'journey', value: 'forge' } }, { checkpoint: true }],
-          say: ['@Oriel_Wall The tide’s turning. It always does, and we’re always surprised.', '@Oriel_Wall Saltmere keeps its accounts in water, Conduit. Tonight they’re in your favour.',
-                '@Cael There’ll be more stones. Someone is walking ahead of us with a chisel.', '@Bram Then we walk faster.',
-                '@Cael North, then. Back through the Reach, and up the pass to the Marches. There’s a forge on the way.'],
+        { id: 'regent', do: [{ water: { prefix: 'Sea', level: SEA, secs: 60 } }, { setFlag: { name: 'saltmere.away', value: '' } }, { setFlag: { name: 'act2.saltmere', value: 'done' } }, { setFlag: { name: 'journey', value: 'forge' } }, { learn: ['slide'] }, { checkpoint: true }],
+          say: ['@Oriel_Wall The tide’s turning. It always does, and we’re always surprised.', '@Oriel_Wall Saltmere keeps its accounts in water, Conduit. Tonight they’re in your favour.', '@Nerys And you move water like you’re asking it a favour. Try standing on it. Keep a stream in your hand and walk out.',
+                '@Cael He took one for earth and one for water. So where does he go next, Bram?', '@Bram …Fire?', '@Cael The Marches. Back through the Reach, and up the north pass. There’s a forge on the way, and a lesson in it you’ll need before Cindrel.', '@Bram Then we walk faster.'],
           until: { talking: false }, then: { do: [{ hint: 'The wall holds. Lanthe is across the bridges; talk to anyone. When you’re ready, the compass points the way north to the Cold Forge.' }] } },
     ],
     card: null,
 };
 const after = { flag: { name: 'act2.saltmere' } };
 script.talk = {
-    Oriel_Wall: [{ when: after, say: [['Come to the council house when you’re in Lanthe. I keep a chair for people who mend things.']] }, { say: [['The sockets. Quickly.']] }],
-    Oriel: [{ when: wall('held'), say: [['Lowtown’s dry. I don’t say that lightly; I’ve never had to say it before.'], ['You’ll always have a chair in Lanthe.']] },
+    Oriel_Wall: [{ when: after, say: [['Come to the council house when you’re in Lanthe. I keep a chair for people who mend things.']] }, { say: [['The wall. Quickly.']] }],
+    Oriel: [{ when: wall('held'), say: [['Lowtown’s dry. I don’t say that lightly; I’ve never had to say it before.', '{saltmere.offer|help=You said you’d close it. People do say that.|doubt=You asked me what they’d think of you. Ask them now.|bram=Your friend spoke for you at the wall. Keep him.}'], ['You’ll always have a chair in Lanthe.']] },
             { when: wall('wet'), say: [['Lowtown’s drying out. Better wet than gone.'], ['The Tidekeepers say you were quick. Not quick enough. Quick.']] },
             { say: [['The sea keeps no grudges. People do.']] }],
     Nerys: [{ when: { flag: { name: 'saltmere.told', is: 'shown' } }, say: [['Chisels. I keep thinking about it. Who brings a chisel to a sea wall?']] },
@@ -175,7 +189,7 @@ script.talk = {
     Tidekeeper_1: [{ when: after, say: [['Three nights holding the sea. I could sleep for a week.']] }, { say: [['Don’t stand in the gap.']] }],
     Bram: [{ when: after, say: [['I watched a wall close itself. Nobody at home is going to believe me.'], ['The sea smells like Mira’s kitchen when she does fish. I mean that kindly.']] },
            { say: [['Can you swim? I can’t swim. Just so we know.']] }],
-    Cael: [{ when: after, say: [['Two stones. The same hand. I’ve been a fool to hope it was coincidence.'], ['Get some rest. The road east is long.']] },
+    Cael: [{ when: after, say: [['Two stones. The same hand. I’ve been a fool to hope it was coincidence.'], ['Get some rest. The road north is long.']] },
            { say: [['The Oruun never built a thing that couldn’t be put right. That’s the point of them.']] }],
     Lowtown_Folk_1: [{ when: wall('held'), say: [['My floor’s dry! My floor’s never been dry in spring!']] }, { when: wall('wet'), say: [['The water came in to the second step. My grandmother says that’s nothing.']] }],
 };

@@ -3,6 +3,15 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · Act II: each place asks for what the last one taught (story PR 2 of 4)
+
+- **Why:** you left the Water lesson for a sea wall and closed it with Earth; the Fire lesson never said the two things the ending leans on (D-040).
+- **Did, Saltmere:** the three stones raise the wall short of the tide; its own wheel, driven with a stream, raises the sill. A Tidal Wave drives the flood back. The man in grey warned Lowtown to sleep uphill. Tide-Slide is taught here, by Nerys. Cael says why it's the Marches next.
+- **Did, the Cistern and the Cold Forge:** mud has a line of its own; *lids, not locks*; *put it down where it hurts nobody else*; the dash is taught in words.
+- **Verified:** scenes, story graph; `saltmere`, `cistern`, `forge`, and the rest by CI.
+- **Not verified:** a person; whether the extra minute under the tide is tense or a chore.
+- **Left:** PRs 3 and 4.
+
 ## 2026-12-24 · The story read beat by beat; Act I made to follow (story PR 1 of 4)
 
 - **Why:** asked for: a deep look at everything Elemental could be, a master plan, and first the story, "from challenges to scripts".
