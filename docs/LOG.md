@@ -17,6 +17,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Did, Cindrel:** you bank the great forge after the Slagheart. The forge object can now *run*: it climbs by itself and Fire on its heart draws the heat off (`runs`). What Vorn says after depends on whether you marked it. The birds are explained; lava is taught by her, as a warning.
 - **Did, Skyreach:** the kites ride your wind and the cyclone brings them down; ice has its own short lesson; firestorm is a warning; two ways for Bram to leave; Cael's note depends on what you asked him at the Watchstone.
 - **Engine:** the forge's `runs`; the reaction `playerIce`; a variant of a line can change who speaks.
+- **Found by the playthrough and fixed:** Cael, standing by the forge, took the touch meant for it. What a step waits for now comes before a bystander however the step can end (`Story.asking`).
 - **Verified:** scenes, story graph; `emberwall` (the forge really banked with a held thumb), `skyreach`; the rest by CI.
 - **Not verified:** a person; whether drawing heat off reads at once after a lesson that put it in.
 - **Left:** PR 4.
