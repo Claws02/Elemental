@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-045 | In the arena: what isn't yours can be in your hand: their shot, the line of a wall, a standing stone | proposed (built, unplayed) | 2026-12-25 |
 | D-044 | The arena at sunset, moves with volume and weight, and great moves that take a while | proposed (built, unplayed) | 2026-12-25 |
 | D-043 | Great moves: one for each element, as big as the arena, led by the thumb | proposed (built, unplayed) | 2026-12-24 |
 | D-042 | Your own moves: forty more, and what each stroke does is yours to choose | proposed (built, unplayed) | 2026-12-24 |
@@ -532,6 +533,21 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-045 What isn't yours, in your hand            Status: proposed 2026-12-25 (asked for: "Let's talk about what other moves there could be that make the game give the player more control of what happens in the game"; from five ideas he chose "Draw it / Take theirs / Bring down a stone"); built, unplayed. Arena and duels only.
+
+Question:    You can already steer what you send. What else that happens in a fight could be up to you?
+Player fantasy served:   I decide what this fight is made of: what flies, where the walls run, what falls
+Decision:    three things the thumb can take hold of, each begun by something it already does, so no stroke changes and there is no new button.
+Take theirs: a thumb on what they threw, in the air, and it is yours (`Take.js`): it hangs there, goes under the thumb, up the glass is further off; let go, it flies at them; dragged onto somebody, it strikes them there. Any element, a wave or a boulder rolling too, and all of what was thrown together. It costs breath while you hold it, and the heavy ones answer slowly. A ring marks what can be taken. A finger already down for a moment catches what comes by.
+Draw it:     a wall made with the thumb still down goes on from its end along the line the thumb draws (`Drawn.js`): 13 m of stone, fire or wind, or of ice after an Ice Ring. Each step is an ordinary piece of wall, with a third of its strength. Stone coming up under somebody throws them aside, and it never closes on anybody. Resting after such a stroke starts the wall, where after others it starts a ride or a flame.
+Bring down a stone:   a thumb resting on a standing stone loosens it; drag to point it, let go, and seven metres of it come down there (`Topple.js`). Two blocks lie where they fell and two roll on into the ring; all four are cover until the round is over. Five in a round, for everybody together.
+Gives up:    a wall no longer slides after the thumb once it stands (D-036); drawing took that place. Locked on, catching a shot into the game's own hand (D-032) gave way to taking it; with targeting off that is as it was.
+Bots:        a good one takes your shot now and then, draws its walls round you, and brings a stone down on you. You see all three coming.
+Online:      each is told as it happens; each phone still says only what happens to its own player.
+Untested:    a real thumb. Whether a shot can be caught at full speed on a phone (it is in the air for a third to two thirds of a second), and whether a stone behind them is ever held by mistake.
+Falsify:     nobody takes a shot in ten minutes of duels; or strokes turn into something else and nobody knows why.
+Verify by:   `qa/control.js`, `qa/online.js`, `qa/training.js 12-17` · `playtests/PLAYTEST_13.md` [unverified]
 
 ### D-044 A place worth fighting in, moves worth looking at            Status: proposed 2026-12-25 (asked for: "Let's see what we can do for our regular moves as well to make them feel real and extraordinary. Let's make a completely visually appealing game. Also, the special moves should take a while to charge up"); built, unplayed. Arena and duels only.
 

@@ -99,12 +99,12 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
                 const [el, mo, st] = id.split('.'), far = [];
                 for (const on of [false, true]) {
                     await fresh(9, st === 'air' ? 2.5 : 0);
-                    const B = { x: on ? x : 0, y: on ? y : 0, on }; let cones = 0, sweeps = 0, best = 0, backs = 0, px = 0, last = null; const c = m._cone, d = m._flail;
+                    const B = { x: on ? x : 0, y: on ? y : 0, on, path: on && kind === 'wall' ? Array.from({ length: 8 }, (_, i) => ({ x: 1 + i * x, y: y * i })) : [] }; let cones = 0, sweeps = 0, best = 0, backs = 0, px = 0, last = null; const c = m._cone, d = m._flail;
                     m._cone = function (...a) { cones++; return c.apply(this, a); }; m._flail = function (...a) { sweeps++; return d.apply(this, a); };
                     const ring = __EL.juice.ring, juice = __EL.juice; juice.ring = function (p, ...a) { px = Math.max(px, Math.abs(p.x)); return ring.call(this, p, ...a); };
                     const mv = L.cast(L.hero, el, mo, st, L.target, { bend: B, way: 1 }), t = T();
                     while (T() - t < 2.2) {
-                        const q = kind === 'wave' || kind === 'back' ? m.waves[0] : kind === 'zone' ? m.zones[0] : kind === 'wall' ? m.walls[0] : kind === 'shot' ? m.shots[0]?.p : kind === 'sweep' ? m.sweeps[0]?.at : kind === 'hero' ? L.hero.body.position : null;
+                        const q = kind === 'wave' || kind === 'back' ? m.waves[0] : kind === 'zone' ? m.zones[0] : kind === 'wall' ? m.walls.reduce((a, w) => !a || Math.abs(w.x) > Math.abs(a.x) ? w : a, null) : kind === 'shot' ? m.shots[0]?.p : kind === 'sweep' ? m.sweeps[0]?.at : kind === 'hero' ? L.hero.body.position : null;
                         if (q) { best = Math.max(best, Math.abs(q.x)); if (last !== null && q.z > last + 0.01) backs++; last = q.z; }
                         await new Promise(r => requestAnimationFrame(r));
                     }
@@ -115,7 +115,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             }
             return R;
         }, jobs);
-        for (const [name, kind, plain, led] of out) check(kind === 'cone' ? led === plain + 1 : led > plain + (kind === 'back' ? 3 : 0.3), `${name}, led: ${{ wave: 'it turns', sweep: 'it reaches round further', cone: 'it is turned, once', shot: 'it drifts as it falls', zone: 'it moves over the ground', wall: 'it slides', hero: 'they turn with it', pillar: 'it comes up where it is led', back: 'it comes back' }[kind]} (${plain} → ${led})`);
+        for (const [name, kind, plain, led] of out) check(kind === 'cone' ? led === plain + 1 : led > plain + (kind === 'back' ? 3 : 0.3), `${name}, led: ${{ wave: 'it turns', sweep: 'it reaches round further', cone: 'it is turned, once', shot: 'it drifts as it falls', zone: 'it moves over the ground', wall: 'it goes on that way', hero: 'they turn with it', pillar: 'it comes up where it is led', back: 'it comes back' }[kind]} (${plain} → ${led})`);
         // Two things turned on their head: nothing led is stronger for having been.
         const same = await ev(async () => { const L = __EL.lab; await fresh(7); const h = hits(); L.cast(L.hero, 'water', 'side', 'still', L.target, { bend: { x: 0, y: 0.3, on: true } }); await W(2); const a = h.stop(); return a; });
         check(same.length >= 2 && same.slice(1).every(d => d < same[0] * 0.7), `a whip kept going strikes again, for less (${same})`);

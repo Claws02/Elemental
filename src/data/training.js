@@ -92,7 +92,7 @@ export const STRING = { gap: 1.3, order: ['still', 'toward', 'air'] };      // t
  * `back` m/s it leaves at, at least; `home` s it turns in at them. `lift`: px above the finger it hangs, so that you see it; `onto` px from somebody, it goes for them. `near`, `far` m from the eye the thumb can lead it, `deep` m a px up or down the glass.
  */
 export const TAKE = {
-    pickPx: 58, grace: 260, reach: 26, costs: 0.14, breath: 0.42, most: 3.2, pull: 8, rate: { light: 13, mid: 9, heavy: 5.5 }, speed: 1.05, least: 15, back: 21, home: 1.1, lift: 38, onto: 44, near: 5, far: 26, deep: 0.075, high: 4.5, with: 3.5, apart: 0.7,
+    pickPx: 58, grace: 260, reach: 26, costs: 0.14, breath: 0.42, most: 3.2, pull: 12, rate: { light: 18, mid: 13, heavy: 7.5 }, speed: 1.1, least: 20, back: 21, home: 1.1, lift: 38, onto: 44, near: 5, far: 26, deep: 0.075, high: 4.5, with: 3.5, apart: 0.7,
     wave: { from: 2.2, turn: 4.4, seek: 2.6, back: 10 },
 };
 /**

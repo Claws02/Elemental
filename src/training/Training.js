@@ -25,6 +25,7 @@ import { Moves } from './Moves.js';
 import { Stage } from './Stage.js';
 import { Hands } from './Hands.js';
 import { Topple } from './Topple.js';
+import { draws } from './Drawn.js';
 import { rankOf } from './Power.js';
 import { breathe, takes } from './Tempo.js';
 import { Panel } from './Panel.js';
@@ -443,6 +444,12 @@ class Training {
     moveOf(el, motion, stance, f = this.hero) { return moveAt(f.hero ? this.chosen : f.moves, el, motion, stance); }
     cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance, by); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(mv.id, o.dir, by.casting?.mv.way ?? 1, o.swing); return mv; }
 
+    // Is what `m` makes now something the thumb goes on drawing? Then a rest after it is only a breath before the line.
+    _draws(m, air) {
+        const off = this.set.movement === 'off'; if (off && m !== 'down') return false;
+        const q = off ? this.last?.motion || 'tap' : m, el = this._elementOf(q);
+        return draws(this.moveOf(el, q, off ? 'back' : air ? 'air' : this.stance));
+    }
     /** The finger stayed down after motion `m`: its element, kept up. */
     startHold(m) {
         if (!this.target || this.over || (m === 'down' && this.set.movement === 'off') || !this.hero.ready || this.hero.winded) return;
@@ -651,7 +658,7 @@ class Training {
             if (!t.beat && (t.far < MOTION.tapPx ? now - t.t0 > MOTION.beatMs : now - t.moved > MOTION.pauseMs && beat(t.pts))) t.beat = { ...(t.rest || t.pts[0]) };
             // A thumb that rested may be about to lead: it has a few frames for that, however slow they are.
             if (t.beat) t.waited = (t.waited || 0) + 1;
-            if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs && t.waited > MOTION.waits : now - t.moved > MOTION.restMs) this.startHold(readMotion(t.pts));
+            if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs && t.waited > MOTION.waits : now - t.moved > MOTION.restMs) { const m = readMotion(t.pts), p = t.pts.at(-1); if (t.far >= MOTION.tapPx && this._draws(m, t.air)) this._took(t, t.pts, p, p.x, p.y); else this.startHold(m); }
         }
         if (this.holdOn) { breathe(this.hero, (TEMPO.hold.cost + TEMPO.back) * dt); this.moves.holding(this.holdOn, dt); if (this.hero.breath <= 0) { this.letGo(); if (this.touch) this.touch.spent = true; this.spent(); } }
         if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; else if (this.hero.ready) { const { m, meant, at, o } = this.queued; this.queued = null; this.motion(m, meant, at, o); } }
