@@ -41,7 +41,7 @@ export class Panel {
             <button class="tr-side tr-you" type="button"></button>
             <button class="tr-side tr-them" type="button"></button>
             <button class="tr-gear" type="button" aria-label="Pause and options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
-            <button class="tr-great" type="button"><svg class="full" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><span></span></button>
+            <button class="tr-great" type="button"><svg class="full" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/><path d="M30 0v5M55.98 45l-4.33-2.5M4.02 45l4.33-2.5"/></svg><span></span></button>
             <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>`;
         const hud = document.getElementById('hud');
         hud.append(root);

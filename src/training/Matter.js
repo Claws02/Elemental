@@ -23,10 +23,11 @@ import { THREE } from '../engine/lib.js';
 import { bodyMaterial, sky, surfaceTile, wind } from '../engine/Kit.js';
 import { lens } from '../engine/Post.js';
 import { Ground } from '../world/Ground.js';
-import { quality } from '../engine/Renderer.js';
+import { get as view, quality } from '../engine/Renderer.js';
 import { MATTER } from '../data/training.js';
+import { PUFF, Puffs, TRAIL, Trails, tideMaterial, tideShape } from './Bursts.js';
 
-const N = { stone: 200, slab: 44, block: 90, blade: 40, rope: 10, flame: 170, veil: 120, leaf: 70, orb: 40, crown: 8, pool: 20, ice: 150 };
+const N = { stone: 200, slab: 44, block: 90, blade: 40, rope: 10, flame: 170, veil: 120, leaf: 70, orb: 90, crown: 10, pool: 20, ice: 150 };
 const DUST = 0, MIST = 1, AIR = 2;                              // what a veil is made of
 const HOSES = 8, RINGS = 18, SIDES = 7, V = (RINGS + 1) * SIDES;
 const UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -36,19 +37,19 @@ const hash = i => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.
 const _qb = new THREE.Quaternion();
 const COLD = new THREE.Color(1, 1, 1), HOT = new THREE.Color(3.6, 0.72, 0.1);
 
-// A stone: a ball knocked about, flat-faced, darker beneath, its corners worn pale.
-function _rock(detail, seed) {
-    const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, col = new Float32Array(p.count * 3);
+// A loose stone.
+function _rock(detail, seed) { return cutStone(Array.from({ length: 15 }, (_, i) => { const y = 1 - (i + 0.5) / 15 * 2, a = i * 2.4 + seed, r = Math.sqrt(1 - y * y), e = (k) => (hash(i * 3 + k + seed) - 0.5) * 0.5; return [Math.cos(a) * r + e(0), y + e(1), Math.sin(a) * r + e(2), 0.78 + hash(i + seed * 7) * 0.2]; }), detail, seed, 0.21); }
+/** Stone as it breaks: a lump cut by flat faces ([x, y, z, how far out]), its edges worn pale, no two faces the same shade. `tone`: how light. */
+export function cutStone(planes, detail, seed = 0, tone = 0.2) {
+    const P = planes.map(([x, y, z, d]) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l, d]; });
+    const g = new THREE.IcosahedronGeometry(1, detail).toNonIndexed(), p = g.attributes.position, col = new Float32Array(p.count * 3), face = [];
     for (let i = 0; i < p.count; i++) {
-        _v.fromBufferAttribute(p, i);
-        const n = Math.sin(_v.x * 3.1 + seed) * Math.sin(_v.y * 2.7 + seed * 2) + Math.sin(_v.z * 3.7 + seed * 3) * 0.7, k = 0.94 + n * 0.17;
-        p.setXYZ(i, _v.x * k * 1.05, _v.y * k * 0.86, _v.z * k);
+        _v.fromBufferAttribute(p, i).normalize(); let r = 9, r2 = 9, f = 0;
+        P.forEach(([x, y, z, d], k) => { const c = _v.x * x + _v.y * y + _v.z * z, q = c > 0.05 ? d / c : 9; if (q < r) { r2 = r; r = q; f = k; } else if (q < r2) r2 = q; });
+        const worn = Math.max(0, 1 - (r2 - r) / (0.09 * r)), n = Math.sin(_v.x * 9 + seed) * Math.sin(_v.y * 8 + seed * 2) * Math.sin(_v.z * 10); r *= 1 - worn * 0.035 + n * 0.02; face.push([f, worn, n]); p.setXYZ(i, _v.x * r, _v.y * r, _v.z * r);
     }
     g.computeVertexNormals();
-    for (let i = 0; i < p.count; i += 3) {
-        const y = g.attributes.normal.getY(i), l = 0.19 + y * 0.05 + hash(i + seed) * 0.07;
-        for (let j = 0; j < 3; j++) col.set([l * 1.14, l * 0.95, l * 0.74], (i + j) * 3);
-    }
+    for (let i = 0; i < p.count; i++) { const [f, worn, n] = face[i], l = tone * (0.74 + hash(f * 5 + seed) * 0.5 + n * 0.35) + worn * tone * 0.55 + g.attributes.normal.getY(i) * 0.03, w = hash(f + seed * 3); col.set([l * (1.02 + w * 0.12), l * 0.96, l * (0.88 - w * 0.12)], i * 3); }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return g;
 }
@@ -99,18 +100,8 @@ const _gale = () => new THREE.ShaderMaterial({
         }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
 });
-// One upright piece of a wall: split rock, wider at the foot, broken off at the top.
-function _slab() {
-    const g = new THREE.BoxGeometry(1, 1, 1, 2, 5, 2).toNonIndexed().translate(0, 0.5, 0), p = g.attributes.position, col = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = hash(Math.round(x * 2) * 7 + Math.round(y * 5) * 13 + Math.round(z * 2) * 29);
-        p.setXYZ(i, x * (1.12 - y * 0.2) + (n - 0.5) * 0.14, y > 0.9 ? 0.86 + n * 0.2 : y, z * (1.2 - y * 0.4) + (hash(n * 99) - 0.5) * 0.3);
-    }
-    g.computeVertexNormals();
-    for (let i = 0; i < p.count; i += 3) { const l = 0.19 + g.attributes.normal.getY(i) * 0.07 + hash(i) * 0.07 - (p.getY(i) < 0.2 ? 0.06 : 0); for (let j = 0; j < 3; j++) col.set([l * 1.14, l * 0.95, l * 0.74], (i + j) * 3); }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    return g;
-}
+// One upright piece of a wall: split rock, wider at the foot, sheared off at the top. A metre each way, standing on 0.
+function _slab() { return cutStone([[1, 0.06, 0.08, 0.5], [-1, 0.09, -0.06, 0.5], [0.05, 0.1, 1, 0.48], [-0.08, 0.12, -1, 0.48], [0.8, 0.1, 0.75, 0.6], [-0.8, 0.12, 0.7, 0.58], [0.7, 0.1, -0.8, 0.6], [0.25, 1, 0.1, 0.44], [-0.5, 0.8, 0.2, 0.55], [0, -1, 0, 0.5]], 6, 11, 0.2).translate(0, 0.5, 0); }
 
 const FLAME = {
     v: /* glsl */`
@@ -227,10 +218,12 @@ const _water = hose => new THREE.ShaderMaterial({
             n = normalize(n + vec3(t.rg + t2.gr, t2.r).xzy * 0.55);
             float f = pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 2.2);
             vec3 r = reflect(-V, n), S = mix(uLow, uHigh, clamp(r.y * 1.2, 0.0, 1.0));
-            vec3 col = mix(vec3(0.05, 0.36, 0.5), S, 0.18 + f * 0.75);
-            float sun = pow(max(0.0, dot(r, normalize(uDir))), 40.0), foam = smoothstep(0.16, 0.3, t.b + t2.b * 0.6 + vF.y * 0.35 - 0.05);
-            col += uSun * sun * 0.9; col = mix(col, vec3(0.93, 0.98, 1.0), foam * (0.35 + vF.y * 0.6));
-            gl_FragColor = vec4(col, clamp(0.46 + f * 0.5 + sun + foam * 0.35, 0.0, 0.96) * vF.x);
+            vec3 L = normalize(uDir); float back = pow(max(0.0, dot(-V, normalize(L + n * 0.35))), 3.0);                     // the sun behind it lights it through
+            vec3 col = mix(vec3(0.01, 0.23, 0.36), vec3(0.08, 0.62, 0.72), clamp(0.38 + n.y * 0.35 + t.b * 1.3, 0.0, 1.0)) + vec3(0.1, 0.55, 0.5) * back * 0.55;
+            col = mix(col, S * 1.05 + 0.06, f * 0.7);
+            float sun = pow(max(0.0, dot(r, L)), 44.0), vein = smoothstep(0.09, 0.2, t2.b + t.b * 0.6), foam = smoothstep(0.2, 0.34, t.b + t2.b * 0.6 + vF.y * 0.35 - 0.05);
+            col += vec3(0.3, 0.8, 0.82) * vein * 0.16 + uSun * sun * 1.2; col = mix(col, vec3(0.94, 0.99, 1.0), foam * (0.4 + vF.y * 0.55));
+            gl_FragColor = vec4(col, clamp(0.62 + f * 0.36 + sun + foam * 0.35, 0.0, 0.97) * vF.x);
         }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
 });
@@ -254,9 +247,9 @@ const _ground = () => new THREE.ShaderMaterial({
             vec3 n = normalize(vec3(t.r * 0.9 + vQ.x * turn * 0.7, 1.0, t.g * 0.9 + vQ.y * turn * 0.7)), V = normalize(cameraPosition - vW), R = reflect(-V, n);
             float f = pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 3.0), sun = pow(max(0.0, dot(R, normalize(uDir))), 60.0);
             vec3 S = mix(uLow, uHigh, clamp(R.y * 1.3, 0.0, 1.0)), col; float al;
-            if (k < 0.5) { col = mix(vec3(0.07, 0.3, 0.38), S, 0.25 + f * 0.75) + uSun * sun; col = mix(col, vec3(0.92, 0.98, 1.0), turn * smoothstep(0.55, 0.95, arm + t.b * 1.6) * 0.75); al = 0.5 + f * 0.4 + turn * 0.3 + sun; }
+            if (k < 0.5) { float deep = turn * smoothstep(0.9, 0.05, r); col = mix(mix(vec3(0.07, 0.3, 0.38), vec3(0.03, 0.42, 0.55), min(1.0, turn)), S, 0.25 * (1.0 - 0.6 * min(1.0, turn)) + f * 0.7) + uSun * sun; col *= 1.0 - 0.72 * deep; float fm = smoothstep(0.86, 1.06, arm + t.b * 1.9) + smoothstep(0.12, 0.02, e) * 0.6; col = mix(col, vec3(0.9, 0.98, 1.0), min(1.0, turn) * min(1.0, fm) * (0.35 + 0.65 * smoothstep(0.1, 0.5, r))); al = 0.5 + f * 0.4 + turn * 0.34 + sun; }
             else if (k < 1.5) { col = vec3(0.23, 0.16, 0.1) * (0.8 + t.b * 1.6 + arm * turn * 0.5) + S * (0.07 + f * 0.35) + uSun * sun * 0.35; al = 0.93; }
-            else if (k < 2.5) { float cr = smoothstep(0.05, 0.0, abs(t.b)); col = mix(vec3(0.62, 0.83, 0.92), vec3(0.96, 0.99, 1.0), clamp(0.4 + t.b * 2.0 + cr * 0.5 + f, 0.0, 1.0)) + uSun * sun; al = 0.72 + cr * 0.2; }
+            else if (k < 2.5) { float cr = smoothstep(0.05, 0.0, abs(t.b)); col = mix(vec3(0.3, 0.56, 0.7), vec3(0.84, 0.94, 0.98), clamp(0.3 + t.b * 2.0 + cr * 0.5 + f, 0.0, 1.0)) + uSun * sun; al = 0.72 + cr * 0.2; }
             else if (k > 3.5) { vec3 u = texture2D(uTile, vW.xz * 0.23 + vec2(uTime * 0.012, 0.0)).rgb - 0.5; float cr = smoothstep(0.13, 0.0, abs(u.b + t.b * 0.35)); col = mix(vec3(0.13, 0.08, 0.07) * (1.0 + t.b * 2.0), mix(vec3(0.95, 0.24, 0.03), vec3(1.0, 0.82, 0.3), cr * cr), cr * (0.8 + 0.2 * sin(uTime * 3.0 + vW.x * 2.0))); al = 0.97;  float h = k - 4.0; col = mix(col, mix(vec3(1.0, 0.33, 0.04), vec3(1.0, 0.85, 0.42), smoothstep(-0.1, 0.45, u.b + t.b + h * 0.5 - r * 0.35)), clamp(h * 1.35 - smoothstep(0.55, 1.1, r) * 0.6 + cr * h, 0.0, 1.0)); }
             else { col = vec3(0.56, 0.46, 0.32) * (0.72 + t.b * 1.3 + arm * 0.28) * smoothstep(0.02, 0.5, r); al = 0.95; }      // sand running into a hole
             gl_FragColor = vec4(clamp(col, 0.0, 1.0), al * edge * min(1.0, vK.x * 3.0));
@@ -280,7 +273,7 @@ export class Matter {
         for (let i = 0; i < cp.count; i++) { const y = cp.getY(i), a = Math.atan2(cp.getZ(i), cp.getX(i)), k = 1 + y * y * 0.35; cp.setXYZ(i, cp.getX(i) * k, y * (0.72 + 0.28 * Math.sin(a * 9 + Math.sin(a * 4) * 2)), cp.getZ(i) * k); }
         crown.computeVertexNormals();
         this.mesh = {
-            stone: inst(_rock(1, 3), stone, N.stone, { castShadow: true, receiveShadow: true }),
+            stone: inst(_rock(4, 3), stone, N.stone, { castShadow: true, receiveShadow: true }),
             slab: inst(_slab(), stone, N.slab, { castShadow: true, receiveShadow: true }),
             block: inst(_block(), stone, N.block, { castShadow: true, receiveShadow: true }),
             blade: inst(_blade(), _gale(), N.blade, { renderOrder: 3 }),
@@ -294,10 +287,10 @@ export class Matter {
         leaf.computeVertexNormals();
         this.mesh.leaf = inst(leaf, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), N.leaf);
         this.mesh.crown = inst(crown, this.mesh.orb.material, N.crown, { renderOrder: 2 });
-        this.flame = this._streams(N.flame, FLAME.f, 3); this.veils = this._streams(N.veil, VEIL, 2); this._hoses();
-        this.loose = []; this.fires = []; this.pools = []; this.crowns = []; this.licks = []; this.gusts = []; this.drifts = []; this.leaves = []; this.slashes = []; this.roofs = []; this.hoses = new Map();
+        this.flame = this._streams(N.flame, FLAME.f, 3); this.veils = this._streams(N.veil, VEIL, 2); this._hoses(); this.tide = { geo: tideShape(), mat: tideMaterial() }; this.puffs = new Puffs(root); this.trails = new Trails(root);
+        this.loose = []; this.fires = []; this.pools = []; this.crowns = []; this.licks = []; this.gusts = []; this.drifts = []; this.leaves = []; this.slashes = []; this.gouts = []; this.roofs = []; this.hoses = new Map();
     }
-    get materials() { return [this.flame.material, this.veils.material, this.hose.material]; }
+    get materials() { return [this.flame.material, this.veils.material, this.hose.material, this.puffs.material, this.trails.material, this.tide.mat]; }
     /** The instanced ones compile only as they are: Moves.warm shows each once. */
     get meshes() { return Object.values(this.mesh); }
 
@@ -389,6 +382,10 @@ export class Matter {
         return p;
     }
     poolAt(x, z) { return this.pools.find(p => Math.hypot(p.x - x, p.z - z) < p.r * 0.8 && p.t < p.life) || null; }
+    /** Water thrown: `n` bodies of it out of `p`, `sp` m/s, that draw out as they fly, break up, and splash where they come down. */
+    gout(p, n, r, sp, dir = null, up = 1) {
+        for (let i = 0, a0 = Math.random() * 6.283; i < n * 1.4 && this.gouts.length < 56; i++) { const a = a0 + (i + Math.random() * 0.7) / n * 6.283, u = 0.35 + Math.random() * 0.8; this.gouts.push({ p: new THREE.Vector3(p.x + Math.cos(a) * r * 0.4, p.y + rnd(r * 0.3), p.z + Math.sin(a) * r * 0.4), v: new THREE.Vector3(Math.cos(a) * sp * u + (dir ? dir.x * sp * 0.55 : 0), sp * (0.45 + Math.random() * 0.75) * up, Math.sin(a) * sp * u + (dir ? dir.z * sp * 0.55 : 0)), r: r * (0.16 + Math.random() ** 2 * 0.6), t: 0 }); }
+    }
     /** Water thrown up in a ring. */
     crown(p, r, h, secs = 0.55) { if (this.crowns.length >= N.crown) this.crowns.shift(); this.crowns.push({ x: p.x, y: p.y, z: p.z, r, h, t: 0, secs }); }
     /** Fire on the move: it rushes out, slows, swells and goes out. */
@@ -513,7 +510,7 @@ export class Matter {
         this._stones(dt, feet); this._fires(dt); this._carried(dt); this._pools(dt);
         for (const c of this.crowns) { c.t += dt; const k = c.t / c.secs; if (k < 1) this._put(this.mesh.crown, _v.set(c.x, c.y - 0.05, c.z), _q.identity(), _s.set(c.r * (0.35 + 0.65 * Math.sqrt(k)), Math.max(0.02, c.h * Math.sin(Math.min(1, k * 1.05 + 0.08) * Math.PI)), c.r * (0.35 + 0.65 * Math.sqrt(k))), _c.setRGB(Math.min(1, (1 - k) * 2), 0.45, 0)); }
         this.crowns = this.crowns.filter(c => c.t < c.secs);
-        this._drawHoses(dt);
+        this._drawHoses(dt); this.puffs.draw(dt); this.trails.draw(dt);
         for (const m of this.meshes) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
         for (const m of [this.flame, this.veils]) { m.visible = m.n > 0; m.geometry.instanceCount = m.n; if (m.n) for (const k in m.a) m.geometry.attributes[k].needsUpdate = true; }
     }
@@ -580,6 +577,13 @@ export class Matter {
         this.drifts = this.drifts.filter(l => l.t < l.secs);
         for (const s of this.slashes) { s.t += dt; const k = s.t / s.secs; if (k >= 1) continue; s.p.addScaledVector(s.d, s.v * (1 - k * 0.6) * dt); this.blade(s.p, s.d, s.r * (1 + (s.grow - 1) * k), s.a * (1 - k * k), s.roll); }
         this.slashes = this.slashes.filter(s => s.t < s.secs);
+        for (const g of this.gouts) {
+            g.t += dt; g.v.y -= MATTER.gravity * dt; g.p.addScaledVector(g.v, dt); g.r *= Math.exp(-0.9 * dt);
+            const y = Ground.height(g.p.x, g.p.z), L = 1 + Math.min(0.9, g.v.length() * 0.09) + 0.22 * Math.sin(g.t * 26 + g.r * 90);
+            if (g.p.y < y + g.r * 0.4) { g.t = 9; if (g.r > 0.12) { this.crown({ x: g.p.x, y, z: g.p.z }, g.r * 2.2, g.r * 1.7, 0.32); this.pool(g.p.x, g.p.z, g.r * 1.9, { secs: 5 }); } continue; }
+            _q.setFromUnitVectors(Z, _v.copy(g.v).normalize()); const c = Math.min(1, Math.max(0, _v.copy(g.p).distanceTo(view().camera.position) - 1.6) / 3), r = g.r * c / Math.sqrt(L); if (c > 0.05) this._put(this.mesh.orb, g.p, _q, _s.set(r, r, g.r * c * L), _c.setRGB(1, 0.25, 0));     // (not across the lens)
+        }
+        this.gouts = this.gouts.filter(g => g.t < 3);
         for (const c of this.leaves) {
             c.t += dt;
             if (!c.down) {
@@ -605,10 +609,10 @@ export class Matter {
     }
     /** What there is now, for the probe. */
     get count() { return { stones: this.loose.length, fires: this.fires.length, licks: this.licks.length, pools: this.pools.length, crowns: this.crowns.length, drifts: this.drifts.length, leaves: this.leaves.length, hoses: this.hoses.size, gusts: this.gusts.length }; }
-    clear() { for (const k of ['loose', 'fires', 'pools', 'crowns', 'licks', 'gusts', 'drifts', 'leaves', 'slashes']) this[k] = []; this.hoses.clear(); wind.blast.value.w = 0; }
+    clear() { for (const k of ['loose', 'fires', 'pools', 'crowns', 'licks', 'gusts', 'drifts', 'leaves', 'slashes', 'gouts']) this[k] = []; this.hoses.clear(); this.puffs.clear(); this.trails.clear(); wind.blast.value.w = 0; }
     dispose() {
-        this.clear();
+        this.clear(); this.tide.geo.dispose(); this.tide.mat.dispose(); this.puffs.dispose(); this.trails.dispose();
         for (const m of [...this.meshes, this.flame, this.veils, this.hose]) { m.geometry.dispose(); m.material.dispose(); m.dispose?.(); }
     }
 }
-export { lens, DUST, MIST, AIR };
+export { lens, DUST, MIST, AIR, PUFF, TRAIL };

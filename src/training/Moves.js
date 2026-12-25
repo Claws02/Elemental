@@ -629,7 +629,7 @@ export class Moves {
         // Round from the side: it starts out there, and comes in. Leaned, it goes out that way.
         if (mv.lean && !mv.round && wayOf(mv)[0] !== 'side') { const l = mv.lean, W = SWING.wave, q = target.body.position; w.x += -to.z * l * W.out * 0.5; w.z += to.x * l * W.out * 0.5; w.d.set(q.x - w.x, 0, q.z - w.z).normalize().applyAxisAngle(Y, -l * 0.55); w.mv.seek = Math.max(mv.seek || 0, W.seek * Math.abs(l)); this.tell(mv, 'swing', 'round from the side'); }
         if (mv.round) { const s = -(mv.way || 1); w.x += -to.z * mv.round * s; w.z += to.x * mv.round * s; const q = target.body.position; w.d.set(q.x - w.x, 0, q.z - w.z).normalize().applyAxisAngle(Y, -s * 0.35); }
-        if (mv.el === 'water') { w.mesh = new THREE.Mesh(this.g.combos.waveGeo, this.g.combos.waveMat); w.mesh.frustumCulled = false; w.mesh.renderOrder = 2; }
+        if (mv.el === 'water') { w.mesh = new THREE.Mesh(this.M.tide.geo, this.M.tide.mat); w.mesh.frustumCulled = false; w.mesh.renderOrder = 2; }
         if (w.mesh) this.root.add(w.mesh);
         this.waves.push(w);
         this.sound({ fire: 'whoosh', earth: 'rise', water: 'wave', air: 'gust' }[mv.el], 0.8, p);
@@ -646,7 +646,7 @@ export class Moves {
             // The world stops it too: a house, a ruin, a column you raised.
             if (!stop) { const hit = Physics.rayFirst(_a.set(w.x - w.d.x * (step + 0.4), y + 0.7, w.z - w.d.z * (step + 0.4)), _b.set(w.x + w.d.x * 0.3, y + 0.7, w.z + w.d.z * 0.3), e => !e || e.tier === TIER.PLAYER || !!e.data?.creature || e.tier === TIER.DEBRIS || !!e.data?.slab || e.body.type === CANNON.Body.DYNAMIC); if (hit) { stop = true; this._touch(hit.entry, mv.el, mv.dmg, w.by, w.d); if (hit.entry?.data.column) this._wearColumn(hit.entry, mv.dmg); } }
             if (w.s > mv.len || stop) { if (w.mesh) this.root.remove(w.mesh); this.splash(mv.el, { x: w.x, y: y + 0.4, z: w.z }, mv.el === 'water' ? mv.wide * 0.6 : 1.1, 0.5, mv, { hot: w.hot || 0 }); this.waves.splice(this.waves.indexOf(w), 1); continue; }
-            if (w.mesh) { w.mesh.position.set(w.x, y - 0.1, w.z); w.mesh.rotation.set(0, Math.atan2(w.d.x, w.d.z), 0); w.mesh.scale.set(mv.wide, 1.8 * (mv.low || 1) * Math.max(0.05, k), 1.3); }
+            if (w.mesh) { w.mesh.position.set(w.x, y - 0.1, w.z); w.mesh.rotation.set(0, Math.atan2(w.d.x, w.d.z), 0); w.mesh.scale.set(mv.wide * 1.12, 2.5 * (mv.low || 1) * Math.max(0.05, k), 1.75 * (0.5 + 0.5 * k)); }
             this._rolling(w, y, k, dt);
             const across = q => { const dx = q.x - w.x, dz = q.z - w.z, s = dx * w.d.x + dz * w.d.z; return s > -1.1 + Math.min(0, step) && s < 0.7 + Math.max(0, step) && Math.abs(dx * w.d.z - dz * w.d.x) < mv.wide + 0.3 && q.y - y < 2.6; };
             for (const f of this.foes(w.by)) if (!w.hit.has(f) && across(f.body.position)) { w.hit.add(f); this.hit(w.by, f, mv.dmg, mv.el, { ...mv, dir: w.d }); if (mv.mires && !f.guard) f.slowT = Math.max(f.slowT, mv.mires); this.story.impact(mv, mv.el, f.at(new THREE.Vector3()), 0.7, { d: w.d, on: f, hot: w.hot || 0 }); }
@@ -673,7 +673,8 @@ export class Moves {
             Lights.hold(w, { x: w.x, y: y + 1, z: w.z }, 0xff7a34, 26, 9);
         } else if (mv.el === 'water') {
             this.tell(mv, 'travel', 'a wall of water, carrying what lies loose');
-            for (const u of [-0.7, -0.25, 0.25, 0.7]) M.orb(_a.set(w.x + side.x * u * mv.wide, y + 1.35 * k * (mv.low || 1) + Math.sin(M.t * 9 + u * 7) * 0.12, w.z + side.z * u * mv.wide), 0.34 * k, null, 0.8, 1);       // the crest, breaking
+            // The crest breaks as it goes: water thrown off the lip, and white at the foot of it.
+            for (let i = 0; i < 16 * dt * mv.wide + Math.random() - 0.5; i++) { const u = rnd(mv.wide * 0.85), H = 2.3 * k * (mv.low || 1); M.gout(_a.set(w.x + side.x * u + w.d.x * 1.2, y + H * 0.85, w.z + side.z * u + w.d.z * 1.2), 1, 0.2, 3, _b.copy(w.d).multiplyScalar(2.6), 0.5); if (i % 2) M.puffs.add(2, _a.set(w.x + side.x * u + w.d.x * 1.1, y + 0.2, w.z + side.z * u + w.d.z * 1.1), _b.set(w.d.x * mv.speed * 0.8, 1.5, w.d.z * mv.speed * 0.8), 0.42 * (0.4 + k), 0.42, { drag: 2 }); }
             for (const c of M.loose) if (!c.to) { const dx = c.p.x - w.x, dz = c.p.z - w.z; if (Math.abs(dx * w.d.x + dz * w.d.z) < 1 && Math.abs(dx * w.d.z - dz * w.d.x) < mv.wide) { c.v.x = w.d.x * mv.speed * 0.7; c.v.z = w.d.z * mv.speed * 0.7; c.v.y = Math.max(c.v.y, 2); c.down = false; } }
             lens(_a.set(w.x, y + 0.8, w.z), mv.wide * 0.7, 0.012);
         } else this.tell(mv, 'travel', 'runs along the ground');
@@ -1181,7 +1182,7 @@ export class Moves {
         this.states.after(to, by, el, o);
         if (o.burn && !(to.guard?.el === 'water') && !(to.wetT > 0.5) && !to.held) to.burn = { by, t: o.burn, tick: 0.5 };
         if (el === 'water') { if (to.burn) this.story.steam(to.at(_a), 3); to.burn = null; }
-        if (!o.quiet) { this.g.juice.flare(to.at(_a), LIT[el], 0.4 + dmg * 0.025); if (by.hero && dmg > 10) this.g.juice.stop('light', to.at(_a)); }
+        if (!o.quiet) { this.g.juice.flare(to.at(_a), LIT[el], 0.4 + dmg * 0.025); this.arena.onBlow?.(by, to, dmg, el, o); }
         this.arena.onHit?.(by, to, dmg, { quiet: !!o.quiet, was });
     }
     // A rope of it from them to you.
@@ -1322,6 +1323,7 @@ export class Moves {
             if (f.burn.tick <= 0) { f.burn.tick = 0.5; const k = f.burn.by.hero ? 1 : f.burn.by.dmgK ?? 1; f.hurt(1.5 * k, 'fire', f.burn.by); this.arena.onHit?.(f.burn.by, f, 1.5 * k, { quiet: true }); }
             if (f.burn.t <= 0) f.burn = null;
         }
+        this.arena.stage?.draw(this.M);
         this.M.end(dt, this.arena.fighters.filter(f => f.alive && f.height < 0.3).map(f => ({ x: f.body.position.x, z: f.body.position.z, v: Math.hypot(f.body.velocity.x, f.body.velocity.z) })));
     }
     // Coming down on it: the element round them as they fall.

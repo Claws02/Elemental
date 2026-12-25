@@ -55,7 +55,7 @@ export class Great {
     // ---- what fills it ----------------------------------------------------------------------------------------
 
     /** `k` more of it, 0..1. → true if that made it whole */
-    fill(f, k) { const was = f.will || 0; if (f.net || f.leads) return false; f.will = Math.min(1, was + k); return was < 1 && f.will >= 1; }
+    fill(f, k) { const was = f.will || 0; if (f.net || f.leads) return false; f.will = Math.min(1, was + k); if (GREAT.full.marks.some(q => was < q && f.will >= q)) this.m.arena.onMark?.(f); return was < 1 && f.will >= 1; }
     ready(f) { return f.alive && !f.leads && this.all.length < 2 && (f.net || ((f.will || 0) >= 1 && !f.held && !f.casting && !f.ride && !f.rush)); }
 
     // ---- begun, led, let go -----------------------------------------------------------------------------------

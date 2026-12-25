@@ -293,12 +293,12 @@ export class GroundPlates {
         g.computeVertexNormals();
         // Heat in the ground: the broken sides glow amber while the plate is up (vHot), then go cold.
         g.setAttribute('aHot', new THREE.InstancedBufferAttribute(this.hot = new Float32Array(PLATES.n), 1).setUsage(THREE.DynamicDrawUsage));
-        const mat = new THREE.MeshLambertMaterial({ color: 0x8a7a66, flatShading: true });
+        const mat = new THREE.MeshLambertMaterial({ color: 0x8a7a66, flatShading: true }); this.mat = mat;
         mat.onBeforeCompile = sh => {
             sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHot; varying float vHot; varying vec3 vPp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot = aHot; vPp = position;');
             sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHot; varying vec3 vPp;')
                 .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-{ float seam = smoothstep(0.075, 0.0, vPp.y) + 0.6 * smoothstep(0.05, 0.0, abs(vPp.x * 0.7 + vPp.z * 0.5 + 0.06 * sin(vPp.x * 21.0)));
+{ float seam = smoothstep(0.02, -0.08, vPp.y) + 0.6 * smoothstep(0.05, 0.0, abs(vPp.x * 0.7 + vPp.z * 0.5 + 0.06 * sin(vPp.x * 21.0)));
   totalEmissiveRadiance += vec3(1.0, 0.47, 0.11) * seam * vHot * 1.8; }`);
         };
         mat.customProgramCacheKey = () => 'ground-plates';

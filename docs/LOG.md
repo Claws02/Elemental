@@ -3,6 +3,18 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-25 · The arena's look, and the ordinary moves
+
+- **Why:** Caleb: *"Let's see what we can do for our regular moves as well to make them feel real and extraordinary. Let's make a completely visually appealing game. Also, the special moves should take a while to charge up".* (D-044)
+- **Did, the place:** a ring of standing stones at sunset, a floor laid in rings whose runes light up where a strong blow lands, bowls of fire (`Stage.js`, `Kit.js` `inlay`, mood `arena`).
+- **Did, the matter:** explosions, dust, spray and steam with volume, lines behind whatever is fast (`Bursts.js`); waves that break, water that falls in ropes, stone cut in faces (`Matter.js`). Every one of the 120 moves uses them.
+- **Did, the weight:** `Training.onBlow`: by how strong it was, the world stops, the camera comes in, the floor answers, and whoever was hit is bent by it.
+- **Did, the charge:** great moves take about a minute of hard fighting, and are kept from round to round; marks at a third and two thirds; it shows on the body.
+- **Fixed on the way:** a splash's texture tore along one side (its angle jumped there).
+- **Verified:** `arena` (new, in CI: the stage, a blow, eight moves' matter and that it goes again, the charge, the cost at a quarter of the processor's speed), and the arena's other probes. All 120 filmed before and after, looked at, the weak ones redone. Drawn in software, a whole picture takes about a tenth longer than before.
+- **Not verified:** a phone's graphics chip, and a thumb.
+- **Left:** `PLAYTEST_12.md`.
+
 ## 2026-12-24 · Great moves
 
 - **Why:** Caleb: *"Let's really see what we're able to do, push the possibilities of what moves can be done. Those were good, but they can be amazing."* And: *"If you think you can't do something, prove it. Then prove the other possibilities that get the same output."* (D-043)

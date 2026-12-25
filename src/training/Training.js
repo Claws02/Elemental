@@ -18,10 +18,11 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { GREAT, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS } from '../data/training.js';
+import { GREAT, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS, STAGE, BLOW } from '../data/training.js';
 import { beat, elementFor, elementsOf, readMotion, readStance, nextInString, strokeEnd } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
 import { Moves } from './Moves.js';
+import { Stage } from './Stage.js';
 import { Hands } from './Hands.js';
 import { rankOf } from './Power.js';
 import { breathe, takes } from './Tempo.js';
@@ -53,8 +54,9 @@ class Training {
         this.fighters = [this.hero];
         this.moves = new Moves(g, this);
         this.hands = new Hands(this);
+        this.stage = new Stage(this); this.fov = g.cam.baseFov; g.cam.baseFov = STAGE.fov;
         this.moves.show();
-        Renderer.warm(this.moves.warm);
+        Renderer.warm([...this.moves.warm, ...this.stage.materials]);
         this.target = null; this.touch = null; this.holdOn = null; this.last = null; this.queued = null; this.told = false;
         this.over = null; this.round = 0;
         g.vitals.floor = 1;                                   // beaten here is a new round, not a death
@@ -94,8 +96,9 @@ class Training {
 
     // ---- a round ---------------------------------------------------------------------------------------
 
-    start() {
-        const g = this.g, O = this.against, S = SKILL[this.set.skill];
+    /** `on`: the next round of the same fight. What each has gathered toward a great move goes with them. */
+    start(on = false) {
+        const g = this.g, O = this.against, S = SKILL[this.set.skill], kept = on && !O.passive ? this.fighters.map(f => f.will || 0) : [];
         if (O.lessons) this.set.lock = 'on';
         this.letGo(); this.moves.clear();
         for (const f of this.fighters.slice(1)) if (g.creatures.all.includes(f.c)) g.creatures._remove(f.c);
@@ -127,6 +130,7 @@ class Training {
             const x = i * 5 - 2, z = -7, group = g.creatures.spawn({ id: `Bot_${this.round}_c${i}`, x, y: g.world.terrain.height(x, z), z, aggressive: true, embers: false, damage: S.dmg, ...it });
             for (const c of group.members) this.fighters.push(new CreatureFighter(c, c.sp.name, 'bots'));
         }
+        this.fighters.forEach((f, i) => { f.will = kept[i] || 0; });
         if (O.online) { this.versus.enter(); this.panel.refresh(); this.panel.coach(null); this.coach = null; return; }
         this.panel.refresh();
         this.coach = O.lessons ? new Coach(this) : (this.panel.coach(null), null);
@@ -203,6 +207,7 @@ class Training {
         this.choose('lock', on ? 'on' : 'off');
         this.panel.say(on ? 'Targeting on' : 'Targeting off', null, on ? 'tap an enemy, or the crosshair, to lock on' : 'the regular controls, for everything');
     }
+    get greatFull() { return GREAT.full; }
     /** The crosshair tapped (or Tab): the nearest, then the next one round. */
     next() {
         if (this.set.lock === 'off') { this.panel.hint('Targeting is off. Hold the crosshair to turn it on.'); return; }
@@ -395,6 +400,8 @@ class Training {
     }
     greatRelease() { const T = this.thumb; this.thumb = null; const G = this.moves.great.of(this.hero); if (T && G) this.moves.great.let(G); }
     onWill(f) { if (!f.hero) return; this.sound('chime'); this.panel.great(); if (!this.toldGreat && !this.coach) { this.toldGreat = true; this.panel.hint('Your great move is ready. Press its sign, drag to lead it, and let go to bring it down.'); } }
+    /** Another third of it. */
+    onMark(f) { if (f.hero) { this.sound('menu'); this.panel.great(); } }
     onGreat(by, G) {
         if (by.hero) { this.tally.casts++; this.panel.say(G.D.name, G.el, 'drag to lead it, let go to bring it down', 1.6); if (this.live) this.versus.great(G); }
         else this.panel.say(G.D.name, G.el, !this.moves.enemy(by, this.hero) ? '' : (this.hero.will || 0) >= 1 ? 'answer it with your own!' : 'run, or strike whoever leads it', 1.6);
@@ -474,6 +481,17 @@ class Training {
     }
     onLanded(by) { if (by.hero) this.tally.landed++; }
     onHit(by, to, dmg) { this.panel.hurt(to); if (by.hero && this.holdOn?.tag && !this.holdOn.tag.landed) { this.holdOn.tag.landed = true; this.tally.landed++; } }
+    /** A blow that landed: the world stops for it, the camera comes in, the runes answer, and whoever it hit is thrown about by it. */
+    onBlow(by, to, dmg, el, o) {
+        const k = Math.max(0, Math.min(1, (dmg - BLOW.from) / (BLOW.full - BLOW.from))), p = to.at(_v), mine = by.hero || to.hero, J = this.g.juice;
+        to.c?.model.anim?.flinch?.(0.6 + k * 1.1, o.dir ? Math.sin(Math.atan2(o.dir.x, o.dir.z) - to.facing) : 0);
+        if (to.c) to.c.flashIn = LIT[el];
+        if (k <= 0 || o.great) return;
+        this.stage.pulse(p, LIT[el], 0.25 + k * 0.75);
+        if (!mine) return;
+        if (!this.live) J.stop(k > BLOW.hard ? 'hard' : 'blow', p);
+        J.shake(0.12 + k * 0.42, p); this.near = Math.max(this.near || 0, by.hero ? k : k * 0.4);
+    }
     /** How far an element has grown in somebody's hands: the setting's, or what they have landed. */
     rank(by, el) { return POWER.fixed[this.set.power] ?? rankOf(by.landed?.[el] || 0); }
     onRank(by, el, rank) { if (by.hero && this.set.power === 'rising' && !this.coach) { this.panel.grown(el, rank); this.sound('chime'); } }
@@ -486,7 +504,7 @@ class Training {
     /** A blow was answered, or knocked out of the hands that were making it: breath comes back to whoever did it. */
     onRead(f, how) {
         if (f.net || this.t - (f.readAt ?? -9) < TEMPO.read.gap) return;
-        f.readAt = this.t;
+        f.readAt = this.t; if (this.moves.great.fill(f, GREAT.full.read)) this.onWill(f);
         breathe(f, -TEMPO.read.back);
         if (f.hero) { this.panel.read(); if (how === 'broke') this.sound('chime'); }
     }
@@ -540,6 +558,7 @@ class Training {
         const g = this.g;
         if (this.asked > 0 && (this.asked -= dt) <= 0) this.panel.setup.match();
         this.hands.update(dt);
+        this.stage.update(dt);
         this.moves.update(dt);
         // The thumb resting: a hold. Over a few frames too: one long frame is not a rest.
         const t = this.touch, now = performance.now();
@@ -562,8 +581,8 @@ class Training {
             if (g.vitals.health <= 1.01 && !g.vitals.invulnerable) { this.hero.out = true; if (O.online) this.versus.down(); else this._end(false); }
             else if (!O.passive && !O.online && !this.fighters.some(f => this.moves.enemy(this.hero, f))) this._end(true);
             if (!O.passive) g.vitals.since = 0;                      // no healing by waiting, mid-fight
-        } else if ((this.over.t += dt) > ROUND.again && !O.online) this.start();
-        if (!this.over) { if (O.passive && !O.lessons && this.moves.great.fill(this.hero, dt / GREAT.full.idle)) this.onWill(this.hero); }
+        } else if ((this.over.t += dt) > ROUND.again && !O.online) this.start(true);
+        if (!this.over && !O.lessons) for (const f of O.passive ? [this.hero] : this.fighters) if (f.alive && this.moves.great.fill(f, dt / (O.passive ? GREAT.full.idle : GREAT.full.clock))) this.onWill(f);
         this._camera(dt);
         const due = this.set.rings !== 'on' || this.over || this.hero.held ? null : this.moves.due(this.hero);
         if (due && !this.due && this.t - (this.dueAt ?? -9) > WARN.now) { this.dueAt = this.t; this.panel.due(due); this.sound('menu'); }
@@ -584,7 +603,9 @@ class Training {
         }
         const up = Math.atan2(q.y - p.y - 1, Math.max(2, d)), want = Math.max(-0.12, V ? V.cam.pitch : CAM.pitch - Math.max(0, up) * 0.75);
         cam.pitch += (want - cam.pitch) * (1 - Math.exp(-CAM.rate * dt));
-        if (!V) cam.dist += (CAM.dist - cam.dist) * (1 - Math.exp(-2 * dt));
+        // In on a blow at once, and slowly out again (CameraRig: in fast, out slow).
+        this.near = (this.near || 0) * Math.exp(-3.2 * dt);
+        if (!V) { const want = CAM.dist * (1 - BLOW.near * this.near); cam.dist += (want - cam.dist) * (1 - Math.exp(-(want < cam.dist ? 22 : 2) * dt)); }
     }
     /** What each motion casts now, for the list on screen: [{ motion, el, name }]. */
     list() {
@@ -602,12 +623,12 @@ class Training {
         removeEventListener('keydown', this._key);
         this.letGo();
         this.hands.dispose();
-        this.moves.dispose();
+        this.moves.dispose(); this.stage.dispose(); this.g.cam.baseFov = this.fov;
         this.panel.dispose();
         this.g.vitals.soften = null;
     }
 }
-const _aim = new THREE.Vector3();
+const _aim = new THREE.Vector3(), LIT = { fire: 0xff6a24, water: 0x3fc4f4, earth: 0xffb04a, air: 0xa8f4e0 };
 
 // The side a stroke went to: 1 to the right.
 const _side = pts => pts.at(-1).x < pts[0].x ? -1 : 1;

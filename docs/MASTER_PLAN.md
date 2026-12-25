@@ -153,7 +153,7 @@ Water that runs ─────┬─> Current, floods, boats
 4. **After D-027 is in:** the Unmoored, two act bosses, Hush, Catch the fall.
 5. **Big rocks, one at a time, each its own decision:** Cael in Blender · music · water that runs.
 
-**What I'd leave alone:** more arena moves (since then, asked for: forty more, D-042, and four great ones that change the ring, D-043), a bigger map, crafting, a sixth kingdom. None of them makes anyone care more about Cael.
+**What I'd leave alone:** more arena moves (since then, asked for: forty more, D-042, four great ones that change the ring, D-043, and the look and weight of all of them, D-044), a bigger map, crafting, a sixth kingdom. None of them makes anyone care more about Cael.
 
 ## The one question, answered
 

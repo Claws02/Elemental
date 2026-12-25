@@ -179,6 +179,8 @@ export const MOODS = {
     sea:   { skyHigh: 0x2f82c4, skyLow: 0xc8e6ec, fogNear: 30, fogFar: 105, sun: 0xfff0d8, sunI: 1.8, hemiSky: 0xd8ecff, hemiGround: 0x6a7a7a, hemiI: 0.74, exposure: 1.0, cloud: 0.65 },
     peaks: { skyHigh: 0x2a68b8, skyLow: 0xcfe2f2, fogNear: 34, fogFar: 115, sun: 0xfff6e8, sunI: 2.1, hemiSky: 0xe4eef8, hemiGround: 0xa0a8ac, hemiI: 0.78, exposure: 0.98, cloud: 0.6 },
     glare: { skyHigh: 0x3c8cd0, skyLow: 0xf2dcb4, fogNear: 34, fogFar: 115, sun: 0xfff2d8, sunI: 2.2, hemiSky: 0xd8e2f0, hemiGround: 0x9a7a50, hemiI: 0.66, exposure: 0.82, cloud: 0.3 },
+    // The Training Arena (training/Stage.js): the end of a clear day, the sun low beyond whoever you face.
+    arena: { skyHigh: 0x27477c, skyLow: 0xf2b27a, fogNear: 38, fogFar: 135, sun: 0xffbe7c, sunI: 2.35, hemiSky: 0xb4c2e6, hemiGround: 0x7a604c, hemiI: 1.0, exposure: 1.08, cloud: 0.62, dir: [-22, 14, -13] },
     // While a great move stands over the Training Arena (training/Great.js): everything else steps back for it.
     greatfire:  { skyHigh: 0x1c1022, skyLow: 0x7a3420, fogNear: 26, fogFar: 92, sun: 0xff8a50, sunI: 0.42, hemiSky: 0x7a5a72, hemiGround: 0x54281c, hemiI: 0.42, exposure: 1.06, cloud: 0.9, stars: 0.2 },
     greatwater: { skyHigh: 0x14384e, skyLow: 0x6fa6ae, fogNear: 24, fogFar: 88, sun: 0xcfeef0, sunI: 1.0, hemiSky: 0x9cc8d8, hemiGround: 0x3c5458, hemiI: 0.74, exposure: 1.02, cloud: 0.95 },

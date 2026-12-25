@@ -3,7 +3,7 @@
 // ============================================================
 
 export const JUICE = {
-    stop: { catch: 35, shatter: 45, slam: 55, phase: 55, heavy: 25, great: 110, last: 260 },      // milliseconds the world holds its breath on a blow (hitstop)
+    stop: { catch: 35, shatter: 45, slam: 55, phase: 55, heavy: 25, blow: 40, hard: 80, great: 110, last: 260 },      // milliseconds the world holds its breath on a blow (hitstop)
     shake: { decay: 1.7, offset: 0.32, roll: 0.035, freq: 22, far: 28 },  // trauma per second; metres; radians; Hz; falloff
     flares: 40, rings: 24, decals: 48,
     decalLife: 22,                                                         // seconds a mark stays

@@ -53,7 +53,7 @@ jobs:
           - group: arena-sets
             probes: sets:moves,mine sets:ways,others
           - group: arena-great
-            probes: great:lead great:ways,bots,cost
+            probes: great:lead great:ways,bots,cost arena
           - group: arena-lessons-1
             probes: training:12,13,14 swing
           - group: arena-lessons-2

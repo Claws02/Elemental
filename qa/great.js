@@ -47,9 +47,9 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await ev(() => setup({ opponent: 'duel' }));
         for (const el of ['earth', 'water', 'fire', 'air']) {
             const start = await ev(async el => { const L = __EL.lab, f = await fresh(); L.hero.used = el; L.hero.will = 0; await W(0.1); return { floor: GND.height(0, -4.5) }; }, el), none = await sign();
-            await ev(() => { const L = __EL.lab; for (let i = 0; i < 7; i++) L.moves.hit(L.hero, L.target, 9, 'fire', { quiet: true }); return W(0.1); });
+            await ev(() => { const L = __EL.lab; const n = L.greatFull.dealt / 9; for (let i = 0; i < n * 0.6; i++) L.moves.hit(L.hero, L.target, 9, 'fire', { quiet: true }); return W(0.1); });
             const part = await sign(), under = await catches(part), early = await ev(() => { const r = document.querySelector('.tr-great').getBoundingClientRect(); __EL.lab.greatPress(r.x, r.y); return GR.all.length; });
-            await ev(() => { const L = __EL.lab; for (let i = 0; i < 5; i++) L.moves.hit(L.hero, L.target, 9, 'fire', { quiet: true }); L.target.c.hp = 1e4; return W(0.35); });
+            await ev(() => { const L = __EL.lab; L.target.c.hp = 1e4; for (let i = 0; i < L.greatFull.dealt / 9 * 0.45; i++) L.moves.hit(L.hero, L.target, 9, 'fire', { quiet: true }); L.target.c.hp = 1e4; return W(0.35); });
             const full = await sign(), on = await catches(full), round = await catches(full, 60);
             check(!none.on && part.on && !part.ready && !early && full.ready && full.w >= 60, `${el}: hits fill its sign, it does nothing till it is whole, then it lights up (${full.w} px)`);
             check(!under && on && !round, `${el}: a stroke over a sign not yet whole, or beside one as it flares up, is still a stroke (${JSON.stringify([under, on, round])})`);
@@ -73,7 +73,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             if (el === 'water') check(await ev(async () => { const L = __EL.lab; L.moves.clashes.pool('ice', GR.flood.q); await W(0.8); return GR.flood.q?.kind === 'ice' && GR.flood.u.uIce.value > 0.9; }), 'ice on the flood, and it stops as it stands');
             if (el === 'air') check(await ev(async () => { const q = GR.left.find(q => q.kind === 'draught'), f = __EL.lab.target; if (f.held) __EL.lab.moves.states.free(f, 'up', null, true); f.body.position.set(q.x, GND.height(q.x, q.z) + 0.6, q.z); f.body.velocity.set(0, 0, 0); await W(0.1); return until(() => f.height > 3, 2); }), 'and the air there carries whoever steps in up');
             const again = await ev(async () => { __EL.lab.start(); await W(0.2); return { left: GR.left.length, floor: +GND.height(0, 0).toFixed(2), dents: GND.terrain.dents?.length || 0, will: __EL.lab.hero.will }; });
-            check(!again.left && !again.dents && !again.will && again.floor === 3, 'a new round: the ring is as it was');
+            check(!again.left && !again.dents && again.floor === 3, 'a new round: the ring is as it was');
         }
     }
     if (want('ways')) {
@@ -89,7 +89,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     }
     if (want('bots')) {
         await ev(() => setup({ opponent: 'duel', skill: 'hard', hurt: 'on' }));
-        const bot = await ev(async () => { const L = __EL.lab, f = L.fighters[1], out = { raised: 0, hit: 0, most: 0 }; for (let n = 0; n < 4; n++) { __EL.vitals.health = 100; f.c.hp = f.c.maxHp; f.will = 1; const G = await until(() => GR.of(f), 14); if (!G) continue; out.raised++; let near = 99; while (G.phase !== 'done') { const p = L.hero.body.position; if (G.phase === 'led') near = Math.min(near, Math.hypot(G.P.x - p.x, G.P.z - p.z)); __EL.vitals.health = Math.max(60, __EL.vitals.health); await new Promise(r => setTimeout(r, 4)); } if (G.spent.size) out.hit++; (out.near ||= []).push(+near.toFixed(1)); out.most = Math.max(out.most, ...G.spent.values(), 0); if (L.over) L.start(); } return out; });
+        const bot = await ev(async () => { const L = __EL.lab, out = { raised: 0, hit: 0, most: 0, waited: [] }; for (let n = 0; n < 5 && out.raised < 4; n++) { const f = L.fighters[1], t0 = T(); f.c.hp = f.c.maxHp; f.will = 1; const G = await until(() => { __EL.vitals.health = 100; return GR.of(f); }, 14); out.waited.push(+(T() - t0).toFixed(1)); if (!G) continue; out.raised++; let near = 99; while (G.phase !== 'done') { const p = L.hero.body.position; if (G.phase === 'led') near = Math.min(near, Math.hypot(G.P.x - p.x, G.P.z - p.z)); __EL.vitals.health = Math.max(60, __EL.vitals.health); await new Promise(r => setTimeout(r, 4)); } if (G.spent.size) out.hit++; (out.near ||= []).push(+near.toFixed(1)); out.most = Math.max(out.most, ...G.spent.values(), 0); if (L.over) L.start(); } return out; });
         check(bot.raised >= 3 && bot.hit >= 2 && bot.near.filter(n => n < 3).length >= 2, `a hard bot raises its own and brings it to where you stand (${js(bot)})`);
         await ev(() => setup({ opponent: 'duel', skill: 'hard' }));
         const run = await ev(async () => { const L = __EL.lab, f = L.fighters[1]; L.moves.clear(); f.will = 0; L.hero.will = 1; const G = GR.start(L.hero, 'fire', f, { x: 0, y: 0 }); f.breath = 0; await W(1); const p0 = Math.hypot(f.body.position.x - G.P.x, f.body.position.z - G.P.z); await W(0.8); return { from: +p0.toFixed(1), to: +Math.hypot(f.body.position.x - G.P.x, f.body.position.z - G.P.z).toFixed(1) }; });

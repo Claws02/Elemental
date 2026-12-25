@@ -630,7 +630,7 @@ class Creature {
             // Struck: white-hot, once, dying away. About to strike: it kindles, brighter as the blow nears.
             const hit = this.flash / 0.15, tell = this._tell();
             this.tell = tell;
-            if (hit > 0) { m.emissive.setRGB(1, 0.62, 0.35); m.emissiveIntensity = 1.1 * hit; }
+            if (hit > 0) { if (this.flashIn) m.emissive.setHex(this.flashIn); else m.emissive.setRGB(1, 0.62, 0.35); m.emissiveIntensity = (this.flashIn ? 0.75 : 1.1) * hit; }
             else { m.emissive.setRGB(1, 0.3, 0.06); m.emissiveIntensity = tell * (0.45 + 0.25 * Math.sin(T * 26)); }
             if (this.soaked) m.color.setScalar(0.6); else m.color.setScalar(1);
             const c = this.model.ownMaterials.cloth; if (c) { c.emissive.copy(m.emissive); c.emissiveIntensity = m.emissiveIntensity; c.color.copy(m.color); }

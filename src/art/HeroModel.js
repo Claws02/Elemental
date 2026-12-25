@@ -368,7 +368,8 @@ export class HeroAnimator {
     /** Both arms up from low: the ground answering (a stone pulled, a column raised). */
     lift() { this.liftT = 0; }
     /** Struck: knocked back a step, guard up. */
-    flinch() { this.flinchT = 0; }
+    /** Struck: `k` how hard (1 as ever), `turn` −1..1 the side it came from. */
+    flinch(k = 1, turn = 0) { this.flinchT = 0; this.flinchK = k; this.flinchY = turn; }
     /** Feet down after a fall at `v` m/s: the knees take it. */
     land(v) { if (v < 3.5) return; this.landT = 0; this.landK = Math.min(1, (v - 3.5) / 8); this.squashV -= 1.5 + this.landK * 3.5; }
     jump() { this.jumpT = 0; this.squashV += 2.4; }
@@ -517,11 +518,11 @@ export class HeroAnimator {
         // Flinching: knocked back, head snapped, the guard thrown up; it passes.
         if (this.flinchT >= 0) {
             this.flinchT += dt;
-            const t = this.flinchT, k = t < 0.06 ? t / 0.06 : Math.max(0, 1 - (t - 0.06) / 0.3);
+            const t = this.flinchT, F = this.flinchK ?? 1, long = 0.3 * Math.max(1, F * 1.25), k = (t < 0.06 ? t / 0.06 : Math.max(0, 1 - (t - 0.06) / long)) * Math.min(1, F), more = Math.max(0, F - 1) * k;
             snap = Math.max(snap, 2.4);
-            T.spineX = _lerp(T.spineX, -0.32, k); T.neckX = _lerp(T.neckX, 0.35, k); T.hipsY -= 0.05 * k;
+            T.spineX = _lerp(T.spineX, -0.32, k) - 0.42 * more; T.neckX = _lerp(T.neckX, 0.35, k) + 0.3 * more; T.hipsY -= 0.05 * k + 0.16 * more; T.spineY = (T.spineY || 0) + (this.flinchY || 0) * (0.35 * k + 0.5 * more);
             T.shX = T.shX.map(v => _lerp(v, -1.3, k)); T.elX = T.elX.map(v => _lerp(v, -1.7, k)); T.shZ = [_lerp(T.shZ[0], -0.25, k), _lerp(T.shZ[1], 0.25, k)];
-            if (t > 0.36) this.flinchT = -1;
+            if (t > 0.06 + long) this.flinchT = -1;
         }
         // Landing: the knees take it, deeper the harder the fall, and spring back.
         if (this.landT >= 0) {

@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-044 | The arena at sunset, moves with volume and weight, and great moves that take a while | proposed (built, unplayed) | 2026-12-25 |
 | D-043 | Great moves: one for each element, as big as the arena, led by the thumb | proposed (built, unplayed) | 2026-12-24 |
 | D-042 | Your own moves: forty more, and what each stroke does is yours to choose | proposed (built, unplayed) | 2026-12-24 |
 | D-041 | The arena's screens: the match in one place, and no sandbox | decided (built, unplayed) | 2026-12-24 |
@@ -531,6 +532,21 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-044 A place worth fighting in, moves worth looking at            Status: proposed 2026-12-25 (asked for: "Let's see what we can do for our regular moves as well to make them feel real and extraordinary. Let's make a completely visually appealing game. Also, the special moves should take a while to charge up"); built, unplayed. Arena and duels only.
+
+Question:    Why did the ordinary moves look like less than they are, and what would make one blow feel like one?
+Player fantasy served:   it was me who did that
+Found, by filming all 120:  noon light from above, so nothing had a shape; a camera so far off that a shot was a dot; a bare floor that answered nothing; explosions of see-through sprites, with no body to them; rocks like dice; and a blow that changed a number and nothing else.
+Decision:    look at the whole picture, not at 120 effects.
+The place:   a ring of standing stones at sunset (`Stage.js`): low sun, long shadows, eight bowls of fire, a floor laid in rings with runes cut in it. The stones stop shots and people. The floor is part of the fight: a strong blow lights its lines from where it landed outwards, in the colour of what did it.
+The matter:  `Bursts.js`. Fire, dust, spray and steam are solid billows that swell and are eaten away, lit by the sun, not smoke pictures. Water goes up in ropes and comes down, and a wave has a lip and breaks. Stone is cut in flat faces. Whatever moves fast leaves a line: a shot, a hand, a body. That shows the shape of the swing.
+The weight:  a strong blow (12 and up) stops the world a moment, brings the camera in, and bends whoever it hits the way it came. A weak one does none of it, or none of it would mean anything.
+The charge:  a great move took a round. Now it is about a minute of hard fighting, two if you hang back; it stays with you from round to round; thirds are marked and told; and whoever has one gathering shows it on their body, so it can be seen coming.
+Numbers:     no move's harm, reach or speed was changed, so D-036 and D-042 can still be judged as they are.
+Phone:       two more draw calls for all of the matter, and the whole place about ten. A solid billow is drawn once a pixel where twenty sprites were drawn twenty times.
+Untested:    a phone's graphics chip; whether the camera coming in is welcome fifty times in a match.
+Falsify:     somebody turns away from the shaking, or can't find the other fighter against the sunset.
 
 ### D-043 Great moves            Status: proposed 2026-12-24 (asked for: "Let's really see what we're able to do, push the possibilities of what moves can be done. Those were good, but they can be amazing"); built, unplayed. Arena and duels only.
 

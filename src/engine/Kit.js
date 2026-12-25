@@ -168,14 +168,17 @@ const _crownMaterial = () => dress(new THREE.MeshLambertMaterial({ vertexColors:
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.22, 0.7), top * sunny * 0.75);
 }`);
 } });
+/** A floor laid in rings: uRing (x, z, how far, on); uPulse (x, z, how far out it has run, how bright) and its colour. Off everywhere but the arena (training/Stage.js). */
+export const inlay = { uRing: { value: new THREE.Vector4(0, 0, 1, 0) }, uPulse: { value: new THREE.Vector4(0, 0, 0, 0) }, uPulseCol: { value: new THREE.Color(1, 1, 1) } };
 /**
  * The ground's: vertex colours, with what the land is made of drawn in from where it lies. `aKind` (per corner):
  * x paving, y sand and snow (wind ripples), z how green. A steep face shows the rock's layers. Texture reads only.
  */
 const _groundMaterial = () => dress(new THREE.MeshLambertMaterial({ vertexColors: true }), { tile: false, rim: 0.05, key: '-ground', also: sh => {
+    Object.assign(sh.uniforms, inlay);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aKind; varying vec3 vKind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = aKind;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vKind; vec3 gTilt;
+varying vec3 vKind; vec3 gTilt; uniform vec4 uRing, uPulse; uniform vec3 uPulseCol;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }`).replace('#include <color_fragment>', `#include <color_fragment>
 {   vec2 w = vKitP.xz; float cliff = smoothstep(0.74, 0.56, abs(normalize(vKitN).y));
     vec3 far = texture2D(uTile, w * 0.013).rgb - 0.5, mid = texture2D(uTile, w.yx * 0.071 + 0.3).rgb - 0.5;
@@ -187,6 +190,32 @@ float gHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }`
     gTilt = vec3(near.r + grit.r * 0.8, 0.0, near.g + grit.g * 0.8) * 0.5 * flat1;
     // Paving: rows of worn stones, no two the same length or shade, moss and dirt in the joints.
     float pave = vKind.x * flat1;
+    float inR = length(w - uRing.xy), inside = uRing.w * flat1 * smoothstep(uRing.z + 0.15, uRing.z - 0.15, inR);
+    if (inside > 0.01) {
+        // Laid in rings, each its own number of stones, cut to fit; two bands of paler stone with signs let into them.
+        vec2 o = w - uRing.xy; float R = inR + near.r * 0.05, ring = floor(R / 1.24), f1 = fract(R / 1.24), an = atan(o.y, o.x) / 6.2832 + 0.5, cnt = max(5.0, floor((ring + 0.5) * 1.24 * 6.2832 / (1.5 + 0.7 * gHash(vec2(ring, 4.0)))));
+        float s1 = an * cnt + gHash(vec2(ring, 9.0)), id1 = mod(floor(s1), cnt), f2 = fract(s1), wide = (ring + 0.5) * 7.79 / cnt, aa = length(fwidth(w)) + 0.012;
+        float e = min(min(f1, 1.0 - f1) * 1.24, min(f2, 1.0 - f2) * wide), r = gHash(vec2(id1, ring)), joint = smoothstep(0.028 + aa * 0.8, 0.008, e) * smoothstep(0.7, 0.15, aa);
+        float b1 = smoothstep(0.62, 0.56, abs(inR - uRing.z * 0.33)), b2 = smoothstep(0.8, 0.74, abs(inR - uRing.z * 0.89)), band = max(b1, b2);
+        vec3 slab = mix(vec3(0.078, 0.084, 0.08), vec3(0.15, 0.146, 0.125), r) * (1.0 + near.b * 0.4 + grit.b * 0.6 + mid.b * 0.3 + far.b * 0.5);
+        slab *= mix(vec3(1.0), mix(vec3(0.86, 0.98, 1.0), vec3(1.1, 1.0, 0.84), gHash(vec2(id1, ring + 40.0))), 0.8);
+        slab *= 1.0 - 0.62 * joint; slab += vec3(0.05, 0.045, 0.036) * smoothstep(0.085, 0.04, e) * (1.0 - joint);      // worn edges catch the light
+        slab = mix(slab, vec3(0.03, 0.045, 0.018), joint * smoothstep(0.02, 0.22, far.b + mid.b) * 0.8);
+        // The bands: a sign every so often, of strokes chosen by where it is.
+        float bw = b2 > b1 ? 0.8 : 0.62, br = b2 > b1 ? uRing.z * 0.89 : uRing.z * 0.33, bn = floor(br * 6.2832 / (bw * 1.7)), bs = an * bn, bi = floor(bs); vec2 q = vec2((fract(bs) - 0.5) * 1.7, (inR - br) / bw) * 1.1;
+        float h1 = gHash(vec2(bi, bn)), h2 = gHash(vec2(bi, bn + 3.0)), h3 = gHash(vec2(bi, bn + 7.0));
+        float g1 = min(abs(q.x) + max(0.0, abs(q.y) - 0.5) * 3.0, abs(q.y - (h1 - 0.5) * 0.7) + max(0.0, abs(q.x) - 0.34) * 3.0);
+        float g2 = abs(length(q - vec2(0.0, (h2 - 0.5) * 0.4)) - 0.2 - 0.14 * h3), g3 = abs(abs(q.x) - 0.36 + abs(q.y) * (h3 - 0.2)) + max(0.0, abs(q.y) - 0.5) * 3.0;
+        float gl = h1 < 0.4 ? min(g1, g2) : h1 < 0.7 ? min(g2, g3) : min(g1, g3), sign = smoothstep(0.075 + aa, 0.03, gl) * step(abs(q.x), 0.72) * smoothstep(0.5, 0.1, aa);
+        vec3 pale = vec3(0.3, 0.27, 0.22) * (0.85 + 0.3 * h2 + near.b * 0.7 + grit.b * 0.6) * (1.0 - 0.5 * smoothstep(0.05 + aa, 0.02, abs(abs(inR - br) - bw + 0.07))) * (1.0 - 0.72 * sign);
+        slab = mix(slab, pale, band);
+        diffuseColor.rgb = mix(diffuseColor.rgb, slab, inside);
+        gTilt += (vec3(gHash(vec2(id1, ring + 1.0)) - 0.5, 0.0, gHash(vec2(id1, ring + 2.0)) - 0.5) * 0.16 + vec3(near.r, 0.0, near.g) * 0.7) * inside;
+        // What a strong blow leaves running outward: a line of light in every joint and sign it passes.
+        float pd = length(w - uPulse.xy) - uPulse.z, wave = uPulse.w * smoothstep(-5.0, 0.0, pd) * smoothstep(0.5, 0.0, pd);
+        totalEmissiveRadiance += (uPulseCol * wave * (joint * 1.5 + sign * band * 4.0 + 0.045) + vec3(1.0, 0.62, 0.26) * sign * band * 0.16) * inside;
+        pave *= 1.0 - inside;
+    }
     if (pave > 0.01) {
         vec2 s = w * 0.95 + near.rg * 0.16; float row = floor(s.y), len = 0.62 + 0.3 * gHash(vec2(row, 3.0));
         s.x = s.x * len + gHash(vec2(row, 7.0)) * 9.0; vec2 id = vec2(floor(s.x), row), f = fract(s);
