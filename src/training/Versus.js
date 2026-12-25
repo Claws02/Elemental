@@ -388,7 +388,7 @@ export class Versus {
         this._claim(t);
     }
     // s left to choose: so long since the last change, and no more than so long in all. (`last`: when whoever it is last changed anything.)
-    _left(t, last = 0) { return Math.min(Math.max(this.since, last || 0) + DUEL.pick, this.since + DUEL.dress) - t; }
+    _left(t, last) { return Math.min(Math.max(this.since, last || this.since) + DUEL.pick, this.since + DUEL.dress) - t; }
     // The other one has gone quiet: after a while, say so to the referee, who knows how long it has been.
     _claim(t) {
         if (!this.link || !['fight', 'pick'].includes(this.phase) || t - (this.asked || 0) < 3) return;
