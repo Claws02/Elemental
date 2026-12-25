@@ -16,7 +16,7 @@ import { BEHAVIOURS } from '../creatures/Behaviours.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { elementFor } from './Motions.js';
-import { BOT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, TEMPO, wayOf } from '../data/training.js';
+import { BOT, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, TEMPO, wayOf } from '../data/training.js';
 import { moveAt, places } from './Sets.js';
 import { breathe, takes } from './Tempo.js';
 import { swung } from './Swing.js';
@@ -29,7 +29,7 @@ class Fighter {
     constructor(id, name, side) { Object.assign(this, { id, name, side, charge: null, posing: null, guard: null, slowT: 0, heldT: 0, hiddenT: 0, rush: null, ride: null,
         held: null, casting: null, restT: 0, breath: 1, winded: false, last: null, wetT: 0, mudT: 0, chill: 0, rootT: 0, blindT: 0 }); }
     /** Can a move be made now? Not while another is, nor right after it, nor held (States.js). */
-    get ready() { return !this.casting && !this.rush && !this.ride && !this.held && this.restT <= 0; }
+    get ready() { return !this.leads && !this.casting && !this.rush && !this.ride && !this.held && this.restT <= 0; }
     /** The chest: what moves aim at. */
     at(out = new THREE.Vector3()) { const p = this.body.position; return out.set(p.x, p.y + this.chest, p.z); }
     /** Their own water, at the hip; null for a beast. */
@@ -174,6 +174,14 @@ export function think(arena, { passive = false } = {}) {
         const d = Math.max(0.01, _v.length()), to = _v.clone().divideScalar(d);
         if (me.rush) { c._face(Math.atan2(to.x, to.z), 12 * dt); return; }
         if (me.casting) { c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        // A great move: theirs, led as your thumb would lead it; or yours, and they run from it.
+        const G = arena.moves.great, on = G.against(me);
+        if (me.leads) { _great(G, c, foe, S, dt); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        if (S.great && d < 20 && me.ready && G.ready(me) && Math.random() < S.great * dt) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) return; }
+        if (on) {
+            const x = c.pos.x - on.P.x, z = c.pos.z - on.P.z, l = Math.hypot(x, z) || 1;
+            if (l < 7) { const s = c.orbitDir, o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz); _w.set(x / l - z / l * s * 0.7, 0, z / l + x / l * s * 0.7); if (out > BOT.leash - 3) { _w.x -= ox / out * 1.6; _w.z -= oz / out * 1.6; } move(_w.normalize(), BOT.speed * (1 + 0.45 * S.aim)); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        }
         if (me.ride) { _steer(arena, me, foe, to, d, dt); return; }
         // Now and then, up on their element: the one in their hands, or their own (as yours is).
         if (me.ready && me.breath > 0.75 && c.wait > 0.2 && d < 16 && Math.random() < S.ride * dt) { if (arena.moves.rides.start(me, arena.rideOf(me), foe)) { c.rideT = 1.4 + Math.random() * 2; c.turnT = 0; return; } }
@@ -207,6 +215,14 @@ export function think(arena, { passive = false } = {}) {
         if (c.go && next && me.ready && !me.winded && d < 14) { c.go = false; const stance = next.motion === 'down' && d < 4.5 && Math.random() < 0.5 ? 'toward' : 'still'; if (_cast(arena, me, null, foe, { motion: next.motion, stance, el: _el(me, next.motion) }, S.windup, next.motion === 'side' ? -me.sided.way : 0)) { c.wait = S.every * (0.75 + Math.random() * 0.5); return; } }
         if (c.wait <= 0 && me.ready && !me.winded && d < 20 && _cast(arena, me, Math.random() < BOT.careful ? 'guard' : d < 5 ? 'near' : 'far', foe, undefined, S.windup)) c.wait = S.every * (0.75 + Math.random() * 0.5);
     };
+}
+
+// Its thumb: after where they are and are going, as well as they can; and off, once it is over them.
+function _great(great, c, foe, S, dt) {
+    const G = great.of(c.fighter); if (!G) return;
+    const B = c.thumb, p = foe.body.position, v = foe.body.velocity, x = p.x + v.x * 0.35 * S.aim - G.C.x, z = p.z + v.z * 0.35 * S.aim - G.C.z, k = Math.min(1, dt * (1.5 + 5 * S.aim)), of = 1 / GREAT.reach, lim = q => Math.max(-1, Math.min(1, q));
+    B.x += (lim((x * G.side.x + z * G.side.z) * of) - B.x) * k; B.y += (lim((x * G.f.x + z * G.f.z) * of) - B.y) * k;
+    if (G.phase === 'led' && G.t > B.let && (Math.hypot(p.x - G.P.x, p.z - G.P.z) < 2.6 || G.t > B.let + 1.8)) great.let(G);
 }
 
 // Riding: round the foe, or through them; up out of the way of what comes; off it when they have had enough.

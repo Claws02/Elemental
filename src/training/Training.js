@@ -18,7 +18,7 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS } from '../data/training.js';
+import { GREAT, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS } from '../data/training.js';
 import { beat, elementFor, elementsOf, readMotion, readStance, nextInString, strokeEnd } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
 import { Moves } from './Moves.js';
@@ -100,7 +100,7 @@ class Training {
         this.letGo(); this.moves.clear();
         for (const f of this.fighters.slice(1)) if (g.creatures.all.includes(f.c)) g.creatures._remove(f.c);
         this.fighters = [this.hero];
-        this.over = null; this.unlock();
+        this.over = null; this.thumb = null; this.g.cam.play(null); this.unlock();
         this.tally = { casts: 0, landed: 0, taken: 0, t: 0 };
         this.round++;
         const b = g.player.body;
@@ -145,10 +145,17 @@ class Training {
         if (this.over) return;
         this.letGo();
         this.over = { won, t: 0 };
+        this._last(won ? this.target || this.fighters.find(f => !f.hero) : this.hero);
         const k = this.set.lock === 'off' ? 'free' : this.set.movement, T = this.tally, r = this.results[k] ||= { played: 0, won: 0, casts: 0, landed: 0, taken: 0 };
         r.played++; r.won += won ? 1 : 0; r.casts += T.casts; r.landed += T.landed; r.taken += Math.round(T.taken);
         _write(this);
         this.panel.say(won ? 'You win' : 'Knocked out', null, `${T.casts ? `${T.landed} of ${T.casts} attacks landed · ` : ''}${Math.round(T.taken)} damage taken · ${Math.round(T.t)} s`, ROUND.again);
+    }
+    /** The last blow, seen from beside it: slowly round whoever it felled. */
+    _last(f) {
+        const p = f?.body.position; if (!p) return;
+        const y = this.g.cam.yaw + 0.75, at = (a, d, h) => ({ x: p.x + Math.sin(a) * d, y: p.y + h, z: p.z + Math.cos(a) * d }), look = { x: p.x, y: p.y + 0.35, z: p.z };
+        this.g.juice.stop('last', p); this.g.cam.play({ from: at(y, 6.4, 2.1), to: at(y + 0.85, 4.2, 0.9), look, secs: 1.9, hold: 0.3 });
     }
     choose(key, value) {
         if (!CHOICES[key].includes(value)) return;
@@ -228,6 +235,7 @@ class Training {
     press(x, y, at = performance.now()) {
         if (this.versus?.waiting) return true;
         if (this.over) return this.on;
+        if (this.hero.leads) { this.touch = { spent: true }; return true; }
         // Held, a touch is a struggle; and in ice, the motion it makes may be the way out (release).
         if (this.hero.held) { this.moves.states.struggle(this.hero); this.touch = { grip: true, pts: [{ x, y }], far: 0, still: 0 }; return true; }
         // What is flying at you, under the finger: caught, and from here on the game's own (Hands.js).
@@ -365,6 +373,43 @@ class Training {
         this.panel.say(HOLDS[el].name, el);
         this.coach?.did('hold', el);
     }
+    // ---- the sign beside the thumb: a great move (Great.js) ------------------------------------------------------
+
+    /** Which it is now: what is in your hands, if it is one of yours; or the one a swipe up is. */
+    get greatEl() { const h = this.hero; return this.moves.great.of(h)?.el || (Object.values(this.home).includes(h.used) ? h.used : this.home.up); }
+    greatPress(x, y) {
+        const h = this.hero; if (this.over || this.versus?.waiting || h.leads) return false;
+        if (!this.target) { const f = this.nearest(h); if (!f) return false; this.lock(f); }
+        this.letGo(); this.queued = null;
+        const el = this.greatEl, B = { x: 0, y: 0 };
+        if (!h.ready || !this.moves.great.start(h, el, this.target, B)) { this.panel.hint((h.will || 0) < 1 ? 'Not yet. Fighting fills it: hit, and be hit.' : 'In a moment.'); return false; }
+        this.thumb = { B, x, y }; this.touch = null; this.panel.trail(null);
+        return true;
+    }
+    /** As far as the thumb goes from wherever it is, it leads: at the edge of the reach, turning back is at once. */
+    greatDrag(x, y) {
+        const T = this.thumb; if (!T) return;
+        const B = T.B, k = 1 / GREAT.thumb; B.x += (x - T.x) * k; B.y -= (y - T.y) * k; T.x = x; T.y = y;
+        const l = Math.hypot(B.x, B.y); if (l > 1) { B.x /= l; B.y /= l; }
+        if (this.live) this.versus.bent({ ...B, on: true });
+    }
+    greatRelease() { const T = this.thumb; this.thumb = null; const G = this.moves.great.of(this.hero); if (T && G) this.moves.great.let(G); }
+    onWill(f) { if (!f.hero) return; this.sound('chime'); this.panel.great(); if (!this.toldGreat && !this.coach) { this.toldGreat = true; this.panel.hint('Your great move is ready. Press its sign, drag to lead it, and let go to bring it down.'); } }
+    onGreat(by, G) {
+        if (by.hero) { this.tally.casts++; this.panel.say(G.D.name, G.el, 'drag to lead it, let go to bring it down', 1.6); if (this.live) this.versus.great(G); }
+        else this.panel.say(G.D.name, G.el, !this.moves.enemy(by, this.hero) ? '' : (this.hero.will || 0) >= 1 ? 'answer it with your own!' : 'run, or strike whoever leads it', 1.6);
+    }
+    /** It has taken up what lay in its way. */
+    onGreatFed(G, F) { if (G.by.hero || G.target === this.hero) this.panel.combo(F.name, [G.el, G.fed === 'ice' ? 'water' : G.fed]); }
+    /** Whether this phone says how two of them met: online, the first seat's does, for both. */
+    judges() { return !this.live || this.versus.seat === 0; }
+    onGreatMeet(a, b, r) { if (this.live) this.versus.met(a.by.hero ? r.a : r.b, a.by.hero ? r.b : r.a); }
+    onGreatLet(by, G) { if (by.hero && this.live) this.versus.greatEnd(G); }
+    onGreatOver(by, G, how) {
+        if (!by.hero) return;
+        this.thumb = null; if (this.live) this.versus.bent({ x: 0, y: 0, on: false });
+        if (how === 'done') { if (G.spent.size) this.tally.landed++; this.coach?.did('great'); } else { this.panel.say(how === 'met' ? 'They met, and yours is gone' : 'Lost hold of it', G.el, G.D.name); if (this.live) this.versus.greatEnd(null); }
+    }
     // ---- carried by it (Ride.js) ------------------------------------------------------------------------------
 
     /** What somebody rides: the element in their hands, if it is one of theirs; or the one a swipe up is. */
@@ -413,7 +458,7 @@ class Training {
     spent() { this.panel.say('Out of breath', null, 'slower until the ring fills'); this.sound('gust'); }
     /** Whatever is in the hands, by motion or by the game's own controls, is dropped: the hero has been taken hold of. */
     dropAll() {
-        this.letGo(); this.queued = null; this.panel.trail(null);
+        this.letGo(); this.queued = null; this.thumb = null; this.panel.trail(null);
         const busy = !['idle', 'done'].includes(this.g.intent.state);
         if (busy) this.g.intent.release({ flick: false, vx: 0, vy: 0, x: 0, y: 0 });
         this.passing = false; this.touch = this.touch || busy ? { spent: true } : null;
@@ -467,6 +512,8 @@ class Training {
     }
     /** What the camera leans toward: some way along to the target. */
     focus() {
+        const V = this.moves.great.view();
+        if (V) { const p = this.g.player.position, k = this.hero.leads ? 1.15 : 0.8; return _f.set(p.x + (V.at.x - p.x) * k, p.y + 1.6 + (V.at.y - p.y - 1.6) * k, p.z + (V.at.z - p.z) * k); }
         if (!this.target) return null;
         const p = this.g.player.position, q = this.target.at(_f), d = Math.hypot(q.x - p.x, q.z - p.z), k = Math.min(1, CAM.reach / Math.max(0.1, d));
         return _f.set(p.x + (q.x - p.x) * k, p.y + 1.6 + (q.y - p.y - 1.6) * Math.max(k, 0.7), p.z + (q.z - p.z) * k);
@@ -477,6 +524,7 @@ class Training {
         if (s) P.stance = s;
         if (this.versus?.waiting) { P.held = true; P.jumpWant = 0; P.push = null; }
         if (h.ride) { P.held = true; P.jumpWant = 0; P.push = null; }
+        if (h.leads) { P.held = true; P.jumpWant = 0; P.push = null; }
         if (h.held || h.rootT > 0) { P.held = true; P.jumpWant = 0; P.push = null; if (h.held) P.faceTarget = null; }
     }
     pose() {
@@ -515,6 +563,7 @@ class Training {
             else if (!O.passive && !O.online && !this.fighters.some(f => this.moves.enemy(this.hero, f))) this._end(true);
             if (!O.passive) g.vitals.since = 0;                      // no healing by waiting, mid-fight
         } else if ((this.over.t += dt) > ROUND.again && !O.online) this.start();
+        if (!this.over) { if (O.passive && !O.lessons && this.moves.great.fill(this.hero, dt / GREAT.full.idle)) this.onWill(this.hero); }
         this._camera(dt);
         const due = this.set.rings !== 'on' || this.over || this.hero.held ? null : this.moves.due(this.hero);
         if (due && !this.due && this.t - (this.dueAt ?? -9) > WARN.now) { this.dueAt = this.t; this.panel.due(due); this.sound('menu'); }
@@ -522,7 +571,9 @@ class Training {
         this.panel.update(dt);
     }
     _camera(dt) {
-        const f = this.target, cam = this.g.cam, p = this.g.player.position;
+        const f = this.target, cam = this.g.cam, p = this.g.player.position, V = this.moves.great.view();
+        // Something far bigger than either of them: back, down and wide, or it does not fit on a phone.
+        if (V) { cam.dist += (V.cam.dist * (this.hero.leads ? 1 : 0.88) - cam.dist) * (1 - Math.exp(-2.6 * dt)); }
         if (!f) return;
         const q = f.body.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
         this.g.player.faceTarget = this.hero.held ? null : _aim.copy(q);
@@ -531,9 +582,9 @@ class Training {
             a = Math.atan2(Math.sin(a), Math.cos(a));
             cam.yaw += Math.max(-4.5 * dt, Math.min(4.5 * dt, a * (1 - Math.exp(-CAM.rate * dt))));
         }
-        const up = Math.atan2(q.y - p.y - 1, Math.max(2, d)), want = Math.max(-0.12, CAM.pitch - Math.max(0, up) * 0.75);
+        const up = Math.atan2(q.y - p.y - 1, Math.max(2, d)), want = Math.max(-0.12, V ? V.cam.pitch : CAM.pitch - Math.max(0, up) * 0.75);
         cam.pitch += (want - cam.pitch) * (1 - Math.exp(-CAM.rate * dt));
-        cam.dist += (CAM.dist - cam.dist) * (1 - Math.exp(-2 * dt));
+        if (!V) cam.dist += (CAM.dist - cam.dist) * (1 - Math.exp(-2 * dt));
     }
     /** What each motion casts now, for the list on screen: [{ motion, el, name }]. */
     list() {

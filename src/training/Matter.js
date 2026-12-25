@@ -26,13 +26,14 @@ import { Ground } from '../world/Ground.js';
 import { quality } from '../engine/Renderer.js';
 import { MATTER } from '../data/training.js';
 
-const N = { stone: 200, slab: 44, flame: 170, veil: 120, leaf: 70, orb: 40, crown: 8, pool: 20, ice: 150 };
+const N = { stone: 200, slab: 44, block: 90, blade: 40, rope: 10, flame: 170, veil: 120, leaf: 70, orb: 40, crown: 8, pool: 20, ice: 150 };
 const DUST = 0, MIST = 1, AIR = 2;                              // what a veil is made of
 const HOSES = 8, RINGS = 18, SIDES = 7, V = (RINGS + 1) * SIDES;
 const UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _c = new THREE.Color();
 const rnd = k => (Math.random() - 0.5) * 2 * k;
 const hash = i => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
+const _qb = new THREE.Quaternion();
 const COLD = new THREE.Color(1, 1, 1), HOT = new THREE.Color(3.6, 0.72, 0.1);
 
 // A stone: a ball knocked about, flat-faced, darker beneath, its corners worn pale.
@@ -51,6 +52,53 @@ function _rock(detail, seed) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return g;
 }
+// A piece of something carved: a block with its edges rounded off and a little chipped, as long as you make it.
+function _block() {
+    const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i); const m = 1 / (Math.abs(_v.x) ** 4 + Math.abs(_v.y) ** 4 + Math.abs(_v.z) ** 4) ** 0.25, n = Math.sin(_v.x * 5.1 + 1) * Math.sin(_v.y * 4.3 + 2) * Math.sin(_v.z * 4.7), k = m * (0.97 + n * 0.07); p.setXYZ(i, _v.x * k, _v.y * k, _v.z * k); }
+    g.computeVertexNormals();
+    for (let i = 0; i < p.count; i += 3) { const l = 0.2 + g.attributes.normal.getY(i) * 0.04 + hash(i) * 0.055 - Math.max(0, Math.abs(p.getY(i)) - 0.8) * 0.28; for (let j = 0; j < 3; j++) col.set([l * 1.12, l * 0.96, l * 0.78], (i + j) * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return g;
+}
+// ---- wind you can see: a blade of it, and a rope of it ------------------------------------------------------------
+// A blade: an arc in its own x and z, its front edge forward (+z). A rope: a funnel, a metre high, as wide as `r` where it is widest.
+function _blade() {
+    const U = 18, V = 4, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= U; i++) for (let j = 0; j <= V; j++) { const u = i / U * 2 - 1, v = j / V, a = u * 1.3, r = 1 - v * (0.62 * (1 - u * u) + 0.02); pos.push(Math.sin(a) * r, 0, Math.cos(a) * r - 0.6); uv.push(u, v); }
+    for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) { const a = i * (V + 1) + j, b = a + V + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+function _rope() {
+    const g = new THREE.CylinderGeometry(1, 1, 1, 22, 12, true).translate(0, 0.5, 0), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const v = p.getY(i), r = 0.24 + 0.3 * v + 0.46 * v * v * v; uv.setXY(i, uv.getX(i), v + 2); p.setXYZ(i, p.getX(i) * r, v, p.getZ(i) * r); }
+    return g;
+}
+const _gale = () => new THREE.ShaderMaterial({
+    uniforms: { uTile: { value: surfaceTile() }, uTime: wind.time, uLow: sky.low },
+    vertexShader: /* glsl */`
+        uniform float uTime; varying vec2 vQ; varying vec3 vK; varying float vD;
+        void main() {
+            vQ = uv; vK = instanceColor; vec3 p = position;
+            if (uv.y > 1.5) { float v = uv.y - 2.0; p.x += sin(v * 4.0 - uTime * 3.0 + vK.z) * 0.22 * v; p.z += cos(v * 3.4 - uTime * 2.4 + vK.z) * 0.22 * v; }
+            vec4 w = instanceMatrix * vec4(p, 1.0); vec3 n = normalize(mat3(instanceMatrix) * vec3(position.x, 0.0, position.z));
+            vD = uv.y > 1.5 ? abs(dot(n, normalize(cameraPosition - w.xyz))) : 1.0; gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D uTile; uniform float uTime; uniform vec3 uLow; varying vec2 vQ; varying vec3 vK; varying float vD;
+        void main() {
+            float al; vec3 col = mix(uLow, vec3(0.9, 1.0, 0.96), 0.72);
+            if (vQ.y < 1.5) {
+                float t = texture2D(uTile, vec2(vQ.x * 0.5 + vK.z - uTime * 1.3, vQ.y * 0.35)).b - 0.5, ends = 1.0 - pow(abs(vQ.x), 3.0), front = smoothstep(0.2, 0.0, vQ.y);
+                al = ends * (front + pow(1.0 - vQ.y, 1.7) * clamp(0.55 + t * 2.4, 0.0, 1.0) * 0.75); col = mix(col, vec3(1.0), front * 0.8);
+            } else {
+                float v = vQ.y - 2.0, t = texture2D(uTile, vec2(vQ.x * 2.0 + v * 1.4 + uTime * vK.y * 0.9, v * 0.8 - uTime * 0.2)).b - 0.5, t2 = texture2D(uTile, vec2(vQ.x * 4.0 + v * 3.0 + uTime * vK.y * 1.7, v * 2.1)).b - 0.5;
+                al = smoothstep(-0.05, 0.4, t + t2 * 0.8 + 0.08) * smoothstep(0.0, 0.4, vD) * smoothstep(1.0, 0.7, v) * smoothstep(0.0, 0.05, v); col = mix(vec3(0.66, 0.58, 0.46), col, smoothstep(0.0, 0.4, v)) + smoothstep(0.12, 0.24, t2) * 0.25;
+            }
+            al = clamp(al * vK.x, 0.0, 0.96); gl_FragColor = vec4(col * al, al);
+        }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+});
 // One upright piece of a wall: split rock, wider at the foot, broken off at the top.
 function _slab() {
     const g = new THREE.BoxGeometry(1, 1, 1, 2, 5, 2).toNonIndexed().translate(0, 0.5, 0), p = g.attributes.position, col = new Float32Array(p.count * 3);
@@ -209,7 +257,7 @@ const _ground = () => new THREE.ShaderMaterial({
             if (k < 0.5) { col = mix(vec3(0.07, 0.3, 0.38), S, 0.25 + f * 0.75) + uSun * sun; col = mix(col, vec3(0.92, 0.98, 1.0), turn * smoothstep(0.55, 0.95, arm + t.b * 1.6) * 0.75); al = 0.5 + f * 0.4 + turn * 0.3 + sun; }
             else if (k < 1.5) { col = vec3(0.23, 0.16, 0.1) * (0.8 + t.b * 1.6 + arm * turn * 0.5) + S * (0.07 + f * 0.35) + uSun * sun * 0.35; al = 0.93; }
             else if (k < 2.5) { float cr = smoothstep(0.05, 0.0, abs(t.b)); col = mix(vec3(0.62, 0.83, 0.92), vec3(0.96, 0.99, 1.0), clamp(0.4 + t.b * 2.0 + cr * 0.5 + f, 0.0, 1.0)) + uSun * sun; al = 0.72 + cr * 0.2; }
-            else if (k > 3.5) { vec3 u = texture2D(uTile, vW.xz * 0.23 + vec2(uTime * 0.012, 0.0)).rgb - 0.5; float cr = smoothstep(0.13, 0.0, abs(u.b + t.b * 0.35)); col = mix(vec3(0.13, 0.08, 0.07) * (1.0 + t.b * 2.0), mix(vec3(0.95, 0.24, 0.03), vec3(1.0, 0.82, 0.3), cr * cr), cr * (0.8 + 0.2 * sin(uTime * 3.0 + vW.x * 2.0))); al = 0.97; }
+            else if (k > 3.5) { vec3 u = texture2D(uTile, vW.xz * 0.23 + vec2(uTime * 0.012, 0.0)).rgb - 0.5; float cr = smoothstep(0.13, 0.0, abs(u.b + t.b * 0.35)); col = mix(vec3(0.13, 0.08, 0.07) * (1.0 + t.b * 2.0), mix(vec3(0.95, 0.24, 0.03), vec3(1.0, 0.82, 0.3), cr * cr), cr * (0.8 + 0.2 * sin(uTime * 3.0 + vW.x * 2.0))); al = 0.97;  float h = k - 4.0; col = mix(col, mix(vec3(1.0, 0.33, 0.04), vec3(1.0, 0.85, 0.42), smoothstep(-0.1, 0.45, u.b + t.b + h * 0.5 - r * 0.35)), clamp(h * 1.35 - smoothstep(0.55, 1.1, r) * 0.6 + cr * h, 0.0, 1.0)); }
             else { col = vec3(0.56, 0.46, 0.32) * (0.72 + t.b * 1.3 + arm * 0.28) * smoothstep(0.02, 0.5, r); al = 0.95; }      // sand running into a hole
             gl_FragColor = vec4(clamp(col, 0.0, 1.0), al * edge * min(1.0, vK.x * 3.0));
         }`,
@@ -234,6 +282,9 @@ export class Matter {
         this.mesh = {
             stone: inst(_rock(1, 3), stone, N.stone, { castShadow: true, receiveShadow: true }),
             slab: inst(_slab(), stone, N.slab, { castShadow: true, receiveShadow: true }),
+            block: inst(_block(), stone, N.block, { castShadow: true, receiveShadow: true }),
+            blade: inst(_blade(), _gale(), N.blade, { renderOrder: 3 }),
+            rope: inst(_rope(), _gale(), N.rope, { renderOrder: 3 }),
             ice: inst(_shard(), _ice(), N.ice, { renderOrder: 2 }),
             pool: inst(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), _ground(), N.pool, { renderOrder: 1 }),
             orb: inst(new THREE.SphereGeometry(1, 16, 12), _water(false), N.orb, { renderOrder: 2 }),
@@ -244,7 +295,7 @@ export class Matter {
         this.mesh.leaf = inst(leaf, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), N.leaf);
         this.mesh.crown = inst(crown, this.mesh.orb.material, N.crown, { renderOrder: 2 });
         this.flame = this._streams(N.flame, FLAME.f, 3); this.veils = this._streams(N.veil, VEIL, 2); this._hoses();
-        this.loose = []; this.fires = []; this.pools = []; this.crowns = []; this.licks = []; this.gusts = []; this.drifts = []; this.leaves = []; this.roofs = []; this.hoses = new Map();
+        this.loose = []; this.fires = []; this.pools = []; this.crowns = []; this.licks = []; this.gusts = []; this.drifts = []; this.leaves = []; this.slashes = []; this.roofs = []; this.hoses = new Map();
     }
     get materials() { return [this.flame.material, this.veils.material, this.hose.material]; }
     /** The instanced ones compile only as they are: Moves.warm shows each once. */
@@ -257,6 +308,9 @@ export class Matter {
         m.setMatrixAt(m.count, _m.compose(p, q, s));
         m.instanceColor.setXYZ(m.count++, c.r, c.g, c.b);
     }
+    /** One as long, high and wide as you like, of any colour (1, 1, 1: the stone's own). */
+    rock(p, q, x, y, z, r = 1, g = 1, b = 1) { this._put(this.mesh.stone, p, q, _s.set(x, y, z), _c.setRGB(r, g, b)); }
+    block(p, q, x, y, z, r = 1, g = r, b = r) { this._put(this.mesh.block, p, q, _s.set(x, y, z), _c.setRGB(r, g, b)); }
     /** A stone of radius `r`, `hot` 0..1. */
     stone(p, q, r, hot = 0) { this._put(this.mesh.stone, p, q, _s.set(r, r, r), hot ? _c.copy(COLD).lerp(HOT, Math.min(1, hot)) : COLD); }
     slab(p, q, w, h, d, hot = 0) { this._put(this.mesh.slab, p, q, _s.set(w, h, d), hot ? _c.copy(COLD).lerp(HOT, hot * 0.6) : COLD); }
@@ -274,6 +328,14 @@ export class Matter {
     fire(p, ax, w, heat = 1, a = 1, seed = 0) { this._stream(this.flame, p, ax, w, heat, a, seed); }
     /** Dust, mist or a streak of wind (DUST, MIST, AIR) lying along `ax` from p. */
     veil(p, ax, w, a = 1, kind = DUST, seed = 0) { this._stream(this.veils, p, ax, w, kind, a, seed); }
+    /** A blade of wind at `p`, its edge toward `d`, `r` across, turned `roll` about the way it goes. */
+    blade(p, d, r, a = 1, roll = 0) { _qb.setFromUnitVectors(Z, _v.copy(d).normalize()).multiply(_q.setFromAxisAngle(Z, roll)); this._put(this.mesh.blade, p, _qb, _s.set(r, r, r), _c.setRGB(a, 1, roll * 0.16)); }
+    /** …let go, `v` m/s, and gone in `secs`: it widens to `grow` times itself. */
+    slash(p, d, r, v = 8, { secs = 0.3, roll = 0, grow = 1.8, a = 1 } = {}) { if (this.slashes.length < 40) this.slashes.push({ p: new THREE.Vector3(p.x, p.y, p.z), d: new THREE.Vector3(d.x, d.y || 0, d.z).normalize(), r, v, secs, roll, grow, a, t: 0 }); }
+    /** …all round `p`, `n` of them. */
+    blast(p, r, n = 8, secs = 0.34) { for (let i = 0; i < n; i++) { const a = (i + Math.random() * 0.5) / n * 6.283; this.slash(p, { x: Math.cos(a), z: Math.sin(a) }, r * 0.34, r * 2.1 / secs * 0.42, { secs: secs * (0.8 + Math.random() * 0.5), roll: (Math.random() - 0.5) * 1.1 }); } }
+    /** A rope of wind standing at (x, y, z). */
+    rope(x, y, z, r, h, a = 1, way = 1) { this._put(this.mesh.rope, _v.set(x, y, z), _q.identity(), _s.set(r, h, r), _c.setRGB(a, way, x * 0.7)); }
     /** Wind going round (x, z), `r` wide and `h` high, with what it picks up: it takes loose stones and leaves with it. */
     whirl(x, y, z, r, h, a, dt, { kind = DUST, wide = 0.75, n = 14, lift = 1, way = 1 } = {}) {
         for (let i = 0; i < n; i++) {
@@ -312,17 +374,17 @@ export class Matter {
     /** Fire left burning on the ground, `r` across. On water it only hisses. → false if it went out at once */
     burn(x, z, r, secs = MATTER.ember, k = 1) {
         const w = this.poolAt(x, z);
-        if (Ground.water(x, z) || (w && w.kind !== 'mud')) { if (w) w.t += w.life * 0.4; return false; }
+        if (Ground.water(x, z) || (w && w.kind !== 'mud')) { if (w && w.kind !== 'lava') w.t += w.life * 0.4; return false; }
         if (this.fires.length > 12) this.fires.shift();
         this.fires.push({ x, y: Ground.height(x, z), z, r, t: 0, life: secs * (0.8 + Math.random() * 0.4), k, n: Math.max(2, Math.min(7, Math.round(r * 4))), s: Math.random() });
         return true;
     }
     /** A puddle ('water'), 'mud', 'ice' or 'sand'. Water on water runs together. */
-    pool(x, z, r, { kind = 'water', secs = MATTER.puddle, turn = 0 } = {}) {
-        const was = !turn && this.pools.find(p => p.kind === kind && !p.turn && Math.hypot(p.x - x, p.z - z) < p.r * 0.7);
+    pool(x, z, r, { kind = 'water', secs = MATTER.puddle, turn = 0, hot = 0, apart = false, flat = false, rise = 0 } = {}) {
+        const was = !turn && !apart && this.pools.find(p => p.kind === kind && !p.turn && !p.flood && Math.hypot(p.x - x, p.z - z) < p.r * 0.7);
         if (was) { was.r = Math.min(3.2, Math.hypot(was.r, r * 0.6)); was.t = Math.min(was.t, 0.4); return was; }
-        if (this.pools.length >= N.pool) this.pools.splice(this.pools.findIndex(p => !p.turn), 1);
-        const p = { x, y: Math.max(Ground.height(x, z), Ground.water(x, z)?.level ?? -99), z, r, kind, turn, t: 0, life: secs };
+        if (this.pools.length >= N.pool) this.pools.splice(this.pools.findIndex(p => !p.turn && !p.flood), 1);
+        const p = { x, y: Math.max(Ground.height(x, z), Ground.water(x, z)?.level ?? -99) + rise, z, r, kind, turn, hot, flat, t: 0, life: secs };
         this.pools.push(p);
         return p;
     }
@@ -516,6 +578,8 @@ export class Matter {
             if (k < 1) this.veil(l.p, _x.copy(l.v).multiplyScalar(l.kind === AIR ? 0.13 : 0.09), l.w * (0.7 + k * (l.kind === AIR ? 0.2 : 1.5)), l.a * Math.min(1, k * 8) * (1 - k), l.kind, l.s);
         }
         this.drifts = this.drifts.filter(l => l.t < l.secs);
+        for (const s of this.slashes) { s.t += dt; const k = s.t / s.secs; if (k >= 1) continue; s.p.addScaledVector(s.d, s.v * (1 - k * 0.6) * dt); this.blade(s.p, s.d, s.r * (1 + (s.grow - 1) * k), s.a * (1 - k * k), s.roll); }
+        this.slashes = this.slashes.filter(s => s.t < s.secs);
         for (const c of this.leaves) {
             c.t += dt;
             if (!c.down) {
@@ -533,15 +597,15 @@ export class Matter {
         for (const p of this.pools) {
             p.t += dt;
             const k = Math.min(1, p.t * 4) * Math.min(1, (p.life - p.t) / (p.turn ? 0.4 : p.life * 0.4)), e = 0.5;
-            if (k <= 0) continue;
-            _y.set(Ground.height(p.x - e, p.z) - Ground.height(p.x + e, p.z), 1, Ground.height(p.x, p.z - e) - Ground.height(p.x, p.z + e)).normalize();
-            this._put(this.mesh.pool, _v.set(p.x, p.y + 0.045, p.z), _q.setFromUnitVectors(UP, _y), _s.set(p.r * 1.25, 1, p.r * 1.25), _c.setRGB(k, { water: 0, mud: 1, ice: 2, sand: 3, lava: 4 }[p.kind], p.turn));
+            if (k <= 0 || p.flood) continue;                               // (a flood is drawn by itself: GreatLook.js)
+            _y.set(Ground.height(p.x - e, p.z) - Ground.height(p.x + e, p.z), 1, Ground.height(p.x, p.z - e) - Ground.height(p.x, p.z + e)).normalize(); if (p.flat) _y.set(0, 1, 0);
+            this._put(this.mesh.pool, _v.set(p.x, p.y + 0.045, p.z), _q.setFromUnitVectors(UP, _y), _s.set(p.r * 1.25, 1, p.r * 1.25), _c.setRGB(k, { water: 0, mud: 1, ice: 2, sand: 3, lava: 4 + (p.hot ? 0.9 * Math.exp(-p.t / p.hot) : 0) }[p.kind], p.turn));
         }
         this.pools = this.pools.filter(p => p.t < p.life);
     }
     /** What there is now, for the probe. */
     get count() { return { stones: this.loose.length, fires: this.fires.length, licks: this.licks.length, pools: this.pools.length, crowns: this.crowns.length, drifts: this.drifts.length, leaves: this.leaves.length, hoses: this.hoses.size, gusts: this.gusts.length }; }
-    clear() { for (const k of ['loose', 'fires', 'pools', 'crowns', 'licks', 'gusts', 'drifts', 'leaves']) this[k] = []; this.hoses.clear(); wind.blast.value.w = 0; }
+    clear() { for (const k of ['loose', 'fires', 'pools', 'crowns', 'licks', 'gusts', 'drifts', 'leaves', 'slashes']) this[k] = []; this.hoses.clear(); wind.blast.value.w = 0; }
     dispose() {
         this.clear();
         for (const m of [...this.meshes, this.flame, this.veils, this.hose]) { m.geometry.dispose(); m.material.dispose(); m.dispose?.(); }

@@ -20,7 +20,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ELEMENT } from '../art/Palette.js';
-import { CHAIN, FLASK, MASTERY, RIDE, RIDES, WARN, ABOVE, ANSWER, CLASH, COMBOS, MATTER, MORE, POWER, STATE, STEER, SWING, TEMPO, THROUGH, wayOf } from '../data/training.js';
+import { CHAIN, FLASK, GREAT, MASTERY, RIDE, RIDES, WARN, ABOVE, ANSWER, CLASH, COMBOS, MATTER, MORE, POWER, STATE, STEER, SWING, TEMPO, THROUGH, wayOf } from '../data/training.js';
 import { Spectacle } from './Spectacle.js';
 import { Matter, AIR, DUST, MIST } from './Matter.js';
 import { Chains } from './Chains.js';
@@ -34,6 +34,7 @@ import { Above } from './Above.js';
 import { States } from './States.js';
 import { lens } from '../engine/Post.js';
 import { Rides } from './Ride.js';
+import { Great } from './Great.js';
 
 const G = 16;                         // how fast an arcing shot falls (gentler than the world's 22)
 const CAP = 48;                       // shots of one look at once
@@ -68,13 +69,14 @@ export class Moves {
         this.states = new States(this);
         this.rides = new Rides(this);
         this.chains = new Chains(this);
+        this.great = new Great(this);
         this.tales = [];                                           // the last few moves, beat by beat (qa/stories.js)
         this.shots = []; this.waves = []; this.zones = []; this.walls = []; this.later = []; this.dives = []; this.guards = []; this.ropes = []; this.sweeps = []; this.veils = [];
         this.casts = 0;
     }
 
     get materials() { return Object.values(this.mats); }
-    get warm() { return [...this.materials, ...this.look.materials, ...this.M.materials]; }
+    get warm() { return [...this.materials, ...this.look.materials, ...this.M.materials, ...this.great.materials]; }
     /** One of everything, for the one frame that compiles it (Training.js). */
     show() { for (const m of [...this.M.meshes, ...Object.values(this.shotMesh)]) { m.count = 1; m.visible = true; m.setMatrixAt(0, _m.makeScale(0.001, 0.001, 0.001).setPosition(this.arena.hero.body.position.x, this.arena.hero.body.position.y, this.arena.hero.body.position.z)); } }
     /** A beat of a move's story, the first time it happens. */
@@ -816,6 +818,7 @@ export class Moves {
     // The wind that turns on the spot, or round whoever called it.
     _wind(q, k, dt) {
         const mv = q.mv, M = this.M, r = mv.r, high = mv.eye ? 3.2 : 4.2;
+        if (mv.eye) M.rope(q.x, q.y, q.z, r * 1.35, high * 1.3 * k, 0.6 * k, (mv.way || 1) * 1.6); else M.rope(q.x, q.y, q.z, r * 1.5, high * 1.35 * k, k, (mv.way || 1) * 2);
         if (mv.eye) for (const [u, h] of [[0.95, 1.5], [0.72, high]]) M.whirl(q.x, q.y, q.z, r * u, h * k, k, dt, { n: 22, wide: 0.9, way: mv.way });
         else M.whirl(q.x, q.y, q.z, r * 0.7, high * k, k, dt, { n: 28, wide: 0.9, way: mv.way });
         if (Math.random() < dt * 20) { const a = Math.random() * 6.283; M.leaf({ x: q.x + Math.cos(a) * r * 0.8, y: q.y + 0.1, z: q.z + Math.sin(a) * r * 0.8 }, _b.set(-Math.sin(a) * 4, 2.5, Math.cos(a) * 4)); }
@@ -906,6 +909,7 @@ export class Moves {
             else if (mv.el === 'air') M.veil(_a.set(x, q.y + 0.15, z), _b.set(-Math.sin(a) * 1.8, 0.1, Math.cos(a) * 1.8), 0.45, 0.8 * k, AIR, i * 0.2);
             else if (mv.el === 'earth') M.stone(_a.set(x, q.y + 0.06 + 0.04 * Math.sin(q.t * 7 + i * 2), z), _q.setFromAxisAngle(Y, a * 3), 0.2 * k);
         }
+        if (mv.el === 'air') M.rope(q.x, q.y, q.z, r * 1.1, 1.5 * k, 0.85 * k, 2);
         if (mv.el === 'fire') Lights.hold(q, q, 0xff7a34, 9 * k, 5);
         if (mv.el === 'water' && Math.random() < dt * 14) { const a = Math.random() * 6.283; this.P.mist?.spawn({ x: q.x + Math.cos(a) * r * 0.6, y: q.y + 0.1, z: q.z + Math.sin(a) * r * 0.6, vx: 0, vy: 0.5, vz: 0, max: 0.9, s0: 0.2, s1: 0.55 }); }
     }
@@ -1167,6 +1171,8 @@ export class Moves {
         dmg = this.states.blow(to, dmg, el, o);
         const was = to.hp;
         to.hurt(dmg, el, by);
+        this.great.struck(to, dmg);
+        if (!o.great) { if (this.great.fill(by, dmg / GREAT.full.dealt)) this.arena.onWill?.(by); if (this.great.fill(to, dmg / GREAT.full.taken)) this.arena.onWill?.(to); }
         if (!to.net) this._grow(by, el, dmg);
         if (o.drain && !by.net && dmg > 0) { by.heal(dmg * o.drain); this._drunk(to, by); }
         if (o.up >= 5 && !to.guard) to.tossed = { by, t: this.M.t };
@@ -1284,7 +1290,7 @@ export class Moves {
         }
         this.rides.before(dt);
         this.states.before(dt);
-        this.chains.before(dt);
+        this.chains.before(dt); this.great.before(dt);
         for (const d of this.dives.slice()) {
             d.t += dt;
             // On somebody's head, or a wall's top: that's the landing. Not one still frame, though: physics steps at 60 and a phone may draw at 120.
@@ -1307,7 +1313,7 @@ export class Moves {
         this._shots(dt); this.clashes.update(); this._sweepsOn(dt); this._wavesOn(dt); this._zonesOn(dt); this._wallsOn(dt); this.above.update(dt); this._guardsOn(dt);
         for (const r of this.ropes) { r.t += dt; const k = r.t / r.secs; for (let i = 0; i < 15 && k < 1; i++) { r.at((i + 1) / 15, k, _a); r.at(i / 15, k, _b); this.M.fire(_a, _b.sub(_a).multiplyScalar(1.3).add(_s.set(0, 0.12, 0)), r.w * (1.1 - i / 26), 1.2, Math.min(1, (1 - k) * 2.5), i * 0.07); } }
         this.ropes = this.ropes.filter(r => r.t < r.secs);
-        this.rides.update(dt); this.story.bodies(dt); this.states.update(dt);
+        this.rides.update(dt); this.great.update(dt); this.story.bodies(dt); this.states.update(dt);
         this.look.update(dt);
         for (const f of this.arena.fighters) {
             f.tick(dt);
@@ -1337,7 +1343,7 @@ export class Moves {
         for (const l of [this.waves, this.zones, this.walls, this.guards]) { for (const q of l) { if (q.mesh) this.root.remove(q.mesh); if (q.entry) Physics.remove(q.entry); if (q.lid) Physics.remove(q.lid); } l.length = 0; }
         for (const c of this.steps || []) { Physics.remove(c.entry); this.g.works.scene.remove(c.mesh); const i = this.g.works.columns.indexOf(c); if (i >= 0) this.g.works.columns.splice(i, 1); }
         this.steps = [];
-        this.states.clear(); this.rides.clear(); this.chains.clear(); this.sweeps.length = this.veils.length = 0;
+        this.states.clear(); this.great.clear(); this.rides.clear(); this.chains.clear(); this.sweeps.length = this.veils.length = 0;
         this.look.clear(); this.M.clear(); this.story.clear();
         this.ropes.length = 0;
         this.shots.length = this.later.length = this.dives.length = 0;
@@ -1345,7 +1351,7 @@ export class Moves {
     }
     dispose() {
         this.clear();
-        this.look.dispose(); this.M.dispose();
+        this.look.dispose(); this.great.dispose(); this.M.dispose();
         this.root.parent?.remove(this.root);
         for (const m of this.materials) m.dispose();
         for (const m of Object.values(this.shotMesh)) m.geometry.dispose();

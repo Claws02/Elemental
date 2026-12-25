@@ -77,6 +77,7 @@ export function lessons(element = 'all', moving = true, swing = true) {
     }
     const first = [...made][0];
     if (first && moving) { const [a, b] = LESSON.combos.find(([a, b]) => COMBOS[[of(a), of(b)].sort().join('+')] === first); add(6, { title: `End it: ${FINISH[first.name].name}`, el: of(b), before: a, draw: b, then: 'down', text: `${up1(S[a])}, ${S[b]}, then ${S.down}. Every pair ends its own way.`, need: ['combo', FINISH[first.name].name] }); }
+    add(7, { title: 'Your great move', el: of('up'), great: true, text: 'In a fight, hitting and being hit fills the sign beside the crosshair. It is full now. Press it, drag to lead what rises, and let go to bring it down.', need: ['great'] });
     return steps;
 }
 
@@ -107,6 +108,7 @@ export class Coach {
         A.g.vitals.health = Math.max(A.g.vitals.health, 60);                 // nobody is beaten in a lesson
         if (this.rest > 0) { A.panel.cue(false); if ((this.rest -= dt) <= 0) this._to(this.i + 1); return; }
         const you = A.hero, p = A.fighters[1];
+        if (s?.great && !you.leads && (you.will || 0) < 1) { you.will = 1; A.panel.great(); }
         A.together(22);
         // The moment to do it.
         A.panel.cue(!!s?.foe && !!(s.need[0] === 'answer' ? A.moves.incoming(you) : s.need[0] === 'block' ? A.moves.shots.find(q => q.by === p && q.v.y < -5) : A.moves.above.over(you)));

@@ -497,7 +497,7 @@ export const STATE = {
  * `block`: what stops what your partner drops on you, and what they drop. `meet`, `answer`: the same for a shot of your own.
  */
 export const LESSON = {
-    chapters: ['Standing', 'Your swing', 'Attacking', 'Defending', 'In the air', 'Being hit', 'Together'],
+    chapters: ['Standing', 'Your swing', 'Attacking', 'Defending', 'In the air', 'Being hit', 'Together', 'Great move'],
     stroke: { tap: 'tap', up: 'swipe up', side: 'swipe sideways', circle: 'draw a circle', down: 'swipe down' },
     does: {
         bolt: 'It flies at them.', lash: 'It strikes at once, and stops what it touches on the way.', sweep: 'It swings round across them.', rush: 'It carries you to them.', burst: 'All round you.', cone: 'Everything in front of you.',
@@ -544,9 +544,10 @@ export const GATHER = { from: 0.15, grow: 0.2, at: {
 export const WARN = { from: 2.6, least: 0.02, now: 0.5, rider: 0.55 };          // `now`: s between two of those; `rider`: s before somebody riding at you is there
 /** Computer Wielders. `bend`: how often they steer what they throw; `chain`: how often they go on to what a move sets up. `ride`: how often, a second, one takes to its element; `opens`: which of MASTERY they have. */
 export const SKILL = {
-    easy: { name: 'Easy', swing: 0, bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
-    normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
-    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
+    // `great`: how likely, each second it is whole, they raise a great move; `aim`: how well they lead it.
+    easy: { name: 'Easy', swing: 0, bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], great: 0, aim: 0, every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
+    normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], great: 0.25, aim: 0.5, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
+    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], great: 0.5, aim: 0.85, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all twenty: your list is theirs. */
 export const BOT = {
@@ -557,6 +558,29 @@ export const BOT = {
     guard: ['tap.back', 'up.back', 'side.back', 'circle.back', 'down.back'],
     names: { all: 'Rival', fire: 'Ember', earth: 'Stone', water: 'Tide', air: 'Gale' },
     looks: { fire: 'emberward', earth: 'stonebound', water: 'tidekeeper', air: 'galesworn' },
+};
+/**
+ * The great moves (Great.js): one for each element, far bigger than a body, and led by the thumb for as long as they stand. `full`: what fills it:
+ * harm dealt and taken for a whole one, an answer's share, and s among partners who never hit back. `rise`: s before it can strike. `most`: s it can be led.
+ * `reach` m the thumb takes it to either side; `follow` m/s its middle goes after them. `breaks`: harm to whoever leads it that ends it. `cap`: harm in all to
+ * any one, before power. Each: `pull`, `damp`, `top`: how it follows the thumb (1/s², 1/s, m/s: a hand of stone is heavy, a sun drifts). `touch`: what being in its way does; `end`: what
+ * letting go does, `fall` s after. `digs`: the hole it makes: m across to its middle, deep, and its rim. `stays`: what is left, for both. `mood`: the light meanwhile. `cam`: how far, how steep, how high it looks.
+ */
+export const GREAT = {
+    full: { dealt: 95, taken: 150, read: 0.05, idle: 4 }, rise: 0.95, most: 5.5, reach: 10, thumb: 95, follow: 2.2, breaks: 18, cap: 40, again: 0.7, hold: 1.5, meets: 4.8,
+    // Led over what another element left: `k` times as strong, and what it does besides (Great.js).
+    fed: {
+        'air+fire': { name: 'Firestorm', k: 1.3, tells: 'takes up the fire, and is fire' }, 'air+water': { name: 'Waterspout', k: 1.2, tells: 'takes up the water, all the way to the cloud' },
+        'earth+fire': { name: 'Molten Hand', k: 1.3, tells: 'takes up the fire, and glows through' }, 'water+ice': { name: 'Winter River', k: 1.2, tells: 'takes up the cold, and will freeze where it breaks' },
+    },
+    earth: { name: "The Mountain's Hand", says: 'A hand of stone as big as a house', pull: 26, damp: 6.5, top: 15, mood: 'greatearth', cam: { dist: 10.5, pitch: 0.15, up: 2 },
+        touch: { r: 3, dmg: 12, dash: 9, push: 15, up: 5, least: 4.5 }, fall: 0.5, end: { name: "The Mountain's Hand", r: 4.8, dmg: 24, push: 9, up: 8, fells: 1 }, digs: [4.4, 0.9, 0.5], stays: { secs: 24, r: 1.7, h: 2.3 } },
+    water: { name: 'The River Wakes', says: 'A serpent of water, and it swallows', pull: 30, damp: 7, top: 17, mood: 'greatwater', cam: { dist: 10.2, pitch: 0.17, up: 2 }, speed: 15.5, turn: 3.6, long: 15,
+        touch: { r: 1.5, dmg: 4, tick: 0.4 }, fall: 0.75, end: { name: 'The River Wakes', r: 5.2, dmg: 20, push: 13, up: 6 }, stays: { secs: 16, r: 13 } },
+    fire: { name: 'Second Sun', says: 'A sun of your own, and where it looks, it burns', pull: 13, damp: 5.5, top: 8.5, mood: 'greatfire', cam: { dist: 11.5, pitch: 0.17, up: 2.6 }, high: 7.6,
+        touch: { r: 1.5, dmg: 4, tick: 0.25, burn: 1.5 }, fall: 0.5, end: { name: 'Second Sun', r: 5.6, dmg: 24, push: 10, up: 7, burn: 3 }, digs: [5, 1.7, 0.6], stays: { secs: 11, r: 3.1 } },
+    air: { name: 'The Walking Storm', says: 'It takes up everything that lies loose, people too', pull: 14, damp: 5, top: 9.5, mood: 'greatair', cam: { dist: 11.5, pitch: 0.06, up: 3.8 },
+        touch: { r: 3.4, dmg: 3, tick: 0.35, draw: 9, rise: 5.2 }, fall: 0.25, end: { name: 'The Walking Storm', r: 6, dmg: 20, push: 17, up: 9 }, stays: { secs: 12, r: 2.2, up: 13 } },
 };
 /** Sets of moves (Sets.js): how many you keep, and the share of a bot's that are something new, by how good it is. */
 export const SETS = { n: 3, bots: { easy: 0, normal: 0.25, hard: 0.45 } };

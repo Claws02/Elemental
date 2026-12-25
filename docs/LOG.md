@@ -3,6 +3,19 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-24 · Great moves
+
+- **Why:** Caleb: *"Let's really see what we're able to do, push the possibilities of what moves can be done. Those were good, but they can be amazing."* And: *"If you think you can't do something, prove it. Then prove the other possibilities that get the same output."* (D-043)
+- **Did:** one move of each element as big as the arena, led by the thumb from a sign that fighting fills (`Great.js`, `GreatLook.js`). A hand of stone, a serpent of water, a sun, a storm. Each has its own light and camera, and each leaves the ring changed. They take up fire, water and ice on their way, and two can be led into each other.
+- **Did, the weaker ones of the last round, filmed again:** air could hardly be seen. It throws blades and ropes of wind now, all of it, old moves too (`Matter.blade`, `rope`). Hail falls as icicles as long as an arm. Breaker is a wall of water. The numbers are as they were.
+- **Did, the last blow:** a round ends with a slow look from beside whoever it felled.
+- **Did, the ground:** `Terrain.dent` and `mend`: a real hole, drawn and solid, in the frame of the blow.
+- **Did, the others:** bots raise them, aim them and run from yours; a step in the Lessons; online, on both screens in the same place.
+- **Limits tried, not assumed:** `TRAINING.md`, *Great moves*, the last table.
+- **Verified:** `great` (new, in CI: each by touch from the first hit to what it leaves; what it takes up; two meeting; lost; the most it can do; bots), `online` (three more steps), `training`, `stories`, `sets`, `steer`, `swing`, unit. Every one filmed, looked at and redone at least once: the hand three times.
+- **Not verified:** a thumb, and a phone's graphics chip.
+- **Left:** `PLAYTEST_11.md`.
+
 ## 2026-12-24 · Your own moves: forty more, and sets
 
 - **Why:** Caleb: *"Let's see what else we can do for moves and move sets, I feel like we can do more customization even have even more moves."* (D-042)

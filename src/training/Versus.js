@@ -198,6 +198,7 @@ export class Versus {
         this.phase = m.over ? 'over' : 'pick'; this.theirs = false; this.ready = false; this.since = now();
         if (this.fighting) {
             A.letGo(); A.over ||= { won, t: 0 };
+            if (m.won !== null && m.why === 'beaten') A._last(won ? this.rival : A.hero);
             if (m.won !== null) { if (won) { if (m.why === 'beaten') this.rival?.c._to('yield'); } else A.hero.out = true; }
             A.panel.say(m.won === null ? 'A draw' : won ? 'You win the round' : 'They win the round', null, `${this.score[this.seat]} : ${this.score[1 - this.seat]}`, DUEL.after);
             clearTimeout(this.T); this.T = setTimeout(() => { this.fighting = false; if (this.link) this.lobby.show(this.phase); }, DUEL.after * 1000);
@@ -210,6 +211,10 @@ export class Versus {
     cast(id, dir, way = 1, g = null) { const c = this.a.hero.casting; this._where(true); this.tell('c', id, r2(c?.mv.power || 1), r2(c?.of ?? 0), dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0, way, ...(g ? [r2(g.w), r2(g.s), r2(g.l)] : [])); }
     /** Where our thumb leads what we sent: when it changes, no oftener than NET.bend (what came sooner is said by the next frame: update). */
     bent(B) { this.lead = B; const t = now(), k = B.on ? `${Math.round(B.x * 8)},${Math.round(B.y * 8)}` : 'off'; if (k === this.bentAs || (B.on && this.bentAs !== 'off' && t - (this.bentAt || 0) < NET.bend)) return; this.bentAs = k; this.bentAt = t; this.tell('b', r2(B.x), r2(B.y), B.on ? 1 : 0); }
+    /** A great move: begun where, facing which way; let go where; or lost. */
+    great(G) { this._where(true); this.tell('G', G.el, r2(G.mv.power), r2(G.C.x), r2(G.C.z), r2(G.f.x), r2(G.f.z)); this.greatAt = now(); }
+    greatEnd(G) { if (G) this.tell('E', r2(G.P.x), r2(G.P.z)); else this.tell('E'); }
+    met(ours, theirs) { this.tell('X', r2(ours), r2(theirs)); }
     held(o) { if (o) this.tell('o', o.el, r2(o.h.power || 1)); else this.tell('q'); }
     ride(r) { if (r) this.tell('r', r.el, r2(r.mv.power)); else this.tell('r'); }
     gripped(h) { this.tell('g', h.kind, r2(h.secs), r2(-h.axis.z), r2(h.axis.x)); }
@@ -244,6 +249,17 @@ export class Versus {
             case 'o': if (!Object.hasOwn(HOLDS, x[1]) || !hero.alive) return; this._drop(); f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1)); f.holding = m.hold(f, HOLDS[x[1]], x[1], hero, this.bend = { x: 0, y: 0, on: !!this.led }); break;
             case 'b': { const B = this.bend; this.led = !!x[3]; if (B) { B.on = this.led; B.x = B.on ? num(x[1], 1) : 0; B.y = B.on ? num(x[2], 1) : 0; } break; }
             case 'q': this._drop(); break;
+            case 'G': {
+                if (!FROM.includes(x[1]) || !hero.alive || !f.alive) return;
+                { const was = m.great.of(f); if (was) m.great.lose(was, 'lost'); }
+                this._drop(); if (f.casting) m._release(f); m.rides.off(f, 'lost'); f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1));
+                m.great.start(f, x[1], hero, this.bend = { x: 0, y: 0, on: true }, { x: num(x[3], 30), z: num(x[4], 30), fx: num(x[5], 1), fz: num(x[6], 1) || 0.01 });
+                break;
+            }
+            case 'P': { const G = m.great.of(f); if (G) G.told = { x: num(num(x[1], 40) - G.P.x, 12), z: num(num(x[2], 40) - G.P.z, 12) }; break; }
+            case 'E': { const G = m.great.of(f); if (G) { if (x.length > 2) m.great.let(G, { x: num(x[1], 40), z: num(x[2], 40) }); else m.great.lose(G, 'lost'); } break; }
+            // The two of them met, as the first seat saw it: what is left of theirs, and of ours.
+            case 'X': { const G = m.great.of(f), O = m.great.of(hero), k = v => Math.max(0, Math.min(1, num(v))); if (G && O && this.seat) m.great.crash(G, O, { a: k(x[1]), b: k(x[2]) }); break; }
             case 'r': m.rides.off(f, 'lost'); if (FROM.includes(x[1]) && f.alive) { f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1)); m.rides.start(f, x[1], hero); } break;
             case 'h': {
                 if (!FROM.includes(x[1])) return;
@@ -301,6 +317,7 @@ export class Versus {
         if (this.owed) { for (const [el, d] of Object.entries(this.owed)) this.tell('h', el, r2(d), r2(A.g.vitals.health)); this.owed = null; }
         if (this.lead) { this.bent(this.lead); if (!this.lead.on) this.lead = null; }
         this._where();
+        const G = A.moves.great.of(A.hero); if (G && G.phase === 'led' && t - (this.greatAt || 0) > 0.25) { this.greatAt = t; this.tell('P', r2(G.P.x), r2(G.P.z)); }
         // Ours that have just gone: the other may yet say they turned one.
         this.gone = (this.gone || []).filter(s => t - s.goneAt < NET.recall);
         for (const s of this.mineNow || []) if (!A.moves.shots.includes(s) && !this.gone.includes(s)) { s.goneAt = t; this.gone.push(s); }

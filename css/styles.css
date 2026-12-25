@@ -297,6 +297,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-trail polyline { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
 .tr-lock { position: absolute; right: calc(var(--right) + 2px); bottom: calc(var(--bottom) + 78px); width: 60px; height: 60px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.4); background: var(--glass); display: grid; place-items: center; cursor: pointer; pointer-events: auto; touch-action: none; }
 .tr-lock svg { width: 30px; height: 30px; fill: none; stroke: rgba(255,255,255,.9); stroke-width: 1.8; stroke-linecap: round; }
+/* a great move's sign: dim while it fills, and lit when it is whole */
+.tr-great { position: absolute; right: calc(var(--right) + 76px); bottom: calc(var(--bottom) + 76px); width: 64px; height: 64px; padding: 0; border-radius: 50%; border: 0; background: var(--glass); color: var(--rune); display: none; place-items: center; cursor: pointer; pointer-events: none; touch-action: none; transition: transform .25s; transform: scale(.72); --rune: #ffe08a; }
+.tr-great.on { display: grid; }
+/* It takes a finger only once it is whole, and only on itself: its flare is far wider, and strokes are drawn all round it. */
+.tr-great.ready, .tr-great.up { pointer-events: auto; } .tr-great > * { pointer-events: none; }
+.tr-great span { display: grid; opacity: .55; } .tr-great .ico, .tr-great span svg { width: 34px; height: 34px; }
+.tr-great .full { position: absolute; inset: -4px; width: 72px; height: 72px; transform: rotate(-90deg); }
+.tr-great .full circle { fill: none; stroke: var(--rune); stroke-width: 4; stroke-linecap: round; }
+.tr-great.ready, .tr-great.up { transform: none; background: radial-gradient(circle, color-mix(in srgb, var(--rune) 55%, transparent), rgba(8,20,28,.72) 78%); color: #fff; }
+.tr-great.ready { box-shadow: 0 0 22px var(--rune); animation: tr-great 1.3s ease-in-out infinite alternate; }
+.tr-great.ready span, .tr-great.up span { opacity: 1; }
+.tr-great.now .full { animation: tr-whole .7s ease-out; }
+@keyframes tr-great { to { box-shadow: 0 0 34px 5px var(--rune); } }
+@keyframes tr-whole { from { transform: rotate(-90deg) scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tr-great.ready { animation: none; } }
 .tr-lock.on { border-color: #ffe08a; background: rgba(255,200,90,.24); }
 .tr-lock.on svg { stroke: #ffe08a; }
 .tr-lock .no { display: none; stroke: #ff9a8a; stroke-width: 2.4; }
