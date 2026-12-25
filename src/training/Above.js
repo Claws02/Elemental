@@ -52,6 +52,7 @@ export class Above {
     }
     update(dt) {
         for (const w of this.m.walls) {
+            if (w.line) continue;                                          // a drawn step is too thin to lean over anybody
             if (w.t >= w.mv.secs || w.H < 1.5) { this.drop(w); continue; }
             // It reaches as far as whoever raised it has backed away, up to a point.
             const b = w.by.body.position, back = -((b.x - w.x) * w.d.x + (b.z - w.z) * w.d.z) + 1.1;
@@ -138,7 +139,7 @@ export class Above {
     }
     /** Somebody has come down on top of an enemy's stone wall, or its roof, folded yet or not: that wall. */
     lid(f) {
-        const p = f.body.position, w = this.m.walls.find(w => w.mv.el === 'earth' && w.t < w.mv.secs && this.m.enemy(f, w.by) && p.y > w.y + w.H && this._under(w, p.x, p.z, 0.4));
+        const p = f.body.position, w = this.m.walls.find(w => w.mv.el === 'earth' && !w.line && w.t < w.mv.secs && this.m.enemy(f, w.by) && p.y > w.y + w.H && this._under(w, p.x, p.z, 0.4));
         if (w) { w.bent = true; w.roof = Math.max(w.roof || 0, 0.7); }
         return w || null;
     }

@@ -27,7 +27,7 @@ import { get as view, quality } from '../engine/Renderer.js';
 import { MATTER } from '../data/training.js';
 import { PUFF, Puffs, TRAIL, Trails, tideMaterial, tideShape } from './Bursts.js';
 
-const N = { stone: 200, slab: 44, block: 90, blade: 40, rope: 10, flame: 170, veil: 120, leaf: 70, orb: 90, crown: 10, pool: 20, ice: 150 };
+const N = { stone: 200, slab: 72, block: 90, blade: 40, rope: 10, flame: 230, veil: 120, leaf: 70, orb: 90, crown: 10, pool: 20, ice: 150 };
 const DUST = 0, MIST = 1, AIR = 2;                              // what a veil is made of
 const HOSES = 8, RINGS = 18, SIDES = 7, V = (RINGS + 1) * SIDES;
 const UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);

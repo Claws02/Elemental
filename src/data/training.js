@@ -56,7 +56,7 @@ export const MOTION = {
 export const STEER = {
     px: 62, slack: 0.18, most: 3.6, home: 0.9, turn: 6, slow: 0.6,        // most: s a steered shot can live · turn: 1/s, how fast it takes the way home · slow: of its speed, led
     shot: { light: 7.5, mid: 5.5, heavy: 4 }, fall: 5,         // 1/s · m/s a falling thing drifts
-    wave: 2.6, zone: 4.5, wall: 2.6, rush: 4.5, body: 6,       // rad/s · m/s · m/s · rad/s · m/s in the air
+    wave: 2.6, zone: 4.5, rush: 4.5, body: 6,                   // rad/s · m/s · rad/s · m/s in the air
     lash: { secs: 0.9, arc: 1.35, share: 0.55, again: 0.45 },  // a whip kept going: s, radians to each side, its harm against the first, s before it can strike the same one again
     beam: [0.95, 0.7], cone: { wait: 0.2, turn: 0.75, share: 0.5 },      // radians across and up · a breath turned: s after, radians, its share
 };
@@ -85,6 +85,29 @@ export const SWING = {
 };
 export const STANCE = { push: 0.45, lean: 1.15, height: 0.45 };      // stick pushed this far, and more to/from the target than across it; feet this high is "in the air"
 export const STRING = { gap: 1.3, order: ['still', 'toward', 'air'] };      // thumb-only: the same motion again within gap s goes on to the next
+/**
+ * What of theirs you may take (Take.js, D-045). `pickPx`: how near the finger must be on the glass, and `grace` ms a finger already down waits for it to come by. `reach` m from you.
+ * `costs` of a breath to take it, `breath` a second to keep it, `most` s. `pull`: 1/s it closes on the thumb, `rate`: 1/s it answers, by its weight; `speed`: of its own, the most it moves at, and `least`.
+ * `with` m: thrown together and this near, they are taken together, and go round `apart` m from each other. `high` m off the ground, at most.
+ * `back` m/s it leaves at, at least; `home` s it turns in at them. `lift`: px above the finger it hangs, so that you see it; `onto` px from somebody, it goes for them. `near`, `far` m from the eye the thumb can lead it, `deep` m a px up or down the glass.
+ */
+export const TAKE = {
+    pickPx: 58, grace: 260, reach: 26, costs: 0.14, breath: 0.42, most: 3.2, pull: 8, rate: { light: 13, mid: 9, heavy: 5.5 }, speed: 1.05, least: 15, back: 21, home: 1.1, lift: 38, onto: 44, near: 5, far: 26, deep: 0.075, high: 4.5, with: 3.5, apart: 0.7,
+    wave: { from: 2.2, turn: 4.4, seek: 2.6, back: 10 },
+};
+/**
+ * A wall or ice that goes on where the thumb draws (Drawn.js). `px` of thumb to a metre, begun after `from` px. `long` m in all, a piece every `step` m, laid at `speed` m/s; `breath` a metre.
+ * `tough`: a piece against the wall it goes on from. `stone`: its harm to whoever it comes up under. `within` m of the middle. `most` s a pen can be down.
+ */
+export const DRAW = {
+    px: 15, from: 14, long: 13, step: 1.1, speed: 19, breath: 0.026, tough: 0.34, stone: 7, within: 22.5, most: 5,
+    ice: { r: 0.95, dmg: 7, freeze: 1.4, secs: 6, stands: 3.2 },
+};
+/**
+ * A standing stone brought down (Topple.js). `holdMs` the thumb rests on it; `aim` px of drag before it points. `pad` px round a thin one. `breath` it takes; `most` in a round.
+ * `fall`: 1/s², `flat`: radians when it is down, `wide` m to each side of it that is struck, `dmg`. The two blocks that go on: `speed`, how far (`rolls`), harm (`roll`), radians apart (`fan`).
+ */
+export const TOPPLE = { holdMs: 300, aim: 18, pad: 15, breath: 0.4, most: 5, fall: 9.5, flat: 1.5, wide: 1.5, dmg: 30, speed: 12.5, rolls: [21, 15.5], roll: 15, fan: 0.13 };
 export const CAST = { buffer: 0.9, pickPx: 58, switchPx: 40, lockRange: 45, flash: 1.1 };
 /** A blow you see land (Training.onBlow): from this much harm, to that much, it shakes the runes, the camera and whoever it hits, 0..1. `near`: how much closer the camera comes. */
 export const BLOW = { from: 6, full: 20, hard: 0.6, near: 0.2 };
@@ -499,7 +522,7 @@ export const STATE = {
  * `block`: what stops what your partner drops on you, and what they drop. `meet`, `answer`: the same for a shot of your own.
  */
 export const LESSON = {
-    chapters: ['Standing', 'Your swing', 'Attacking', 'Defending', 'In the air', 'Being hit', 'Together', 'Great move'],
+    chapters: ['Standing', 'Your swing', 'Attacking', 'Defending', 'In the air', 'Being hit', 'Together', 'In your hands'],
     stroke: { tap: 'tap', up: 'swipe up', side: 'swipe sideways', circle: 'draw a circle', down: 'swipe down' },
     does: {
         bolt: 'It flies at them.', lash: 'It strikes at once, and stops what it touches on the way.', sweep: 'It swings round across them.', rush: 'It carries you to them.', burst: 'All round you.', cone: 'Everything in front of you.',
@@ -513,6 +536,7 @@ export const LESSON = {
     walls: { all: [['up', 'side', 'earth+water'], ['up', 'circle', 'earth+air'], ['up', 'tap', 'earth+fire'], ['up', 'circle', 'fire+air'], ['up', 'side', 'fire+water']], earth: [['up', 'tap', 'earth+earth']] },
     // Three by the way the thumb goes, and one that ends a pair: what to draw, and what it is called (Chains.js).
     chains: [['up', 'down', 'Spike', 'They go up. Drive them down again.'], ['circle', 'tap', 'Closing Ring', 'The ring round them shuts.'], ['side', 'side', 'Return Cut', 'The second one the other way.']],
+    draws: ['earth.up.back', 'fire.up.back', 'air.side.back', 'water.circle.toward'],      // what is drawn on with, the first that is yours
     every: 3.8, dmg: 0.15, slow: 6, fall: 0.48,                            // s between what your partner throws · its harm · its speed, m/s · how fast it falls, against a real one
 };
 
@@ -546,10 +570,10 @@ export const GATHER = { from: 0.15, grow: 0.2, at: {
 export const WARN = { from: 2.6, least: 0.02, now: 0.5, rider: 0.55 };          // `now`: s between two of those; `rider`: s before somebody riding at you is there
 /** Computer Wielders. `bend`: how often they steer what they throw; `chain`: how often they go on to what a move sets up. `ride`: how often, a second, one takes to its element; `opens`: which of MASTERY they have. */
 export const SKILL = {
-    // `great`: how likely, each second it is whole, they raise a great move; `aim`: how well they lead it.
-    easy: { name: 'Easy', swing: 0, bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], great: 0, aim: 0, every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
-    normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], great: 0.25, aim: 0.5, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
-    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], great: 0.5, aim: 0.85, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
+    // `great`: how likely, each second it is whole, they raise a great move; `aim`: how well they lead it. `take`: how often they take a shot out of the air; `topple`: how likely, each second, they bring a stone down on you.
+    easy: { name: 'Easy', swing: 0, bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], great: 0, aim: 0, take: 0, topple: 0, every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
+    normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], great: 0.25, aim: 0.5, take: 0.08, topple: 0.02, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
+    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], great: 0.5, aim: 0.85, take: 0.2, topple: 0.05, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all twenty: your list is theirs. */
 export const BOT = {

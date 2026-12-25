@@ -332,6 +332,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-veil[data-of="ice"] { opacity: 1; background: radial-gradient(ellipse at 50% 48%, transparent 38%, rgba(190,232,255,.4) 72%, rgba(232,247,255,.92) 100%); }
 .tr-veil[data-of="steam"] { opacity: 1; background: radial-gradient(ellipse at 50% 50%, rgba(238,244,246,.62), rgba(228,236,240,.9)); }
 .tr-veil[data-of="sand"] { opacity: 1; background: radial-gradient(ellipse at 50% 50%, rgba(190,160,112,.6), rgba(160,130,86,.92)); }
+.tr-take { position: absolute; left: 0; top: 0; width: 54px; height: 54px; border-radius: 50%; border: 2px dashed var(--rune, #ffe08a); box-shadow: 0 0 10px -2px var(--rune, #ffe08a); will-change: transform; pointer-events: none; }
+.tr-take.held { width: 66px; height: 66px; border: 3px solid var(--rune, #ffe08a); box-shadow: 0 0 18px 1px var(--rune, #ffe08a), inset 0 0 14px -2px var(--rune, #ffe08a); }
 .tr-tell { position: absolute; left: 0; top: 0; width: 62px; height: 62px; border-radius: 50%; border: 3px solid var(--rune, #ff9a5a); box-shadow: 0 0 0 1px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.45); will-change: transform, opacity; }
 .tr-now { position: absolute; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; border: 4px solid var(--rune, #fff); box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 14px var(--rune, #fff); opacity: 0; }
 .tr-now.on { animation: tr-now .55s ease-in; }

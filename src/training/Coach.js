@@ -77,6 +77,11 @@ export function lessons(element = 'all', moving = true, swing = true) {
     }
     const first = [...made][0];
     if (first && moving) { const [a, b] = LESSON.combos.find(([a, b]) => COMBOS[[of(a), of(b)].sort().join('+')] === first); add(6, { title: `End it: ${FINISH[first.name].name}`, el: of(b), before: a, draw: b, then: 'down', text: `${up1(S[a])}, ${S[b]}, then ${S.down}. Every pair ends its own way.`, need: ['combo', FINISH[first.name].name] }); }
+    // What else the thumb can take hold of (D-045).
+    const wall = LESSON.draws.map(id => id.split('.')).find(([e, m]) => of(m) === e);
+    if (wall) { const [e, m, s] = wall, h = how(m, s), mv = MOVES[e][m][s]; add(7, { title: 'Draw it', el: e, draw: m, then: 'around', stick: h.stick, text: `${h.text} Keep your thumb down and draw: ${mv.freeze ? 'the ice' : e === 'air' ? 'the wind' : e === 'fire' ? 'the fire' : 'the wall'} goes on along your line, round them if you like.`, need: ['draw'] }); }
+    add(7, { title: 'Take theirs', el: of(am), foe: { ...foe(af), n: 1 }, take: true, text: 'Put your thumb on what they throw while it is in the air. It is yours: lead it, and let go to send it at them.', need: ['take'] });
+    add(7, { title: 'Bring down a stone', el: of('up'), text: 'Rest your thumb on one of the standing stones until it shakes. Drag to point it, and let go. It lies there for the rest of the round.', need: ['topple'] });
     add(7, { title: 'Your great move', el: of('up'), great: true, text: 'In a fight, hitting and being hit fills the sign above the crosshair. It is full now. Press it, drag to lead what rises, and let go to bring it down.', need: ['great'] });
     return steps;
 }
@@ -111,11 +116,12 @@ export class Coach {
         if (s?.great && !you.leads && (you.will || 0) < 1) { you.will = 1; A.panel.great(); }
         A.together(22);
         // The moment to do it.
-        A.panel.cue(!!s?.foe && !!(s.need[0] === 'answer' ? A.moves.incoming(you) : s.need[0] === 'block' ? A.moves.shots.find(q => q.by === p && q.v.y < -5) : A.moves.above.over(you)));
+        A.panel.cue(!!s?.foe && !!(['answer', 'take'].includes(s.need[0]) ? A.moves.incoming(you) : s.need[0] === 'block' ? A.moves.shots.find(q => q.by === p && q.v.y < -5) : A.moves.above.over(you)));
         if (!s || !p?.alive || !(s.foe || s.ice) || (this.foeT -= dt) > 0 || you.held) return;
         this.foeT = LESSON.every;
         if (s.ice) { you.heldT = 0; A.moves.states.hold(you, 'frozen', STATE.frozen.most, { by: p }); return; }
         A.together(12, 6);                                                 // no further than a slow shot carries, nor so close there is no time
+        if (this.arena.moves.take.of(you)) return;
         p.dmgK = LESSON.dmg; p.casting = null; p.restT = 0; p.breath = 1; p.heldT = 1;
         if (!p.held) A.moves.cast(p, { ...s.foe, fells: 0, speed: Math.min(s.foe.speed || 99, LESSON.slow), fall: LESSON.fall, follow: you }, you);
     }
