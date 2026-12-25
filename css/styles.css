@@ -297,8 +297,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-trail polyline { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
 .tr-lock { position: absolute; right: calc(var(--right) + 2px); bottom: calc(var(--bottom) + 78px); width: 60px; height: 60px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.4); background: var(--glass); display: grid; place-items: center; cursor: pointer; pointer-events: auto; touch-action: none; }
 .tr-lock svg { width: 30px; height: 30px; fill: none; stroke: rgba(255,255,255,.9); stroke-width: 1.8; stroke-linecap: round; }
-/* a great move's sign: dim while it fills, and lit when it is whole */
-.tr-great { position: absolute; right: calc(var(--right) + 76px); bottom: calc(var(--bottom) + 76px); width: 64px; height: 64px; padding: 0; border-radius: 50%; border: 0; background: var(--glass); color: var(--rune); display: none; place-items: center; cursor: pointer; pointer-events: none; touch-action: none; transition: transform .25s; transform: scale(.72); --rune: #ffe08a; }
+/* a great move's sign, right above the crosshair: dim while it fills, and lit when it is whole */
+.tr-great { position: absolute; right: var(--right); bottom: calc(var(--bottom) + 156px); width: 64px; height: 64px; padding: 0; border-radius: 50%; border: 0; background: var(--glass); color: var(--rune); display: none; place-items: center; cursor: pointer; pointer-events: none; touch-action: none; transition: transform .25s; transform: scale(.72); transform-origin: 50% 100%; --rune: #ffe08a; }
 .tr-great.on { display: grid; }
 /* It takes a finger only once it is whole, and only on itself: its flare is far wider, and strokes are drawn all round it. */
 .tr-great.ready, .tr-great.up { pointer-events: auto; } .tr-great > * { pointer-events: none; }
@@ -348,7 +348,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-held i { display: block; height: 100%; background: var(--rune); }
 .tr-tag.lost span { animation: tr-lost .5s; }
 @keyframes tr-lost { from { color: #ff7a5a; letter-spacing: 3px; } }
-.tr-list { position: absolute; right: var(--right); top: calc(var(--top) + 50px); display: grid; gap: 3px; justify-items: end; }
+.tr-list { position: absolute; right: calc(var(--right) + 78px); top: calc(var(--top) + 50px); display: grid; gap: 3px; justify-items: end; }
 .tr-list p { margin: 0; padding: 2px 6px 2px 10px; display: flex; align-items: center; gap: 7px; border-radius: 10px; background: var(--glass); font-size: 13px; font-weight: 700; }
 .tr-list i { font-style: normal; font-size: 10px; letter-spacing: 1px; color: #ffe08a; }
 .tr-list .ico { width: 17px; height: 17px; color: var(--rune); }

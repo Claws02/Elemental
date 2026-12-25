@@ -3,6 +3,13 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-25 · The great move's sign, above the crosshair
+
+- **Why:** Caleb: *"Let's move the big power to be right above the auto lock crosshair."*
+- **Did:** the sign stands right above it, in one column with it and the jump. The list of moves went in from the edge to make room. The sign is nearer the edge of the glass now than the thumb's reach is long, so to that side the reach fits in the room there is, and the farthest right can still be asked for (`Training.greatDrag`).
+- **Verified:** `great lead` (where it stands, nothing else there, led by touch to both ends), `swing thumb`.
+- **Left:** `PLAYTEST_12.md`, with a thumb.
+
 ## 2026-12-25 · The arena's look, and the ordinary moves
 
 - **Why:** Caleb: *"Let's see what we can do for our regular moves as well to make them feel real and extraordinary. Let's make a completely visually appealing game. Also, the special moves should take a while to charge up".* (D-044)

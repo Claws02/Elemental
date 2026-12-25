@@ -378,7 +378,7 @@ class Training {
         this.panel.say(HOLDS[el].name, el);
         this.coach?.did('hold', el);
     }
-    // ---- the sign beside the thumb: a great move (Great.js) ------------------------------------------------------
+    // ---- the sign above the crosshair: a great move (Great.js) ------------------------------------------------------
 
     /** Which it is now: what is in your hands, if it is one of yours; or the one a swipe up is. */
     get greatEl() { const h = this.hero; return this.moves.great.of(h)?.el || (Object.values(this.home).includes(h.used) ? h.used : this.home.up); }
@@ -388,14 +388,15 @@ class Training {
         this.letGo(); this.queued = null;
         const el = this.greatEl, B = { x: 0, y: 0 };
         if (!h.ready || !this.moves.great.start(h, el, this.target, B)) { this.panel.hint((h.will || 0) < 1 ? 'Not yet. Fighting fills it: hit, and be hit.' : 'In a moment.'); return false; }
-        this.thumb = { B, x, y }; this.touch = null; this.panel.trail(null);
+        this.thumb = { B, x, y, X: 0, Y: 0, room: Math.min(GREAT.thumb, Math.max(30, innerWidth - x - 14)) }; this.touch = null; this.panel.trail(null);
         return true;
     }
-    /** As far as the thumb goes from wherever it is, it leads: at the edge of the reach, turning back is at once. */
+    /** As far as the thumb goes from wherever it is, it leads: at the edge of the reach, turning back is at once.
+     *  The sign is by the edge of the screen, so to that side the whole reach fits in the room there is. */
     greatDrag(x, y) {
         const T = this.thumb; if (!T) return;
-        const B = T.B, k = 1 / GREAT.thumb; B.x += (x - T.x) * k; B.y -= (y - T.y) * k; T.x = x; T.y = y;
-        const l = Math.hypot(B.x, B.y); if (l > 1) { B.x /= l; B.y /= l; }
+        const B = T.B, R = GREAT.thumb; T.X += x - T.x; T.Y -= y - T.y; T.x = x; T.y = y; B.x = T.X / (T.X > 0 ? T.room : R); B.y = T.Y / R;
+        const l = Math.hypot(B.x, B.y); if (l > 1) { B.x /= l; B.y /= l; T.X /= l; T.Y /= l; }
         if (this.live) this.versus.bent({ ...B, on: true });
     }
     greatRelease() { const T = this.thumb; this.thumb = null; const G = this.moves.great.of(this.hero); if (T && G) this.moves.great.let(G); }

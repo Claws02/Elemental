@@ -2,7 +2,7 @@
 
 Title → Training Arena. Answer yes or no; a word more if it is no.
 
-**1. Practice partners (2 min).** The sign beside the crosshair fills by itself. Press it, drag, let go. Swap your element and do all four.
+**1. Practice partners (2 min).** The sign above the crosshair fills by itself. Press it, drag, let go. Swap your element and do all four.
 - Did it go where your thumb went? Which one felt wrong? ___
 - Was there room for your thumb? ___
 - Which one made you say something out loud? Which one didn't? ___
