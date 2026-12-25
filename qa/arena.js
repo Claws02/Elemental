@@ -84,7 +84,7 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
             const L = __EL.lab, F = D.GREAT.full, out = {}; let marks = 0; const was = L.onMark; L.onMark = f => { if (f.hero) marks++; was.call(L, f); };
             await setup(); L.hero.will = 0; await W(2.5); out.practice = +(2.5 / L.hero.will).toFixed(0); L.hero.will = 0.3; await until(() => L.hero.will > 0.36, 5); out.marks = marks;
             await setup({ opponent: 'duel' }); const f = L.fighters[1]; f.c.mind = () => {}; L.hero.will = f.will = 0; await W(2.5); out.clock = +(2.5 / L.hero.will).toFixed(0); out.both = f.will > 0;
-            L.hero.will = 0; for (let i = 0; i < 10; i++) L.moves.hit(L.hero, f, 10, 'fire', { quiet: true }); out.round = +L.hero.will.toFixed(2);      // all the harm one of them can take
+            L.hero.will = 0; for (let i = 0; i < 60 && f.alive; i++) L.moves.hit(L.hero, f, 10, 'fire', { quiet: true }); out.round = +L.hero.will.toFixed(2);      // all the harm one of them can take
             const kept = L.hero.will; await until(() => L.over, 2); await until(() => !L.over, 6); out.kept = +(L.hero.will - kept).toFixed(2);
             L.choose('opponent', 'partners'); out.fresh = +L.hero.will.toFixed(2); L.onMark = was; return out;
         });
