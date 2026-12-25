@@ -107,7 +107,7 @@ export const DRAW = {
  * A standing stone brought down (Topple.js). `holdMs` the thumb rests on it; `aim` px of drag before it points. `pad` px round a thin one. `breath` it takes; `most` in a round.
  * `fall`: 1/s², `flat`: radians when it is down, `wide` m to each side of it that is struck, `dmg`. The two blocks that go on: `speed`, how far (`rolls`), harm (`roll`), radians apart (`fan`).
  */
-export const TOPPLE = { holdMs: 300, aim: 18, pad: 15, breath: 0.4, most: 5, fall: 9.5, flat: 1.5, wide: 1.5, dmg: 30, speed: 12.5, rolls: [21, 15.5], roll: 15, fan: 0.13 };
+export const TOPPLE = { holdMs: 300, aim: 18, pad: 15, breath: 0.4, most: 5, fall: 9.5, flat: 1.5, wide: 1.5, dmg: 30, speed: 16, eases: 0.16, rolls: [34, 27], roll: 15, fan: 0.13 };
 export const CAST = { buffer: 0.9, pickPx: 58, switchPx: 40, lockRange: 45, flash: 1.1 };
 /** A blow you see land (Training.onBlow): from this much harm, to that much, it shakes the runes, the camera and whoever it hits, 0..1. `near`: how much closer the camera comes. */
 export const BLOW = { from: 6, full: 20, hard: 0.6, near: 0.2 };
@@ -141,130 +141,130 @@ export const TEMPO = {
 const M = {
     fire: {
         tap: [
-            { name: 'Fireball', kind: 'bolt', speed: 24, r: 0.3, dmg: 11, burn: 2 },
-            { name: 'Flame Dash', kind: 'rush', speed: 17, secs: 0.42, hit: 1.5, dmg: 15, burn: 2 },
-            { name: 'Backdraft', kind: 'leap', up: 4, go: -9, then: { kind: 'cone', len: 6, angle: 0.55, dmg: 11, push: 7, burn: 2 } },
-            { name: 'Dragon Breath', kind: 'cone', len: 8, angle: 0.4, dmg: 15, push: 4, burn: 3 },
+            { name: 'Fireball', kind: 'bolt', speed: 24, r: 0.3, dmg: 7, burn: 1 },
+            { name: 'Flame Dash', kind: 'rush', speed: 17, secs: 0.42, hit: 1.5, dmg: 10, burn: 2 },
+            { name: 'Backdraft', kind: 'leap', up: 4, go: -9, then: { kind: 'cone', len: 6, angle: 0.55, dmg: 10, push: 7, burn: 1 } },
+            { name: 'Dragon Breath', kind: 'cone', len: 8, angle: 0.4, dmg: 12, push: 4, burn: 2 },
         ],
         up: [
-            { name: 'Flame Pillar', kind: 'pillar', delay: 0.4, r: 1.5, dmg: 15, up: 8, burn: 2 },
-            { name: 'Rising Fist', kind: 'rush', speed: 14, secs: 0.35, hit: 1.6, dmg: 13, up: 7, rise: 5 },
+            { name: 'Flame Pillar', kind: 'pillar', delay: 0.4, r: 1.5, dmg: 9, up: 8, burn: 2 },
+            { name: 'Rising Fist', kind: 'rush', speed: 14, secs: 0.35, hit: 1.6, dmg: 15, up: 7, rise: 5 },
             { name: 'Fire Wall', kind: 'wall', secs: 5, wide: 4.4, dps: 12 },
-            { name: 'Rocket Jump', kind: 'leap', up: 13, go: 1, heft: 'mid', under: { kind: 'burst', r: 3.9, tall: 6, dmg: 12, push: 7, burn: 2 } },
+            { name: 'Rocket Jump', kind: 'leap', up: 13, go: 1, heft: 'mid', under: { kind: 'burst', r: 3.9, tall: 6, dmg: 10, push: 7, burn: 2 } },
         ],
         side: [
-            { name: 'Flame Whip', kind: 'lash', reach: 17, dmg: 10, burn: 2 },
-            { name: 'Wheel of Fire', kind: 'wave', round: 2.4, seek: 2.6, speed: 14, len: 15, wide: 0.9, dmg: 14, burn: 2, heft: 'mid' },
-            { name: 'Fire Fan', kind: 'sweep', reach: 5, arc: 2.4, secs: 0.38, dmg: 11, push: 9, burn: 2 },
-            { name: 'Twin Crescents', kind: 'bolt', n: 2, spread: 0.16, speed: 22, r: 0.55, dmg: 9, burn: 2 },
+            { name: 'Flame Whip', kind: 'lash', reach: 17, dmg: 7, burn: 1 },
+            { name: 'Wheel of Fire', kind: 'wave', round: 2.4, seek: 2.6, speed: 14, len: 15, wide: 0.9, dmg: 9, burn: 2, heft: 'mid' },
+            { name: 'Fire Fan', kind: 'sweep', reach: 5, arc: 2.4, secs: 0.38, dmg: 10, push: 9, burn: 2 },
+            { name: 'Twin Crescents', kind: 'bolt', n: 2, spread: 0.16, speed: 22, r: 0.55, dmg: 4, burn: 1 },
         ],
         circle: [
-            { name: 'Ring of Fire', kind: 'zone', at: 'target', r: 2.2, secs: 3, dps: 8 },
-            { name: 'Ember Burst', kind: 'burst', r: 3.6, dmg: 11, push: 8, burn: 2 },
+            { name: 'Ring of Fire', kind: 'zone', at: 'target', r: 2.2, secs: 3, dps: 9 },
+            { name: 'Ember Burst', kind: 'burst', r: 3.6, dmg: 18, push: 8, burn: 2 },
             { name: 'Flame Cloak', kind: 'guard', secs: 3, cut: 0.45, thorns: 9 },
-            { name: 'Fire Swarm', kind: 'bolt', n: 6, every: 0.05, spread: 0.55, seek: 7, speed: 15, r: 0.22, dmg: 4, burn: 1, heft: 'mid' },
+            { name: 'Fire Swarm', kind: 'bolt', n: 6, every: 0.05, spread: 0.55, seek: 7, speed: 15, r: 0.22, dmg: 2, burn: 1, heft: 'mid' },
         ],
         down: [
-            { name: 'Meteor', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 24, big: 1, burn: 3, fells: 1 },
-            { name: 'Axe Kick', kind: 'leap', up: 7, go: 10, heft: 'mid', then: { kind: 'burst', r: 2.8, dmg: 16, burn: 2, push: 5, fells: 1, dive: true } },
+            { name: 'Meteor', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 22, big: 1, burn: 3, fells: 1 },
+            { name: 'Axe Kick', kind: 'leap', up: 7, go: 10, heft: 'mid', then: { kind: 'burst', r: 2.8, dmg: 15, burn: 2, push: 5, fells: 1, dive: true } },
             { name: 'Fire Rain', kind: 'rain', n: 9, over: 0.9, r: 1.5, dmg: 7, burn: 2, curtain: 5.4 },
-            { name: 'Inferno', kind: 'burst', r: 5, dmg: 17, push: 9, dive: true, burn: 3 },
+            { name: 'Inferno', kind: 'burst', r: 5, dmg: 20, push: 9, dive: true, burn: 3 },
         ],
     },
     earth: {
         tap: [
-            { name: 'Stone Shot', kind: 'bolt', n: 3, every: 0.1, spread: 0.03, speed: 30, r: 0.17, dmg: 5 },
-            { name: 'Stone Ram', kind: 'rush', speed: 14, secs: 0.6, hit: 1.7, dmg: 18, push: 11, up: 3, fells: 1 },
-            { name: 'Gravel Spray', kind: 'cone', len: 6, angle: 0.55, dmg: 9, push: 7 },
-            { name: 'Stone Javelin', kind: 'bolt', speed: 36, r: 0.28, dmg: 16, push: 6, pierce: true, long: 1.9, heft: 'mid' },
+            { name: 'Stone Shot', kind: 'bolt', n: 3, every: 0.1, spread: 0.03, speed: 30, r: 0.17, dmg: 3.5 },
+            { name: 'Stone Ram', kind: 'rush', speed: 14, secs: 0.6, hit: 1.7, dmg: 14, push: 11, up: 3, fells: 1 },
+            { name: 'Gravel Spray', kind: 'cone', len: 6, angle: 0.55, dmg: 14, push: 7 },
+            { name: 'Stone Javelin', kind: 'bolt', speed: 36, r: 0.28, dmg: 15, push: 6, pierce: true, long: 1.9, heft: 'mid' },
         ],
         up: [
-            { name: 'Boulder', kind: 'bolt', speed: 19, r: 0.55, dmg: 18, push: 8, arc: true, heft: 'mid' },
-            { name: 'Fissure', kind: 'wave', speed: 20, len: 18, wide: 1.4, dmg: 13, up: 10 },
+            { name: 'Boulder', kind: 'bolt', speed: 19, r: 0.55, dmg: 15, push: 8, arc: true, heft: 'mid' },
+            { name: 'Fissure', kind: 'wave', speed: 20, len: 18, wide: 1.4, dmg: 22, up: 10 },
             { name: 'Stone Wall', kind: 'wall', secs: 6, wide: 4 },
             { name: 'Stepping Stone', kind: 'leap', up: 9.5, go: 0, stone: 3.2 },
         ],
         side: [
             { name: 'Swinging Stone', kind: 'sweep', tip: 1.3, reach: 11, arc: 2.6, secs: 0.46, dmg: 15, push: 9, r: 0.5 },
-            { name: 'Rolling Boulder', kind: 'wave', speed: 14, len: 19, wide: 1.25, dmg: 18, push: 11, up: 3, fells: 1, round: 3.4, seek: 2.6 },
-            { name: 'Mud Pit', kind: 'zone', at: 'target', r: 2, across: 2.6, secs: 4, dps: 2, slow: true },
-            { name: 'Shard Fan', kind: 'bolt', n: 5, every: 0.03, spread: 0.15, speed: 26, r: 0.18, dmg: 6 },
+            { name: 'Rolling Boulder', kind: 'wave', speed: 14, len: 19, wide: 1.25, dmg: 23, push: 11, up: 3, fells: 1, round: 3.4, seek: 2.6 },
+            { name: 'Mud Pit', kind: 'zone', at: 'target', r: 2, across: 2.6, secs: 4, dps: 2.5, slow: true },
+            { name: 'Shard Fan', kind: 'bolt', n: 5, every: 0.03, spread: 0.15, speed: 26, r: 0.18, dmg: 3.5 },
         ],
         circle: [
-            { name: 'Sinkhole', kind: 'zone', at: 'target', r: 3.4, secs: 2.2, dps: 6, pull: 13, slow: true, roots: 1.8, heft: 'heavy' },
-            { name: 'Quake', kind: 'burst', r: 5.5, dmg: 12, push: 5, up: 4 },
+            { name: 'Sinkhole', kind: 'zone', at: 'target', r: 3.4, secs: 2.2, dps: 8, pull: 13, slow: true, roots: 1.8, heft: 'heavy' },
+            { name: 'Quake', kind: 'burst', r: 5.5, dmg: 20, push: 5, up: 4 },
             { name: 'Stone Armour', kind: 'guard', secs: 4, cut: 0.25 },
             { name: 'Orbiting Stones', kind: 'guard', secs: 5, cut: 0.4, orbit: { n: 6, r: 1.7, dmg: 7, every: 0.4, push: 6, loose: 3 } },
         ],
         down: [
-            { name: 'Falling Stones', kind: 'rain', n: 5, over: 0.9, r: 1.4, dmg: 10 },
-            { name: 'Rock Fist', kind: 'rush', speed: 12, secs: 0.45, hit: 1.6, dmg: 16, push: 7, hop: 4.5, fells: 1 },
-            { name: 'Stone Slide', kind: 'rush', speed: 16, secs: 0.45, hit: 1.5, dmg: 11, away: true },
-            { name: 'Earth Slam', kind: 'burst', r: 5, dmg: 18, push: 8, up: 5, dive: true, fells: 1 },
+            { name: 'Falling Stones', kind: 'rain', n: 5, over: 0.9, r: 1.4, dmg: 9 },
+            { name: 'Rock Fist', kind: 'rush', speed: 12, secs: 0.45, hit: 1.6, dmg: 14, push: 7, hop: 4.5, fells: 1 },
+            { name: 'Stone Slide', kind: 'rush', speed: 16, secs: 0.45, hit: 1.5, dmg: 12, away: true },
+            { name: 'Earth Slam', kind: 'burst', r: 5, dmg: 26, push: 8, up: 5, dive: true, fells: 1 },
         ],
     },
     water: {
         tap: [
-            { name: 'Water Bolt', kind: 'bolt', speed: 27, r: 0.26, dmg: 9 },
-            { name: 'Water Drill', kind: 'rush', speed: 19, secs: 0.45, hit: 1.4, dmg: 13, past: true },
-            { name: 'Water Cannon', kind: 'cone', len: 9, angle: 0.3, dmg: 9, push: 14, kick: 7 },
-            { name: 'Ice Spears', kind: 'bolt', n: 3, spread: 0.1, speed: 30, r: 0.2, dmg: 7, chill: 0.36, ice: true },
+            { name: 'Water Bolt', kind: 'bolt', speed: 27, r: 0.26, dmg: 10 },
+            { name: 'Water Drill', kind: 'rush', speed: 19, secs: 0.45, hit: 1.4, dmg: 15, past: true },
+            { name: 'Water Cannon', kind: 'cone', len: 9, angle: 0.3, dmg: 13, push: 14, kick: 7 },
+            { name: 'Ice Spears', kind: 'bolt', n: 3, spread: 0.1, speed: 30, r: 0.2, dmg: 4, chill: 0.36, ice: true },
         ],
         up: [
-            { name: 'Geyser', kind: 'pillar', delay: 0.4, r: 1.6, dmg: 12, up: 8, lifts: 1 },
-            { name: 'Tidal Wave', kind: 'wave', speed: 13, len: 18, wide: 3.2, dmg: 13, push: 9, fells: 1 },
-            { name: 'Healing Spring', kind: 'heal', hp: 24 },
-            { name: 'Waterspout', kind: 'leap', up: 11, go: 0, spout: 1, heft: 'mid', under: { kind: 'burst', r: 3.9, tall: 6, dmg: 8, up: 6 } },
+            { name: 'Geyser', kind: 'pillar', delay: 0.4, r: 1.6, dmg: 10, up: 8, lifts: 1 },
+            { name: 'Tidal Wave', kind: 'wave', speed: 13, len: 18, wide: 3.2, dmg: 20, push: 9, fells: 1 },
+            { name: 'Healing Spring', kind: 'heal', hp: 18 },
+            { name: 'Waterspout', kind: 'leap', up: 11, go: 0, spout: 1, heft: 'mid', under: { kind: 'burst', r: 3.9, tall: 6, dmg: 14, up: 6 } },
         ],
         side: [
-            { name: 'Water Whip', kind: 'lash', reach: 19, dmg: 11 },
+            { name: 'Water Whip', kind: 'lash', reach: 19, dmg: 10 },
             { name: 'Wave Ride', kind: 'rush', speed: 16, secs: 0.6, hit: 1.8, dmg: 14, push: 9 },
             { name: 'Water Shield', kind: 'guard', secs: 2.6, cut: 0.15 },
-            { name: 'Water Sickle', kind: 'sweep', reach: 10, arc: 2.8, secs: 0.32, dmg: 12, push: 4, tall: 5 },
+            { name: 'Water Sickle', kind: 'sweep', reach: 10, arc: 2.8, secs: 0.32, dmg: 14, push: 4, tall: 5 },
         ],
         circle: [
-            { name: 'Whirlpool', kind: 'zone', at: 'target', r: 3.4, secs: 2.8, dps: 6, pull: 12 },
-            { name: 'Ice Ring', kind: 'burst', r: 3.8, dmg: 7, freeze: 2 },
+            { name: 'Whirlpool', kind: 'zone', at: 'target', r: 3.4, secs: 2.8, dps: 5, pull: 12 },
+            { name: 'Ice Ring', kind: 'burst', r: 3.8, dmg: 10, freeze: 2 },
             { name: 'Mist Veil', kind: 'zone', at: 'self', r: 3.2, secs: 3.5, dps: 0, hide: true },
-            { name: 'Bursting Orb', kind: 'bolt', speed: 18, r: 0.5, dmg: 13, blast: 3, heft: 'mid' },
+            { name: 'Bursting Orb', kind: 'bolt', speed: 18, r: 0.5, dmg: 14, blast: 3, heft: 'mid' },
         ],
         down: [
-            { name: 'Waterfall', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 18, big: 1, fells: 1 },
-            { name: 'Splash Kick', kind: 'rush', speed: 15, secs: 0.36, hit: 1.6, dmg: 12, push: 7, hop: 3.5 },
-            { name: 'Undertow', kind: 'wave', speed: 15, len: 13, wide: 2.2, dmg: 8, push: -7, fells: 1, low: 0.45, mires: 1.6, heft: 'mid' },
-            { name: 'Downpour', kind: 'rain', n: 9, over: 1.2, r: 1.5, dmg: 4 },
+            { name: 'Waterfall', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 22, big: 1, fells: 1 },
+            { name: 'Splash Kick', kind: 'rush', speed: 15, secs: 0.36, hit: 1.6, dmg: 14, push: 7, hop: 3.5 },
+            { name: 'Undertow', kind: 'wave', speed: 15, len: 13, wide: 2.2, dmg: 11, push: -7, fells: 1, low: 0.45, mires: 1.6, heft: 'mid' },
+            { name: 'Downpour', kind: 'rain', n: 9, over: 1.2, r: 1.5, dmg: 4.5 },
         ],
     },
     air: {
         tap: [
-            { name: 'Air Bullet', kind: 'bolt', speed: 34, r: 0.3, dmg: 8, push: 5 },
-            { name: 'Palm Strike', kind: 'rush', speed: 16, secs: 0.3, hit: 1.5, dmg: 11, push: 13 },
+            { name: 'Air Bullet', kind: 'bolt', speed: 34, r: 0.3, dmg: 9, push: 5 },
+            { name: 'Palm Strike', kind: 'rush', speed: 16, secs: 0.3, hit: 1.5, dmg: 13, push: 13 },
             { name: 'Backstep Shot', kind: 'leap', up: 4, go: -11, then: { kind: 'bolt', speed: 30, r: 0.35, dmg: 9, push: 6 } },
-            { name: 'Gust', kind: 'cone', len: 11, angle: 0.4, dmg: 8, push: 13 },
+            { name: 'Gust', kind: 'cone', len: 11, angle: 0.4, dmg: 13, push: 13 },
         ],
         up: [
-            { name: 'Lift', kind: 'pillar', delay: 0.25, r: 1.7, dmg: 8, up: 10, lifts: 1 },
-            { name: 'Rising Gale', kind: 'rush', speed: 15, secs: 0.38, hit: 1.7, dmg: 9, up: 10, lifts: 1, rise: 8 },
+            { name: 'Lift', kind: 'pillar', delay: 0.25, r: 1.7, dmg: 9, up: 10, lifts: 1 },
+            { name: 'Rising Gale', kind: 'rush', speed: 15, secs: 0.38, hit: 1.7, dmg: 10, up: 10, lifts: 1, rise: 8 },
             { name: 'Wind Leap', kind: 'leap', up: 11, go: -3 },
             { name: 'Updraft', kind: 'pillar', delay: 0.2, r: 2.4, dmg: 9, up: 12, lifts: 1 },
         ],
         side: [
-            { name: 'Wind Blade', kind: 'bolt', speed: 25, r: 0.7, dmg: 10, pierce: true },
-            { name: 'Slipstream', kind: 'rush', speed: 21, secs: 0.38, hit: 1.3, dmg: 7 },
+            { name: 'Wind Blade', kind: 'bolt', speed: 25, r: 0.7, dmg: 9, pierce: true },
+            { name: 'Slipstream', kind: 'rush', speed: 21, secs: 0.38, hit: 1.3, dmg: 13 },
             { name: 'Crosswind', kind: 'wall', secs: 4, wide: 4.4, turns: true },
-            { name: 'Blade Storm', kind: 'bolt', n: 5, every: 0.09, spread: 0.13, speed: 26, r: 0.45, dmg: 5 },
+            { name: 'Blade Storm', kind: 'bolt', n: 5, every: 0.09, spread: 0.13, speed: 26, r: 0.45, dmg: 3 },
         ],
         circle: [
-            { name: 'Whirlwind', kind: 'zone', at: 'target', r: 2.8, secs: 2.6, dps: 7, pull: 10 },
-            { name: 'Rush Past', kind: 'rush', speed: 20, secs: 0.6, hit: 1.4, dmg: 9, past: true },
+            { name: 'Whirlwind', kind: 'zone', at: 'target', r: 2.8, secs: 2.6, dps: 7.5, pull: 10 },
+            { name: 'Rush Past', kind: 'rush', speed: 20, secs: 0.6, hit: 1.4, dmg: 13, past: true },
             { name: 'Deflect', kind: 'guard', secs: 1.4, cut: 0.1, turns: true },
-            { name: 'Eye of the Storm', kind: 'zone', at: 'self', follow: true, eye: 1.2, r: 4.8, secs: 3, dps: 8, pull: -8, hang: 2.6, aside: 1.2, heft: 'heavy' },
+            { name: 'Eye of the Storm', kind: 'zone', at: 'self', follow: true, eye: 1.2, r: 4.8, secs: 3, dps: 18, pull: -8, hang: 2.6, aside: 1.2, heft: 'heavy' },
         ],
         down: [
-            { name: 'Downburst', kind: 'rain', n: 1, over: 0.1, r: 3.6, dmg: 13, big: 1, down: true, fells: 1 },
-            { name: 'Leap Strike', kind: 'leap', up: 7, go: 11, then: { kind: 'burst', r: 3.6, dmg: 13, push: 8, dive: true } },
-            { name: 'Pressure', kind: 'burst', r: 4.6, dmg: 7, push: 13, flat: 2.5, heft: 'mid' },
-            { name: 'Falling Gale', kind: 'burst', r: 4.5, dmg: 12, push: 13, dive: true },
+            { name: 'Downburst', kind: 'rain', n: 1, over: 0.1, r: 3.6, dmg: 20, big: 1, down: true, fells: 1 },
+            { name: 'Leap Strike', kind: 'leap', up: 7, go: 11, then: { kind: 'burst', r: 3.6, dmg: 12, push: 8, dive: true } },
+            { name: 'Pressure', kind: 'burst', r: 4.6, dmg: 14, push: 13, flat: 2.5, heft: 'mid' },
+            { name: 'Falling Gale', kind: 'burst', r: 4.5, dmg: 21, push: 13, dive: true },
         ],
     },
 };
@@ -278,90 +278,98 @@ const M = {
 const N = {
     fire: {
         tap: {
-            split: { name: 'Split Flame', kind: 'bolt', speed: 22, r: 0.34, dmg: 13, burn: 1, splits: { n: 3, share: 0.45 }, heft: 'mid', says: 'One that becomes three on the way' },
-            embers: { name: 'Waiting Embers', kind: 'bolt', n: 4, hangs: 0.55, every: 0.16, seek: 6, speed: 20, r: 0.24, dmg: 4, burn: 1, heft: 'mid', says: 'Four wait at your shoulders, then go one by one' },
+            split: { name: 'Split Flame', kind: 'bolt', speed: 22, r: 0.34, dmg: 9, burn: 1, splits: { n: 3, share: 0.45 }, heft: 'mid', says: 'One that becomes three on the way' },
+            fuse: { name: 'Slow Fuse', kind: 'bolt', speed: 24, r: 0.26, dmg: 3, sticks: { secs: 1.1, r: 2.6, dmg: 13, up: 5, push: 6 }, heft: 'mid', says: 'Sticks to them, and goes off a moment later' },
+            embers: { name: 'Waiting Embers', kind: 'bolt', n: 4, hangs: 0.55, every: 0.16, seek: 6, speed: 20, r: 0.24, dmg: 3, burn: 1, heft: 'mid', says: 'Four wait at your shoulders, then go one by one' },
         },
         up: {
-            walk: { name: 'Fire Walk', kind: 'pillar', row: 4, delay: 0.18, r: 1.2, dmg: 13, up: 5, burn: 2, as: 'toward', says: 'Pillars walk from you to them' },
-            lob: { name: 'Fire Lob', kind: 'bolt', arc: true, speed: 17, r: 0.45, dmg: 14, blast: 2.6, burn: 2, heft: 'mid', says: 'Goes up and over, and bursts' },
+            walk: { name: 'Fire Walk', kind: 'pillar', row: 4, delay: 0.18, r: 1.2, dmg: 9, up: 5, burn: 2, as: 'toward', says: 'Pillars walk from you to them' },
+            lob: { name: 'Fire Lob', kind: 'bolt', arc: true, speed: 17, r: 0.45, dmg: 9, blast: 2.6, burn: 2, heft: 'mid', says: 'Goes up and over, and bursts' },
         },
         side: {
-            crescent: { name: 'Returning Crescent', kind: 'bolt', returns: true, pierce: true, speed: 20, r: 0.6, dmg: 7, burn: 1, heft: 'mid', says: 'Cuts through, and again on its way back' },
-            wheels: { name: 'Twin Wheels', kind: 'wave', both: true, round: 2.8, seek: 2.6, speed: 13, len: 15, wide: 0.8, dmg: 9, burn: 1, says: 'One wheel from each side' },
+            crescent: { name: 'Returning Crescent', kind: 'bolt', returns: true, pierce: true, speed: 20, r: 0.6, dmg: 9, burn: 1, heft: 'mid', says: 'Cuts through, and again on its way back' },
+            wheels: { name: 'Twin Wheels', kind: 'wave', both: true, round: 2.8, seek: 2.6, speed: 13, len: 15, wide: 0.8, dmg: 11, burn: 1, says: 'One wheel from each side' },
         },
         circle: {
-            trap: { name: 'Ember Trap', kind: 'zone', at: 'ahead', r: 1.5, secs: 9, mine: { r: 2.6, dmg: 16, up: 7, burn: 2 }, says: 'Lies there until somebody steps on it' },
-            pinwheel: { name: 'Pinwheel', kind: 'bolt', n: 9, ring: true, spread: 0.698, every: 0.02, speed: 18, r: 0.34, dmg: 11, burn: 1, heft: 'mid', says: 'Flame thrown out every way at once' },
+            trap: { name: 'Ember Trap', kind: 'zone', at: 'ahead', r: 1.5, secs: 9, mine: { r: 2.6, dmg: 18, up: 7, burn: 2 }, says: 'Lies there until somebody steps on it' },
+            double: { name: 'Burning Double', kind: 'zone', at: 'self', r: 1.7, secs: 4, hides: 1.4, double: true, slips: 9, mine: { r: 2.8, dmg: 16, up: 5, burn: 1 }, as: 'back', says: 'You slip away. A burning you stands there, and bursts' },
+            pinwheel: { name: 'Pinwheel', kind: 'bolt', n: 9, ring: true, spread: 0.698, every: 0.02, speed: 18, r: 0.34, dmg: 12, burn: 1, heft: 'mid', says: 'Flame thrown out every way at once' },
         },
         down: {
             creep: { name: 'Creeping Rain', kind: 'rain', row: 5, n: 5, over: 0.7, r: 1.6, dmg: 11, burn: 2, says: 'Fire falls in a line, from you to them' },
-            stomp: { name: 'Ember Stomp', kind: 'burst', r: 3.4, dmg: 11, up: 5, flat: 1.5, burn: 1, heft: 'mid', as: 'toward', says: 'Stamps out what flies at you, and scorches all round' },
+            stomp: { name: 'Ember Stomp', kind: 'burst', r: 3.4, dmg: 14, up: 5, flat: 1.5, burn: 1, heft: 'mid', as: 'toward', says: 'Stamps out what flies at you, and scorches all round' },
         },
     },
     earth: {
         tap: {
-            skip: { name: 'Skipping Stone', kind: 'bolt', skips: 3, speed: 21, r: 0.3, dmg: 11, push: 3, trip: 0.8, says: 'Skips along the ground at their legs. They can jump it' },
-            split: { name: 'Splitting Rock', kind: 'bolt', speed: 20, r: 0.45, dmg: 16, push: 5, splits: { n: 4, share: 0.36 }, heft: 'mid', says: 'One that becomes four on the way' },
+            skip: { name: 'Skipping Stone', kind: 'bolt', skips: 3, speed: 21, r: 0.3, dmg: 10, push: 3, trip: 0.8, says: 'Skips along the ground at their legs. They can jump it' },
+            recall: { name: 'Called Stone', kind: 'bolt', behind: 6, speed: 21, r: 0.55, dmg: 15, push: 6, heft: 'mid', says: 'Comes up behind them, and flies to you' },
+            split: { name: 'Splitting Rock', kind: 'bolt', speed: 20, r: 0.45, dmg: 11, push: 5, splits: { n: 4, share: 0.36 }, heft: 'mid', says: 'One that becomes four on the way' },
         },
         up: {
-            teeth: { name: 'Stone Teeth', kind: 'pillar', row: 5, delay: 0.16, r: 1.15, dmg: 14, up: 6, as: 'toward', says: 'Stone breaks out in a line, from you to them' },
-            catapult: { name: 'Catapult', kind: 'bolt', arc: true, n: 3, every: 0.12, spread: 0.1, speed: 17, r: 0.4, dmg: 8, push: 4, heft: 'mid', says: 'Three stones, up and over' },
+            teeth: { name: 'Stone Teeth', kind: 'pillar', row: 5, delay: 0.16, r: 1.15, dmg: 15, up: 6, as: 'toward', says: 'Stone breaks out in a line, from you to them' },
+            catapult: { name: 'Catapult', kind: 'bolt', arc: true, n: 3, every: 0.12, spread: 0.1, speed: 17, r: 0.4, dmg: 5, push: 4, heft: 'mid', says: 'Three stones, up and over' },
         },
         side: {
             disc: { name: 'Returning Disc', kind: 'bolt', returns: true, pierce: true, speed: 19, r: 0.5, dmg: 8, push: 4, heft: 'mid', says: 'Goes through, and comes back through' },
-            mill: { name: 'Grinding Stones', kind: 'wave', both: true, round: 3, seek: 2.6, speed: 12, len: 15, wide: 1, dmg: 10, push: 5, says: 'One boulder from each side' },
+            mill: { name: 'Grinding Stones', kind: 'wave', both: true, round: 3, seek: 2.6, speed: 12, len: 15, wide: 1, dmg: 13, push: 5, says: 'One boulder from each side' },
         },
         circle: {
-            grip: { name: 'Stone Grip', kind: 'zone', at: 'target', r: 1.8, secs: 0.7, dps: 8, slow: true, roots: 1.5, says: 'The ground takes hold of their feet' },
-            trap: { name: 'Buried Trap', kind: 'zone', at: 'ahead', r: 1.5, secs: 9, mine: { r: 2.8, dmg: 14, up: 9, fells: 1 }, says: 'Throws up whoever steps on it' },
+            grip: { name: 'Stone Grip', kind: 'zone', at: 'target', r: 1.8, secs: 0.7, dps: 11, slow: true, roots: 1.5, says: 'The ground takes hold of their feet' },
+            trap: { name: 'Buried Trap', kind: 'zone', at: 'ahead', r: 1.5, secs: 9, mine: { r: 2.8, dmg: 16, up: 9, fells: 1 }, says: 'Throws up whoever steps on it' },
         },
         down: {
-            drop: { name: 'Boulder Drop', kind: 'rain', n: 1, over: 0.1, r: 2.6, dmg: 22, big: 1, fells: 1, says: 'One great stone, straight down' },
-            stomp: { name: 'Ground Stomp', kind: 'burst', r: 6, dmg: 8, up: 7, heft: 'mid', as: 'toward', says: 'Everybody near you leaves the ground' },
+            burrow: { name: 'Burrow', kind: 'rush', burrows: true, speed: 14, secs: 0.9, hit: 0, r: 2, dmg: 14, up: 9, as: 'toward', says: 'Down into the ground, and up again under them' },
+            drop: { name: 'Boulder Drop', kind: 'rain', n: 1, over: 0.1, r: 2.6, dmg: 24, big: 1, fells: 1, says: 'One great stone, straight down' },
+            stomp: { name: 'Ground Stomp', kind: 'burst', r: 6, dmg: 13, up: 7, heft: 'mid', as: 'toward', says: 'Everybody near you leaves the ground' },
         },
     },
     water: {
         tap: {
-            drain: { name: 'Siphon', kind: 'bolt', speed: 20, r: 0.32, dmg: 9, drain: 0.6, heft: 'mid', says: 'What it takes from them mends you' },
-            wait: { name: 'Waiting Ice', kind: 'bolt', n: 3, hangs: 0.6, every: 0.14, speed: 30, r: 0.2, dmg: 6, chill: 0.3, ice: true, heft: 'mid', as: 'air', says: 'Three spears wait at your shoulders, then go' },
+            drain: { name: 'Siphon', kind: 'bolt', speed: 20, r: 0.32, dmg: 10, drain: 0.6, heft: 'mid', says: 'What it takes from them mends you' },
+            wait: { name: 'Waiting Ice', kind: 'bolt', n: 3, hangs: 0.6, every: 0.14, speed: 30, r: 0.2, dmg: 4.5, chill: 0.3, ice: true, heft: 'mid', as: 'air', says: 'Three spears wait at your shoulders, then go' },
         },
         up: {
+            cloud: { name: 'Rain Cloud', kind: 'zone', at: 'target', cloud: true, r: 1.8, secs: 4, dps: 5, says: 'Hangs over them, goes where they go, and soaks them' },
             row: { name: 'Geyser Row', kind: 'pillar', row: 4, delay: 0.2, r: 1.3, dmg: 11, up: 7, lifts: 1, as: 'toward', says: 'Geysers in a line, from you to them' },
             orb: { name: 'Lobbed Orb', kind: 'bolt', arc: true, speed: 16, r: 0.5, dmg: 13, blast: 3, push: 5, heft: 'mid', says: 'Goes up and over, and bursts' },
         },
         side: {
-            riptide: { name: 'Riptide', kind: 'lash', reach: 17, dmg: 8, push: -13, says: 'Catches them, and drags them to you' },
-            cross: { name: 'Crossing Waves', kind: 'wave', both: true, round: 3.4, seek: 2.6, speed: 13, len: 14, wide: 1.5, dmg: 9, push: 4, says: 'One wave from each side' },
+            tether: { name: 'Water Tether', kind: 'lash', reach: 16, dmg: 6, leash: { secs: 2.6, len: 5, snap: 7, pull: 9, breaks: 9 }, heft: 'mid', says: 'A rope between you. It lets them go no further' },
+            riptide: { name: 'Riptide', kind: 'lash', reach: 17, dmg: 9, push: -13, says: 'Catches them, and drags them to you' },
+            cross: { name: 'Crossing Waves', kind: 'wave', both: true, round: 3.4, seek: 2.6, speed: 13, len: 14, wide: 1.5, dmg: 12, push: 4, says: 'One wave from each side' },
         },
         circle: {
-            trap: { name: 'Frost Trap', kind: 'zone', at: 'ahead', r: 1.5, secs: 9, mine: { r: 2.6, dmg: 8, freeze: 1.8 }, says: 'Freezes whoever steps on it' },
-            breaker: { name: 'Breaker', kind: 'burst', r: 5, dmg: 11, push: 13, says: 'A ring of water that throws everybody back' },
+            trap: { name: 'Frost Trap', kind: 'zone', at: 'ahead', r: 1.5, secs: 9, mine: { r: 2.6, dmg: 10, freeze: 1.8 }, says: 'Freezes whoever steps on it' },
+            breaker: { name: 'Breaker', kind: 'burst', r: 5, dmg: 18, push: 13, says: 'A ring of water that throws everybody back' },
         },
         down: {
             hail: { name: 'Hail', kind: 'rain', n: 9, over: 1, r: 1.3, dmg: 5, chill: 0.14, ice: true, says: 'Ice out of the sky. It adds up, and freezes' },
-            hook: { name: 'Dragging Kick', kind: 'rush', speed: 15, secs: 0.36, hit: 1.6, dmg: 12, push: -9, hop: 3.5, as: 'toward', says: 'In at them, and drags them past you' },
+            hook: { name: 'Dragging Kick', kind: 'rush', speed: 15, secs: 0.36, hit: 1.6, dmg: 13, push: -9, hop: 3.5, as: 'toward', says: 'In at them, and drags them past you' },
         },
     },
     air: {
         tap: {
-            needle: { name: 'Wind Needle', kind: 'bolt', speed: 50, r: 0.2, dmg: 8, pierce: true, says: 'The quickest thing there is' },
-            draw: { name: 'Drawn Breath', kind: 'cone', len: 10, angle: 0.4, dmg: 8, push: -12, as: 'back', says: 'Pulls everybody in front of you in' },
+            echo: { name: 'Second Wind', kind: 'bolt', speed: 32, r: 0.34, dmg: 12, push: 6, again: 0.85, heft: 'mid', says: 'Throws the last move you made once more' },
+            needle: { name: 'Wind Needle', kind: 'bolt', speed: 50, r: 0.2, dmg: 9, pierce: true, says: 'The quickest thing there is' },
+            draw: { name: 'Drawn Breath', kind: 'cone', len: 10, angle: 0.4, dmg: 14, push: -12, as: 'back', says: 'Pulls everybody in front of you in' },
         },
         up: {
-            devils: { name: 'Dust Devils', kind: 'pillar', row: 4, delay: 0.15, r: 1.3, dmg: 8, up: 9, lifts: 1, as: 'toward', says: 'They walk from you to them, and lift' },
+            devils: { name: 'Dust Devils', kind: 'pillar', row: 4, delay: 0.15, r: 1.3, dmg: 9, up: 9, lifts: 1, as: 'toward', says: 'They walk from you to them, and lift' },
             vanish: { name: 'Vanish', kind: 'leap', up: 5, go: -7, hides: 1.6, as: 'back', says: 'Back and away, and nobody sees where' },
         },
         side: {
-            again: { name: 'Returning Wind', kind: 'bolt', returns: true, pierce: true, speed: 24, r: 0.6, dmg: 7, push: 4, heft: 'mid', says: 'Goes through, and comes back through' },
-            cross: { name: 'Crossing Gales', kind: 'wave', both: true, round: 3, seek: 2.6, speed: 16, len: 15, wide: 1.2, dmg: 9, up: 5, says: 'Wind from both sides at once' },
+            again: { name: 'Returning Wind', kind: 'bolt', returns: true, pierce: true, speed: 24, r: 0.6, dmg: 8, push: 4, heft: 'mid', says: 'Goes through, and comes back through' },
+            cross: { name: 'Crossing Gales', kind: 'wave', both: true, round: 3, seek: 2.6, speed: 16, len: 15, wide: 1.2, dmg: 11, up: 5, says: 'Wind from both sides at once' },
         },
         circle: {
-            trap: { name: 'Caught Breath', kind: 'zone', at: 'ahead', r: 1.6, secs: 9, mine: { r: 3, dmg: 8, up: 12, lifts: 1 }, says: 'Lifts whoever steps on it' },
-            blades: { name: 'Blade Ring', kind: 'bolt', n: 9, ring: true, spread: 0.698, speed: 22, r: 0.5, dmg: 10, pierce: true, heft: 'mid', says: 'Blades thrown out every way at once' },
+            trap: { name: 'Caught Breath', kind: 'zone', at: 'ahead', r: 1.6, secs: 9, mine: { r: 3, dmg: 10, up: 12, lifts: 1 }, says: 'Lifts whoever steps on it' },
+            swap: { name: 'Trade Places', kind: 'swap', reach: 24, dmg: 9, says: 'You stand where they stood, and they where you did' },
+            blades: { name: 'Blade Ring', kind: 'bolt', n: 9, ring: true, spread: 0.698, speed: 22, r: 0.5, dmg: 12, pierce: true, heft: 'mid', says: 'Blades thrown out every way at once' },
         },
         down: {
-            hammers: { name: 'Hammer Row', kind: 'rain', row: 4, n: 4, over: 0.6, r: 1.8, dmg: 10, down: true, fells: 1, says: 'The wind comes down in a line, from you to them' },
-            implode: { name: 'Implosion', kind: 'burst', r: 5.5, dmg: 8, push: -14, heft: 'mid', as: 'back', says: 'Everybody near you is pulled in' },
+            hammers: { name: 'Hammer Row', kind: 'rain', row: 4, n: 4, over: 0.6, r: 1.8, dmg: 12, down: true, fells: 1, says: 'The wind comes down in a line, from you to them' },
+            implode: { name: 'Implosion', kind: 'burst', r: 5.5, dmg: 13, push: -14, heft: 'mid', as: 'back', says: 'Everybody near you is pulled in' },
         },
     },
 };
@@ -373,12 +381,15 @@ export const MOVES = Object.fromEntries(ELEMENTS.map(el => [el, Object.fromEntri
 /** What the new ones share. `turn`: s out before it comes back, past them by `past` m · `split`: that share of the way (nearer than `whole` m it stays in one piece) · `bounce` m/s up · `arm` s before a trap is live, `beat` s between its rings of light, `most` of them, `ahead` that share of the way to them. */
 export const MORE = { past: 3, turn: 1.1, split: 0.45, whole: 3, fan: 0.16, bounce: 3.4, g: 14, row: 0.13, arm: 0.6, beat: 1.2, most: 3, ahead: 0.5, veil: { r: 2.2, secs: 1.5 } };
 
+/** What the tricks share (Tricks.js, D-046). `cloud`: m up, m/s it goes after them · `swap`: m within which what they threw turns round, s they need to look about · `up` s a stone from behind them stands before it goes. */
+export const TRICKS = { cloud: { high: 3.3, speed: 3.6 }, swap: { turns: 12, daze: 0.35 }, up: 0.28 };
+
 /** Kept up while the finger stays down. */
 export const HOLDS = {
-    fire: { name: 'Flame Jet', kind: 'beam', reach: 12, dps: 20, tick: 0.2 },
+    fire: { name: 'Flame Jet', kind: 'beam', reach: 12, dps: 17, tick: 0.2 },
     earth: { name: 'Stone after Stone', kind: 'volley', every: 0.36, bolt: { kind: 'bolt', speed: 24, r: 0.3, dmg: 7, push: 3, arc: true } },
-    water: { name: 'Stream', kind: 'beam', reach: 16, dps: 16, tick: 0.2 },
-    air: { name: 'Cyclone', kind: 'vortex', r: 5.5, dps: 9, tick: 0.25, pull: 14 },
+    water: { name: 'Stream', kind: 'beam', reach: 16, dps: 15, tick: 0.2 },
+    air: { name: 'Cyclone', kind: 'vortex', r: 5.5, dps: 11, tick: 0.25, pull: 14 },
 };
 
 /**
@@ -456,8 +467,9 @@ export const CLASH = {
 };
 /** Power (Training.js, Moves.js): what a move is worth grows as its element lands, and with a real source at hand. */
 export const POWER = {
-    at: [0, 45, 120],                                           // damage landed with an element this round → its rank
-    worth: [1, 1.22, 1.5], fixed: { one: 0, two: 1, three: 2 },
+    at: [0, 25, 62],                                            // what somebody has gathered this round → their rank
+    taken: 0.5,                                                 // what they take counts this much of what they land
+    worth: [1, 1.18, 1.4], fixed: { one: 0, two: 1, three: 2 },
     near: 1.15, reach: 5,                                       // a flame, water, loose stone or falling height within m: that much more
     size: 0.5,                                                  // how radius, width and count follow: power ^ this
 };
@@ -493,9 +505,9 @@ export const POSES = { secs: 0.42, rush: { fire: 'dash', water: 'slide', earth: 
 
 /**
  * What falls (Moves._rain), and what stops it. A wall with something coming down on whoever stands behind it bends over them:
- * `deep` m of cover, `most` if they have backed away; who raises a wall has their feet planted `plant` s. `from` m up, `speed` m/s: that is how long there is to answer.
+ * `deep` m of cover, `most` if they have backed away; who raises a wall has their feet planted `plant` s. `from` m up, `speed` m/s: that is how long there is to answer. `lead`: how much of the way they will have walked by then it allows for (1: all of it): keep walking straight and it finds you, turn and it does not.
  */
-export const ABOVE = { from: 13, speed: 15, big: 13, deep: 3.6, most: 5.4, plant: 0.55, fold: 0.18, sees: 1.5, meets: 1.2 };
+export const ABOVE = { from: 13, speed: 15, big: 13, lead: 0.7, deep: 3.6, most: 5.4, plant: 0.55, fold: 0.18, sees: 1.5, meets: 1.2 };
 
 /**
  * What an element does to a body (States.js). Held is held: no moving, no casting. `rest`: s after any of them before the next can take hold.
@@ -571,9 +583,9 @@ export const WARN = { from: 2.6, least: 0.02, now: 0.5, rider: 0.55 };          
 /** Computer Wielders. `bend`: how often they steer what they throw; `chain`: how often they go on to what a move sets up. `ride`: how often, a second, one takes to its element; `opens`: which of MASTERY they have. */
 export const SKILL = {
     // `great`: how long they keep a whole great move before they raise it, s, from and to (0: never); `aim`: how well they lead it. `take`: how often they take a shot out of the air; `topple`: how likely, each second, they bring a stone down on you.
-    easy: { name: 'Easy', swing: 0, bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], great: 0, aim: 0, take: 0, topple: 0, every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
-    normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], great: [4, 14], aim: 0.5, take: 0.08, topple: 0.02, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
-    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], great: [2, 8], aim: 0.85, take: 0.2, topple: 0.05, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
+    easy: { name: 'Easy', swing: 0, bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], great: 0, aim: 0, take: 0, topple: 0, every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.46, lead: 0.2, hp: 90 },
+    normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], great: [4, 14], aim: 0.5, take: 0.08, topple: 0.02, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.68, lead: 0.7, hp: 112 },
+    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], great: [2, 8], aim: 0.85, take: 0.2, topple: 0.05, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 0.9, lead: 1, hp: 136 },
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all twenty: your list is theirs. */
 export const BOT = {
@@ -593,7 +605,7 @@ export const BOT = {
  * letting go does, `fall` s after. `digs`: the hole it makes: m across to its middle, deep, and its rim. `stays`: what is left, for both. `mood`: the light meanwhile. `cam`: how far, how steep, how high it looks.
  */
 export const GREAT = {
-    full: { dealt: 260, taken: 380, read: 0.03, clock: 110, idle: 25, marks: [1 / 3, 2 / 3] }, rise: 0.95, most: 5.5, reach: 10, thumb: 95, follow: 2.2, breaks: 18, cap: 40, again: 0.7, hold: 1.5, meets: 4.8,
+    full: { dealt: 300, taken: 440, read: 0.03, clock: 110, idle: 25, marks: [1 / 3, 2 / 3] }, rise: 0.95, most: 5.5, reach: 10, thumb: 95, follow: 2.2, breaks: 16, cap: 40, again: 0.7, hold: 1.5, meets: 4.8,
     // Led over what another element left: `k` times as strong, and what it does besides (Great.js).
     fed: {
         'air+fire': { name: 'Firestorm', k: 1.3, tells: 'takes up the fire, and is fire' }, 'air+water': { name: 'Waterspout', k: 1.2, tells: 'takes up the water, all the way to the cloud' },

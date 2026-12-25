@@ -362,6 +362,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-say span { font-size: 14px; font-weight: 700; }
 .tr-tag { position: absolute; left: 0; top: 0; width: 84px; text-align: center; font-size: 12px; font-weight: 800; text-shadow: 0 1px 4px #000; will-change: transform; --rune: #e8dcc4; }
 .tr-tag .bar { height: 5px; margin-top: 2px; border-radius: 3px; background: rgba(0,0,0,.55); overflow: hidden; }
+/* How strong each has grown this round: II, III. */
+.tr-tag[data-rank] span::after, .tr-you[data-rank] b::after { content: ' ' attr(data-rank); color: #ffe08a; letter-spacing: 1px; }
 .tr-tag i { display: block; height: 100%; background: var(--rune); transition: width .15s; }
 .tr-tag.hit .bar { animation: tr-hit .25s; }
 @keyframes tr-hit { from { background: #fff; transform: scaleY(1.8); } }

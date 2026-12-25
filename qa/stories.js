@@ -263,10 +263,10 @@ async function power() {
     const { h, f } = await fresh({ litter: false });
     const worth = () => m.power(h, 'fire'), a = worth();
     m.hit(h, f, P.at[1] + 1, 'fire', {}); const b = worth(); m.hit(h, f, P.at[2], 'fire', {}); const c = worth();
-    ok(a === P.worth[0] && b === P.worth[1] && c === P.worth[2], `fire landed makes fire stronger: ${a} → ${b} → ${c}`);
-    ok(m.power(h, 'water') === P.worth[0], '…and only fire');
+    ok(a === P.worth[0] && b === P.worth[1] && c === P.worth[2], `harm that lands makes a fighter stronger: ${a} → ${b} → ${c}`);
+    ok(m.power(h, 'water') === c, '…in all they do');
     m.cast(h, mv('fire', 'tap', 'still'), f); await until(() => m.shots.length, 0.5); const s = m.shots[m.shots.length - 1], one = mv('fire', 'tap', 'still');
-    ok(s.mv.dmg > one.dmg * 1.4 && s.mv.r > one.r, `the same move: ${one.dmg} harm → ${s.mv.dmg.toFixed(0)}, ${one.r} m → ${s.mv.r.toFixed(2)} m`);
+    ok(s.mv.dmg > one.dmg * 1.35 && s.mv.r > one.r, `the same move: ${one.dmg} harm → ${s.mv.dmg.toFixed(0)}, ${one.r} m → ${s.mv.r.toFixed(2)} m`);
     L.set.hurt = 'on'; m.hit(f, h, P.at[1] / (f.dmgK ?? 1) + 1, 'earth', {}); L.set.hurt = 'off'; ok(m.power(f, 'earth') > 1, 'the ones you fight grow by the same rule');
     L.start(); await W(0.1); ok(m.power(L.hero, 'fire') === P.worth[0], 'a new round starts them all from the first');
     L.set.power = 'three'; ok(m.power(L.hero, 'air') === P.worth[2], 'or set it: everyone at the third');
@@ -286,7 +286,7 @@ async function time() {
     ok(tap.n >= 4 && tap.n <= 9 && tap.tries > tap.n * 3, `tapping without stopping for 5 s: ${tap.tries} tries, ${tap.n} moves`);
     ok(up.n < tap.n + 1, `heavier moves come slower (${up.n})`);
     { const { h, f } = await fresh({ gap: 9, litter: false }); const mvv = mv('water', 'up', 'toward'); m.cast(h, mvv, f); const now = m.waves.length; const t = T(); await until(() => m.waves.length, 1); ok(!now && T() - t > 0.25, `a wave is gathered before it goes (${(T() - t).toFixed(2)} s)`); }
-    { const { h, f } = await fresh({ gap: 9, litter: false }); m.cast(h, mv('earth', 'side', 'toward'), f); await W(0.1); m.hit(f, h, 12, 'fire', {}); await W(0.6); ok(!h.casting && !m.waves.length, 'struck hard while making it, it is lost'); }
+    { const { h, f } = await fresh({ gap: 9, litter: false }); m.cast(h, mv('earth', 'side', 'toward'), f); await W(0.1); m.hit(f, h, 15, 'fire', {}); await W(0.6); ok(!h.casting && !m.waves.length, 'struck hard while making it, it is lost'); }
     { const { h, f } = await fresh({ gap: 9, litter: false }); m.cast(h, mv('earth', 'side', 'toward'), f); await W(0.1); m.hit(f, h, 3, 'fire', {}); ok(await until(() => m.waves.length, 0.8), '…a light blow is not enough'); }
     { const { h, f } = await fresh({ gap: 9, litter: false }); for (let i = 0; i < 9; i++) T_.breathe(h, 0.2); const w = h.winded, a = T_.takes(mv('fire', 'tap', 'still'), h), b = T_.takes(mv('fire', 'tap', 'still'), {}); ok(w && a.wind > b.wind && a.rest > b.rest, `out of breath, the same move takes longer (${(b.wind + b.rest).toFixed(2)} → ${(a.wind + a.rest).toFixed(2)} s)`); await W(2.2); ok(!h.winded && h.breath > 0.35, `…and it comes back (${h.breath.toFixed(2)} after 2 s)`); }
     { const { h } = await fresh({ gap: 9, litter: false }); L.startHold('tap'); const on = !!L.holdOn, t = T(); await until(() => !L.holdOn, 6); ok(on && !L.holdOn && T() - t > 2 && T() - t < 5, `a held jet lasts as long as the breath (${(T() - t).toFixed(1)} s)`); }

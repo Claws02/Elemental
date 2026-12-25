@@ -3,6 +3,17 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-25 · Power that fits a round, eight tricks, stones for earth
+
+- **Why:** Caleb: *"let's just make sure the bring down a stone just works when I have earth selected. As well as rolls a bit longer. Then let's see what other moves we can add. And see how we can do for power scaling for all of the moves and such. Most of my rounds in the arena last 15-35 seconds."* (D-046)
+- **Did, stones:** only for whoever has earth; the blocks roll 34 and 27 m and slow to a stop.
+- **Did, power:** every move measured, then scaled by how long it takes; what falls leads a walker; one power for each fighter that grows from harm given and half of harm taken, II at about 6 seconds and III at about 13, shown on screen.
+- **Did, moves:** Slow Fuse, Burning Double, Called Stone, Burrow, Rain Cloud, Water Tether, Second Wind, Trade Places (`Tricks.js`). 128 in all.
+- **Fixed on the way:** trading places online: the phone that heard of it second put both in the same spot.
+- **Verified:** `tricks` (new, in CI: the eight, how you grow, 104 moves thrown at a walker, eleven rounds), `sets`, `control`, `online` (four new checks), and the arena's other probes. The eight filmed and looked at.
+- **Not verified:** a phone, a thumb, and a person's rounds: the 15 to 35 seconds are measured between bots.
+- **Left:** `PLAYTEST_14.md`.
+
 ## 2026-12-25 · Their shot, a drawn wall, a standing stone
 
 - **Why:** Caleb: *"Let's talk about what other moves there could be that make the game give the player more control of what happens in the game."* Of five ideas he chose *"Draw it / Take theirs / Bring down a stone".* (D-045)

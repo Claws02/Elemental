@@ -82,8 +82,8 @@ export class Panel {
         clearTimeout(this.sayT);
         this.sayT = setTimeout(() => s.classList.remove('on'), secs * 1000);
     }
-    /** An element has grown in your hands. */
-    grown(el, rank) { this.hint(`${ELEMENT[el].name} ${PIPS[rank]}: it hits harder and reaches wider for the rest of the round.`); }
+    /** You have grown stronger. */
+    grown(rank) { this.hint(`Stronger: ${PIPS[rank]}. Everything you do hits harder and reaches wider until the round ends.`); }
     /** Something done well has opened something deeper. */
     opened(q) { this.combo(`New: ${q.name}`, []); this.hint(q.then); }
     /** Two elements met: its own banner, which no move's name can write over. */
@@ -173,6 +173,8 @@ export class Panel {
         const lock = this.$('.tr-lock'), veil = me.held?.kind === 'frozen' ? 'ice' : me.blindT > 0 ? (me.blindOf === 'earth' ? 'sand' : 'steam') : '';
         this.$('.breath circle').style.strokeDasharray = `${(me.breath * 100).toFixed(1)} 200`;
         lock.classList.toggle('winded', me.winded);
+        // How strong each has grown: on your button, and by their name.
+        const mine = t.rank(me); if (mine !== this.mine) { this.mine = mine; this.$('.tr-you').dataset.rank = PIPS[mine]; }
         if (this.veil !== veil) { this.veil = veil; this.$('.tr-veil').dataset.of = veil; }
         this.$('.tr-list').classList.toggle('wait', !me.ready);
         if (me.held && this.heldKind) this.$('.tr-held i').style.width = `${Math.max(0, 100 * (1 - me.held.t / me.held.secs)).toFixed(0)}%`;
@@ -181,6 +183,7 @@ export class Panel {
             g.el.style.display = on ? '' : 'none';
             if (on) {
                 g.el.style.transform = `translate(${s.x.toFixed(1)}px, ${Math.max(18, s.y).toFixed(1)}px) translate(-50%, -100%)`;
+                const k = t.rank(f); if (k !== g.rank) { g.rank = k; g.el.dataset.rank = PIPS[k]; }
                 if (Math.abs(f.hp - g.hp) > 0.004) { g.hp = f.hp; g.bar.style.width = (f.hp * 100).toFixed(0) + '%'; }
             }
             // About to strike you: a ring of their element closes on them, and it is shut when the blow leaves.
