@@ -213,15 +213,10 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
 
     // The tricks: each does the same to the same person on both screens (Tricks.js).
     const TRICK = async ([id, secs]) => { const L = __EL.lab, S = await import('./src/training/Sets.js'), was = L.sets[L.slot], [e, m, k] = id.split('.'), h = L.hero; h.restT = 0; h.casting = null; h.breath = 1; L.sets[L.slot] = S.put(was, e, m, 'still', k); L.cast(h, e, m, 'still', L.target); L.sets[L.slot] = was; await new Promise(r => setTimeout(r, secs * 1000)); };
-    const both = p => p.ev(() => { const L = __EL.lab, r = L.versus.rival.body.position, h = L.hero.body.position; return [h.x, h.z, r.x, r.z].map(v => +v.toFixed(1)); });
     await fresh(); await b.ev(() => { __EL.vitals.health = 100; window.__low = 100; window.__hurts = 0; let h = 100; window.__eye = setInterval(() => { const v = __EL.vitals.health; if (v < h - 1) __hurts++; h = v; }, 15); });
     await a.ev(TRICK, ['fire.tap.fuse', 0.2]); await b.until(() => __hurts >= 2, null, 9000);
     let F1, F2; await settle(async () => { [F1, F2] = [await state(a), await state(b)]; return Math.abs(F1.them - F2.me) < 2; });
     check(await b.ev(() => { clearInterval(__eye); return __hurts; }) === 2 && F2.me < 95 && Math.abs(F1.them - F2.me) < 2, `a fuse thrown from one phone goes off on the other (${F1.them.toFixed(0)} · ${F2.me.toFixed(0)})`);
-    await fresh(); const S0 = await both(a); await a.ev(TRICK, ['air.circle.swap', 0.2]);
-    const sent = await b.until(z => Math.abs(__EL.lab.hero.body.position.z - z) < 2.5, S0[1], 6000); let SA, SB;
-    await settle(async () => { [SA, SB] = [await both(a), await both(b)]; return Math.hypot(SA[0] - SB[2], SA[1] - SB[3]) < 1 && Math.hypot(SB[0] - SA[2], SB[1] - SA[3]) < 1; });
-    check(sent && Math.abs(SA[1] - S0[3]) < 2.5 && Math.hypot(SA[0] - SB[2], SA[1] - SB[3]) < 1 && Math.hypot(SB[0] - SA[2], SB[1] - SA[3]) < 1, `two trade places, and both screens agree where they are (${JSON.stringify([S0, SA, SB])})`);
     await fresh(); await b.ev(() => { __EL.vitals.health = 100; }); await a.ev(TRICK, ['earth.down.burrow', 0]);
     const under = await b.until(() => __EL.lab.versus.rival.buried, null, 6000), out = await b.until(() => !__EL.lab.versus.rival.buried && __EL.vitals.health < 95, null, 6000);
     check(under && out, 'whoever burrows is out of sight on the other screen too, and comes up under them there');
@@ -237,7 +232,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await a.page.waitForTimeout(2500);
     for (const p of [a, b]) await p.ev(() => { __EL.vitals.invulnerable = false; });
     [A, B] = [await state(a), await state(b)];
-    check(!errors.length && await a.ev(() => __EL.lab.versus.fighting) && await b.ev(() => __EL.lab.versus.fighting), `all 128 moves cross the line both ways${errors.length ? ': ' + errors[0] : ''}`);
+    check(!errors.length && await a.ev(() => __EL.lab.versus.fighting) && await b.ev(() => __EL.lab.versus.fighting), `all 127 moves cross the line both ways${errors.length ? ': ' + errors[0] : ''}`);
 
     // ---- the line drops
     await fresh();

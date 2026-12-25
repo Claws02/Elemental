@@ -16,7 +16,7 @@ import { BEHAVIOURS } from '../creatures/Behaviours.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { elementFor } from './Motions.js';
-import { BOT, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, TEMPO, wayOf, TOPPLE } from '../data/training.js';
+import { BOT, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, ROUND, TEMPO, wayOf, TOPPLE } from '../data/training.js';
 import { draws } from './Drawn.js';
 import { RING } from './Great.js';
 import { moveAt, places } from './Sets.js';
@@ -82,7 +82,7 @@ export class HeroFighter extends Fighter {
     face(dir) { this.player.facing = Math.atan2(dir.x, dir.z); }
     act(big) { this.player.anim[big ? 'lift' : 'throw'](); }
     hurt(amount, el, by) { this.vitals.hurt(amount, el, by?.id); }
-    heal(k) { this.vitals.heal(k); }
+    heal(k) { this.vitals.heal(k * ROUND.toll); }
     tick(dt) { super.tick(dt); if (this.slowT > 0) this.player.mired = Math.max(this.player.mired || 0, 0.1); }
 }
 

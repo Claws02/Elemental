@@ -77,6 +77,8 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-048 | Held upright, the arena is seen from further off; and nobody stays in the air | decided (built, unplayed) | 2026-12-25 |
+| D-047 | A round lasts 30 seconds to a minute, and nobody is moved from one spot to another at once | decided (built, unplayed) | 2026-12-25 |
 | D-046 | Eight tricks, stones for earth only, and power measured against a round of 15 to 35 seconds | proposed (built, unplayed) | 2026-12-25 |
 | D-045 | In the arena: what isn't yours can be in your hand: their shot, the line of a wall, a standing stone | proposed (built, unplayed) | 2026-12-25 |
 | D-044 | The arena at sunset, moves with volume and weight, and great moves that take a while | proposed (built, unplayed) | 2026-12-25 |
@@ -534,6 +536,26 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-048 The arena held upright, and nobody stays up            Status: decided 2026-12-25 ("Can we also zoom out the camera for when playing vertically so the player can see the arena and fighting a bit more?" · "Also weird glitch where I keep on just floating up. Make sure there's no way for me to just keep floating. I think it's after the fissure move is used against me."); built, unplayed. Arena and duels only, but for the climb itself.
+
+Decision, camera: upright, 9.6 m off (6.6), 0.27 up (0.15), 57° (47°): you are a fifth of the picture's height (was two fifths) and stand above your thumbs. It goes over by the shape of the picture, so turning the phone turns the view. On its side nothing changes.
+Cause of the float: a climb onto a ledge carries the body with no weight. Being frozen or knocked over on the way ended the climb and left the body so. The next thing to throw them up (a Fissure most of all: it throws straight up, 10 m/s) sent them up for good. Any hold did it, on any wall, block or crate.
+Decision, float:  only `letClimb` may end a climb, and it gives the weight back; the hero looks every frame. Besides that, a limit for whatever comes next: 3.2 s off the ground, and they come down (`ALOFT`). No fire lifts a glide in the arena. The rising air a Walking Storm leaves takes you up once, not again and again.
+Falsify:     he floats up again.
+Verify by:   `qa/tricks.js aloft` (it fails on the build before), `qa/arena.js upright` · `playtests/PLAYTEST_14.md` [unverified]
+
+### D-047 A round of 30 seconds to a minute, and no teleport            Status: decided 2026-12-25 ("Well I was saying that the rounds are currently lasting about 15-35 seconds, I'd rather they last between 30 seconds to a minute. I think let's get rid of the teleport, it's a bit too confusing for players when someone else does it."); built, unplayed. Arena and duels only.
+
+Question:    How do rounds get twice as long without hits feeling half as hard?
+Player fantasy served:   a fight with a beginning, a middle and an end, in which I always know where everyone is
+Corrects:    D-046 took 15 to 35 seconds for the length he wanted. It was the length he had.
+Options:     (a) weaker moves: every blow breaks, throws and shakes by its harm, so all of it would go soft · (b) slower moves: worse to play · (c) the same blows, and a bar that goes slower.
+Decision:    (c). One number, `ROUND.toll` 0.52: the share of a blow's harm that comes off the bar, both sides alike, healing too. II at 50 and III at 125 harm (about 11 and 23 seconds); a great move asks half as much again (450 given or 660 taken) and does 1.4 times as much, so it still counts; a standing stone 40 (was 30). A hard bot hits 0.72 as hard (was 0.9): it is hard by what it does.
+Measured:    bots, 13 to 22 rounds each: normal about 40 seconds, most 33 to 43 (was 20); hard 25 to 30.
+Out:         Trade Places. No other move takes anybody from one spot to another at once; `qa/tricks.js` holds all 127 to it. Burrow stays: the ground humps up over whoever is under it, all the way.
+Falsify:     his rounds against a normal bot fall outside 30 to 60 seconds; or somebody asks where the other one went.
+Verify by:   `qa/tricks.js` · `playtests/PLAYTEST_14.md` [unverified]
 
 ### D-046 Power that fits a round, and eight tricks            Status: proposed 2026-12-25 (asked for: "let's just make sure the bring down a stone just works when I have earth selected. As well as rolls a bit longer. Then let's see what other moves we can add. And see how we can do for power scaling for all of the moves and such. Most of my rounds in the arena last 15-35 seconds."); built, unplayed. Arena and duels only.
 

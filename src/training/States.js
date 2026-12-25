@@ -69,7 +69,7 @@ export class States {
         f.casting = f.rush = f.posing = null;
         for (const q of this.m.dives.filter(q => q.by === f)) this.m.dives.splice(this.m.dives.indexOf(q), 1);
         if (kind === 'frozen' || kind === 'clay') { this._still(f, true); f.guard = null; }
-        if (f.hero) { f.player.climb = null; this.m.arena.dropAll?.(); }
+        if (f.hero) { if (f.player.climb) f.player.letClimb(); this.m.arena.dropAll?.(); }
         else if (f.c.state === 'windup') f.c._to('circle');
         const p = f.at(new THREE.Vector3()), foot = this.m._foot(p);
         if (kind === 'frozen') {

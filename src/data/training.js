@@ -107,13 +107,20 @@ export const DRAW = {
  * A standing stone brought down (Topple.js). `holdMs` the thumb rests on it; `aim` px of drag before it points. `pad` px round a thin one. `breath` it takes; `most` in a round.
  * `fall`: 1/s², `flat`: radians when it is down, `wide` m to each side of it that is struck, `dmg`. The two blocks that go on: `speed`, how far (`rolls`), harm (`roll`), radians apart (`fan`).
  */
-export const TOPPLE = { holdMs: 300, aim: 18, pad: 15, breath: 0.4, most: 5, fall: 9.5, flat: 1.5, wide: 1.5, dmg: 30, speed: 16, eases: 0.16, rolls: [34, 27], roll: 15, fan: 0.13 };
+export const TOPPLE = { holdMs: 300, aim: 18, pad: 15, breath: 0.4, most: 5, fall: 9.5, flat: 1.5, wide: 1.5, dmg: 40, speed: 16, eases: 0.16, rolls: [34, 27], roll: 15, fan: 0.13 };
 export const CAST = { buffer: 0.9, pickPx: 58, switchPx: 40, lockRange: 45, flash: 1.1 };
 /** A blow you see land (Training.onBlow): from this much harm, to that much, it shakes the runes, the camera and whoever it hits, 0..1. `near`: how much closer the camera comes. */
 export const BLOW = { from: 6, full: 20, hard: 0.6, near: 0.2 };
-export const CAM = { rate: 5, side: 0.2, pitch: 0.15, reach: 6, dist: 6.6 };
+/** Nobody stays up: `most` s off the ground, whatever holds them there (air under a cloak, one blow after another), and they come down, at `down` m/s or more, until they stand on something. A ride and a great move have limits of their own. */
+export const ALOFT = { most: 3.2, down: 9 };
+/**
+ * Where the camera stands behind you, m and radians. `reach`: m toward the other one it looks. A phone held upright shows a narrow strip of the ring, so there it is
+ * `upright`: further off, higher and wider; `at` is width over height, where that begins and where it is all of it. `great`: how much further off for a great move.
+ */
+export const CAM = { rate: 5, side: 0.2, pitch: 0.15, reach: 6, dist: 6.6, upright: { at: [1.15, 0.6], side: 0.2, pitch: 0.27, dist: 9.6, fov: 57, great: 1.3 } };
 export const MARK = 5;                // s an element stays in your hands after a move, for the next hit to combine with
-export const ROUND = { again: 3, heroHp: 100, from: 5 };
+/** `toll`: the share of a blow's harm that comes off a full bar of 100, yours or theirs: it is what makes a round last 30 s to a minute. Only the bar goes slower: what a blow breaks, throws or shakes goes by all of it. */
+export const ROUND = { again: 3, heroHp: 100, from: 5, toll: 0.52 };
 
 /**
  * What a move takes (Tempo.js), the same for everyone in the ring. `wind`: s from the thumb to the move, element gathering in the
@@ -364,7 +371,6 @@ const N = {
         },
         circle: {
             trap: { name: 'Caught Breath', kind: 'zone', at: 'ahead', r: 1.6, secs: 9, mine: { r: 3, dmg: 10, up: 12, lifts: 1 }, says: 'Lifts whoever steps on it' },
-            swap: { name: 'Trade Places', kind: 'swap', reach: 24, dmg: 9, says: 'You stand where they stood, and they where you did' },
             blades: { name: 'Blade Ring', kind: 'bolt', n: 9, ring: true, spread: 0.698, speed: 22, r: 0.5, dmg: 12, pierce: true, heft: 'mid', says: 'Blades thrown out every way at once' },
         },
         down: {
@@ -381,8 +387,8 @@ export const MOVES = Object.fromEntries(ELEMENTS.map(el => [el, Object.fromEntri
 /** What the new ones share. `turn`: s out before it comes back, past them by `past` m · `split`: that share of the way (nearer than `whole` m it stays in one piece) · `bounce` m/s up · `arm` s before a trap is live, `beat` s between its rings of light, `most` of them, `ahead` that share of the way to them. */
 export const MORE = { past: 3, turn: 1.1, split: 0.45, whole: 3, fan: 0.16, bounce: 3.4, g: 14, row: 0.13, arm: 0.6, beat: 1.2, most: 3, ahead: 0.5, veil: { r: 2.2, secs: 1.5 } };
 
-/** What the tricks share (Tricks.js, D-046). `cloud`: m up, m/s it goes after them · `swap`: m within which what they threw turns round, s they need to look about · `up` s a stone from behind them stands before it goes. */
-export const TRICKS = { cloud: { high: 3.3, speed: 3.6 }, swap: { turns: 12, daze: 0.35 }, up: 0.28 };
+/** What the tricks share (Tricks.js, D-046). `cloud`: m up, m/s it goes after them · `up` s a stone from behind them stands before it goes. */
+export const TRICKS = { cloud: { high: 3.3, speed: 3.6 }, up: 0.28 };
 
 /** Kept up while the finger stays down. */
 export const HOLDS = {
@@ -467,7 +473,7 @@ export const CLASH = {
 };
 /** Power (Training.js, Moves.js): what a move is worth grows as its element lands, and with a real source at hand. */
 export const POWER = {
-    at: [0, 25, 62],                                            // what somebody has gathered this round → their rank
+    at: [0, 50, 125],                                           // what somebody has gathered this round → their rank
     taken: 0.5,                                                 // what they take counts this much of what they land
     worth: [1, 1.18, 1.4], fixed: { one: 0, two: 1, three: 2 },
     near: 1.15, reach: 5,                                       // a flame, water, loose stone or falling height within m: that much more
@@ -585,7 +591,7 @@ export const SKILL = {
     // `great`: how long they keep a whole great move before they raise it, s, from and to (0: never); `aim`: how well they lead it. `take`: how often they take a shot out of the air; `topple`: how likely, each second, they bring a stone down on you.
     easy: { name: 'Easy', swing: 0, bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], great: 0, aim: 0, take: 0, topple: 0, every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.46, lead: 0.2, hp: 90 },
     normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], great: [4, 14], aim: 0.5, take: 0.08, topple: 0.02, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.68, lead: 0.7, hp: 112 },
-    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], great: [2, 8], aim: 0.85, take: 0.2, topple: 0.05, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 0.9, lead: 1, hp: 136 },
+    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], great: [2, 8], aim: 0.85, take: 0.2, topple: 0.05, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 0.72, lead: 1, hp: 136 },
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all twenty: your list is theirs. */
 export const BOT = {
@@ -605,20 +611,20 @@ export const BOT = {
  * letting go does, `fall` s after. `digs`: the hole it makes: m across to its middle, deep, and its rim. `stays`: what is left, for both. `mood`: the light meanwhile. `cam`: how far, how steep, how high it looks.
  */
 export const GREAT = {
-    full: { dealt: 300, taken: 440, read: 0.03, clock: 110, idle: 25, marks: [1 / 3, 2 / 3] }, rise: 0.95, most: 5.5, reach: 10, thumb: 95, follow: 2.2, breaks: 16, cap: 40, again: 0.7, hold: 1.5, meets: 4.8,
+    full: { dealt: 450, taken: 660, read: 0.02, clock: 165, idle: 25, marks: [1 / 3, 2 / 3] }, rise: 0.95, most: 5.5, reach: 10, thumb: 95, follow: 2.2, breaks: 16, cap: 56, again: 0.7, hold: 1.5, meets: 4.8,
     // Led over what another element left: `k` times as strong, and what it does besides (Great.js).
     fed: {
         'air+fire': { name: 'Firestorm', k: 1.3, tells: 'takes up the fire, and is fire' }, 'air+water': { name: 'Waterspout', k: 1.2, tells: 'takes up the water, all the way to the cloud' },
         'earth+fire': { name: 'Molten Hand', k: 1.3, tells: 'takes up the fire, and glows through' }, 'water+ice': { name: 'Winter River', k: 1.2, tells: 'takes up the cold, and will freeze where it breaks' },
     },
     earth: { name: "The Mountain's Hand", says: 'A hand of stone as big as a house', pull: 26, damp: 6.5, top: 15, mood: 'greatearth', cam: { dist: 10.5, pitch: 0.15, up: 2 },
-        touch: { r: 3, dmg: 12, dash: 9, push: 15, up: 5, least: 4.5 }, fall: 0.5, end: { name: "The Mountain's Hand", r: 4.8, dmg: 24, push: 9, up: 8, fells: 1 }, digs: [4.4, 0.9, 0.5], stays: { secs: 24, r: 1.7, h: 2.3 } },
+        touch: { r: 3, dmg: 12, dash: 9, push: 15, up: 5, least: 4.5 }, fall: 0.5, end: { name: "The Mountain's Hand", r: 4.8, dmg: 34, push: 9, up: 8, fells: 1 }, digs: [4.4, 0.9, 0.5], stays: { secs: 24, r: 1.7, h: 2.3 } },
     water: { name: 'The River Wakes', says: 'A serpent of water, and it swallows', pull: 30, damp: 7, top: 17, mood: 'greatwater', cam: { dist: 10.2, pitch: 0.17, up: 2 }, speed: 15.5, turn: 3.6, long: 15,
-        touch: { r: 1.5, dmg: 4, tick: 0.4 }, fall: 0.75, end: { name: 'The River Wakes', r: 5.2, dmg: 20, push: 13, up: 6 }, stays: { secs: 16, r: 13 } },
+        touch: { r: 1.5, dmg: 4, tick: 0.4 }, fall: 0.75, end: { name: 'The River Wakes', r: 5.2, dmg: 28, push: 13, up: 6 }, stays: { secs: 16, r: 13 } },
     fire: { name: 'Second Sun', says: 'A sun of your own, and where it looks, it burns', pull: 13, damp: 5.5, top: 8.5, mood: 'greatfire', cam: { dist: 11.5, pitch: 0.17, up: 2.6 }, high: 7.6,
-        touch: { r: 1.5, dmg: 4, tick: 0.25, burn: 1.5 }, fall: 0.5, end: { name: 'Second Sun', r: 5.6, dmg: 24, push: 10, up: 7, burn: 3 }, digs: [5, 1.7, 0.6], stays: { secs: 11, r: 3.1 } },
+        touch: { r: 1.5, dmg: 4, tick: 0.25, burn: 1.5 }, fall: 0.5, end: { name: 'Second Sun', r: 5.6, dmg: 34, push: 10, up: 7, burn: 3 }, digs: [5, 1.7, 0.6], stays: { secs: 11, r: 3.1 } },
     air: { name: 'The Walking Storm', says: 'It takes up everything that lies loose, people too', pull: 14, damp: 5, top: 9.5, mood: 'greatair', cam: { dist: 11.5, pitch: 0.06, up: 3.8 },
-        touch: { r: 3.4, dmg: 3, tick: 0.35, draw: 9, rise: 5.2 }, fall: 0.25, end: { name: 'The Walking Storm', r: 6, dmg: 20, push: 17, up: 9 }, stays: { secs: 12, r: 2.2, up: 13 } },
+        touch: { r: 3.4, dmg: 3, tick: 0.35, draw: 9, rise: 5.2 }, fall: 0.25, end: { name: 'The Walking Storm', r: 6, dmg: 28, push: 17, up: 9 }, stays: { secs: 12, r: 2.2, up: 13 } },
 };
 /** The arena's own look (Stage.js): m the laid floor reaches, the gates of standing stone, the bowls of fire; how a blow runs through the runes. */
 export const STAGE = { floor: 25, gates: { r: 30, h: 7.4, gap: 2.1, broken: [0, 1, 0, 0, -1, 0, 0, 1] }, bowls: 23.4, motes: 110, pulse: { speed: 21, secs: 1.1 }, fov: 47 };

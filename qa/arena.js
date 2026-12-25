@@ -3,11 +3,12 @@
 //
 //   stage    the light, the laid floor and the standing stones are there, solid, and gone again when you leave
 //   blow     a strong blow lights the runes, brings the camera in, stops the world and rocks whoever it hits; a weak one doesn't
+//   upright  a phone held upright: further off and higher, both in view near and far; turned back, as it was
 //   matter   every element's moves put up something with volume and leave a line; all of it is gone in a few seconds, and never more than its share
 //   charge   a great move takes a while: the marks on the way, what a round leaves goes on to the next, a new match starts empty
 //   cost     what a frame of it costs, on a processor four times slower than this one
 //
-// usage: node qa/arena.js [stage blow matter charge cost]      (needs the server, npm run serve)
+// usage: node qa/arena.js [stage blow upright matter charge cost]      (needs the server, npm run serve)
 // ============================================================
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
@@ -49,6 +50,17 @@ const only = process.argv.slice(2), want = k => !only.length || only.includes(k)
         });
         check(blow.strong.came > 0.5 && blow.strong.light > 0.6 && blow.strong.bent > 0.3 && blow.strong.back < 0.15 && blow.strong.dark === 0, `a strong blow: the camera comes in and goes back, the runes light and go out, they are bent by it (${js(blow.strong)})`);
         check(blow.weak.came < 0.1 && blow.weak.light === 0 && blow.weak.bent < blow.strong.bent, `a weak one does none of that (${js(blow.weak)})`);
+    }
+    if (want('upright')) {
+        await ev(() => setup());
+        const see = async (width, height, gap) => { await page.setViewportSize({ width, height }); return ev(async gap => {
+            const L = __EL.lab, f = await fresh(gap), c = __EL.cam.cam, V = __EL.THREE.Vector3; await W(2.6);
+            const on = (q, up) => { const v = new V(q.body.position.x, q.body.position.y + up, q.body.position.z).project(c); return [(v.x + 1) / 2, (1 - v.y) / 2]; }, H = q => ({ x: on(q, 0)[0], top: on(q, 0.9)[1], foot: on(q, -0.9)[1] }), a = H(L.hero), b = H(f);
+            return { you: +(a.foot - a.top).toFixed(2), foot: +a.foot.toFixed(2), apart: +Math.abs(a.x - b.x).toFixed(2), them: [b.x, b.top, b.foot].map(n => +n.toFixed(2)), dist: +__EL.cam.dist.toFixed(1), fov: Math.round(c.fov) };
+        }, gap); };
+        const lie = await see(426, 196, 9), up = await see(196, 380, 9), close = await see(196, 380, 4), far = await see(196, 380, 18), back = await see(426, 196, 9), inView = q => q.them[0] > 0.06 && q.them[0] < 0.94 && q.them[1] > 0.1 && q.them[2] < 0.8;
+        check([up, close, far].every(q => inView(q) && q.you < 0.26 && q.foot < 0.85), `held upright you see the ring round both, near and far, with room under your thumbs (${js([up, close, far])})`);
+        check(up.dist > lie.dist + 2 && Math.abs(back.dist - lie.dist) < 0.3 && back.fov === lie.fov, `turned back, it is as it was (${js([lie, back])})`);
     }
     if (want('matter')) {
         await ev(() => setup());

@@ -112,6 +112,8 @@ export class Great {
 
     _in(p, r) { const l = Math.hypot(p.x, p.z); if (l > r) { p.x *= r / l; p.z *= r / l; } return p; }
     _floor(p) { return Math.max(Ground.height(p.x, p.z), Ground.water(p.x, p.z)?.level ?? -99); }
+    /** Whether one of them has `f` inside it, going along. */
+    holds(f) { return this.all.some(G => G.caught?.some(c => c.f === f)); }
     /** The middle of it, for the camera and for what breaks. */
     _heart(G) { return G.el === 'earth' ? G.H.clone() : G.el === 'water' ? G.H.clone() : G.el === 'fire' ? _a.copy(G.P).setY(G.P.y + G.D.high).clone() : _a.copy(G.P).setY(G.P.y + 4).clone(); }
 
@@ -445,7 +447,7 @@ export class Great {
                 // Step in, and up you go: whoever you are.
                 const k = clamp(end, 0, 1); M.whirl(q.x, q.y, q.z, 1.5 * k, 6.5, 0.55 * k, dt, { n: 12, wide: 0.35, kind: AIR, lift: 0.5 });
                 if (Math.random() < dt * 14) M.drift({ x: q.x + rnd(1.3), y: q.y + Math.random() * 2, z: q.z + rnd(1.3) }, _b.set(rnd(0.5), 11, rnd(0.5)), 0.6, 0.7, AIR, 0.9 * k);
-                for (const f of m.arena.fighters) { const p = f.body.position; if (f.alive && !f.net && !f.held && Math.hypot(p.x - q.x, p.z - q.z) < q.r && p.y - q.y < 7) { f.body.velocity.y = Math.max(f.body.velocity.y, Math.min(q.up, f.body.velocity.y + 60 * dt)); f.hangT = Math.max(f.hangT || 0, 0.5); if (f.hero) f.vitals._vy = 0; } }
+                for (const f of m.arena.fighters) { const p = f.body.position; const on = Math.hypot(p.x - q.x, p.z - q.z) < q.r, R = q.rode ||= new Set(); if (!on && f.height < 0.3) R.delete(f); if (on && p.y - q.y > 6.5) R.add(f); if (on && f.alive && !f.net && !f.held && !R.has(f)) { f.body.velocity.y = Math.max(f.body.velocity.y, Math.min(q.up, f.body.velocity.y + 60 * dt)); f.hangT = Math.max(f.hangT || 0, 0.5); if (f.hero) f.vitals._vy = 0; } }
             }
         }
         this.left = this.left.filter(q => q.t < q.secs);

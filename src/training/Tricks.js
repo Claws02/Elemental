@@ -11,7 +11,6 @@
 //   Rain Cloud       hangs over them, goes where they go, and soaks them
 //   Water Tether     a rope between you: they get no further than it lets them
 //   Second Wind      the last move you made, thrown again
-//   Trade Places     you stand where they stood, and they where you did
 //
 // What each needs of its own is here; the rest is Moves.js, as for any move.
 // Online, everybody moves and hurts only the body on their own phone (Versus.js).
@@ -146,29 +145,12 @@ export class Tricks {
         for (const f of m.foes(z.by)) if (Math.hypot(f.body.position.x - z.x, f.body.position.z - z.z) < r + f.radius) { f.wetT = Math.max(f.wetT || 0, STATE.soaked.secs); f.burn = null; }
     }
 
-    // ---- places traded -------------------------------------------------------------------------------------------------
-
-    /** You there, and them here; and what they had in the air for you turns round. */
-    swap(by, mv, target) {
-        const m = this.m, a = by.before?.(target.body.position) || by.body.position, b = target.before?.(by.body.position) || target.body.position, A = new THREE.Vector3(a.x, a.y, a.z), B = new THREE.Vector3(b.x, b.y, b.z);
-        if (Math.hypot(A.x - B.x, A.z - B.z) > mv.reach) { m.splash('air', by.at(new THREE.Vector3()), 0.8, 0.5, mv); return; }
-        for (const s of m.shots.slice()) if (!s.dead && s.t >= 0 && !s.grip && s.by === target && !by.net && s.v.y > -6 && s.p.distanceTo(A) < TRICKS.swap.turns) m._turn(s, by);
-        const go = (f, to, from) => { if (f.net) return; const p = f.body.position; p.x = to.x; p.z = to.z; p.y = Ground.height(to.x, to.z) + (f.radius || 0.5) + Math.max(0.1, from.y - Ground.height(from.x, from.z) - (f.radius || 0.5)); f.body.velocity.set(0, 1.5, 0); f.body.previousPosition?.copy(p); f.body.interpolatedPosition?.copy(p); };
-        go(by, B, A); go(target, A, B);
-        by.rush = by.shove = null; if (!target.net) { target.rush = target.shove = null; }
-        for (const [p, f] of [[A, by], [B, target]]) { m.M.gust(p, 3, 7, null, m.arena.fighters); lens(_a.copy(p).setY(p.y + 0.4), 2, 0.09, { secs: 0.45, ring: true }); for (let i = 0; i < 12; i++) { const w = i / 12 * 6.283; m.M.drift({ x: p.x + Math.cos(w) * 0.7, y: p.y - 0.6 + i % 4 * 0.5, z: p.z + Math.sin(w) * 0.7 }, { x: -Math.sin(w) * 5, y: 1.2, z: Math.cos(w) * 5 }, 0.8, 0.5, AIR, 0.9); } m.story._dust(p, 8, 2); f.act(true); }
-        m.hit(by, target, mv.dmg, 'air', { ...mv, dir: null }); if (target.c) { target.c.daze?.(TRICKS.swap.daze); }
-        const d = _b.copy(A).sub(B).setY(0).normalize(); by.face(d.clone());
-        m.sound('gust', 1, A); m.sound('vault', 0.8, B); m.tell(mv, 'travel', 'the wind takes them both'); m.tell(mv, 'impact', 'each stands where the other did'); m.tell(mv, 'aftermath', 'dust turning where they were');
-        m.arena.onSwap?.(by, target);
-    }
-
     // ---- the last one again ---------------------------------------------------------------------------------------------
 
     /** What Second Wind (`mv`) throws for `by`: their last move, or itself if there is none that strikes. */
     again(by, mv) {
         const [el, mo, k] = (by.made || '').split('.'), was = MOVES[el]?.[mo]?.[k];
-        if (!was || was.again || was.dive || was.kind === 'swap' || role(was) === 'guard') return mv;
+        if (!was || was.again || was.dive || role(was) === 'guard') return mv;
         const out = { ...was, name: `Second Wind: ${was.name}`, id: was.id, heft: mv.heft, echo: true };
         for (const q of ['dmg', 'dps']) if (out[q]) out[q] *= mv.again;
         for (const q of ['then', 'under', 'mine', 'sticks']) if (out[q]?.dmg) out[q] = { ...out[q], dmg: out[q].dmg * mv.again };

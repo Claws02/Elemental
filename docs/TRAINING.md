@@ -108,7 +108,7 @@ The match → *My moves*. Every stroke is a row, every way to stand a column, an
 
 What they do that the others don't: **split** on the way · **come back** through whoever is in between · **skip** along the ground, under a jump · **wait** over your shoulders, then go one by one · **lie there** until somebody steps on them (they glint, and a ring of light goes out from them; the one who laid it can walk over it) · **walk** from you to them and one past · come **from both sides** · **drain** · **hide** you · **pull** (a push the other way).
 
-**Eight that do something no other does (D-046, `Tricks.js`):**
+**Seven that do something no other does (D-046, `Tricks.js`):**
 
 | | On | What happens |
 |---|---|---|
@@ -119,7 +119,6 @@ What they do that the others don't: **split** on the way · **come back** throug
 | Rain Cloud | water, up | Hangs over them, goes where they go, and soaks them. Ice after it freezes them. |
 | Water Tether | water, sideways | A rope between you, five metres long, that pulls them back. It snaps at the end. |
 | Second Wind | air, tap | Your last move once more, at 85%, whatever it was. |
-| Trade Places | air, circle | You stand where they stood, facing them; they stand where you did, dazed. What was in the air for you turns round. |
 
 ## What else the thumb can take hold of (D-045)
 
@@ -132,7 +131,7 @@ What they do that the others don't: **split** on the way · **come back** throug
 - Each step is a piece of the same wall with a third of its strength. Stone coming up under somebody throws them aside. Ice catches whoever stands there, once, and leaves the ground slick.
 
 **Bring down a stone.** Rest your thumb on one of the standing stones until it shakes. Drag to point it: marks on the ground show where it will lie. Let go. **Only with earth among your elements** (all four has it): stone answers to nobody else.
-- Whoever is under it is struck down (30). Two blocks lie there and two roll on across the ring, 34 and 27 m, slowing to a stop. They stop shots and people for the rest of the round. Five stones in a round, whoever brings them down. A tap on one is still a tap.
+- Whoever is under it is struck down (40). Two blocks lie there and two roll on across the ring, 34 and 27 m, slowing to a stop. They stop shots and people for the rest of the round. Five stones in a round, whoever brings them down. A tap on one is still a tap.
 
 **Where:** `Take.js`, `Drawn.js`, `Topple.js`, and TAKE, DRAW, TOPPLE in `data/training.js` (every number).
 
@@ -261,15 +260,21 @@ The game's own controls meet the same moves (`Hands.js`), so a fight can be had 
 - A **gust** turns light things back; wind, stream and jet push at, put out or light what they reach.
 - What you throw meets their shots in the air, cracks their walls and puts out their fire.
 
+## Where you see it from
+
+The camera stands 6.6 m behind you. With the phone held **upright** it goes to 9.6 m, higher and with a wider view, or all you would see is your own back and a strip of the ring (`CAM.upright`; it begins where the picture is nearly square). A great move takes it a third further off again.
+
 ## Power
 
-Rounds last 15 to 35 seconds, and all of it is measured against that (D-046).
+A round is meant to last 30 seconds to a minute, and all of it is measured against that (D-046, D-047).
+
+**The bar.** A blow takes 0.52 of its harm off a full bar of 100, yours or theirs (`ROUND.toll`; a bot's bar is longer instead, which comes to the same). Healing and mending are cut the same. Everything else a blow does (what it breaks, how it throws, how it feels) goes by all of it, so hits are as hard as they were and there are more of them. **To make rounds longer or shorter, change that one number.**
 
 **What a move is worth.** By how long it takes to make: a quick one does about 10 when it lands, a middling one about 15, a heavy one 20 to 24, fire that clings counted in. Less where it also holds, slows or lifts for long. What falls from the sky leads whoever walks. `qa/tricks.js worth` throws every move at somebody walking about and holds them to it.
 
-**Growing.** Each fighter has one power. It grows with the harm they give, and by half of what they take, so whoever is behind isn't left behind: **II** at 25, **III** at 62, about 6 and 13 seconds into a round. ×1.18, then ×1.4. It shows as a ring and a chime, and as II or III by your elements and by their name. The next round starts everyone at I. Harm grows by the whole of it; size, reach and number by its root. A real source close by (a flame, water, loose stone, a height) adds 15%. A stronger move also wins more meetings. Setup → **Power** fixes it at I, II or III instead.
+**Growing.** Each fighter has one power. It grows with the harm they give, and by half of what they take, so whoever is behind isn't left behind: **II** at 50, **III** at 125, about 11 and 23 seconds into a round. ×1.18, then ×1.4. It shows as a ring and a chime, and as II or III by your elements and by their name. The next round starts everyone at I. Harm grows by the whole of it; size, reach and number by its root. A real source close by (a flame, water, loose stone, a height) adds 15%. A stronger move also wins more meetings. Setup → **Power** fixes it at I, II or III instead.
 
-**Between two of them**, fairly matched, a round lasts about 20 seconds (`qa/tricks.js rounds`). A great move fills in about three quarters of a hard round, and what you have is kept to the next.
+**Between two of them**, fairly matched, a round lasts about 40 seconds (`qa/tricks.js rounds`); against a hard one it is shorter. A great move takes most of a round to fill, and what you have is kept to the next.
 
 ## Each move is a story
 
@@ -311,7 +316,7 @@ Three buttons along the top, and one screen that matters.
 **Moving changes the move.** Played on the phone 2026-12-22: **yes** (D-026). The switch stays, to compare.
 
 - **Yes:** standing or strafing, toward them, back, and in the air each give a different move. Strafing never changes it, so a sideways dodge doesn't.
-- **Falling** follows the element you used last: air floats, the others drop (D-037). It never hurts here.
+- **Falling** follows the element you used last: air floats, the others drop (D-037). It never hurts here. No fire carries you up in the arena, and nobody is off the ground for more than about 3 seconds before they are brought down, whatever holds them there (`ALOFT`); a ride and a great move have limits of their own.
 - **No:** the left thumb only moves. The same motion again gives the next move of its string (three), and a swipe down guards. A rush goes the way you are already dodging.
 
 Rounds won and attacks landed are kept, under *Every move*.
@@ -346,7 +351,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 
 | File | What |
 |---|---|
-| `src/data/training.js` | every number: 80 moves and 48 to choose from, holds, combinations, opponents, skill, camera |
+| `src/data/training.js` | every number: 80 moves and 47 to choose from, holds, combinations, opponents, skill, camera |
 | `src/training/Motions.js` | reads the thumb and the stick (pure, unit-tested) |
 | `src/training/Moves.js` | does a move, for any fighter against any other |
 | `src/training/Swing.js` | how a stroke was made, and what that does to a move (pure, unit-tested) |
@@ -363,7 +368,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/training/Tempo.js` | what a move takes: wind-up, rest, breath (pure, unit-tested) |
 | `src/training/Above.js` | what falls, the roofs that stop it, and meeting it on the way |
 | `src/training/States.js` | what an element does to a body, and what is seen on it |
-| `src/training/Tricks.js` | the fuse, the double, the called stone, the burrow, the cloud, the tether, the echo, trading places |
+| `src/training/Tricks.js` | the fuse, the double, the called stone, the burrow, the cloud, the tether, the echo |
 | `src/training/Sets.js` | which move is on which stroke; what a move is for (pure, unit-tested) |
 | `src/training/MySet.js` | the screen where you choose them |
 | `src/training/Setup.js` | the match and the options (`Panel.js` is what shows during a fight) |
@@ -375,8 +380,8 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `qa/training.js` | the probe (`node qa/training.js 5 9` runs only those checks; 12 to 17 are the Lessons) |
 | `qa/steer.js` | proof of steering, of the nine combinations, of the bots at both, of thirty body shapes |
 | `qa/arena.js` | proof of the place, of what a blow does, that every element's matter comes and goes, of the charge, and what a frame costs |
-| `qa/sets.js` | proof of the forty-eight new moves, of choosing them by touch, and of who else uses them |
-| `qa/tricks.js` | proof of the eight tricks, of how you grow, of what every move is worth and how long a round lasts, on a clock of its own |
+| `qa/sets.js` | proof of the forty-seven new moves, of choosing them by touch, and of who else uses them |
+| `qa/tricks.js` | proof of the seven tricks, of how you grow, of what every move is worth and how long a round lasts, on a clock of its own |
 | `qa/stories.js` | proof of the stories, the meetings, the wall moves, the hands, power, time, what falls and what holds (`node qa/stories.js fire above`) |
 
 The game's side is four small hooks: `lab` in `Game.js`, `Creatures.spawn`, `Vitals.soften`, and the scene's name in `main.js`.

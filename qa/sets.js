@@ -1,7 +1,7 @@
 // ============================================================
 // SETS — the moves you choose (D-042)
 //
-//   moves    every one of the forty-eight new ones, cast at somebody standing there: it hits, or does what it is for
+//   moves    every one of the forty-seven new ones, cast at somebody standing there: it hits, or does what it is for
 //   ways     what each new thing does: splits, comes back, skips, waits, walks in a row, comes from both sides, lies in wait, drains, hides
 //   mine     a set chosen by touch: the move is on the swipe, a stroke belongs to another element, it is kept, and shuffled, and put back
 //   others   whoever fights as you do has your set; the bots have something new; the Lessons teach the list
@@ -59,7 +59,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     if (want('moves')) {
         await ev(() => setup());
         const ids = await ev(() => __D.ELEMENTS.flatMap(e => __D.MOTIONS.flatMap(m => Object.values(__D.MOVES[e][m]).filter(v => v.spare).map(v => v.id))));
-        check(ids.length === 48, `forty-eight new moves (${ids.length})`);
+        check(ids.length === 47, `forty-seven new moves (${ids.length})`);
         for (const id of ids) {
             const r = await ev(id => { const mv = id.split('.').reduce((o, k) => o[k], __D.MOVES), near = __S.role(mv) === 'near' && !mv.mine; return does(id, { gap: near ? 3 : 7, run: mv.mine ? (f, t, m) => { const z = m.zones.find(z => z.mv.mine); if (z && t > 1.2) f.body.position.set(z.x, z.y + 1, z.z); } : null }); }, id);
             check(id === 'air.up.vanish' ? r.hid && r.moved > 2 : r.hit > 0 && r.harm > 4 && r.harm < 45, `${id.padEnd(22)} ${js(r)}`);
