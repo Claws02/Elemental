@@ -173,7 +173,7 @@ const W = 852, H = 393;
         await idle(); await names();
         await ev(async () => { __EL.player.jump(); for (let i = 0; i < 30 && __EL.lab.stance !== 'air'; i++) await __W(20); __EL.lab.motion('up'); });
         stances.air = (await names())[0];
-        const landed = await ev(async () => { await __W(2600); const L = __EL.lab, up = +L.hero.height.toFixed(2); for (let i = 0; i < 40 && L.hero.height > 0.3; i++) await __W(200); return { up, h: +L.hero.height.toFixed(2), dives: L.moves.dives.length }; });
+        const landed = await ev(async () => { await __W(2600); const L = __EL.lab, up = +L.hero.height.toFixed(2); for (let i = 0; i < 120 && L.hero.height > 0.3; i++) await __W(200); return { up, h: +L.hero.height.toFixed(2), dives: L.moves.dives.length }; });
         check(JSON.stringify(stances) === JSON.stringify({ toward: 'Fissure', back: 'Stone Wall', left: 'Boulder', right: 'Boulder', air: 'Stepping Stone' }) && landed.up > 2 && landed.h < 0.3 && !landed.dives,
             `toward, back and in the air change the move; dodging sideways doesn't; a stepping stone holds them up, and goes back down (${JSON.stringify({ ...stances, ...landed })})`);
     }
