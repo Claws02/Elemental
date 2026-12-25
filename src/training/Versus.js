@@ -32,7 +32,7 @@
 import { THREE } from '../engine/lib.js';
 import { ELEMENT } from '../art/Palette.js';
 import { DUEL, NET } from '../data/net.js';
-import { CAM, HOLDS, MOVES, RIDES } from '../data/training.js';
+import { CAM, HOLDS, MOVES, RIDES, ROUND } from '../data/training.js';
 import { Link } from '../net/Link.js';
 import { CreatureFighter } from './Fighters.js';
 import { Lobby } from './Lobby.js';
@@ -69,8 +69,6 @@ class Rival extends CreatureFighter {
         // The quickest word so far says how far apart the clocks are; it creeps back up, in case the line gets slower.
         this.lag = this.lag === null ? off : Math.min(off, this.lag + 0.002);
         this.path.push({ t: at, x: num(q[2]), y: num(q[3]), z: num(q[4]), vx: num(q[5], 40), vy: num(q[6], 40), vz: num(q[7], 40), f: num(q[8], 7) });
-        const [was, is] = this.path.slice(-2);
-        if (is && Math.hypot(is.x - was.x, is.z - was.z) > 2.5 && is.t - was.t < 0.4) this.leapt = { from: was, to: is, at: now() };
         if (this.path.length > 30) this.path.shift();
         this.c.hp = Math.max(0.5, num(q[9], 100));
         const F = num(q[10], 63) | 0;
@@ -79,8 +77,6 @@ class Rival extends CreatureFighter {
         if (!(F & FLAG.burn)) this.burn = null; else this.burn ||= { by: this, t: 1, tick: 9 };
         this.free = !(F & FLAG.held);
     }
-    /** Where they stood before they came to `p`, if they did only just now: their phone may trade our places a moment before this one does. */
-    before(p) { const l = this.leapt; return l && now() - l.at < 1.2 && Math.hypot(l.to.x - p.x, l.to.z - p.z) < 3 ? l.from : null; }
     /** Where they were, NET.behind ago. */
     place(out) {
         const P = this.path;
@@ -185,7 +181,7 @@ export class Versus {
     enter() {
         const A = this.a, g = A.g, side = this.seat ? -1 : 1, H = (x, z) => g.world.terrain.height(x, z);
         const b = g.player.body, z = DUEL.apart * side;
-        b.position.set(0, H(0, z) + 0.6, z); g.player.facing = side > 0 ? Math.PI : 0; g.cam.yaw = side > 0 ? 0 : Math.PI; g.cam.pitch = CAM.pitch;
+        b.position.set(0, H(0, z) + 0.6, z); g.player.facing = side > 0 ? Math.PI : 0; g.cam.yaw = side > 0 ? 0 : Math.PI; g.cam.pitch = A.view.pitch;
         const group = g.creatures.spawn({ id: `Rival_${A.round}`, species: `duelist_${this.els[1 - this.seat][0]}`, x: 0, y: H(0, -z), z: -z, count: 1, spread: 0.01, aggressive: true });
         this.rival = new Rival(group.members[0], this.els[1 - this.seat]);
         this.rival.c.hp = this.rival.c.maxHp = 100;
@@ -281,7 +277,7 @@ export class Versus {
                 const harm = num(x[2], 100);
                 if (harm <= 0) return;
                 f.c.hp = Math.max(0.5, num(x[3], 100));
-                m._grow(hero, x[1], harm); A.panel.hurt(f);
+                m._grow(hero, x[1], harm / ROUND.toll); A.panel.hurt(f);
                 break;
             }
             case 'g': if (HOLDING.includes(x[1])) { this._drop(); m.states.hold(f, x[1], Math.max(0.1, Math.min(4, num(x[2]))), { dir: { x: num(x[3], 1), z: num(x[4], 1) }, by: hero, told: true }); } break;

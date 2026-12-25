@@ -20,7 +20,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { Ground } from '../world/Ground.js';
 import * as Lights from '../engine/Lights.js';
 import { ELEMENT } from '../art/Palette.js';
-import { TRICKS, CHAIN, FLASK, GREAT, MASTERY, RIDE, RIDES, WARN, ABOVE, ANSWER, CLASH, COMBOS, MATTER, MORE, POWER, STATE, STEER, SWING, TEMPO, THROUGH, wayOf } from '../data/training.js';
+import { ALOFT, TRICKS, CHAIN, FLASK, GREAT, MASTERY, RIDE, RIDES, WARN, ABOVE, ANSWER, CLASH, COMBOS, MATTER, MORE, POWER, STATE, STEER, SWING, TEMPO, THROUGH, wayOf } from '../data/training.js';
 import { Spectacle } from './Spectacle.js';
 import { Matter, AIR, DUST, MIST } from './Matter.js';
 import { Chains } from './Chains.js';
@@ -188,7 +188,7 @@ export class Moves {
     }
     // Your own wall standing between you and them, and now another element: one move out of two (THROUGH).
     _through(by, mv, target, to) {
-        if (['guard', 'heal', 'leap', 'wall', 'rush', 'swap'].includes(mv.kind) || mv.hide || mv.dive || mv.meets) return false;
+        if (['guard', 'heal', 'leap', 'wall', 'rush'].includes(mv.kind) || mv.hide || mv.dive || mv.meets) return false;
         const p = by.body.position, w = this.walls.find(w => { const dx = w.x - p.x, dz = w.z - p.z, s = dx * to.x + dz * to.z; return w.by === by && !w.line && w.t > THROUGH.needs && w.t < w.mv.secs && s > 0.3 && s < THROUGH.reach && Math.abs(dx * to.z - dz * to.x) < w.mv.wide / 2 + 0.5; }), T = w && THROUGH[`${w.mv.el}+${mv.el}`];
         if (!T) return false;
         const q = mv.power || 1, tale = mv.tale, n = { ...T, dmg: T.dmg * q, el: w.mv.el, tag: mv.tag, chain: mv.chain, tale, power: q };
@@ -879,7 +879,6 @@ export class Moves {
 
     // ---- things that stay -----------------------------------------------------------------------------------
 
-    _swap(by, mv, target) { this.tricks.swap(by, mv, target); }
     _zone(by, mv, target) {
         if (mv.double) { this.tricks.double(by, mv); return; }
         if (mv.mine) {
@@ -1297,6 +1296,14 @@ export class Moves {
 
     // ---- per frame ---------------------------------------------------------------------------------------------------------
 
+    // Up too long, by whatever it was: down (ALOFT).
+    _aloft(f, dt) {
+        const b = f.body, p = b.position;
+        if (f.net || !f.alive || f.ride || f.buried || f.player?.climb || f.height < 0.4 || this.great.holds(f) || Ground.water(p.x, p.z)?.level > p.y - f.radius || Physics.supported(b)) { f.aloftT = 0; return; }
+        if ((f.aloftT = (f.aloftT || 0) + dt) < ALOFT.most) return;
+        f.hangT = 0; if (f.hero && this.g.glide) this.g.glide.barred = true;
+        b.velocity.y = Math.min(b.velocity.y, -ALOFT.down);
+    }
     /** Just before physics: whoever a move is carrying goes where it says. */
     before(dt) {
         for (const f of this.arena.fighters) {
@@ -1328,6 +1335,7 @@ export class Moves {
             if (d.by.height < 0.35 || stopped || d.t > 1.2 || !d.by.alive) { this.dives.splice(this.dives.indexOf(d), 1); d.by.body.velocity.y = 0; if (d.by.alive) this._burst(d.by, { ...d.mv, dive: false, fell: true }); }
         }
         this.tricks.before(dt);
+        for (const f of this.arena.fighters) this._aloft(f, dt);                 // last: nothing after it holds anybody up
     }
     update(dt) {
         for (const l of this.later.slice()) if ((l.t -= dt) <= 0) { this.later.splice(this.later.indexOf(l), 1); l.fn(); }

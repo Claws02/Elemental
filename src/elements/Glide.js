@@ -23,6 +23,7 @@ export class Glide {
         this.gliding = false;
         this.thermal = false;
         this.barred = false;       // dropping on purpose (the Training Arena: off a ride)
+        this.cold = false;         // no heat lifts it (the Training Arena)
         this.want = false;         // a vault asked for the glide at once
         Physics.getWorld().beforeStep = h => { if (this.gliding) this._hold(h); };
     }
@@ -40,6 +41,7 @@ export class Glide {
         if (!this.gliding) { if (was) EventBus.emit(EV.GLIDE, { on: false }); return; }
         if (!was) EventBus.emit(EV.GLIDE, { on: true });
         this._hold(Physics.STEP);
+        if (this.cold) return;
         // A fire below: the heat rises, and carries the hero with it.
         for (const f of this.fire.live) {          // (only what is alight or heating: never the whole village)
             if (!f.burning) continue;

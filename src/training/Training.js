@@ -63,7 +63,8 @@ class Training {
         this.target = null; this.touch = null; this.holdOn = null; this.last = null; this.queued = null; this.told = false;
         this.over = null; this.round = 0;
         g.vitals.floor = 1;                                   // beaten here is a new round, not a death
-        g.vitals.soften = (a, cause, from) => from && !ELEMENTS.includes(cause) && this.hero.guard ? a * this.hero.guard.cut : a;
+        g.vitals.soften = (a, cause, from) => ROUND.toll * (from && !ELEMENTS.includes(cause) && this.hero.guard ? a * this.hero.guard.cut : a); g.vitals.mends = ROUND.toll;
+        if (g.glide) g.glide.cold = true;                     // air lets you float down here, and no fire carries you up
         this.panel = new Panel(this);
         this.off = [EventBus.on(EV.HURT, e => { if (this.tally) this.tally.taken += e.amount; })];
         this._key = e => { if (e.code === 'Tab') { e.preventDefault(); this.next(); } };
@@ -109,9 +110,9 @@ class Training {
         this.over = null; this.thumb = null; this.g.cam.play(null); this.unlock();
         this.tally = { casts: 0, landed: 0, taken: 0, t: 0 };
         this.round++;
-        const b = g.player.body;
+        const b = g.player.body; if (g.player.climb) g.player.letClimb();
         b.position.set(0, g.world.terrain.height(0, ROUND.from) + 0.6, ROUND.from); b.velocity.set(0, 0, 0);
-        g.player.facing = Math.PI; g.cam.yaw = 0; g.cam.pitch = CAM.pitch;
+        g.player.facing = Math.PI; g.cam.yaw = 0; g.cam.pitch = this.view.pitch; g.cam.dist = Math.max(g.cam.dist, this.view.dist);
         this.hero.out = false; this.hero.slowT = 0;
         g.vitals.health = ROUND.heroHp;
         this.hero.landed = {}; this.hero.grew = 0; this.hero.breath = 1; this.hero.winded = false; this.hero.restT = 0;
@@ -124,14 +125,14 @@ class Training {
             for (const c of group.members) {
                 const f = new CreatureFighter(c, O.passive ? 'Partner' : own ? c.sp.name : BOT.names.all, O.ffa ? c.id : 'bots');
                 f.lead = S.lead; f.dmgK = S.dmg; f.moves = this.set.theirs === 'same' ? this.chosen : O.passive ? NOTHING : shuffled(blank(mix), SETS.bots[this.set.skill]); f.home = homeOf(f.moves, mix);
-                c.hp = c.maxHp = S.hp;
+                c.hp = c.maxHp = S.hp / (O.passive ? 1 : ROUND.toll);
                 c.mind = think(this, { passive: O.passive });
                 this.fighters.push(f);
             }
         }
         for (const [i, it] of (O.creatures || []).entries()) {
             const x = i * 5 - 2, z = -7, group = g.creatures.spawn({ id: `Bot_${this.round}_c${i}`, x, y: g.world.terrain.height(x, z), z, aggressive: true, embers: false, damage: S.dmg, ...it });
-            for (const c of group.members) this.fighters.push(new CreatureFighter(c, c.sp.name, 'bots'));
+            for (const c of group.members) { c.hp = c.maxHp = c.maxHp / ROUND.toll; this.fighters.push(new CreatureFighter(c, c.sp.name, 'bots')); }
         }
         this.fighters.forEach((f, i) => { f.will = kept[i] || 0; });
         if (O.online) { this.versus.enter(); this.panel.refresh(); this.panel.coach(null); this.coach = null; return; }
@@ -689,23 +690,30 @@ class Training {
         this.due = due;
         this.panel.update(dt);
     }
+    /** How the camera stands (CAM): { side, pitch, dist, fov, great }, by how the phone is held. */
+    get view() {
+        const U = CAM.upright, k = Math.max(0, Math.min(1, (U.at[0] - innerWidth / innerHeight) / (U.at[0] - U.at[1]))), v = this._view ||= {}, mix = (a, b) => a + (b - a) * k;
+        v.side = mix(CAM.side, U.side); v.pitch = mix(CAM.pitch, U.pitch); v.dist = mix(CAM.dist, U.dist); v.fov = mix(STAGE.fov, U.fov); v.great = mix(1, U.great);
+        return v;
+    }
     _camera(dt) {
-        const f = this.target, cam = this.g.cam, p = this.g.player.position, V = this.moves.great.view();
+        const f = this.target, cam = this.g.cam, p = this.g.player.position, V = this.moves.great.view(), C = this.view;
+        cam.baseFov = C.fov;
         // Something far bigger than either of them: back, down and wide, or it does not fit on a phone.
-        if (V) { cam.dist += (V.cam.dist * (this.hero.leads ? 1 : 0.88) - cam.dist) * (1 - Math.exp(-2.6 * dt)); }
+        if (V) { cam.dist += (V.cam.dist * C.great * (this.hero.leads ? 1 : 0.88) - cam.dist) * (1 - Math.exp(-2.6 * dt)); }
         if (!f) return;
         const q = f.body.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
         this.g.player.faceTarget = this.hero.held ? null : _aim.copy(q);
         if (d > 1.2) {
-            let a = Math.atan2(dx, dz) + CAM.side - cam.yaw;
+            let a = Math.atan2(dx, dz) + C.side - cam.yaw;
             a = Math.atan2(Math.sin(a), Math.cos(a));
             cam.yaw += Math.max(-4.5 * dt, Math.min(4.5 * dt, a * (1 - Math.exp(-CAM.rate * dt))));
         }
-        const up = Math.atan2(q.y - p.y - 1, Math.max(2, d)), want = Math.max(-0.12, V ? V.cam.pitch : CAM.pitch - Math.max(0, up) * 0.75);
+        const up = Math.atan2(q.y - p.y - 1, Math.max(2, d)), want = Math.max(-0.12, V ? V.cam.pitch + C.pitch - CAM.pitch : C.pitch - Math.max(0, up) * 0.75);
         cam.pitch += (want - cam.pitch) * (1 - Math.exp(-CAM.rate * dt));
         // In on a blow at once, and slowly out again (CameraRig: in fast, out slow).
         this.near = (this.near || 0) * Math.exp(-3.2 * dt);
-        if (!V) { const want = CAM.dist * (1 - BLOW.near * this.near); cam.dist += (want - cam.dist) * (1 - Math.exp(-(want < cam.dist ? 22 : 2) * dt)); }
+        if (!V) { const want = C.dist * (1 - BLOW.near * this.near); cam.dist += (want - cam.dist) * (1 - Math.exp(-(want < cam.dist ? 22 : 2) * dt)); }
     }
     /** What each motion casts now, for the list on screen: [{ motion, el, name }]. */
     list() {
@@ -725,7 +733,7 @@ class Training {
         this.hands.dispose();
         this.moves.dispose(); this.topple.dispose(); this.stage.dispose(); this.g.cam.baseFov = this.fov;
         this.panel.dispose();
-        this.g.vitals.soften = null;
+        this.g.vitals.soften = null; this.g.vitals.mends = 1; if (this.g.glide) this.g.glide.cold = false;
     }
 }
 const _aim = new THREE.Vector3(), LIT = { fire: 0xff6a24, water: 0x3fc4f4, earth: 0xffb04a, air: 0xa8f4e0 };

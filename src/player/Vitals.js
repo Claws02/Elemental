@@ -34,6 +34,7 @@ export class Vitals {
         this.invulnerable = false;  // QA and cutscenes
         this.floor = 0;             // health can't be taken below this (the story sets it where the player can't yet fight back)
         this.soften = null;         // (amount, cause, from) → what gets through
+        this.mends = 1;             // how fast it comes back, against VITALS.regen
         this._vy = 0;
         this.off = [
             EventBus.on(EV.EXPLOSION, e => {
@@ -80,7 +81,7 @@ export class Vitals {
         if (near) this.hurt(VITALS.fire * Math.min(2, near) * dt, 'fire');
         // Healing.
         this.since += dt;
-        if (this.since > VITALS.regenAfter && this.health < VITALS.max) this.heal(VITALS.regen * dt);
+        if (this.since > VITALS.regenAfter && this.health < VITALS.max) this.heal(VITALS.regen * this.mends * dt);
     }
 
     /** 0 (well) … 1 (nearly dead): the HUD reddens the screen's edges by this. */

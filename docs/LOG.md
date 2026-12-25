@@ -3,6 +3,16 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-25 · Longer rounds, no teleport, upright view, no more floating off
+
+- **Why:** Caleb: *"Well I was saying that the rounds are currently lasting about 15-35 seconds, I'd rather they last between 30 seconds to a minute. I think let's get rid of the teleport, it's a bit too confusing for players when someone else does it."* (D-047)
+- **Did:** a blow takes about half its harm off the bar, on both sides (`ROUND.toll`); power II and III, and great moves, timed to the longer round. Trade Places is out. A saved set that held it falls back to the usual move there.
+- **Did, camera:** held upright, the phone shows the ring from further off and higher (D-048).
+- **Fixed:** floating up for good. Knocked over or frozen while climbing onto something, the hero kept the climb's weightlessness, and the next Fissure sent them up without end. Made to happen here first, 36 m up and rising after four seconds. Also a limit of 3.2 s off the ground for anybody.
+- **Verified:** `tricks` (thirteen rounds between bots: about 40 seconds; the same blow takes the same share of both bars; all 127 moves cast, and nobody jumps; `aloft`: five ways of being knocked off a climb, and two minutes of a hard fight), `arena upright`, `online`, and the arena's other probes.
+- **Not verified:** a person's rounds.
+- **Left:** `PLAYTEST_14.md`.
+
 ## 2026-12-25 · Power that fits a round, eight tricks, stones for earth
 
 - **Why:** Caleb: *"let's just make sure the bring down a stone just works when I have earth selected. As well as rolls a bit longer. Then let's see what other moves we can add. And see how we can do for power scaling for all of the moves and such. Most of my rounds in the arena last 15-35 seconds."* (D-046)

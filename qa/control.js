@@ -147,7 +147,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             out.take = await watch({ take: 1 }, () => { if (T() > at) { at = T() + 1.2; const p = f().at(new V()), h = L.hero.at(new V()), d = p.clone().sub(h); L.moves.shot({ by: L.hero, to: f(), mv: { name: 'Shot', el: 'fire', kind: 'bolt', dmg: 6, speed: 10, tale: null }, look: 'fire', p: h.addScaledVector(d, 0.2), v: d.setLength(10), g: 0, r: 0.25, life: 2 }); } return L.moves.take.list.some(g => !g.by.hero); }, 12);
             if (out.take) { L.hero.vitals.invulnerable = false; const g = L.moves.take.list[0]; let hung = 0; const t = T(); while (L.moves.take.list.includes(g) && T() - t < 3) { hung = T() - t; await new Promise(r => setTimeout(r, 4)); } out.hung = +hung.toFixed(2); out.back = g.q.to === L.hero || g.q.dead; }
             out.stone = !!(await watch({ topple: 3 }, () => L.topple.falls.some(q => !q.by.hero), 20)); out.toward = (() => { const q = L.topple.falls[0], p = q && L.topple.posts[q.i], h = L.hero.body.position; return q && +((h.x - p.x) * q.d.x + (h.z - p.z) * q.d.z > 0); })();
-            const careful = D.BOT.careful; D.BOT.careful = 1; out.draw = await watch({ bend: 1 }, () => L.moves.walls.filter(w => w.line && !w.by.hero).length > 2, 25); D.BOT.careful = careful;
+            const careful = D.BOT.careful; D.BOT.careful = 1; out.draw = await watch({ bend: 1 }, () => L.moves.walls.filter(w => w.line && !w.by.hero).length > 2, 80); D.BOT.careful = careful;      // (one guard in six is a wall: 7 s to the first as a rule, but one time in thirty more than 25)
             Object.assign(S, was); return out;
         });
         check(r.take && r.hung > 0.3 && r.back, `a bot takes your shot, holds it ${r.hung} s and sends it back`);

@@ -88,6 +88,7 @@ export class PlayerController {
     update(dt, move, camYaw, channel) {
         const b = this.body;
         if (this.climb) { this._climbing(dt); return; }
+        if (b.type !== CANNON.Body.DYNAMIC) this.letClimb();       // whoever ended the climb, however: gravity is back
         const was = this.grounded;
         this.grounded = Physics.supported(b) || b.position.y - RADIUS - Ground.height(b.position.x, b.position.z) < 0.08;
         if (!was) this.fallV = Math.min(this.fallV || 0, b.velocity.y);
@@ -262,14 +263,24 @@ export class PlayerController {
         this.speed = 0;
         this.anim.update(dt, { speed: 0, channel: null });
         if (u >= 1) {
-            b.type = CANNON.Body.DYNAMIC;
-            b.collisionResponse = true;
             b.position.copy(c.to);
-            b.velocity.set(0, 0, 0);
-            b.updateMassProperties();
-            this.climb = null;
+            this.letClimb();
             this.sinceGround = 0;
         }
+    }
+
+    /**
+     * No longer climbing: over the top, or knocked off on the way. The climb carries the body with no weight and
+     * through everything, so nothing but this may end one: `climb = null` alone left the hero without gravity, and
+     * the next thing to throw them up sent them up for good.
+     */
+    letClimb() {
+        const b = this.body;
+        this.climb = null;
+        b.type = CANNON.Body.DYNAMIC;
+        b.collisionResponse = true;
+        b.velocity.set(0, 0, 0);
+        b.updateMassProperties();
     }
 
     /** Where the hero's hands work from: chest height, a little in front. */
