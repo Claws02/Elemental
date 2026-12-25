@@ -109,11 +109,11 @@ What they do that the others don't: **split** on the way · **come back** throug
 
 ## Great moves (D-043)
 
-Beside the crosshair is a sign, of whatever element you used last. Hitting, being hit and answering fill it. Whole, it lights up:
+Right above the crosshair is a sign, of whatever element you used last. Hitting, being hit and answering fill it. Whole, it lights up:
 
 1. **Press it.** Something far bigger than you rises.
 2. **Drag.** It goes where your thumb goes, from wherever the thumb is on the screen.
-3. **Let go.** It comes down there. (After six and a half seconds it does so by itself.)
+3. **Let go.** It comes down there. (After six and a half seconds it does so by itself.) It is by the edge of the screen, so to that side the whole reach fits in the room there is.
 
 | | What it is | While you lead it | Let go | What it leaves |
 |---|---|---|---|---|

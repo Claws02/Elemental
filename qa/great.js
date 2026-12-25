@@ -46,6 +46,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     if (want('lead')) {
         await ev(() => setup({ opponent: 'duel' }));
         for (const el of ['earth', 'water', 'fire', 'air']) {
+            const above = await ev(() => { const g = document.querySelector('.tr-great'), l = document.querySelector('.tr-lock').getBoundingClientRect(), was = g.className; g.className = 'tr-great on ready'; const r = g.getBoundingClientRect(), m = [...document.querySelectorAll('.tr-list, .tr-gear, .tr-them')].map(q => q.getBoundingClientRect()); g.className = was; return { off: Math.round(r.x + r.width / 2 - l.x - l.width / 2), gap: Math.round(l.top - r.bottom), clear: m.every(q => !q.width || q.right <= r.left || q.bottom <= r.top) }; });
+            if (el === 'earth') check(Math.abs(above.off) <= 3 && above.gap >= 8 && above.gap < 26 && above.clear, `its sign is right above the crosshair, and nothing else is there (${js(above)})`);
             const start = await ev(async el => { const L = __EL.lab, f = await fresh(); L.hero.used = el; L.hero.will = 0; await W(0.1); return { floor: GND.height(0, -4.5) }; }, el), none = await sign();
             await ev(() => { const L = __EL.lab; const n = L.greatFull.dealt / 9; for (let i = 0; i < n * 0.6; i++) L.moves.hit(L.hero, L.target, 9, 'fire', { quiet: true }); return W(0.1); });
             const part = await sign(), under = await catches(part), early = await ev(() => { const r = document.querySelector('.tr-great').getBoundingClientRect(); __EL.lab.greatPress(r.x, r.y); return GR.all.length; });
@@ -57,9 +59,9 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             await touch('touchStart', full.x, full.y); const up = await ev(async () => { const G = await until(() => GR.of(__EL.lab.hero), 1); return G && { el: G.el, will: __EL.lab.hero.will }; });
             await ev(() => W(0.9)); for (let i = 1; i <= 5; i++) await touch('touchMove', full.x - i * 22, full.y - i * 4);
             const left = await ev(async () => { const G = GR.of(__EL.lab.hero); if (!G) return null; await W(0.7); const p = __EL.lab.hero.body.position; return { x: +((G.P.x - G.C.x) * G.side.x + (G.P.z - G.C.z) * G.side.z).toFixed(1), still: Math.hypot(p.x, p.z - 4.5) < 0.6, ready: __EL.lab.hero.ready }; });
-            for (let i = 1; i <= 5; i++) await touch('touchMove', full.x - 110 + i * 38, full.y - 20);
-            const right = await ev(async () => { const G = GR.of(__EL.lab.hero); if (!G) return null; await W(0.75); return +((G.P.x - G.C.x) * G.side.x + (G.P.z - G.C.z) * G.side.z).toFixed(1); });
-            check(up?.el === el && up.will === 0 && left?.x < -3 && right > left.x + 4 && left.still && !left.ready, `it rises, and goes where the thumb goes: ${left?.x} m to the left, then to ${right} m; whoever leads it stands still`);
+            for (let i = 1; i <= 5; i++) await touch('touchMove', full.x - 110 + i * (110 + 844 - 12 - full.x) / 5, full.y - 20);      // (as far as the glass goes, and it is by the edge)
+            const right = await ev(async () => { const G = GR.of(__EL.lab.hero); if (!G) return null; await W(0.75); return { x: +((G.P.x - G.C.x) * G.side.x + (G.P.z - G.C.z) * G.side.z).toFixed(1), asked: +G.bend.x.toFixed(2) }; });
+            check(up?.el === el && up.will === 0 && left?.x < -3 && right?.x > left.x + 4 && right.asked > 0.95 && left.still && !left.ready, `it rises, and goes where the thumb goes: ${left?.x} m to the left, then to ${right?.x} m, and by the edge of the glass the thumb has asked for all of it (${right?.asked}); whoever leads it stands still`);
             // Let go over whoever it is for.
             const end = await (async () => {
                 await ev(() => { const G = GR.of(__EL.lab.hero), f = __EL.lab.target; if (f.held) __EL.lab.moves.states.free(f, 'up', null, true); G.caught.length = 0; window.G0 = G; window.keep = setInterval(() => { if (G.phase === 'done') return clearInterval(keep); if (!f.held) { f.body.position.x = G.P.x + 1; f.body.position.z = G.P.z; } }, 4); });

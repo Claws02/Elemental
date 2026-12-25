@@ -77,7 +77,7 @@ export function lessons(element = 'all', moving = true, swing = true) {
     }
     const first = [...made][0];
     if (first && moving) { const [a, b] = LESSON.combos.find(([a, b]) => COMBOS[[of(a), of(b)].sort().join('+')] === first); add(6, { title: `End it: ${FINISH[first.name].name}`, el: of(b), before: a, draw: b, then: 'down', text: `${up1(S[a])}, ${S[b]}, then ${S.down}. Every pair ends its own way.`, need: ['combo', FINISH[first.name].name] }); }
-    add(7, { title: 'Your great move', el: of('up'), great: true, text: 'In a fight, hitting and being hit fills the sign beside the crosshair. It is full now. Press it, drag to lead what rises, and let go to bring it down.', need: ['great'] });
+    add(7, { title: 'Your great move', el: of('up'), great: true, text: 'In a fight, hitting and being hit fills the sign above the crosshair. It is full now. Press it, drag to lead what rises, and let go to bring it down.', need: ['great'] });
     return steps;
 }
 
