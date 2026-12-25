@@ -35,7 +35,7 @@ export class Puffs {
                 ${BIL}
                 void main() {
                     vec3 n = normalize(position); vS = n * clamp(1.05 + aP.w * 1.35, 1.5, 2.9) + aK.y * vec3(17.0, 31.0, 23.0) + vec3(0.0, -aK.x * 1.3, 0.0);
-                    vec3 p = n * (0.6 + fold(vS) * 0.85); vN = n; vK = aK; vW = aP.xyz + p * aP.w;
+                    vec3 p = n * (0.5 + fold(vS) * 1.0 + (bil(vS * 3.1 + 5.0) - 0.6) * 0.16); vN = n; vK = aK; vW = aP.xyz + p * aP.w;
                     gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
                 }`,
             fragmentShader: /* glsl */`
@@ -51,7 +51,7 @@ export class Puffs {
                     vec3 col;
                     if (kind < 0.5) {
                         // White at first, then hot in the folds; it is gone before it is all soot.
-                        float h = heat * (1.2 - k * 1.1) + (0.36 - L) * 1.55 + a * 0.45 + edge * 0.2 + 0.1;
+                        float h = heat * (1.2 - k * 1.1) + (0.5 - fold(vS)) * 1.25 + a * 1.25 + b * 0.9 + edge * 0.2 - 0.2;
                         col = mix(vec3(0.23, 0.15, 0.125) + 0.34 * sun * uSun * 0.6, vec3(0.74, 0.12, 0.015), smoothstep(-0.2, 0.1, h));
                         col = mix(col, vec3(1.0, 0.4, 0.04), smoothstep(0.08, 0.36, h)); col = mix(col, vec3(1.0, 0.74, 0.2), smoothstep(0.36, 0.7, h)); col = mix(col, vec3(1.0, 0.96, 0.78), smoothstep(0.74, 1.1, h));
                     } else {
