@@ -111,8 +111,8 @@ export const TOPPLE = { holdMs: 300, aim: 18, pad: 15, breath: 0.4, most: 5, fal
 export const CAST = { buffer: 0.9, pickPx: 58, switchPx: 40, lockRange: 45, flash: 1.1 };
 /** A blow you see land (Training.onBlow): from this much harm, to that much, it shakes the runes, the camera and whoever it hits, 0..1. `near`: how much closer the camera comes. */
 export const BLOW = { from: 6, full: 20, hard: 0.6, near: 0.2 };
-/** Nobody stays up: `most` s off the ground, whatever holds them there (air under a cloak, one blow after another), and they come down, at `down` m/s or more, until they stand on something. A ride and a great move have limits of their own. */
-export const ALOFT = { most: 3.2, down: 9 };
+/** Nobody stays up: `most` s off the ground, whatever holds them there (air under a cloak, one blow after another), and they come down, at `down` m/s or more, until they stand on something. A ride and a great move have limits of their own. `off`, `hop`: m/s out and up, stepping off somebody they came down on. */
+export const ALOFT = { most: 3.2, down: 9, off: 3.5, hop: 2.6 };
 /**
  * Where the camera stands behind you, m and radians. `reach`: m toward the other one it looks. A phone held upright shows a narrow strip of the ring, so there it is
  * `upright`: further off, higher and wider; `at` is width over height, where that begins and where it is all of it. `great`: how much further off for a great move.

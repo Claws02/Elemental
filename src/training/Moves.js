@@ -1304,6 +1304,21 @@ export class Moves {
         f.hangT = 0; if (f.hero && this.g.glide) this.g.glide.barred = true;
         b.velocity.y = Math.min(b.velocity.y, -ALOFT.down);
     }
+    // Come down on somebody: a step off their shoulders, to the side they are already on. (Nothing moves a body that stands on another, so they stayed
+    // there, half a man up, for as long as the other stood still; and only pushed, the one drags the other along.)
+    _perched(f, dt) {
+        const p = f.body.position, v = f.body.velocity;
+        if (f.net || !f.alive || f.rush || f.ride || f.held || f.casting || f.height < 0.2) { f.off = null; return; }
+        if (!f.off) for (const q of this.arena.fighters) {
+            if (q === f || !q.alive || q.body.position.y > p.y - 0.25 || p.distanceTo(q.body.position) > f.radius + q.radius + 0.08) continue;
+            const x = p.x - q.body.position.x, z = p.z - q.body.position.z, d = Math.hypot(x, z);
+            f.off = d < 0.05 ? { x: -Math.sin(f.facing), z: -Math.cos(f.facing), t: 0.3 } : { x: x / d, z: z / d, t: 0.3 };
+            v.y = Math.max(v.y, ALOFT.hop); break;
+        }
+        if (!f.off) return;
+        const out = v.x * f.off.x + v.z * f.off.z; if (out < ALOFT.off) { v.x += f.off.x * (ALOFT.off - out); v.z += f.off.z * (ALOFT.off - out); }
+        if ((f.off.t -= dt) <= 0) f.off = null;
+    }
     /** Just before physics: whoever a move is carrying goes where it says. */
     before(dt) {
         for (const f of this.arena.fighters) {
@@ -1335,7 +1350,7 @@ export class Moves {
             if (d.by.height < 0.35 || stopped || d.t > 1.2 || !d.by.alive) { this.dives.splice(this.dives.indexOf(d), 1); d.by.body.velocity.y = 0; if (d.by.alive) this._burst(d.by, { ...d.mv, dive: false, fell: true }); }
         }
         this.tricks.before(dt);
-        for (const f of this.arena.fighters) this._aloft(f, dt);                 // last: nothing after it holds anybody up
+        for (const f of this.arena.fighters) { this._perched(f, dt); this._aloft(f, dt); }                 // last: nothing after it holds anybody up
     }
     update(dt) {
         for (const l of this.later.slice()) if ((l.t -= dt) <= 0) { this.later.splice(this.later.indexOf(l), 1); l.fn(); }

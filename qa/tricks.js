@@ -111,12 +111,15 @@ function clock() {
             const stay = async (q, up) => { let most = 0, t0 = T(); const t = T(); while (T() - t < 8) { up(); await tick(); if (q.height < 0.4) t0 = T(); most = Math.max(most, T() - t0); } return +most.toFixed(1); };
             const f = await fresh(5); h.used = 'air'; out.you = await stay(h, () => { h.hangT = 1; if (h.body.velocity.y < 0.5) m.hit(f, h, 1, 'earth', { up: 9, dir: { x: 0, y: 0, z: 1 } }); });
             const g = await fresh(5); out.them = await stay(g, () => { g.hangT = 1; if (g.body.velocity.y < 0.5) m.hit(h, g, 1, 'earth', { up: 9, dir: { x: 0, y: 0, z: 1 } }); });
+            // Down on somebody who only stands there: off them again, whichever of the two it is.
+            out.head = []; for (const [dx, dz] of [[0, 0], [0, 0.3], [0.25, -0.2]]) for (const mine of [1, 0]) { const f = await fresh(8), a = mine ? h : f, b = mine ? f : h, p = b.body.position; a.body.position.set(p.x + dx, p.y + 2.2, p.z + dz); a.body.velocity.set(0, 0, 0); await W(1.6); out.head.push(+a.height.toFixed(2)); }
             // Over a fire, with air: down, as anywhere.
             await fresh(9); const b = __EL.world.braziers[0].flame, y = __EL.world.terrain.height(b.x, b.z); h.used = 'air'; h.body.position.set(b.x + 0.8, y + 5, b.z); h.body.velocity.set(0, 0, 0); out.fire = [await top(4), +h.height.toFixed(1)];
             return out;
         });
         check(Object.values(r.climb).every(([most, end]) => most < 6 && end < 0.3), `knocked off a climb, and then thrown up: down again, always (${js(r.climb)})`);
         check([r.you, r.them].every(s => s > 1 && s < 5.4), `struck up again and again for eight seconds, nobody is off the ground for longer than ${Math.max(r.you, r.them)} s`);
+        check(r.head.every(y => y < 0.15), `whoever comes down on somebody steps off them (${js(r.head)})`);
         check(r.fire[0] < 5.5 && r.fire[1] < 1.5, `and no fire carries you up (${js(r.fire)})`);
         // Two hard bots at you and you at them, air more than anything, great moves too.
         const long = await ev(async () => {

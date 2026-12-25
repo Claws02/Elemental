@@ -9,6 +9,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Did, sets:** the online lobby has your three sets, their elements and My moves, while you wait and between rounds. More time to choose, and a countdown when the other waits.
 - **Did, look:** My look (`MyLook.js`): nine choices with your fighter beside them. The hero wears it at once, and the other phone sees it as a round begins. Seven new kinds of hair, a hood, a circlet, a head wrap, a mask, round glasses and face paint, all modelled in code.
 - **Changed:** the set you have on when you leave a duel is the one you have on in the arena.
+- **Fixed on the way:** coming down on somebody who stood still left you perched on them, half a man up, for as long as they stood there. Now you step off (`Moves._perched`). An old check of the stepping stone met it now and then, and had been taken for a slow machine.
 - **Verified:** `online` (two browsers through the real server: a move and a look changed by touch in the lobby; the other sees that move, is hurt by it, and sees them as they are, after a reload too; another set between rounds), `sets look` (both ways up, kept, undone), `unit` (what comes from outside is checked). Every choice looked at, front and back.
 - **Not verified:** two real phones.
 - **Left:** `PLAYTEST_15.md`.
