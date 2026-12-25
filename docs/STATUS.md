@@ -1,6 +1,6 @@
 # Status: Elemental
 
-**Updated:** 2026-12-24 · **State:** Active
+**Updated:** 2026-12-25 · **State:** Active
 **One line:** A high-fantasy, physics-driven mobile action-adventure where you learn to move the elements.
 
 This is the hand-off. Read it first; update it in the same PR as the work (see `CLAUDE.md`, Session protocol). History goes in [`LOG.md`](LOG.md).
@@ -9,7 +9,8 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 - **The story made to follow** (D-040; PR #26, merged): waiting on a person. The reading behind it: `AUDIT_STORY_2026-12.md`. What comes after, ranked, with future moves: [`MASTER_PLAN.md`](MASTER_PLAN.md).
 - **Four phases on the fights, one PR each, the next only after the last is played** (asked for 2026-12-23): 1 what the playtest felt (D-033, built; waiting on `playtests/PLAYTEST_04.md`), 1b the four rides and what skill opens (D-034, built ahead of 2 because it was asked for; waiting on `playtests/PLAYTEST_05.md`), 2 the arena's controls in the Cistern flock, 3 bodies and weight, 4 balance by bots and three proposals to come back for.
-- **Great moves** (D-043, arena and duels only): one for each element, as big as the arena, led by the thumb; they change the ring, take up fire and water, and can meet. Built; waiting on `playtests/PLAYTEST_11.md`.
+- **The arena's look, moves with volume and weight, great moves that take a while** (D-044, arena and duels only): standing stones at sunset, a floor that lights up under a strong blow, new fire, dust, water and stone. Built; waiting on `playtests/PLAYTEST_12.md`.
+- **Great moves** (D-043, arena and duels only; PR #30, merged): one for each element, as big as the arena, led by the thumb; they change the ring, take up fire and water, and can meet. Built; waiting on `playtests/PLAYTEST_11.md`.
 - **Your own moves** (D-042, arena and duels only; PR #29, merged): forty more moves, and any stroke does the one you choose; three sets. Built; waiting on `playtests/PLAYTEST_10.md`.
 - **The arena's screens** (D-041; PR #28, merged): one screen for the match, a menu of switches, no sandbox. Waiting on `playtests/PLAYTEST_09.md`, question 4.
 - **How you swing is how the move is made** (D-038, arena and duels only; PR #27, merged): slow is hard, a flick is quick, long reaches, leaned comes round from that side. Built; waiting on `playtests/PLAYTEST_09.md`.

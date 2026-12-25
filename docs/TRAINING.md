@@ -125,7 +125,8 @@ Beside the crosshair is a sign, of whatever element you used last. Hitting, bein
 - **It takes things up.** Lead a storm over fire: a Firestorm. Over water: a Waterspout. The hand over fire: a Molten Hand. The river over ice: a Winter River, which freezes where it breaks.
 - **Two can meet.** Bring yours between you and theirs. The elements settle it, and which came harder.
 - **You stand still while you lead it.** Struck for 18, you lose it. That is the way to stop theirs; so is running, a ride, a guard, or your own.
-- In Practice the sign fills by itself in four seconds.
+- It takes a while: about a minute of hard fighting, two if you hang back, and it goes with you from round to round. The ring round it is marked in thirds, and each is told by a chime. In Practice it fills by itself in 25 seconds.
+- It shows on whoever has it: motes drawn up past them from a third on, and two bands of their element going round them once it is whole.
 - Until it is whole it takes no finger, and its flare never does: a stroke over or beside it is still a stroke.
 
 **Where:** `Great.js` (what they do), `GreatLook.js` (how they are drawn), `Terrain.dent` and `mend` (the ground), GREAT in `data/training.js` (every number). A new round puts the ground back.
@@ -254,6 +255,10 @@ Source, travel, impact, aftermath: fire is lit at the hand, drags smoke, clings,
 | The hero's material is shared with half the world, so it can't turn to ice | It doesn't: ice is a second body, a piece fitted to each limb, that cracks, flies off and lies there |
 | A player who pulls back to raise a wall runs out from under it (a probe found this) | The feet are planted, and the roof reaches after them |
 
+**What a blow does (D-044).** By how strong it was (`data/training.js`, `BLOW`): from 12 up the world stops a moment, the camera comes in and goes back, whoever was hit is bent the way it came, and the lines in the floor light up outwards in the colour of what did it. Below that, only a spark: if every tap did it, it would say nothing.
+
+**What it is made of (D-044).** Fire, dust and spray are solid billows, eaten away as they go (`Bursts.js`); a phone draws a pixel of one once, where a cloud of see-through sprites is drawn over itself twenty times. Never more than 90 of them, 56 ropes of water and 22 lines behind what is fast; the oldest go first. Nothing of it comes near the lens.
+
 What would lift it next is the characters themselves: finer models, and a caster's whole body in each move.
 
 ## The screens (D-041)
@@ -314,6 +319,8 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/training/Chains.js` | moves that go on from one another |
 | `src/training/Stories.js` | what each element does from source to aftermath, as seen |
 | `src/training/Matter.js` | what they are made of: flames, loose stone, water, puddles, dust, leaves, gusts |
+| `src/training/Bursts.js` | what has volume (fire, dust, spray, steam), the lines behind what is fast, and the shape of a wave that breaks |
+| `src/training/Stage.js` | the ring of standing stones, its light, its bowls of fire, and the runes in the floor (`Kit.js`, `inlay`) |
 | `src/training/Spectacle.js` | spikes of stone and ice, the sheet of a wind wall |
 | `src/training/Clash.js` | one move meeting another; `meet()` is the arithmetic (pure, unit-tested) |
 | `src/training/Hands.js` | the game's own controls against the same moves |
@@ -331,6 +338,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `scripts/scenes/training.mjs` | the place: a 48 m ring, a pond, a stone yard, things to break, ruins to climb |
 | `qa/training.js` | the probe (`node qa/training.js 5 9` runs only those checks; 12 to 17 are the Lessons) |
 | `qa/steer.js` | proof of steering, of the nine combinations, of the bots at both, of thirty body shapes |
+| `qa/arena.js` | proof of the place, of what a blow does, that every element's matter comes and goes, of the charge, and what a frame costs |
 | `qa/sets.js` | proof of the forty new moves, of choosing them by touch, and of who else uses them |
 | `qa/stories.js` | proof of the stories, the meetings, the wall moves, the hands, power, time, what falls and what holds (`node qa/stories.js fire above`) |
 

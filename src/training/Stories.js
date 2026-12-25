@@ -28,6 +28,7 @@ import { ripple } from '../world/WaterBodies.js';
 import { lens } from '../engine/Post.js';
 import { GATHER, MATTER, POWER } from '../data/training.js';
 import { takes } from './Tempo.js';
+import { PUFF, TRAIL } from './Bursts.js';
 
 const _m = new THREE.Matrix4();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
@@ -76,7 +77,7 @@ export class Stories {
             if (src?.o) { this.M.loose.splice(this.M.loose.indexOf(src.o), 1); this.M.chunk(src.p, _a.set(0, 0, 0), src.o.r, { to: hand, pull: MATTER.gather * 1.4 }); }
             else { this.g.elementFx.plates.burst(at.x, at.z, 0.35 * k); this.stain(at, 'crack', 0.9 * k); }
             for (let i = 0; i < 4; i++) this.M.chunk({ x: at.x + rnd(0.5), y: at.y, z: at.z + rnd(0.5) }, _a.set(0, 0, 0), 0.06 + Math.random() * 0.08, { to: hand, pull: MATTER.gather * (1.2 + Math.random()) });
-            this._dust(at, 4, 0.7);
+            this._dust(at, 4, 0.7); this.M.puffs.burst(PUFF.dust, at, 4, 0.34 * k, 1.6, 0.6, { flat: 0.7 });
             this.m.tell(mv, 'source', src?.what || 'torn out of the ground');
         } else if (el === 'fire') {
             const from = src?.p || null;
@@ -109,6 +110,7 @@ export class Stories {
         const p = s.p, el = s.look, hung = s.mv.hangs && s.t < 0, grown = hung ? 0.9 : s.t < 0 ? 0.35 + 0.65 * (1 + s.t / MATTER.gather) : 1, r = s.r * grown, h = p.y - Ground.height(p.x, p.z), wild = Math.random();
         if (s.t >= 0) this.m.tell(s.mv, 'travel', { fire: 'streams back from where it goes', water: 'a body of water, dripping', earth: 'turns, and sheds dust', air: 'bends the light, drags dust under it', ice: 'a spear, smoking cold' }[el]);
         _a.copy(s.v).normalize();
+        if (s.t >= 0 && !s.slab) this.M.trails.add(s, p, { fire: r * 1.5, water: r * 0.95, earth: r * 0.95, ice: r * 0.8, air: r * 1.25 }[el] ?? r, TRAIL[s.hot ? 'fire' : el], { earth: 0.3, air: 0.2 }[el] ?? 0.26);
         if (s.slab) {                                                // half a wall, end over end
             const n = 5, S = s.slab, W = S.w, T = s.t * 4.2;
             _q.setFromAxisAngle(_b.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw)), T);
@@ -163,19 +165,21 @@ export class Stories {
         const f = foot(p), low = p.y - f.y < 1.7, big = r > 1.2, M = this.M;
         if (el === 'earth') {
             M.shatter(p, Math.round(5 + r * 7), Math.min(0.5, 0.12 + r * 0.22), 2.6 + r * 1.3, d ? _a.copy(d).multiplyScalar(-0.5) : null, hot);
-            this._dust(p, 5 + r * 5, 1.2 + r);
+            this._dust(p, 5 + r * 5, 1.2 + r); this._cloud(p, r, d);
             if (low) { this.stain(f, 'crack', 0.7 + r * 0.8); if (big) this.g.elementFx.plates.burst(f.x, f.z, Math.min(1, r * 0.3)); }
             this.m.tell(mv, 'impact', 'breaks'); this.m.tell(mv, 'aftermath', 'rubble lies there');
         } else if (el === 'fire') {
             each(Math.round(7 + r * 5), (c, s) => { const q = 0.35 + Math.random() * 0.8; M.lick({ x: p.x + rnd(0.2), y: p.y + rnd(0.2), z: p.z + rnd(0.2) }, _a.set(c * (2 + r * 3) * q, 0.5 + Math.random() * (2.5 + r * 1.6), s * (2 + r * 3) * q), (0.35 + r * 0.25) * (0.6 + Math.random() * 0.6), 0.22 + Math.random() * (0.2 + r * 0.08), 1.15); });
             for (let i = 0; i < 8 + r * 5; i++) this.P.ember?.spawn({ x: p.x, y: p.y, z: p.z, vx: rnd(4 + r), vy: 2 + Math.random() * 4, vz: rnd(4 + r), max: 0.6 + Math.random() * 0.7, s0: 0.1, s1: 0.02 });
-            this.g.fx.smoke?.spawn({ x: p.x, y: p.y + 0.4, z: p.z, vx: 0, vy: 1.2, vz: 0, max: 1.5, s0: 0.5 + r * 0.4, s1: 1.4 + r });
+            M.puffs.burst(PUFF.fire, p, Math.round(5 + r * 3), 0.34 + r * 0.32, 2.2 + r * 1.9, 0.42 + r * 0.14, { flat: 0.15, dir: d, rise: 2.4 }); M.puffs.add(PUFF.fire, p, _a.set(0, 0.6, 0), 0.5 + r * 0.5, 0.34 + r * 0.1, { heat: 1.1, from: 0.6 });
+            Lights.flash({ x: p.x, y: p.y + 0.4, z: p.z }, 0xff8436, 26 + r * 16, 7 + r * 3, 0.4);
             let left = 'smoke';
             if (p.y - f.y < 2.2) { const lit = M.burn(f.x, f.z, Math.max(0.3, Math.min(1.6, r * 0.6)), MATTER.ember * (big ? 1.4 : 1)); if (lit) { this.stain(f, 'scorch', 0.8 + r); left = 'the ground burns, scorched'; } else { this.steam(f, 4); left = 'steam off the water'; } }
             lens(p, 1 + r, 0.02, { secs: 0.35, ring: true });
             this.m.tell(mv, 'impact', 'bursts and clings'); this.m.tell(mv, 'aftermath', left);
         } else if (el === 'water') {
             M.crown(low ? f : { x: p.x, y: p.y - 0.4, z: p.z }, 0.5 + r * 0.8, 0.6 + r * 0.55, 0.45 + r * 0.06);
+            M.gout(p, Math.round(7 + r * 5), 0.26 + r * 0.16, 3.6 + r * 1.2, d); M.puffs.burst(PUFF.spray, p, Math.round(3 + r * 1.5), 0.16 + r * 0.13, 3 + r * 1.6, 0.3 + r * 0.06, { flat: 0.1, dir: d, rise: -5, drag: 2.4 });
             for (let i = 0; i < 12 + r * 8; i++) this.P.drop?.spawn({ x: p.x, y: p.y, z: p.z, vx: rnd(2.5 + r * 1.4), vy: 1.5 + Math.random() * (3 + r), vz: rnd(2.5 + r * 1.4), max: 0.8, s0: 0.12 + Math.random() * 0.1, s1: 0.06 });
             for (let i = 0; i < 3 + r * 2; i++) this.P.mist?.spawn({ x: p.x, y: p.y, z: p.z, vx: rnd(2), vy: 0.8, vz: rnd(2), max: 0.7, s0: 0.3, s1: 0.8 + r * 0.4 });
             if (p.y - f.y < 4) { M.pool(f.x, f.z, Math.max(0.55, Math.min(2.6, r * 0.85))); }
@@ -183,7 +187,7 @@ export class Stories {
             this.m.tell(mv, 'impact', 'throws up a crown'); this.m.tell(mv, 'aftermath', 'a puddle, and whoever it hit drips');
         } else if (el === 'ice') {
             for (let i = 0; i < 5; i++) this.P.mist?.spawn({ x: p.x, y: p.y, z: p.z, vx: rnd(1.5), vy: 0.2, vz: rnd(1.5), max: 0.9, s0: 0.3, s1: 1, c0: 0xdff6ff });
-            this.g.juice.crystals(p, 6);
+            this.g.juice.crystals(p, 9); M.puffs.burst(PUFF.steam, p, 4, 0.3 + r * 0.2, 2.2, 0.5, { flat: 0.5 });
             M.blast({ x: p.x, y: p.y + 0.2, z: p.z }, 1.1, 4, 0.26);
             if (low) { this.m.look.crown('ice', p.x, p.z, 0.42, 5, 1.05, { hold: 1.2 }); M.pool(f.x, f.z, 0.7, { kind: 'ice', secs: MATTER.frost }); }
             this.m.tell(mv, 'impact', 'splinters'); this.m.tell(mv, 'aftermath', 'frost on the ground');
@@ -192,7 +196,7 @@ export class Stories {
             lens(p, 1.2 + r * 1.3, 0.045, { secs: 0.32, ring: true });
             M.blast({ x: p.x, y: Math.max(p.y, f.y + 0.6), z: p.z }, 1.6 + r * 1.8, Math.round(5 + r * 3));
             each(8 + r * 4, (c, s) => this.P.streak?.spawn({ x: p.x + c * 0.3, y: p.y + rnd(0.4), z: p.z + s * 0.3, vx: c * (5 + r * 3), vy: rnd(1), vz: s * (5 + r * 3), max: 0.25, s0: 0.3, s1: 0.08 }));
-            if (p.y - f.y < 2.5) this._dust(f, 7 + r * 5, 2 + r * 1.3);
+            if (p.y - f.y < 2.5) { this._dust(f, 7 + r * 5, 2 + r * 1.3); M.puffs.burst(PUFF.dust, f, Math.round(5 + r * 2), 0.26 + r * 0.16, 3.4 + r * 1.6, 0.42, { flat: 0.92 }); }
             this.m.tell(mv, 'impact', `shoves everything loose (${n})`); this.m.tell(mv, 'aftermath', 'dust settles');
         }
         if (on) { if (el === 'earth') this._dust(on.at(_c), 4, 1.2); }
@@ -211,7 +215,9 @@ export class Stories {
         Lights.flash({ x: p.x, y: p.y + 0.3, z: p.z }, what === 'steam' || what === 'spray' ? 0xbfe8ff : 0xffb060, 16 * k, 7, 0.22);
         this.m.sound({ steam: 'hiss', mud: 'splash', lava: 'crack', flare: 'boom', fire: 'boom', earth: 'crack', dust: 'thump', air: 'gust', frost: 'freeze' }[what] || 'splash', 0.8, p);
     }
-    steam(p, n = 6) {for (let i = 0; i < 6; i++) this.M.drift({ x: p.x + rnd(0.4), y: p.y + 0.2, z: p.z + rnd(0.4) }, _a.set(rnd(1.6), 1.6 + Math.random() * 1.6, rnd(1.6)), 0.6 + Math.random() * 0.5, 0.9 + Math.random() * 0.7, 1, 0.9); 
+    /** Dust that has a body: out along the ground, and some of it up. `r`: how big what fell was. */
+    _cloud(p, r, d = null) { const M = this.M, f = foot(p), up = p.y - f.y; M.puffs.burst(PUFF.dust, up < 1.6 ? f : p, Math.round(5 + r * 3), 0.34 + r * 0.3, 2.4 + r * 1.5, 0.62 + r * 0.16, { flat: 0.85, dir: d && _b.copy(d).multiplyScalar(0.35), rise: 0.5 }); M.puffs.burst(PUFF.dust, p, Math.round(2 + r), 0.3 + r * 0.28, 1.8 + r, 0.55 + r * 0.12, { flat: 0 }); }
+    steam(p, n = 6) { this.M.puffs.burst(PUFF.steam, p, Math.round(3 + n * 0.4), 0.42, 1.5, 0.9, { rise: 2.2, drag: 2.4 }); for (let i = 0; i < 6; i++) this.M.drift({ x: p.x + rnd(0.4), y: p.y + 0.2, z: p.z + rnd(0.4) }, _a.set(rnd(1.6), 1.6 + Math.random() * 1.6, rnd(1.6)), 0.6 + Math.random() * 0.5, 0.9 + Math.random() * 0.7, 1, 0.9); 
         this.g.fx.steam(p, Math.round(n));
         lens({ x: p.x, y: (p.y ?? Ground.height(p.x, p.z)) + 0.6, z: p.z }, 1.3, 0.012, { secs: 0.9 });
         this.m.sound('hiss', 0.5, p);
@@ -223,11 +229,11 @@ export class Stories {
     /** Out from the caster, `r` across. */
     burst(mv, el, at, r) {
         const M = this.M, p = { x: at.x, y: at.y + 0.5, z: at.z };
-        if (el === 'fire') { for (const w of [1, 0.55]) each(20, (c, s) => { const q = w * (0.55 + Math.random() * 0.6), z = 0.6 + Math.random() * 0.6; M.lick({ x: p.x + c * 0.4 + rnd(0.3), y: p.y + rnd(0.3), z: p.z + s * 0.4 + rnd(0.3) }, _a.set(c * r * 3.3 * q + rnd(1.5), 0.4 + Math.random() * 2 + (1 - w) * 6, s * r * 3.3 * q + rnd(1.5)), 0.85 * z, 0.32 + Math.random() * 0.3, 1.1); }); each(6, (c, s) => M.burn(at.x + c * r * 0.6, at.z + s * r * 0.6, 0.55)); this.stain(at, 'scorch', r * 0.9); Lights.flash({ x: p.x, y: p.y + 1, z: p.z }, 0xff7a34, 46, 12, 0.5); lens(p, r * 1.2, 0.04, { secs: 0.4, ring: true }); }
-        else if (el === 'earth') { each(5, (c, s) => this.g.elementFx.plates.burst(at.x + c * r * 0.55, at.z + s * r * 0.55, 0.7)); each(18, (c, s) => M.chunk({ x: at.x + c * r * 0.5, y: at.y + 0.2, z: at.z + s * r * 0.5 }, _a.set(c * 3, 5 + Math.random() * 3, s * 3), 0.09 + Math.random() * 0.16)); this._dust(at, 14, r * 0.9); this.stain(at, 'crack', r * 0.8); M.gust(at, r, 2.5); }
+        if (el === 'fire') { for (const w of [1, 0.55]) each(20, (c, s) => { const q = w * (0.55 + Math.random() * 0.6), z = 0.6 + Math.random() * 0.6; M.lick({ x: p.x + c * 0.4 + rnd(0.3), y: p.y + rnd(0.3), z: p.z + s * 0.4 + rnd(0.3) }, _a.set(c * r * 3.3 * q + rnd(1.5), 0.4 + Math.random() * 2 + (1 - w) * 6, s * r * 3.3 * q + rnd(1.5)), 0.85 * z, 0.32 + Math.random() * 0.3, 1.1); }); each(6, (c, s) => M.burn(at.x + c * r * 0.6, at.z + s * r * 0.6, 0.55)); this.stain(at, 'scorch', r * 0.9); for (const [n, q] of [[20, 1], [9, 0.5]]) M.puffs.burst(PUFF.fire, p, n, (0.34 + r * 0.07) * (1.25 - q * 0.25), r * 3.8 * q, 0.62, { flat: 0.55 * q + 0.2, rise: 2.6 }); Lights.flash({ x: p.x, y: p.y + 1, z: p.z }, 0xff7a34, 70, 15, 0.55); lens(p, r * 1.2, 0.04, { secs: 0.4, ring: true }); }
+        else if (el === 'earth') { each(5, (c, s) => this.g.elementFx.plates.burst(at.x + c * r * 0.55, at.z + s * r * 0.55, 0.7)); each(18, (c, s) => M.chunk({ x: at.x + c * r * 0.5, y: at.y + 0.2, z: at.z + s * r * 0.5 }, _a.set(c * 3, 5 + Math.random() * 3, s * 3), 0.09 + Math.random() * 0.16)); this._dust(at, 14, r * 0.9); M.puffs.burst(PUFF.dust, at, 18, 0.36 + r * 0.09, r * 3.2, 0.95, { flat: 0.8 }); this.stain(at, 'crack', r * 0.8); M.gust(at, r, 2.5); }
         else if (el === 'ice') { M.pool(at.x, at.z, r, { kind: 'ice', secs: MATTER.frost }); each(12, (c, s) => this.P.mist?.spawn({ x: at.x + c, y: at.y + 0.3, z: at.z + s, vx: c * r, vy: 0.4, vz: s * r, max: 1.1, s0: 0.5, s1: 1.6, c0: 0xdff6ff })); }
-        else if (el === 'water') { const S = this.m.great?.splash; if (r > 2.2 && S && S.t > S.secs) S.begin(at, r * 0.72, r * 0.62, 0.8); else M.crown(at, r, r * 0.5, 0.7); M.pool(at.x, at.z, r * 0.7); }
-        else { const n = M.gust(at, r * 1.2, 9, null, this.m.arena.fighters); this._dust(at, 18, r * 1.3); M.blast({ x: at.x, y: at.y + 0.9, z: at.z }, r * 1.25, 12, 0.42); lens(p, r * 1.5, 0.07, { secs: 0.45, ring: true }); each(20, (c, s) => this.P.streak?.spawn({ x: p.x + c * 0.5, y: at.y + 0.3 + Math.random() * 0.8, z: p.z + s * 0.5, vx: c * r * 4, vy: 0.4, vz: s * r * 4, max: 0.32, s0: 0.35, s1: 0.1 })); this.m.tell(mv, 'impact', `shoves everything loose (${n})`); }
+        else if (el === 'water') { const S = this.m.great?.splash; if (r > 2.2 && S && S.t > S.secs) S.begin(at, r * 0.72, r * 0.62, 0.8); else M.crown(at, r, r * 0.5, 0.7); M.pool(at.x, at.z, r * 0.7); M.gout(p, 16, 0.4, 5 + r * 0.9); M.puffs.burst(PUFF.spray, p, 9, 0.32, r * 3.2, 0.42, { flat: 0.35, rise: -5, drag: 2.6 }); }
+        else { const n = M.gust(at, r * 1.2, 9, null, this.m.arena.fighters); this._dust(at, 18, r * 1.3); M.puffs.burst(PUFF.dust, at, 12, 0.4, r * 4.4, 0.5, { flat: 0.95 }); M.blast({ x: at.x, y: at.y + 0.9, z: at.z }, r * 1.25, 12, 0.42); lens(p, r * 1.5, 0.07, { secs: 0.45, ring: true }); each(20, (c, s) => this.P.streak?.spawn({ x: p.x + c * 0.5, y: at.y + 0.3 + Math.random() * 0.8, z: p.z + s * 0.5, vx: c * r * 4, vy: 0.4, vz: s * r * 4, max: 0.32, s0: 0.35, s1: 0.1 })); this.m.tell(mv, 'impact', `shoves everything loose (${n})`); }
         this.m.tell(mv, 'travel', { fire: 'rolls outward', earth: 'the ground heaves, and drops', ice: 'cold runs out along the ground', water: 'a ring of water', air: 'a wall of wind, outward' }[el]);
         this.m.tell(mv, 'impact', { fire: 'bursts and clings', earth: 'throws up spikes and stones', ice: 'freezes what it reaches', water: 'throws up a crown' }[el]);
         this.m.tell(mv, 'aftermath', { fire: 'small fires round a scorched ring', earth: 'cracked ground, rubble', ice: 'frost on the ground', water: 'a puddle', air: 'dust settles' }[el]);
@@ -238,17 +244,21 @@ export class Stories {
         const end = { x: o.x + d.x * len * 0.75, z: o.z + d.z * len * 0.75 };
         if (el === 'fire') {
             for (let i = 0; i < 4; i++) this.m.after(i * 0.05, () => { for (let j = 0; j < 9; j++) { const u = rnd(tan), w = rnd(tan * 0.5); M.lick({ x: o.x + d.x * 0.5, y: o.y, z: o.z + d.z * 0.5 }, _a.set((d.x + X.x * u) * len * 2.7, (d.y + w) * len * 2.7, (d.z + X.z * u) * len * 2.7), 0.5 + Math.random() * 0.3, 0.42 + Math.random() * 0.12, 1.25); } });
+            for (let i = 0; i < 12; i++) { const u = rnd(tan * 0.7), q = 0.5 + Math.random() * 0.6; M.puffs.add(PUFF.fire, { x: o.x + d.x * 0.7, y: o.y, z: o.z + d.z * 0.7 }, _a.set((d.x + X.x * u) * len * 3.6 * q, (d.y + rnd(tan * 0.3)) * len * 3.6 * q, (d.z + X.z * u) * len * 3.6 * q), 0.45 + q * len * 0.09, 0.5 + q * 0.2, { drag: 3.6, rise: 3, wait: i * 0.014, from: 0.18 }); }
             for (const k of [0.45, 0.75, 1]) M.burn(o.x + d.x * len * k * 0.85 + rnd(0.6), o.z + d.z * len * k * 0.85 + rnd(0.6), 0.4 + k * 0.35);
             this.stain(foot(end), 'scorch', len * 0.3);
             Lights.flash({ x: o.x + d.x * 2, y: o.y, z: o.z + d.z * 2 }, 0xff7a34, 40, 12, 0.45);
         } else if (el === 'earth') {
             for (let i = 0; i < 16; i++) { const u = rnd(tan); M.chunk({ x: o.x + d.x * 0.7, y: o.y - 0.5, z: o.z + d.z * 0.7 }, _a.set((d.x + X.x * u) * (11 + Math.random() * 6), 1.5 + Math.random() * 3, (d.z + X.z * u) * (11 + Math.random() * 6)), 0.06 + Math.random() * 0.1); }
+            for (let i = 0; i < 9; i++) { const u = rnd(tan * 0.8), q = 0.4 + Math.random() * 0.7; M.puffs.add(PUFF.dust, { x: o.x + d.x * 0.8, y: o.y - 0.3, z: o.z + d.z * 0.8 }, _a.set((d.x + X.x * u) * len * 3 * q, 0.6, (d.z + X.z * u) * len * 3 * q), 0.5 + q * 0.5, 0.75, { from: 0.2 }); }
             for (let i = 1; i < 5; i++) this._dust({ x: o.x + d.x * i * 1.2, z: o.z + d.z * i * 1.2 }, 4, 1.4);
         } else if (el === 'water') {
             // As wide as they are, from both hands: it swells as it goes, and breaks.
             const A = o.clone(), D = d.clone(), side = X.clone();
             for (const s of [-1, 0, 1]) M.tube(Symbol('cannon'), 0.42, (u, k, out) => { const v = u * Math.min(1, k * 3.2 + 0.1); return out.copy(A).addScaledVector(D, 0.5 + v * len).addScaledVector(side, s * v * len * tan * 0.5).setY(A.y + D.y * v * len + Math.sin(u * 8 - k * 20) * 0.08 - (k > 0.6 ? (k - 0.6) * 2.2 * u : 0)); }, u => 0.2 + 0.3 * u);
             for (let i = 0; i < 46; i++) { const u = rnd(tan), w = rnd(tan * 0.6); this.P.drop?.spawn({ x: o.x + d.x, y: o.y, z: o.z + d.z, vx: (d.x + side.x * u) * len * (1.4 + Math.random()), vy: (d.y + w) * len * 1.8 + 1, vz: (d.z + side.z * u) * len * (1.4 + Math.random()), max: 0.6, s0: 0.2, s1: 0.08 }); }
+            for (const w of [0.02, 0.09, 0.16]) this.m.after(w, () => M.gout({ x: A.x + D.x * 0.9, y: A.y, z: A.z + D.z * 0.9 }, 7, 0.34, 3.2, _a.copy(D).multiplyScalar(len * 0.8), 0.6));
+            for (let i = 0; i < 6; i++) { const u = rnd(tan * 0.8), q = 0.5 + Math.random() * 0.7; M.puffs.add(PUFF.spray, { x: o.x + d.x * 0.8, y: o.y, z: o.z + d.z * 0.8 }, _a.set((d.x + X.x * u) * len * 3 * q, (d.y + 0.1) * len * 2, (d.z + X.z * u) * len * 3 * q), 0.2 + q * 0.2, 0.42, { drag: 2.6, rise: -5, wait: i * 0.012, from: 0.2 }); }
             for (const k of [0.5, 1]) this.m.after(0.1 + k * 0.12, () => { const f = foot({ x: A.x + D.x * len * k * 0.85, z: A.z + D.z * len * k * 0.85 }); M.crown(f, 0.8 + k * 0.8, 0.8, 0.45); M.pool(f.x, f.z, 0.9 + k * 0.6); });
         } else if (el === 'air') {
             for (const k of [0.2, 0.55, 0.9]) M.gust({ x: o.x + d.x * len * k, y: 0, z: o.z + d.z * len * k }, 1 + len * tan * k, 9 * (1.2 - k * 0.5), d, k === 0.55 ? this.m.arena.fighters : []);
@@ -278,7 +288,7 @@ export class Stories {
                 const sand = c.el === 'sand';
                 this.M.whirl(c.x, c.y, c.z, c.r, c.h * up, a, dt, { n: sand ? 26 : 18 }); if (c.el === 'air') this.M.rope(c.x, c.y, c.z, c.r * 1.7, c.h * up * 1.1, a, 2.2);
                 if (Math.random() < dt * 14) this.M.leaf({ x: c.x + rnd(c.r), y: c.y + 0.1, z: c.z + rnd(c.r) }, _a.set(0, 2, 0));
-                lens({ x: c.x, y: c.y + c.h * 0.4 * up, z: c.z }, c.r * 1.7, 0.03 * a);
+                lens({ x: c.x, y: c.y + c.h * 0.4 * up, z: c.z }, c.r * 1.7, (sand ? 0.008 : 0.02) * a);
             }
         }
         this.cols = this.cols.filter(c => c.t < c.secs);
@@ -302,6 +312,14 @@ export class Stories {
                 else if (Math.random() < dt * 26) this.P.streak?.spawn({ x, y, z, vx: -Math.sin(a) * 3.5, vy: 0, vz: Math.cos(a) * 3.5, max: 0.22, s0: 0.17, s1: 0.05 });
             }
             if (f.casting) this._gathering(f, dt);
+            // The hands draw the shape of the swing, in what they swing; a body going fast draws its way.
+            const el = f.casting?.mv.el || f.posing?.el, kind = TRAIL[el];
+            if (el && !f.held) M.trails.add(f.id + 'h', f.hand(_a), f.casting ? 0.11 : 0.16, kind, 0.26, f.casting ? 0.75 : 1);
+            if (f.rush && el) M.trails.add(`${f.id}r`, _a.set(p.x, p.y - 0.05, p.z), 0.72, kind, 0.36, 0.95);
+            // What gathers toward a great move shows on them, for whoever faces them too: motes drawn up past them, then, whole, two bands of it going round.
+            const will = f.leads ? 0 : f.will || 0, is = f.used || f.el || 'fire';
+            if (will > 0.33 && Math.random() < dt * (will * 34 - 8)) { const a = Math.random() * 6.283, r = 0.55 + Math.random() * 0.5; this.m.puff(is, _b.set(p.x + Math.cos(a) * r, low.y + 0.15, p.z + Math.sin(a) * r), _c.set(-Math.sin(a) * 1.2, 2.2 + will * 1.6, Math.cos(a) * 1.2), 0.42); }
+            if (will >= 1) { for (const k of [0, 1]) { const a = T * 4.4 + k * Math.PI, y = 0.95 + 0.75 * Math.sin(T * 1.7 + k * 2.4); M.trails.add(`${f.id}w${k}`, _b.set(p.x + Math.cos(a) * 0.72, low.y + y, p.z + Math.sin(a) * 0.72), 0.075, TRAIL[is], 0.62, 0.95); } if (is === 'fire') Lights.hold(f.id + 'w', p, 0xff8a3c, 9, 5); }
             // Knocked back along the ground, or stopping hard: heels drag.
             const b = f.body.velocity, v = Math.hypot(b.x, b.z);
             if (f.shove && f.height < 0.25 && v > 4 && Math.random() < dt * 45) this.P.dust?.spawn({ x: p.x, y: low.y + 0.12, z: p.z, vx: b.x * 0.25, vy: 0.7, vz: b.z * 0.25, max: 0.8, s0: 0.25, s1: 0.9 });

@@ -11,6 +11,8 @@ import { THREE } from '../engine/lib.js';
 import { NOISE, clock } from '../art/ElementFx.js';
 import { Ground } from '../world/Ground.js';
 import { LOOK } from '../data/training.js';
+import { bodyMaterial } from '../engine/Kit.js';
+import { cutStone } from './Matter.js';
 
 const ROCK = 80, ICE = 50;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -42,7 +44,7 @@ export class Spectacle {
     constructor(root) {
         this.root = root;
         this.plane = new THREE.PlaneGeometry(1, 1); this.sheet = _sheet();
-        this.spikes = { earth: this._spikes(ROCK, new THREE.MeshLambertMaterial({ color: 0x85745f, flatShading: true })), ice: this._spikes(ICE, new THREE.MeshPhongMaterial({ color: 0xd4f3ff, emissive: 0x2f86b4, emissiveIntensity: 0.55, transparent: true, opacity: 0.88, flatShading: true, shininess: 100 })) };
+        this.spikes = { earth: this._spikes(ROCK, bodyMaterial({ rim: 0.16, key: '-stone' })), ice: this._spikes(ICE, new THREE.MeshPhongMaterial({ color: 0x86c6e2, emissive: 0x1c6c98, emissiveIntensity: 0.5, transparent: true, opacity: 0.88, flatShading: true, shininess: 100 })) };
     }
     get materials() { return [this.sheet, this.spikes.earth.mesh.material, this.spikes.ice.mesh.material]; }
 
@@ -57,11 +59,10 @@ export class Spectacle {
     // ---- spikes ---------------------------------------------------------------------------------------------
 
     _spikes(n, mat) {
-        const g = new THREE.ConeGeometry(0.42, 1, 5, 2).translate(0, 0.5, 0), p = g.attributes.position;
-        for (let i = 0; i < p.count; i++) { const h = p.getY(i); if (h > 0.4 && h < 0.6) p.setX(i, p.getX(i) + 0.07); }
-        g.computeVertexNormals();
+        // A tooth of it: long faces that lean together, sheared off across the top, never the same twice round.
+        const g = cutStone([[1, 0.16, 0.1, 0.27], [0.3, 0.2, 1, 0.24], [-0.8, 0.14, 0.7, 0.28], [-0.9, 0.22, -0.5, 0.25], [0.1, 0.12, -1, 0.27], [0.8, 0.2, -0.7, 0.26], [0.75, 0.6, 0.2, 0.6], [-0.5, 0.55, 0.6, 0.63], [-0.2, 0.7, -0.7, 0.72], [0, 1, 0, 0.98], [0, -1, 0, 0.3]], 6, 5, 0.2).translate(0, 0.02, 0);
         const mesh = new THREE.InstancedMesh(g, mat, n);
-        mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = false;
+        mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = mat.transparent !== true; mesh.receiveShadow = mesh.castShadow;
         this.root.add(mesh);
         return { mesh, n, live: [] };
     }

@@ -339,11 +339,11 @@ export class Splash {
             uniform float uT, uR, uH, uTime; varying vec3 vN, vW, vF; varying float vV;
             float n1(float a) { return sin(a * 5.0 + 1.3) * 0.5 + sin(a * 11.0 + 4.0) * 0.3 + sin(a * 23.0) * 0.2; }
             void main() {
-                float a = atan(position.z, position.x), v = position.y, open = 1.0 - pow(1.0 - uT, 2.5), rise = sin(min(1.0, uT * 1.25 + 0.08) * 2.7), f = n1(a);
+                float a = uv.x * 6.2832, v = position.y, open = 1.0 - pow(1.0 - uT, 2.5), rise = sin(min(1.0, uT * 1.25 + 0.08) * 2.7), f = n1(a);
                 float y = uH * v * max(0.02, rise) * (0.72 + 0.34 * f * v), r = uR * (0.3 + 0.55 * open) * (1.0 + 0.85 * pow(v, 1.7) * (0.35 + open)) + f * 0.25 * v; y -= uH * 0.22 * pow(v, 4.0) * open;
                 vec4 w = modelMatrix * vec4(position.x * r, y, position.z * r, 1.0); vW = w.xyz; vN = normalize(vec3(position.x, 0.55 - v * 0.9, position.z)); vF = vec3(v * 0.28, 0.12 + pow(v, 2.2) * 0.75 + uT * 0.35, a * 0.955); vV = v + f * 0.1;
                 gl_Position = projectionMatrix * viewMatrix * w;
-            }`, fragmentShader: BODY.replace('varying vec3 vN, vW; varying vec3 vF;', 'uniform float uT; varying vec3 vN, vW, vF; varying float vV;').replace('gl_FragColor = vec4(col * a, a);', 'float tear = texture2D(uTile, vec2(vF.z * 1.1, vV * 0.6 - uTime * 0.35)).b - 0.5; a *= smoothstep(0.0, 0.12, 1.02 - vV * (0.72 + uT * 0.75) + tear * 0.9) * smoothstep(1.0, 0.72, uT); gl_FragColor = vec4(col * a, a);'), ...over });
+            }`, fragmentShader: BODY.replace('varying vec3 vN, vW; varying vec3 vF;', 'uniform float uT; varying vec3 vN, vW, vF; varying float vV;').replace('gl_FragColor = vec4(col * a, a);', 'float tear = texture2D(uTile, vec2(vF.z, vV * 0.6 - uTime * 0.35)).b - 0.5; a *= smoothstep(0.0, 0.12, 1.02 - vV * (0.72 + uT * 0.75) + tear * 0.9) * smoothstep(1.0, 0.72, uT); gl_FragColor = vec4(col * a, a);'), ...over });
         this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false; root.add(this.mesh);
     }
     get meshes() { return [this.mesh]; }

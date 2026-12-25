@@ -86,7 +86,9 @@ export const SWING = {
 export const STANCE = { push: 0.45, lean: 1.15, height: 0.45 };      // stick pushed this far, and more to/from the target than across it; feet this high is "in the air"
 export const STRING = { gap: 1.3, order: ['still', 'toward', 'air'] };      // thumb-only: the same motion again within gap s goes on to the next
 export const CAST = { buffer: 0.9, pickPx: 58, switchPx: 40, lockRange: 45, flash: 1.1 };
-export const CAM = { rate: 5, side: 0.16, pitch: 0.27, reach: 6, dist: 7.2 };
+/** A blow you see land (Training.onBlow): from this much harm, to that much, it shakes the runes, the camera and whoever it hits, 0..1. `near`: how much closer the camera comes. */
+export const BLOW = { from: 6, full: 20, hard: 0.6, near: 0.2 };
+export const CAM = { rate: 5, side: 0.2, pitch: 0.15, reach: 6, dist: 6.6 };
 export const MARK = 5;                // s an element stays in your hands after a move, for the next hit to combine with
 export const ROUND = { again: 3, heroHp: 100, from: 5 };
 
@@ -561,13 +563,13 @@ export const BOT = {
 };
 /**
  * The great moves (Great.js): one for each element, far bigger than a body, and led by the thumb for as long as they stand. `full`: what fills it:
- * harm dealt and taken for a whole one, an answer's share, and s among partners who never hit back. `rise`: s before it can strike. `most`: s it can be led.
+ * harm dealt and taken for a whole one, an answer's share, s of a fight by itself (`clock`), s among partners who never hit back (`idle`); `marks`: where it chimes on the way. `rise`: s before it can strike. `most`: s it can be led.
  * `reach` m the thumb takes it to either side; `follow` m/s its middle goes after them. `breaks`: harm to whoever leads it that ends it. `cap`: harm in all to
  * any one, before power. Each: `pull`, `damp`, `top`: how it follows the thumb (1/s², 1/s, m/s: a hand of stone is heavy, a sun drifts). `touch`: what being in its way does; `end`: what
  * letting go does, `fall` s after. `digs`: the hole it makes: m across to its middle, deep, and its rim. `stays`: what is left, for both. `mood`: the light meanwhile. `cam`: how far, how steep, how high it looks.
  */
 export const GREAT = {
-    full: { dealt: 95, taken: 150, read: 0.05, idle: 4 }, rise: 0.95, most: 5.5, reach: 10, thumb: 95, follow: 2.2, breaks: 18, cap: 40, again: 0.7, hold: 1.5, meets: 4.8,
+    full: { dealt: 260, taken: 380, read: 0.03, clock: 110, idle: 25, marks: [1 / 3, 2 / 3] }, rise: 0.95, most: 5.5, reach: 10, thumb: 95, follow: 2.2, breaks: 18, cap: 40, again: 0.7, hold: 1.5, meets: 4.8,
     // Led over what another element left: `k` times as strong, and what it does besides (Great.js).
     fed: {
         'air+fire': { name: 'Firestorm', k: 1.3, tells: 'takes up the fire, and is fire' }, 'air+water': { name: 'Waterspout', k: 1.2, tells: 'takes up the water, all the way to the cloud' },
@@ -582,6 +584,8 @@ export const GREAT = {
     air: { name: 'The Walking Storm', says: 'It takes up everything that lies loose, people too', pull: 14, damp: 5, top: 9.5, mood: 'greatair', cam: { dist: 11.5, pitch: 0.06, up: 3.8 },
         touch: { r: 3.4, dmg: 3, tick: 0.35, draw: 9, rise: 5.2 }, fall: 0.25, end: { name: 'The Walking Storm', r: 6, dmg: 20, push: 17, up: 9 }, stays: { secs: 12, r: 2.2, up: 13 } },
 };
+/** The arena's own look (Stage.js): m the laid floor reaches, the gates of standing stone, the bowls of fire; how a blow runs through the runes. */
+export const STAGE = { floor: 25, gates: { r: 30, h: 7.4, gap: 2.1, broken: [0, 1, 0, 0, -1, 0, 0, 1] }, bowls: 23.4, motes: 110, pulse: { speed: 21, secs: 1.1 }, fov: 47 };
 /** Sets of moves (Sets.js): how many you keep, and the share of a bot's that are something new, by how good it is. */
 export const SETS = { n: 3, bots: { easy: 0, normal: 0.25, hard: 0.45 } };
 /** What the panel can set; the first is what you get. */
