@@ -16,4 +16,5 @@ export const NET = {
     again: [0.5, 1, 2, 4, 6, 6],// s before each try to come back, after the line drops
 };
 /** The duel: the server has the same (qa/unit.mjs). */
-export const DUEL = { wins: 2, round: 150, silent: 8, gone: 20, pick: 60, apart: 5.5, count: 3, after: 2.6 };
+export const DUEL = { wins: 2, round: 150, silent: 8, gone: 20, pick: 60, apart: 5.5, count: 3, after: 2.6,
+    dress: 240, warn: 20 };           // s: `pick` is since their last change, and this is all there is, moves and looks and all; from here on it is counted down for them. (The phone that waits counts it: the server only knows that `pick` has gone by.)

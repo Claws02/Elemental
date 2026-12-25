@@ -6,7 +6,7 @@
 //   mine     a set chosen by touch: the move is on the swipe, a stroke belongs to another element, it is kept, and shuffled, and put back
 //   others   whoever fights as you do has your set; the bots have something new; the Lessons teach the list
 //
-// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/sets.js [moves ways mine others]   (none named: all of them)
+// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/sets.js [moves ways mine look others]   (none named: all of them)
 // ============================================================
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
@@ -126,6 +126,29 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await ev(() => __EL.lab.panel.setup.moves()); await tap('.tr-sethead > button', 2);
         const back = await ev(() => [__EL.lab.moveOf('fire', 'tap', 'still').name, __EL.lab.home.up, document.querySelectorAll('.tr-cell.mine').length]);
         check(js(back) === js(['Fireball', 'earth', 0]), `and one touch puts it all back (${js(back)})`);
+    }
+    if (want('look')) {
+        await ev(() => localStorage.removeItem('elemental.training'));
+        const load = async () => { await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__EL?.lab && window.__EL.ready, null, { timeout: 90000 }); };
+        await load();
+        const tap = async (s, n = 0) => { await page.locator(s).nth(n).tap({ timeout: 5000 }); await page.waitForTimeout(60); };
+        const drawn = () => ev(async () => { const c = document.querySelector('.tr-look.on canvas'); if (!c) return 0; const s = document.createElement('canvas'); s.width = s.height = 40; __EL.lab.panel.setup.look._draw(0.01); s.getContext('2d').drawImage(c, 0, 0, 40, 40); const d = s.getContext('2d').getImageData(0, 0, 40, 40).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n; });
+        const was = await ev(() => { const L = __EL.lab, r = __EL.player.rig; L.choose('opponent', 'partners'); L.panel.setup.match(); window.__rig = r; window.__root = r.root; return [L.look, r.root.children.length]; });
+        await tap('.tr-match.on .tr-own', 1);
+        const fits = async () => { const r = await ev(() => { const box = document.querySelector('.tr-look.on .panel').getBoundingClientRect(), b = [...document.querySelectorAll('.tr-look.on button')].map(b => b.getBoundingClientRect()), d = document.querySelector('.tr-doll').getBoundingClientRect(), w = document.querySelector('.tr-wear').getBoundingClientRect(); return { n: b.length, small: b.filter(q => q.height < 43.5 || q.width < 43.5).length, wide: b.filter(q => q.left < 0 || q.right > innerWidth).length, doll: Math.round(Math.min(d.width, d.height)), list: Math.round(w.height), in: box.bottom <= innerHeight + 1 && w.bottom <= innerHeight }; }); return { ...r, ok: r.n === 61 && !r.small && !r.wide && r.doll > 200 && r.list > 200 && r.in, seen: await drawn() }; };
+        const side = await fits(); await page.setViewportSize({ width: 393, height: 852 }); await page.waitForTimeout(200); const up = await fits(); await page.setViewportSize({ width: 852, height: 393 }); await page.waitForTimeout(200);
+        check(side.ok && up.ok && side.seen > 60 && up.seen > 60, `My look: you see your fighter, and every choice is big enough for a thumb, held either way (${js([side, up])})`);
+        await tap('[data-wear="style.5"]'); await tap('[data-wear="face.2"]'); await tap('[data-wear="cut.2"]'); await tap('[data-wear="cloak.2"]');
+        const now = await ev(() => { const L = __EL.lab, r = __EL.player.rig, c = r.cloth.mesh.geometry.attributes.color; return { look: L.look.join(), same: r === window.__rig && r.root === window.__root && __EL.player.anim.rig === r, kids: r.root.children.filter(o => o === r.hips || o === r.shadow || o.name === 'joined' && o.skeleton.bones.some(b => { while (b && b !== r.hips) b = b.parent; return b; })).length === r.root.children.length, blue: c.getZ(0) > c.getX(0) * 1.5, flask: !!r.flask, stone: r.conduit }; });
+        check(was[0] === null && now.look === '2,5,1,2,0,2,0,2,0' && now.same && now.kids && now.blue && now.flask && now.stone, `touch a choice, and the one in the ring wears it, with nothing left over from before (${js([was, now])})`);
+        await tap('.tr-look.on .tr-back'); const gone = await ev(() => [!!document.querySelector('.tr-match.on:not(.tr-look)'), !__EL.lab.panel.setup.look.gl]); await tap('.tr-foot .primary');
+        const moves = await ev(async () => { const L = __EL.lab; await W2(0.5); const a = L.hero.hand(__EL.player.rig.root.position.clone()), x0 = [a.x, a.y, a.z]; L.cast(L.hero, 'fire', 'tap', 'still', L.nearest(L.hero)); await W2(0.4); const b = L.hero.hand(a.clone()); return Math.hypot(b.x - x0[0], b.y - x0[1], b.z - x0[2]); function W2(s) { const t = __EL.particles.t; return new Promise(r => { const f = () => __EL.particles.t - t >= s ? r() : setTimeout(f, 4); f(); }); } });
+        check(gone.every(Boolean) && moves > 0.15, `back to the match, the picture is put away, and they fight in it (${js(gone)}, a hand goes ${moves.toFixed(2)} m)`);
+        await load(); const kept = await ev(() => [__EL.lab.look?.join(), __EL.player.rig.conduit]);
+        await ev(() => __EL.lab.panel.setup.dress()); await tap('.tr-look.on .tr-sethead > button', 1); const any = await ev(() => __EL.lab.look.join()); await tap('.tr-look.on .tr-sethead > button', 2);
+        const bare = await ev(() => [__EL.lab.look, JSON.parse(localStorage.getItem('elemental.training')).look]);
+        check(kept[0] === '2,5,1,2,0,2,0,2,0' && any.split(',').length === 9 && any !== kept[0] && bare.every(q => q === null), `kept when the game is closed; Surprise me makes another, and Undo all is how they were (${js([kept, any, bare])})`);
+        await ev(() => __EL.lab.panel.setup.close());
     }
     if (want('others')) {
         await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__EL?.lab && window.__EL.ready, null, { timeout: 90000 });

@@ -15,10 +15,11 @@ import { icon } from '../ui/Icons.js';
 import { elementFor, elementsOf, homes, mixOf } from './Motions.js';
 import { colour, el, glyph, MOTION_NAME } from './Draw.js';
 import { changed, moveAt } from './Sets.js';
+import { MyLook } from './MyLook.js';
 import { MySet } from './MySet.js';
 
-const btn = (text, sub, fn, cls = '') => { const b = el('button', cls, text); b.type = 'button'; if (sub) b.append(el('small', '', sub)); b.onclick = e => { e.stopPropagation(); fn(b); }; return b; };
-const press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); return b; };
+export const btn = (text, sub, fn, cls = '') => { const b = el('button', cls, text); b.type = 'button'; if (sub) b.append(el('small', '', sub)); b.onclick = e => { e.stopPropagation(); fn(b); }; return b; };
+export const press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); return b; };
 const label = s => el('div', 'label', s), note = s => el('div', 'note', s);
 
 /**
@@ -54,29 +55,33 @@ export class Setup {
         this.root.innerHTML = `
             <div class="hud-menu tr-match" role="dialog" aria-label="The match"><div class="panel"></div></div>
             <div class="hud-menu tr-match tr-mine" role="dialog" aria-label="My moves"><div class="panel"></div></div>
+            <div class="hud-menu tr-match tr-look" role="dialog" aria-label="My look"><div class="panel"></div></div>
             <div class="hud-menu tr-menu" role="dialog" aria-label="Options"><div class="panel"><h2>Paused</h2><div class="items"></div></div></div>`;
         root.append(this.root);
-        [this.matchEl, this.mineEl, this.menuEl] = this.root.children;
-        this.mine = new MySet(t, this.mineEl.firstElementChild, { btn, press, back: () => this.match() });
+        [this.matchEl, this.mineEl, this.lookEl, this.menuEl] = this.root.children;
+        // Opened from the online lobby (`after`), they go back there.
+        const back = () => this.after ? this.close() : this.match();
+        this.mine = new MySet(t, this.mineEl.firstElementChild, { btn, press, back });
+        this.look = new MyLook(t, this.lookEl.firstElementChild, { btn, press, back });
         for (const m of this.root.children) m.onpointerdown = e => { e.stopPropagation(); if (e.target === m) this.close(); };
         // Escape: out of whatever is open, or into the options. (Before the story's own menu hears of it.)
         this._esc = e => { if (e.code !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); this.shown ? this.close() : this.options(); };
         addEventListener('keydown', this._esc, true);
     }
     get shown() { return [...this.root.children].some(m => m.classList.contains('on')); }
-    _show(which) { for (const m of this.root.children) m.classList.toggle('on', m === which); this.t.g.pause(!!which && !this.t.live); }
-    close() { this._show(null); }
+    _show(which) { for (const m of this.root.children) m.classList.toggle('on', m === which); if (which !== this.lookEl) this.look.close(); this.t.g.pause(!!which && !this.t.live && !this.t.met); }
+    close() { const then = this.after; this.after = null; this._show(null); then?.(); }
 
     // ---- the match ------------------------------------------------------------------------------------------
 
     /** Online there is nothing here to change: the options instead. */
-    match() { if (this.t.live) return this.options(); this._match(); this._show(this.matchEl); }
+    match() { if (this.t.live) return this.options(); this.after = null; this._match(); this._show(this.matchEl); }
     _match() {
         const t = this.t, S = t.set, O = OPPONENTS[S.opponent], again = () => this._match(), then = (k, v) => { t.choose(k, v); again(); };
         const side = (name, sub, body) => { const s = el('section', 'tr-half'), h = el('h3', '', name); h.append(el('small', '', sub)); s.append(h, body); return s; };
         const yours = changed(t.sets[t.slot], S.element), mine = elementsOf(S.element), same = press(btn('Same as you', '', () => { this.ui.them.mixing = false; then('theirs', 'same'); }), !!O.wielders && S.theirs === 'same');
         const you = side('You', mine.length === 1 ? `every stroke is ${ELEMENT[mine[0]].name}` : 'the stroke picks the element',
-            elementPicker(S.element, m => then('element', m), { ui: this.ui.you, redraw: again, home: t.home, last: [btn(yours ? `My moves (${yours})` : 'My moves', '', () => this.moves(), 'tr-own')] }));
+            elementPicker(S.element, m => then('element', m), { ui: this.ui.you, redraw: again, home: t.home, last: [btn(yours ? `My moves (${yours})` : 'My moves', '', () => this.moves(), 'tr-own'), btn('My look', '', () => this.dress(), 'tr-own')] }));
         // Whoever has no elements of their own: an element chosen here is a duel with somebody who has it.
         const them = side(O.wielders ? 'Them' : O.name, O.wielders ? (t.theirs === 'all' ? 'all four' : elementsOf(t.theirs).map(k => ELEMENT[k].name).join(' and ')) : 'pick an element for a duel instead',
             elementPicker(t.theirs, m => { if (!O.wielders) t.set.opponent = 'duel'; then('theirs', m); }, { ui: this.ui.them, redraw: again, first: [same], idle: !O.wielders }));
@@ -96,7 +101,9 @@ export class Setup {
     }
 
     /** Your own moves on your strokes. (Not in the middle of an online duel: the other side is fighting.) */
-    moves() { if (this.t.live) return; this.mine.draw(); this._show(this.mineEl); }
+    moves(after = null) { if (this.t.live) return; this.after = after; this.mine.draw(); this._show(this.mineEl); }
+    /** Your own fighter. `after`: what to do when they are done, if not back to the match. */
+    dress(after = null) { if (this.t.live) return; this.after = after; this._show(this.lookEl); this.look.open(); }
 
     // ---- the options ----------------------------------------------------------------------------------------
 
@@ -154,5 +161,5 @@ export class Setup {
         return box;
     }
 
-    dispose() { removeEventListener('keydown', this._esc, true); this.root.remove(); }
+    dispose() { this.look.close(); removeEventListener('keydown', this._esc, true); this.root.remove(); }
 }

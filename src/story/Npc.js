@@ -83,9 +83,9 @@ export const LOOKS = {
 
 Object.assign(LOOKS, CHARACTER_LOOKS);
 
-/** The model alone (the editor shows this). */
+/** The model alone (the editor shows this). `look`: a name, or all of one (data/looks.js). */
 export function npcModel(look = 'cael') {
-    const L = LOOKS[look] || LOOKS.cael;
+    const L = typeof look === 'object' ? look : LOOKS[look] || LOOKS.cael;
     const rig = buildHero(L);
     rig.root.scale.setScalar(L.scale);
     rig.setElement('earth');
@@ -124,6 +124,32 @@ function addExtras(rig, L) {
         case 'halfmask':      // a Wielder's: bone or bronze over the brow and eyes, in their order's metal
             head.loft('sheen', [{ y: 0.165, rx: 0.108, rz: 0.13, z: 0.016 }, { y: 0.22, rx: 0.114, rz: 0.134, z: 0.014 }, { y: 0.27, rx: 0.106, rz: 0.122, z: 0.012 }], 14, null, L.trim);
             for (const s of [-1, 1]) { head.box('body', 0.045, 0.014, 0.01, at(s * 0.045, 0.2, 0.143, 0, s * 0.32), 0x120e0a); head.geo('body', new THREE.ConeGeometry(0.018, 0.12, 5), at(s * 0.085, 0.31, 0.07, 0.3, 0, s * -0.35), L.trim, { flat: true }); }
+            break;
+        // ---- a fighter's own (data/looks.js): these fit close, over any hair
+        case 'cowl':          // a hood up, the face clear of it
+            head.loft('body', [{ y: -0.1, rx: 0.2, rz: 0.12, z: -0.06 }, { y: -0.04, rx: 0.186, rz: 0.13, z: -0.055 }, { y: 0.03, rx: 0.15, rz: 0.135, z: -0.055 }, { y: 0.12, rx: 0.138, rz: 0.142, z: -0.058 }, { y: 0.22, rx: 0.138, rz: 0.146, z: -0.05 }, { y: 0.3, rx: 0.122, rz: 0.142, z: -0.036 }, { y: 0.355, rx: 0.08, rz: 0.108, z: -0.04 }, { y: 0.385, rx: 0.03, rz: 0.05, z: -0.06 }], 18, null, L.cloak);
+            for (const s of [-1, 1]) head.loft('body', [{ y: 0.0, r: 0.014, x: s * 0.075, z: 0.07 }, { y: 0.08, r: 0.015, x: s * 0.108, z: 0.05 }, { y: 0.18, r: 0.015, x: s * 0.118, z: 0.048 }, { y: 0.26, r: 0.015, x: s * 0.098, z: 0.072 }, { y: 0.305, r: 0.015, x: s * 0.052, z: 0.098 }, { y: 0.32, r: 0.013, x: 0, z: 0.104 }], 7, null, L.trim);
+            break;
+        case 'band':          // a circlet, and a stone at the brow
+            head.loft('sheen', [{ y: 0.262, rx: 0.127, rz: 0.134, z: -0.006 }, { y: 0.27, rx: 0.133, rz: 0.14, z: -0.006 }, { y: 0.288, rx: 0.132, rz: 0.139, z: -0.007 }, { y: 0.296, rx: 0.125, rz: 0.132, z: -0.008 }], 22, null, L.trim);
+            head.geo('sheen', new THREE.OctahedronGeometry(0.026, 0), at(0, 0.284, 0.138, 0, 0, 0, 0.8, 1.35, 0.6), L.trim);
+            break;
+        case 'wrap':          // cloth wound round, its ends down behind
+            for (let i = 0; i < 4; i++) head.loft('body', [{ y: -0.024, rx: 0.12, rz: 0.13 }, { y: 0, rx: 0.14 - i * 0.012, rz: 0.15 - i * 0.012 }, { y: 0.03, rx: 0.118 - i * 0.02, rz: 0.128 - i * 0.02 }], 16, at(0, 0.268 + i * 0.031, -0.012, i % 2 ? 0.1 : -0.12, 0, i % 2 ? 0.12 : -0.1), i % 2 ? new THREE.Color(L.trim).multiplyScalar(0.86) : L.trim);
+            head.geo('body', new THREE.SphereGeometry(0.03, 8, 6), at(0.03, 0.275, -0.15), L.trim);
+            for (const s of [-1, 1]) head.box('body', 0.045, 0.2, 0.014, at(0.03 + s * 0.022, 0.17, -0.165, 0.12, 0, s * 0.12), L.trim, { ch: 0.005, skipBottom: false });
+            break;
+        case 'mask':          // the brow and the eyes, in their metal; no order's
+            head.loft('sheen', [{ y: 0.16, rx: 0.107, rz: 0.112, z: 0.03 }, { y: 0.17, rx: 0.113, rz: 0.117, z: 0.03 }, { y: 0.22, rx: 0.116, rz: 0.12, z: 0.028 }, { y: 0.262, rx: 0.113, rz: 0.114, z: 0.026 }, { y: 0.27, rx: 0.106, rz: 0.106, z: 0.026 }], 18, null, L.trim);
+            for (const s of [-1, 1]) { head.geo('body', new THREE.SphereGeometry(0.024, 9, 6), at(s * 0.047, 0.203, 0.136, 0, s * 0.36, s * 0.16, 1.15, 0.5, 0.35), 0x120e0a); head.loft('sheen', [{ y: 0, rx: 0.02, rz: 0.008 }, { y: 0.05, rx: 0.013, rz: 0.006 }, { y: 0.1, r: 0.002 }], 6, at(s * 0.098, 0.235, 0.075, -0.25, 0, s * -0.5), L.trim); }
+            break;
+        case 'lenses':        // round glasses for dust and glare, on a strap
+            head.loft('body', [{ y: 0.186, rx: 0.121, rz: 0.124, z: -0.004 }, { y: 0.196, rx: 0.125, rz: 0.128, z: -0.002 }, { y: 0.212, rx: 0.124, rz: 0.127, z: -0.002 }], 20, null, 0x3a2a1e);
+            for (const s of [-1, 1]) { head.geo('sheen', new THREE.CylinderGeometry(0.036, 0.034, 0.02, 14), at(s * 0.046, 0.2, 0.13, Math.PI / 2, 0, s * -0.32), 0x8fc4d8); head.geo('sheen', new THREE.TorusGeometry(0.037, 0.0095, 6, 16), at(s * 0.048, 0.2, 0.139, 0, s * 0.32), L.trim); }
+            break;
+        case 'paint':         // two strokes on each cheek and one on the brow, in their metal's colour
+            for (const s of [-1, 1]) { head.box('body', 0.05, 0.016, 0.008, at(s * 0.066, 0.158, 0.106, 0, s * 0.62, s * -0.22), L.trim, { ch: 0.002 }); head.box('body', 0.044, 0.012, 0.008, at(s * 0.064, 0.134, 0.1, 0, s * 0.62, s * -0.22), L.trim, { ch: 0.002 }); }
+            head.box('body', 0.014, 0.045, 0.008, at(0, 0.262, 0.118, -0.2), L.trim, { ch: 0.002 });
             break;
         case 'headwrap': head.box('body', 0.29, 0.13, 0.31, at(0, 0.31, -0.01), L.trim, { ch: 0.05 }); head.box('body', 0.08, 0.2, 0.05, at(0.05, 0.18, -0.15), L.trim); break;
         case 'helm': head.loft('sheen', [{ y: 0.23, rx: 0.132, rz: 0.148 }, { y: 0.26, rx: 0.135, rz: 0.15 }, { y: 0.33, rx: 0.112, rz: 0.13 }, { y: 0.39, rx: 0.045, rz: 0.055 }], 14, null, iron); head.box('body', 0.04, 0.1, 0.04, at(0, 0.2, 0.15), iron); break;

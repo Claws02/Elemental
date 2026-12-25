@@ -15,6 +15,7 @@
 //
 //   to the referee (server/src/room.js)   pick · down · time · claim · again · bye
 //   to the other phone, { x: [kind, …] }:
+//     v  a number for each of data/looks.js FIGHTER       what I look like, as a round begins (MyLook.js)
 //     s  ms, x, y, z, vx, vy, vz, facing, hp, flags     where I am (FLAG)
 //     c  'el.motion.stance', power, wind, dx, dz          a move begun
 //     o  el, power  ·  q                                  a held one begun · let go
@@ -36,7 +37,10 @@ import { CAM, HOLDS, MOVES, RIDES, ROUND } from '../data/training.js';
 import { Link } from '../net/Link.js';
 import { CreatureFighter } from './Fighters.js';
 import { Lobby } from './Lobby.js';
-import { mixOf } from './Motions.js';
+import { elementsOf, mixOf } from './Motions.js';
+import { wear } from './Flask.js';
+import { dress } from '../creatures/Creatures.js';
+import { fighter, fighterLook } from '../data/looks.js';
 import { clean } from './Swing.js';
 import { draws } from './Drawn.js';
 import { scale } from './Power.js';
@@ -63,6 +67,9 @@ class Rival extends CreatureFighter {
     push() {}
     hurt(amount) { if (amount > 3) { this.c.flash = 0.15; if (amount > 6) this.c.model.anim.flinch(); } }
     heal() {}
+    /** As they made themselves. The stone at their belt, and the veins, say which element is in their hands. */
+    dress(a) { dress(this.c, a ? fighterLook(a) : this.c.sp.person); wear(this.rig); this.worn = !!a; }
+    glow(dt, t) { const k = this.casting?.mv.el || this.holding?.el || this.posing?.el || this.el; if (FROM.includes(k)) this.rig.setElement(k, { active: this.casting || this.holding ? 1 : 0.2 }); this.rig.glow(dt, t); }
     /** Heard where they are, by their own clock (ms). */
     hear(q) {
         const at = q[1] / 1000, off = now() - at;
@@ -121,7 +128,9 @@ export class Versus {
         this.link = new Link(code, { on: m => this._hear(m), lost: (how, why) => this._lost(how, why) });
     }
     get view() { return this.phase === 'fight' ? null : this.phase || 'joining'; }
-    pick(els, ready) { this.mine = els; this.ready = ready; this.link?.send({ k: 'pick', els, ready }); }
+    /** Something of ours is another than it was (elements, a move, our look): not ready, then, and still choosing. */
+    stir() { if (!this.link) return; this.stirred = true; if (this.phase === 'pick') { this.pick(elementsOf(this.a.set.element), false); this.lobby.draw(); } }
+    pick(els, ready) { this.busy = now(); this.mine = els; this.ready = ready; this.link?.send({ k: 'pick', els, ready }); }
     again() { this.link?.send({ k: 'again' }); }
     leave() {
         this.link?.close(); this.link = null; this.phase = null;
@@ -133,7 +142,8 @@ export class Versus {
         const was = this.fighting;
         this.fighting = false; this.count = 0; this.rival = null;
         if (this.kept) { Object.assign(this.a.set, this.kept, { movement: this.a.set.movement, swing: this.a.set.swing, list: this.a.set.list }); this.kept = null; }
-        if (was || this.a.fighters.some(f => f.net)) this.a.start();
+        const mix = this.a.sets[this.a.slot].mix, other = mix !== this.a.set.element || this.stirred; this.a.set.element = mix; this.stirred = false; this.worn = null;      // the set you had on in there is the one you have on
+        if (was || other || this.a.fighters.some(f => f.net)) this.a.start();
     }
     _lost(how, why) {
         if (how === 'trying') { this.lobby.line('Lost the line. Trying again…'); return; }
@@ -151,15 +161,16 @@ export class Versus {
                 // Back in the middle of a round: the fight went on. Otherwise, wherever the room is.
                 if (m.phase === 'fight' && this.fighting && m.round === this.round) return;
                 if (m.phase === 'fight') { this._fight(m.round, m.els); return; }
-                this.phase = m.phase; this.lobby.show(m.phase);
+                this.since ||= now(); this.phase = m.phase; this.lobby.show(m.phase);
                 break;
             case 'other':
                 this.other = m.here; this.goneAt = m.here ? 0 : now();
+                if (m.here) this.dressed();                     // back, they have forgotten
                 if (this.fighting) this.lobby.line(m.here ? null : 'They have lost the line. Waiting for them…');
-                else if (m.left) { this.phase = this.phase === 'over' ? 'over' : 'lobby'; this.lobby.show(this.phase, 'left'); } else this.lobby.draw();
+                else if (m.left) { this.worn = null; this.phase = this.phase === 'over' ? 'over' : 'lobby'; this.lobby.show(this.phase, 'left'); } else this.lobby.draw();
                 break;
-            case 'ready': if (m.seat !== this.seat) { this.theirs = m.ready; this.lobby.draw(); } break;
-            case 'pick': this.score = m.score; this.theirs = false; this.ready = false; this.since = now(); this.phase = 'pick'; this.lobby.show('pick'); break;
+            case 'ready': if (m.seat !== this.seat) { this.theirs = m.ready; this.heardAt = now(); this.lobby.draw(); } break;
+            case 'pick': this.score = m.score; this.theirs = false; this.ready = false; this.since = now(); this.busy = this.heardAt = 0; this.phase = 'pick'; this.lobby.show('pick'); break;
             case 'round': this.score = m.score; this._fight(m.round, m.els); break;
             case 'score': this._scored(m); break;
         }
@@ -176,6 +187,7 @@ export class Versus {
         this.lobby.hide();
         A.panel.setup.close();
         A.start();
+        this.dressed();
     }
     /** Training.start(), with the ring cleared: both in their places, facing. */
     enter() {
@@ -185,6 +197,7 @@ export class Versus {
         const group = g.creatures.spawn({ id: `Rival_${A.round}`, species: `duelist_${this.els[1 - this.seat][0]}`, x: 0, y: H(0, -z), z: -z, count: 1, spread: 0.01, aggressive: true });
         this.rival = new Rival(group.members[0], this.els[1 - this.seat]);
         this.rival.c.hp = this.rival.c.maxHp = 100;
+        if (this.worn) this.rival.dress(this.worn);
         A.fighters.push(this.rival);
         A.lock(this.rival);
         this.count = DUEL.count; this.said = 0;
@@ -212,6 +225,8 @@ export class Versus {
 
     // ---- what we do, told ---------------------------------------------------------------------------------------
 
+    /** Our look; bare, if we have made none: they see a Wielder of our element's order. */
+    dressed() { this.tell('v', ...(this.a.look || [])); }
     tell(...x) { if (this.fighting) this.link?.send({ x }); }
     cast(id, dir, way = 1, g = null) { const c = this.a.hero.casting; this._where(true); this.tell('c', id, r2(c?.mv.power || 1), r2(c?.of ?? 0), dir ? r2(dir.x) : 0, dir ? r2(dir.z) : 0, way, ...(g ? [r2(g.w), r2(g.s), r2(g.l)] : [])); }
     /** Where our thumb leads what we sent: when it changes, no oftener than NET.bend (what came sooner is said by the next frame: update). */
@@ -247,6 +262,7 @@ export class Versus {
         const A = this.a, m = A.moves, f = this.rival, hero = A.hero;
         switch (x[0]) {
             case 's': f.hear(x); break;
+            case 'v': { const a = x.length > 1 ? fighter(x.slice(1)) : null; if (a?.join() !== this.worn?.join()) { this.worn = a; f.dress(a); } break; }
             case 'c': {
                 const [el, motion, stance] = String(x[1]).split('.'), L = FROM.includes(el) && Object.hasOwn(MOVES[el], String(motion)) ? MOVES[el][motion] : null, mv = L && motion === 'up' && stance === 'ride' ? { ...RIDES[el].end, id: x[1] } : L && Object.hasOwn(L, stance) ? L[stance] : null;
                 if (!mv || !hero.alive || !f.alive) return;
@@ -340,7 +356,12 @@ export class Versus {
     }
     update(dt) {
         const t = now(), A = this.a;
-        if (!this.fighting) { this._claim(t); return; }
+        if (!this.fighting) {
+            // They are ready, and we are still at it: how long there is.
+            const left = this.phase === 'pick' && this.theirs && !this.ready ? Math.ceil(this._left(t, this.busy)) : 99, say = left <= DUEL.warn ? Math.max(0, left) : null;
+            if (say !== this.warned) { this.warned = say; this.lobby.line(say === null ? null : `They are ready. ${say} s left to choose.`, true); }
+            this._claim(t); return;
+        }
         const f = this.rival, over = A.over;
         if (this.count > 0) {
             const was = Math.ceil(this.count);
@@ -350,7 +371,7 @@ export class Versus {
         }
         if (this.owed) { for (const [el, d] of Object.entries(this.owed)) this.tell('h', el, r2(d), r2(A.g.vitals.health)); this.owed = null; }
         if (this.lead) { this.bent(this.lead); if (!this.lead.on) this.lead = null; }
-        this._where();
+        this._where(); f?.glow(dt, t);
         const G = A.moves.great.of(A.hero); if (G && G.phase === 'led' && t - (this.greatAt || 0) > 0.25) { this.greatAt = t; this.tell('P', r2(G.P.x), r2(G.P.z)); }
         // Ours that have just gone: the other may yet say they turned one.
         this.gone = (this.gone || []).filter(s => t - s.goneAt < NET.recall);
@@ -366,10 +387,12 @@ export class Versus {
         }
         this._claim(t);
     }
+    // s left to choose: so long since the last change, and no more than so long in all. (`last`: when whoever it is last changed anything.)
+    _left(t, last) { return Math.min(Math.max(this.since, last || this.since) + DUEL.pick, this.since + DUEL.dress) - t; }
     // The other one has gone quiet: after a while, say so to the referee, who knows how long it has been.
     _claim(t) {
         if (!this.link || !['fight', 'pick'].includes(this.phase) || t - (this.asked || 0) < 3) return;
-        const gone = this.goneAt && t - this.goneAt > DUEL.gone + 1, quiet = this.phase === 'fight' && !this.goneAt && t - this.heard > DUEL.silent + 1, late = this.phase === 'pick' && this.ready && !this.theirs && t - this.since > DUEL.pick + 1;
+        const gone = this.goneAt && t - this.goneAt > DUEL.gone + 1, quiet = this.phase === 'fight' && !this.goneAt && t - this.heard > DUEL.silent + 1, late = this.phase === 'pick' && this.ready && !this.theirs && this._left(t, this.heardAt) < -1;
         if (gone || quiet || late) { this.asked = t; this.link.send({ k: 'claim' }); }
     }
     dispose() { clearTimeout(this.T); this.fighting = false; this.link?.close(); this.link = null; this.unhook(); this.lobby.dispose(); }

@@ -21,6 +21,10 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { DRAW, TAKE, TOPPLE, GREAT, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS, STAGE, BLOW } from '../data/training.js';
 import { beat, elementFor, elementsOf, readMotion, readStance, nextInString, strokeEnd } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
+import { wear } from './Flask.js';
+import { redress } from '../art/HeroModel.js';
+import { fighter, fighterLook } from '../data/looks.js';
+import { npcModel } from '../story/Npc.js';
 import { Moves } from './Moves.js';
 import { Stage } from './Stage.js';
 import { Hands } from './Hands.js';
@@ -50,8 +54,10 @@ class Training {
         this.mastery = new Mastery(saved.mastery);
         this.sets = Array.from({ length: SETS.n }, (_, i) => tidy(saved.sets?.[i] || (i ? blank() : { mix: this.set.element })));
         this.slot = this.sets[saved.slot] ? saved.slot : 0;
+        this.look = fighter(saved.look);                      // your fighter (MyLook.js), or null: as the story has them
         this.mine = usual(saved.mine);                        // how fast this thumb usually is (Swing.js)
         this.centre = { x: 0, z: 0 };
+        if (this.look) redress(g.player.rig, npcModel(fighterLook(this.look)));
         this.hero = new HeroFighter(g.player, g.vitals);
         this.fighters = [this.hero];
         this.moves = new Moves(g, this);
@@ -84,6 +90,8 @@ class Training {
     get against() { return this.versus?.fighting ? ONLINE : OPPONENTS[this.set.opponent]; }
     /** Somebody else is in here too: the world can't be paused. */
     get live() { return !!this.versus?.fighting; }
+    /** In a room with somebody, or waiting for them: between rounds too. */
+    get met() { return !!this.versus?.link; }
     /** The elements they fight with: the ones named, or yours. */
     get theirs() { return this.set.theirs === 'same' ? this.set.element : this.set.theirs; }
     /** The moves you chose (Sets.js). The Lessons teach the list as it is written. */
@@ -91,7 +99,9 @@ class Training {
     /** Which element each of your strokes is. */
     get home() { return homeOf(this.chosen, this.set.element); }
     /** Change the set you have on: `s` is all of it (Sets.js `put`, `give`). */
-    choosing(s) { this.sets[this.slot] = s; this.last = null; _write(this); this._share(); this.panel.refresh(); }
+    choosing(s) { this.sets[this.slot] = s; this.last = null; _write(this); this._share(); this.panel.refresh(); this.versus?.stir(); }
+    /** Your fighter: `a` as data/looks.js keeps it, or null: as they were. */
+    dress(a) { this.look = fighter(a); redress(this.g.player.rig, npcModel(fighterLook(this.look))); wear(this.g.player.rig); _write(this); this.versus?.stir(); }
     /** Another of your sets, and the elements it fights with. */
     wear(i) { if (!this.sets[i]) return; this.slot = i; const mix = this.sets[i].mix; if (mix !== this.set.element && !this.live) this.choose('element', mix); else this.choosing(this.sets[i]); }
     // Whoever fights as you do has it at once.
@@ -171,6 +181,8 @@ class Training {
         if (key === 'element') this.sets[this.slot] = { ...this.sets[this.slot], mix: value };
         _write(this);
         this.last = null; this.told = false; this.due = null;
+        // Online, between rounds: nobody to start again against. The round behind the lobby is over when you leave.
+        if (key === 'element' && this.met) { this.versus.stir(); this.panel.refresh(); return; }
         if (key === 'lock' && value === 'off') this.unlock();
         if (key === 'power') { this.hero.landed = {}; this.hero.grew = 0; }
         if (key === 'hurt') this.g.vitals.invulnerable = value === 'off';
@@ -743,4 +755,4 @@ const _side = pts => pts.at(-1).x < pts[0].x ? -1 : 1;
 const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !mv.hides && !mv.away && !(mv.kind === 'leap' && !mv.then && !mv.under);
 
 function _read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list } : t.set, results: t.results, sets: t.sets, slot: t.slot, mastery: t.mastery.n, mine: t.mine })); } catch (e) { /* private mode: this visit only */ } }
+function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list, element: t.sets[t.slot].mix } : t.set, results: t.results, sets: t.sets, slot: t.slot, mastery: t.mastery.n, mine: t.mine, look: t.look })); } catch (e) { /* private mode: this visit only */ } }

@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-049 | Your sets and your own fighter, in the arena and online | decided (built, unplayed) | 2026-12-25 |
 | D-048 | Held upright, the arena is seen from further off; and nobody stays in the air | decided (built, unplayed) | 2026-12-25 |
 | D-047 | A round lasts 30 seconds to a minute, and nobody is moved from one spot to another at once | decided (built, unplayed) | 2026-12-25 |
 | D-046 | Eight tricks, stones for earth only, and power measured against a round of 15 to 35 seconds | proposed (built, unplayed) | 2026-12-25 |
@@ -536,6 +537,19 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-049 Your sets and your own fighter, in the arena and online            Status: decided 2026-12-25 ("Let's make it so people can have their move sets they make/ edit their move sets for online mode as well." · "Can we also customize our characters for online play?"); built, unplayed. Arena and duels only.
+
+Question:    What of you should the other phone meet?
+Player fantasy served:   that is me in there, and I brought what I made
+Was:         a duel used the set you had on, but the lobby showed elements and nothing else. Both of you looked like the element you picked first.
+Decision, sets:   the lobby has your three sets, their elements, and My moves, before a round and between rounds. It is the same set as in the arena, not a copy: what you change there is changed. Changing anything takes back Ready.
+Decision, time:   60 s to choose was made for four buttons. It is now 60 s since your last change and four minutes in all, with the last 20 s counted down when the other is ready. The waiting phone counts, so the server is as it was.
+Decision, look:   nine choices (skin, hair and its colour, face, head, clothes, tunic, cloak, metal). Looks only, and never size: whoever is smaller would be hit less. No name to type and no picture to upload, so nobody can send anybody anything unkind.
+Told how:    one word as a round begins: nine small numbers, each checked against the list. A phone on an older version says nothing, and is shown in its element's colours as before.
+Tradeoff:    your first element no longer shows in what you wear once you have made a look. It is written over your head, and the stone at your belt lights in the element in your hands.
+Falsify:     he doesn't open My moves in a lobby; or can't tell what the other one fights with.
+Verify by:   `qa/online.js`, `qa/sets.js look` · `playtests/PLAYTEST_15.md` [unverified]
 
 ### D-048 The arena held upright, and nobody stays up            Status: decided 2026-12-25 ("Can we also zoom out the camera for when playing vertically so the player can see the arena and fighting a bit more?" · "Also weird glitch where I keep on just floating up. Make sure there's no way for me to just keep floating. I think it's after the fissure move is used against me."); built, unplayed. Arena and duels only, but for the climb itself.
 

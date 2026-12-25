@@ -34,16 +34,18 @@ import { CREATURE_MODELS } from '../art/CreatureModels.js';
 import { BEHAVIOURS } from './Behaviours.js';
 import { Ground } from '../world/Ground.js';
 import { npcModel } from '../story/Npc.js';
-import { HeroAnimator } from '../art/HeroModel.js';
+import { HeroAnimator, redress } from '../art/HeroModel.js';
 
 // A Wielder is a person (the hero's rig in their order's colours), animated as one.
 function personModel(look) {
-    const rig = npcModel(look);
-    // Their own copy of the body's material, so a blow or a wind-up can light them.
-    const body = bodyMaterial(), cloth = bodyMaterial(), K = kitMaterials();              // (the joined body's, and the cloak's)
-    rig.root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; if (o.material === K.bodyJ) o.material = body; else if (o.material === K.body) o.material = cloth; });
-    return { root: rig.root, parts: {}, rig, anim: new HeroAnimator(rig), ownMaterials: { body, cloth } };
+    const rig = npcModel(look), ownMaterials = { body: bodyMaterial(), cloth: bodyMaterial() };              // (the joined body's, and the cloak's)
+    _own(rig, ownMaterials);
+    return { root: rig.root, parts: {}, rig, anim: new HeroAnimator(rig), ownMaterials };
 }
+// Their own copy of the body's material, so a blow or a wind-up can light them.
+function _own(rig, { body, cloth }) { const K = kitMaterials(); rig.root.traverse(o => { if (!o.isMesh) return; o.castShadow = o !== rig.shadow; if (o.material === K.bodyJ) o.material = body; else if (o.material === K.body) o.material = cloth; }); }
+/** Other clothes on person `c`, where they stand. */
+export function dress(c, look) { const fresh = npcModel(look); _own(fresh, c.model.ownMaterials); redress(c.model.rig, fresh); }
 
 const G = 22;                 // the world's gravity (Physics.init)
 const { fleeGone: FLEE_GONE, truce: TRUCE } = COMBAT;

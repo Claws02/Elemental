@@ -2,6 +2,7 @@
 // ONLINE — two browsers, one duel, through a real server (server/node.mjs, started here)
 //
 //   a room is made, a link goes in; picks are hidden until both are ready; each fights with what they chose
+//   a move and a look changed in the lobby, and another set between rounds: the other phone sees that move, and them as they are (D-049)
 //   where one stands, the other sees; what one casts, the other sees; harm, ice, and what was turned agree on both
 //   a wall that stops it on your screen has stopped it; the line drops and comes back
 //   best of three, again, and leaving puts the arena back
@@ -55,6 +56,15 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await choose(a, ['Fire', 'Air']);
     const hidden = await b.until(() => __EL.lab.versus.theirs) && await b.ev(() => !JSON.stringify([__EL.lab.versus.els, document.querySelector('.tr-lobby').textContent.includes('They are ready')]).includes('fire'));
     await a.shot('pick');
+    // Back from Ready to change a move and how they look, there in the lobby, by touch.
+    const touch = (p, s) => p.page.tap(`.tr-screens .hud-menu.on ${s}`, { timeout: 20000 });
+    await a.press('My moves'); const unready = await b.until(() => !__EL.lab.versus.theirs, null, 8000);
+    await touch(a, '.tr-cell[data-at="up.back"]'); await touch(a, '.tr-one[data-key=lob]'); await a.shot('moves'); await touch(a, '.tr-back');
+    const said = await a.page.textContent('.tr-lobby .tr-own');
+    await a.press('My look'); for (const w of ['style.2', 'head.1', 'tunic.7']) await touch(a, `[data-wear="${w}"]`); await a.shot('look'); await touch(a, '.tr-back');
+    const home = await a.ev(() => [document.querySelector('.tr-lobby').classList.contains('on'), __EL.lab.versus.phase, __EL.lab.versus.ready, __EL.lab.set.element].join());
+    check(unready && said === 'My moves (1)' && home === 'true,pick,false,fire+air', `a move and a look changed in the lobby: not ready meanwhile, and back there after (${said} · ${home})`);
+    await a.press('Ready'); await b.until(() => __EL.lab.versus.theirs);
     await b.press('Ready');
     const go = async () => (await Promise.all([a, b].map(p => p.until(() => __EL.lab.versus.fighting && !__EL.lab.versus.waiting && __EL.lab.on && !__EL.lab.over)))).every(Boolean);
     const on = await go(), who = await Promise.all([a, b].map(p => p.ev(() => ({ mix: __EL.lab.set.element, z: __EL.player.position.z, rz: __EL.lab.versus.rival.body.position.z, list: __EL.lab.list().map(q => q.el), name: __EL.lab.versus.rival.name }))));
@@ -71,6 +81,15 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     // Counted in what both games have drawn, not by the clock: a machine that draws nothing for some seconds says nothing either.
     const drawn = p => p.ev(async () => { const t = __EL.particles.t, w = performance.now(); while (__EL.particles.t - t < 0.15 && performance.now() - w < 10000) await new Promise(r => setTimeout(r, 30)); });
     const settle = async same => { for (let i = 0; i < 30; i++) { if (await same()) return true; await Promise.all([drawn(a), drawn(b)]); } return false; };
+    // ---- what each made of themselves
+    const worn = await Promise.all([a, b].map(async p => { if (p === b) await p.until(() => __EL.lab.versus.worn, null, 8000); return p.ev(() => { const V = __EL.lab.versus, r = V.rival.rig; return { theirs: V.worn?.join() || null, mine: __EL.lab.look?.join() || null, stone: r.conduit, whole: r.root.children.filter(o => o.name === 'joined').length > 0 && r.root === V.rival.c.model.root && !!r.flask }; }); }));
+    check(worn[1].theirs === worn[0].mine && worn[1].theirs === '2,2,1,0,1,0,7,0,0' && worn[1].stone && worn[0].theirs === null && worn.every(q => q.whole), `each sees the other as they made themselves, or in their order's clothes if they didn't (${JSON.stringify(worn)})`);
+    await fresh();
+    const lob = b.ev(async () => { const L = __EL.lab, t = performance.now(); while (performance.now() - t < 9000) { const mv = L.versus.rival.casting?.mv; if (mv) return [mv.id, mv.name]; await new Promise(r => setTimeout(r, 10)); } return null; });
+    await cast(a, 'fire.up.back'); const seenAs = await lob, lobbed = await b.until(() => __EL.vitals.health < 99, null, 8000); let H;
+    await settle(async () => { H = [await state(a), await state(b)]; return Math.abs(H[0].them - H[1].me) < 2; });
+    check(seenAs?.join() === 'fire.up.lob,Fire Lob' && lobbed && Math.abs(H[0].them - H[1].me) < 2, `the move put there in the lobby is the one the other phone sees, and is hurt by (${seenAs} · ${H[0].them.toFixed(0)} · ${H[1].me.toFixed(0)})`);
+
     // ---- the fight
     await fresh();
     const n0 = await a.ev(() => [window.__sent, performance.now()]);
@@ -246,17 +265,23 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await b.page.reload({ waitUntil: 'domcontentloaded' });
     const seat = await b.until(() => window.__EL?.lab?.versus?.fighting && !__EL.lab.versus.waiting && __EL.lab.set.element === 'all', null, 90000);
     check(seat && await a.until(() => __EL.lab.versus.other, null, 4000), 'a page reloaded mid-round is back in its seat, with its elements');
+    check(await b.until(() => __EL.lab.versus.worn?.join() === '2,2,1,0,1,0,7,0,0', null, 8000), 'and sees the other as they are again');
 
     // ---- best of three
     const lose = async p => { await p.ev(() => { __EL.lab.hero.hurt(500, 'fire', __EL.lab.versus.rival); }); return (await Promise.all([a, b].map(q => q.until(() => ['pick', 'over'].includes(__EL.lab.versus.lobby.view), null, 15000)))).every(Boolean); };
     const one = await lose(b), after = await a.ev(() => document.querySelector('.tr-lobby .big')?.textContent);
     await a.shot('between');
-    await b.press('Earth'); await b.press('Ready'); await a.press('Ready'); await go();
-    const swap = await b.ev(() => __EL.lab.set.element), two = await lose(a), even = await b.ev(() => __EL.lab.versus.score.join());
+    // One ready, the other still at it: the time there is counts down for them, and starts again when they change something.
+    await a.press('Ready'); await b.until(() => __EL.lab.versus.theirs); await b.ev(() => { const V = __EL.lab.versus; V.since = performance.now() / 1000 - 45; V.busy = 0; });
+    const count = await b.until(() => /^They are ready\. \d+ s left/.test(document.querySelector('.tr-line.on.low')?.textContent || ''), null, 8000);
+    await b.press('Set 2'); const more = await b.until(() => !document.querySelector('.tr-line').classList.contains('on'), null, 8000);
+    check(count && more && await b.ev(() => __EL.lab.versus.phase === 'pick'), `the last of the time to choose is counted down, and a change gives it back (${[count, more]}${count ? '' : ' ' + await b.ev(() => { const V = __EL.lab.versus, t = performance.now() / 1000; return JSON.stringify({ theirs: V.theirs, ready: V.ready, phase: V.phase, fighting: V.fighting, since: t - V.since, busy: V.busy, warned: V.warned }); })})`);
+    await b.press('Earth'); await b.press('Ready'); await go();
+    const swap = await b.ev(() => __EL.lab.set.element + __EL.lab.slot + __EL.lab.sets[0].mix), two = await lose(a), even = await b.ev(() => __EL.lab.versus.score.join());
     await a.press('Ready'); await b.press('Ready'); await go(); const three = await lose(b);
     await a.shot('over');
     const end = await Promise.all([a, b].map(p => p.ev(() => ({ view: __EL.lab.versus.lobby.view, score: __EL.lab.versus.score.join(), won: __EL.lab.versus.last.won }))));
-    check(one && after === '1 : 0' && swap === 'earth' && two && even === '1,1' && three && end.every(e => e.view === 'over' && e.score === '2,1') && end[0].won && !end[1].won, `best of three, with new elements between rounds (${JSON.stringify(end)})`);
+    check(one && after === '1 : 0' && swap === 'earth1all' && two && even === '1,1' && three && end.every(e => e.view === 'over' && e.score === '2,1') && end[0].won && !end[1].won, `best of three, with another set, and new elements, between rounds (${JSON.stringify(end)})`);
     await a.press('Again');
     check(await b.until(() => __EL.lab.versus.phase === 'pick' && __EL.lab.versus.score.join() === '0,0', null, 5000), 'another match starts from nothing');
     await b.press('Leave');
