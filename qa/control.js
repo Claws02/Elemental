@@ -114,7 +114,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     }
 
     if (want('stone')) {
-        await ev(() => setup({ opponent: 'partners', element: 'fire' }));
+        await ev(() => setup({ opponent: 'partners', element: 'earth' }));
         const st = await ev(async () => { await fresh(8); const L = __EL.lab, P = L.topple; L.target.body.position.set(0, L.target.body.position.y, -4); await W(0.4); let best = null; for (const [i, p] of P.posts.entries()) { const g = glass({ x: p.x, y: p.y + 2.4, z: p.z }); if (g && g.x > 60 && g.x < 790 && g.y > 20 && P.at(g.x, g.y) === i && (!best || Math.abs(g.x - 560) < Math.abs(best.x - 560))) best = { i, ...g }; } return best && { ...best, all: P.posts.length, low: P.at(640, 330) }; });
         check(!!st && st.low === -1, `a standing stone can be picked out on the glass, and low on the right, where the strokes are, there is none (${js(st)})`);
         if (st) {
@@ -130,7 +130,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             await ev(st => { const L = __EL.lab, p = L.topple.posts[st.i], f = L.target; f.body.position.x = p.x; f.body.position.z = p.z + 5; f.body.velocity.set(0, 0, 0); window.P0 = p; }, st);
             await touch('touchEnd');
             const fell = await ev(async () => { const L = __EL.lab, f = L.target, t = T(); let near = 0; const keep = setInterval(() => { if (f.c.hp === 1e4) { f.body.velocity.x = f.body.velocity.z = 0; } }, 5); await until(() => f.c.hp < 1e4, 4); clearInterval(keep); const secs = +(T() - t).toFixed(2), lost = +(1e4 - f.c.hp).toFixed(1); f.body.position.set(40, f.body.position.y, 40); const rolls = L.moves.waves.filter(w => w.mv.block).length; await until(() => L.topple.blocks.length === 4, 4); await W(0.4); const B = L.topple.blocks; return { secs, lost, down: P0.down, rolls, blocks: B.length, solid: B.filter(b => b.entry).length, in: +Math.min(...B.map(b => Math.hypot(b.x, b.z))).toFixed(1), breath: +L.hero.breath.toFixed(2) }; });
-            check(fell.down && fell.lost > 15 && fell.secs > 0.5 && fell.secs < 2.2 && fell.rolls === 2 && fell.blocks === 4 && fell.solid === 4 && fell.in < 13, `let go, it comes down in ${fell.secs} s, whoever is under it loses ${fell.lost}, and its blocks roll in and lie there, solid (${js(fell)})`);
+            check(fell.down && fell.lost > 15 && fell.secs > 0.5 && fell.secs < 2.2 && fell.rolls === 2 && fell.blocks === 4 && fell.solid === 4 && fell.in < 18, `let go, it comes down in ${fell.secs} s, whoever is under it loses ${fell.lost}, and its blocks roll in and lie there, solid (${js(fell)})`);
             const cover = await ev(async () => { const L = __EL.lab, m = L.moves, b = L.topple.blocks.reduce((a, q) => Math.hypot(q.x, q.z) < Math.hypot(a.x, a.z) ? q : a), V = __EL.THREE.Vector3, s = m.shot({ by: L.hero, to: L.target, mv: { name: 'Shot', el: 'fire', kind: 'bolt', dmg: 6, speed: 14, tale: null }, look: 'fire', p: new V(b.x + 4, b.y + 0.5, b.z), v: new V(-14, 0, 0), g: 0, r: 0.2, life: 2 }); await W(0.6); return !m.shots.includes(s) && s.p.x > b.x - 1.2; });
             check(cover, 'a block that lies there stops a shot');
             const next = await ev(async () => { const L = __EL.lab; L.start(true); await W(0.2); return { down: L.topple.posts.filter(p => p.down).length, blocks: L.topple.blocks.length, back: !!P0.entry.body.world || P0.entry.parked, used: L.topple.used }; });

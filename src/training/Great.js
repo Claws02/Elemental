@@ -365,17 +365,17 @@ export class Great {
 
     _down(G) {
         const { D, by, el, P } = G, E = D.end, m = this.m, M = this.M, at = new THREE.Vector3(P.x, P.y, P.z), J = m.g.juice, up = { x: P.x, y: P.y + 1, z: P.z };
-        const thrown = G.caught.splice(0);
+        const thrown = G.caught.splice(0), struck = [];
         for (const f of this.foes(G)) {
             const q = f.body.position, d = Math.hypot(q.x - P.x, q.z - P.z), had = thrown.find(c => c.f === f);
             if (!had && (d > E.r + f.radius || Math.abs(q.y - P.y) > 5 || (el !== 'earth' && m._shielded(f, up, f.at(_b))))) continue;
             // From the storm they are thrown the way it was last led; from the others, away.
             const dir = _c.set(q.x - P.x, 0, q.z - P.z); if (el === 'air' && Math.hypot(G.V.x, G.V.z) > 2) dir.set(G.V.x, 0, G.V.z); if (dir.lengthSq() < 0.05) dir.copy(G.f); dir.normalize();
             if (!f.net && f.held?.kind === 'tumble') m.states.free(f, 'up');
-            f.heldT = 0; this._hit(G, f, E.dmg * (had ? 0.85 : 1 - 0.4 * d / E.r), { push: E.push, up: E.up, burn: E.burn || (G.fed === 'fire' ? 3 : 0), fells: E.fells, lifts: E.fells ? 0 : 1, dir: dir.clone() });
+            struck.push(f); f.heldT = 0; this._hit(G, f, E.dmg * (had ? 0.85 : 1 - 0.4 * d / E.r), { push: E.push, up: E.up, burn: E.burn || (G.fed === 'fire' ? 3 : 0), fells: E.fells, lifts: E.fells ? 0 : 1, dir: dir.clone() });
         }
         if (D.digs) this._dig(at, ...D.digs);
-        if (G.fed === 'ice') m.after(0.35, () => { for (const f of this.foes(G)) if (!f.net && f.alive && Math.hypot(f.body.position.x - at.x, f.body.position.z - at.z) < E.r + 2) m.states.hold(f, 'frozen', 1.6, { by }); });
+        if (G.fed === 'ice') m.after(0.35, () => { for (const f of struck) if (!f.net && f.alive) m.states.hold(f, 'frozen', 1.6, { by }); });
         m._area(by, { ...E, el }, q => Math.hypot(q.x - P.x, q.z - P.z) < E.r && Math.abs(q.y - P.y) < 5, at);
         J.shake(1, at); J.stop('great', at); m.g.cam.kick(13); lens(up, 8, 0.03, { secs: 0.6, ring: true }); Lights.flash({ x: P.x, y: P.y + 2.5, z: P.z }, LIT[el], 160, 24, 0.7);
         m.tell(G.mv, 'impact', { earth: 'comes down, a fist', water: 'breaks', fire: 'falls', air: 'lets go of everything at once' }[el]);

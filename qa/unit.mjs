@@ -268,17 +268,22 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
 {
     const T = await import('../src/data/training.js'), S = await import('../src/training/Sets.js'), { homes } = await import('../src/training/Motions.js'), { takes } = await import('../src/training/Tempo.js'), { swung } = await import('../src/training/Swing.js'), { scale } = await import('../src/training/Power.js');
     const js = JSON.stringify, each = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => Object.entries(T.MOVES[e][m]).map(([k, v]) => ({ e, m, k, v })))), spare = each.filter(q => q.v.spare);
-    check(each.length === 120 && spare.length === 40 && new Set(each.map(q => q.v.name)).size === 120 && T.ELEMENTS.every(e => T.MOTIONS.every(m => Object.keys(T.MOVES[e][m]).length === 6)) && each.every(q => q.v.id === `${q.e}.${q.m}.${q.k}` && T.wayOf(q.v)[0] === q.m && T.STANCES.includes(T.wayOf(q.v)[1])),
-        `forty more moves, two for every stroke of every element, and no two of the hundred and twenty the same name (${each.length})`);
-    const harm = v => (v.dmg || 0) * (v.splits ? v.splits.n * v.splits.share : v.returns || v.both ? 2 : v.ring || v.row ? 1 : v.kind === 'rain' ? 1 : v.n || 1) || v.mine?.dmg || (v.dps || 0) * v.secs || 0;
+    check(each.length === 128 && spare.length === 48 && new Set(each.map(q => q.v.name)).size === 128 && T.ELEMENTS.every(e => T.MOTIONS.every(m => [6, 7].includes(Object.keys(T.MOVES[e][m]).length))) && each.every(q => q.v.id === `${q.e}.${q.m}.${q.k}` && T.wayOf(q.v)[0] === q.m && T.STANCES.includes(T.wayOf(q.v)[1])),
+        `forty-eight more moves, at least two for every stroke of every element, and no two of the hundred and twenty-eight the same name (${each.length})`);
+    const harm = v => (v.dmg || 0) * (v.splits ? v.splits.n * v.splits.share : v.returns || v.both ? 2 : v.ring || v.row ? 1 : v.kind === 'rain' ? 1 : v.n || 1) + (v.sticks?.dmg || 0) + (v.leash?.snap || 0) || v.mine?.dmg || (v.dps || 0) * v.secs || 0;
     const wild = spare.filter(({ v }) => v.name !== 'Vanish' && (harm(v) < 5 || harm(v) > 26)), long = spare.filter(({ v }) => !v.says || v.says.length > 60);
     check(!wild.length && !long.length, `none of them is worth much more or less than the others, and each says what it does in a line (${js([wild.map(q => [q.v.name, harm(q.v)]), long.map(q => q.v.name)])})`);
-    check(scale(T.MOVES.fire.circle.trap, 1.5).mine.dmg === 24 && swung(T.MOVES.fire.circle.trap, { w: 1, s: 0, l: 0 }).mine.dmg > 16 && T.MOVES.fire.circle.trap.mine.dmg === 16, 'what lies in a trap grows as the rest does');
+    check(scale(T.MOVES.fire.circle.trap, 1.5).mine.dmg === 27 && swung(T.MOVES.fire.circle.trap, { w: 1, s: 0, l: 0 }).mine.dmg > 18 && T.MOVES.fire.circle.trap.mine.dmg === 18, 'what lies in a trap grows as the rest does');
+    // One scale (D-046): what a move does when it lands, fire that clings included, against what it takes to make. qa/balance.js holds it to that in the arena.
+    const { heft } = await import('../src/training/Tempo.js'), worth = v => harm({ ...v, dmg: v.dmg || v.then?.dmg || v.under?.dmg }) + 3 * (v.burn || v.then?.burn || v.under?.burn || v.mine?.burn || 0), of = { light: [], mid: [], heavy: [] };
+    for (const { v } of each) if (S.role(v) !== 'guard' && !v.curtain && !v.mine && !v.roots && !v.eye && v.kind !== 'rain' && worth(v)) of[heft(v)].push([v.name, worth(v)]);
+    const mids = Object.fromEntries(Object.entries(of).map(([k, l]) => [k, l.map(q => q[1]).sort((a, b) => a - b)[l.length >> 1]])), off = Object.entries({ light: [8, 18.5], mid: [8, 28], heavy: [10, 32] }).flatMap(([k, [lo, hi]]) => of[k].filter(q => q[1] < lo || q[1] > hi));
+    check(mids.light < mids.mid - 3 && mids.mid < mids.heavy - 5 && !off.length, `the longer a move takes, the more it does (${js(mids)}; off the scale: ${js(off)})`);
     // Every place, everything it can be.
     let n = 0; const odd = [];
     for (const e of T.ELEMENTS) for (const m of T.MOTIONS) for (const s of T.STANCES) { const c = S.choices(e, m, s); n += c.length; if (c[0].key !== s || c.some(q => q.mv.dive && s !== 'air')) odd.push([e, m, s]); for (const q of c) { const w = S.put(S.blank(), e, m, s, q.key); if (S.moveAt(w, e, m, s) !== q.mv || S.changed(w, 'all') !== (q.key === s ? 0 : 1) || js(S.tidy(JSON.parse(js(w)))) !== js(w)) odd.push([e, m, s, q.key]); } }
     const dives = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => Object.values(T.MOVES[e][m]).filter(v => v.dive)));
-    check(!odd.length && n === 480 - dives.length * 3 && dives.length > 0, `any place takes any move of its stroke, its own first, keeps it, and gives it back; a dive only from the air (${n}, ${js(odd.slice(0, 4))})`);
+    check(!odd.length && n === 512 - dives.length * 3 && dives.length > 0, `any place takes any move of its stroke, its own first, keeps it, and gives it back; a dive only from the air (${n}, ${js(odd.slice(0, 4))})`);
     const junk = S.tidy({ mix: 'lava', home: { tap: 'mud', up: 'water', down: 'fire' }, moves: { 'fire.tap.still': 'constructor', 'fire.tap.back': 'lob', 'x.y.z': 'split', 'earth.down.still': 'air', 'air.tap.air': 'needle', 'fire.up.still': 3 } });
     check(js(junk) === js({ mix: 'all', home: { up: 'water' }, moves: { 'air.tap.air': 'needle' } }) && js(S.tidy(null)) === js(S.blank()) && S.moveAt(null, 'fire', 'tap', 'still').name === 'Fireball', `an old or broken save is what is left of it, and nothing worse (${js(junk)})`);
     // Whose stroke is whose.

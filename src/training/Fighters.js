@@ -173,6 +173,9 @@ export function think(arena, { passive = false } = {}) {
         // Whole, they keep it a while, whatever else they are doing, and then it comes at their first free moment. (A chance for each second they stood free let a busy one sit on it half a round.)
         if (S.great && (me.will || 0) >= 1) c.keeps = (c.keeps ?? S.great[0] + Math.random() * (S.great[1] - S.great[0])) - dt; else c.keeps = null;
         if (me.held) { _getOut(arena, me, S); return; }
+        // Nobody to be seen, but something that burns in their shape: that will be them.
+        const ghost = !foe && !arena.over && arena.moves.tricks.decoy(me);
+        if (ghost) { _w.set(ghost.x - c.pos.x, 0, ghost.z - c.pos.z).normalize(); c._face(Math.atan2(_w.x, _w.z), 8 * dt); move(_w, BOT.speed); return; }
         if (!foe || arena.over) { b.velocity.x *= 0.85; b.velocity.z *= 0.85; return; }
         _v.set(foe.body.position.x - c.pos.x, 0, foe.body.position.z - c.pos.z);
         const d = Math.max(0.01, _v.length()), to = _v.clone().divideScalar(d);

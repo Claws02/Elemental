@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-046 | Eight tricks, stones for earth only, and power measured against a round of 15 to 35 seconds | proposed (built, unplayed) | 2026-12-25 |
 | D-045 | In the arena: what isn't yours can be in your hand: their shot, the line of a wall, a standing stone | proposed (built, unplayed) | 2026-12-25 |
 | D-044 | The arena at sunset, moves with volume and weight, and great moves that take a while | proposed (built, unplayed) | 2026-12-25 |
 | D-043 | Great moves: one for each element, as big as the arena, led by the thumb | proposed (built, unplayed) | 2026-12-24 |
@@ -533,6 +534,20 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-046 Power that fits a round, and eight tricks            Status: proposed 2026-12-25 (asked for: "let's just make sure the bring down a stone just works when I have earth selected. As well as rolls a bit longer. Then let's see what other moves we can add. And see how we can do for power scaling for all of the moves and such. Most of my rounds in the arena last 15-35 seconds."); built, unplayed. Arena and duels only.
+
+Question:    What is each move worth in a round that lasts 15 to 35 seconds, and what should a new move add?
+Player fantasy served:   I am stronger at the end of this fight than at the start; and I have something up my sleeve
+Evidence:    every move thrown at somebody walking about, and 48 rounds between bots, on a clock without pictures. Before: quick fire shots did up to three times the harm a second of the big slow ones; what falls hit a walker one time in six; an element came to II at about 15 seconds or never, and to III in none of the 48.
+Decision, power:   one scale by how long a move takes: about 10, 15, 20 to 24. What falls leads a walker. One power for each fighter in place of one for each element, from harm given and half of what is taken: II at 25, III at 62 (about 6 and 13 seconds), ×1.18 and ×1.4 (was ×1.22, ×1.5 at 45 and 120). A great move asks for a little more (300 given or 440 taken).
+Decision, stones:  only whoever has earth among their elements can bring one down; its blocks roll 34 and 27 m, slowing to a stop.
+Decision, moves:   eight, two for each element, each a rule the arena didn't have: something that sticks, a decoy, a shot from behind, going under, a hazard that follows, a leash, trading places, an echo. They are in *My moves*, not on the usual strokes.
+Gives up:    an element you favour no longer grows ahead of the others; changing elements mid-round now costs nothing.
+Online:      each phone still says only what happens to its own player. Trading places goes by where each stood before the other's phone moved them (`Rival.before`).
+Untested:    a real thumb; whether half for what you take feels like a comeback or like being robbed.
+Falsify:     rounds fall outside 15 to 35 seconds for a player who wins about half; or one of the eight is in every set.
+Verify by:   `qa/tricks.js`, `qa/sets.js`, `qa/online.js`, `qa/control.js` · `playtests/PLAYTEST_14.md` [unverified]
 
 ### D-045 What isn't yours, in your hand            Status: proposed 2026-12-25 (asked for: "Let's talk about what other moves there could be that make the game give the player more control of what happens in the game"; from five ideas he chose "Draw it / Take theirs / Bring down a stone"); built, unplayed. Arena and duels only.
 

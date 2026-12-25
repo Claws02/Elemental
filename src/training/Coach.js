@@ -81,7 +81,7 @@ export function lessons(element = 'all', moving = true, swing = true) {
     const wall = LESSON.draws.map(id => id.split('.')).find(([e, m]) => of(m) === e);
     if (wall) { const [e, m, s] = wall, h = how(m, s), mv = MOVES[e][m][s]; add(7, { title: 'Draw it', el: e, draw: m, then: 'around', stick: h.stick, text: `${h.text} Keep your thumb down and draw: ${mv.freeze ? 'the ice' : e === 'air' ? 'the wind' : e === 'fire' ? 'the fire' : 'the wall'} goes on along your line, round them if you like.`, need: ['draw'] }); }
     add(7, { title: 'Take theirs', el: of(am), foe: { ...foe(af), n: 1 }, take: true, text: 'Put your thumb on what they throw while it is in the air. It is yours: lead it, and let go to send it at them.', need: ['take'] });
-    add(7, { title: 'Bring down a stone', el: of('up'), text: 'Rest your thumb on one of the standing stones until it shakes. Drag to point it, and let go. It lies there for the rest of the round.', need: ['topple'] });
+    if (els.includes('earth')) add(7, { title: 'Bring down a stone', el: 'earth', text: 'Rest your thumb on one of the standing stones until it shakes. Drag to point it, and let go. It lies there for the rest of the round.', need: ['topple'] });
     add(7, { title: 'Your great move', el: of('up'), great: true, text: 'In a fight, hitting and being hit fills the sign above the crosshair. It is full now. Press it, drag to lead what rises, and let go to bring it down.', need: ['great'] });
     return steps;
 }

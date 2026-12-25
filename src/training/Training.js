@@ -114,7 +114,7 @@ class Training {
         g.player.facing = Math.PI; g.cam.yaw = 0; g.cam.pitch = CAM.pitch;
         this.hero.out = false; this.hero.slowT = 0;
         g.vitals.health = ROUND.heroHp;
-        this.hero.landed = {}; this.hero.breath = 1; this.hero.winded = false; this.hero.restT = 0;
+        this.hero.landed = {}; this.hero.grew = 0; this.hero.breath = 1; this.hero.winded = false; this.hero.restT = 0;
         g.vitals.invulnerable = this.set.hurt === 'off';
         for (let i = 0; i < (O.bots || 0); i++) {
             // Your list is theirs, whatever you chose, or the elements you name.
@@ -171,7 +171,7 @@ class Training {
         _write(this);
         this.last = null; this.told = false; this.due = null;
         if (key === 'lock' && value === 'off') this.unlock();
-        if (key === 'power') this.hero.landed = {};
+        if (key === 'power') { this.hero.landed = {}; this.hero.grew = 0; }
         if (key === 'hurt') this.g.vitals.invulnerable = value === 'off';
         else if (['opponent', 'theirs', 'skill'].includes(key) || (key === 'element' && this.set.theirs === 'same') || (['element', 'movement'].includes(key) && this.coach)) this.start();
         this.panel.refresh();
@@ -578,9 +578,16 @@ class Training {
         if (!this.live) J.stop(k > BLOW.hard ? 'hard' : 'blow', p);
         J.shake(0.12 + k * 0.42, p); this.near = Math.max(this.near || 0, by.hero ? k : k * 0.4);
     }
-    /** How far an element has grown in somebody's hands: the setting's, or what they have landed. */
-    rank(by, el) { return POWER.fixed[this.set.power] ?? rankOf(by.landed?.[el] || 0); }
-    onRank(by, el, rank) { if (by.hero && this.set.power === 'rising' && !this.coach) { this.panel.grown(el, rank); this.sound('chime'); } }
+    /** How strong somebody has grown: the setting's, or what this round has made of them (Power.js). Online, as strong as the last move they told us of. */
+    rank(by) { return POWER.fixed[this.set.power] ?? (by.net ? POWER.worth.reduce((r, w, i) => (by.power || 1) >= w - 0.01 ? i : r, 0) : rankOf(by.grew || 0)); }
+    // Seen on whoever it is: their element goes up round them, and out through the floor.
+    onRank(by, el, rank) {
+        if (this.set.power !== 'rising' || this.coach) return;
+        const p = by.body.position, y = p.y - by.radius;
+        this.stage.pulse({ x: p.x, y, z: p.z }, LIT[el], 0.7 + rank * 0.4); this.g.juice.ring({ x: p.x, y: y + 0.05, z: p.z }, LIT[el], 2 + rank, 0.6);
+        for (let i = 0; i < 14 + rank * 12; i++) { const a = Math.random() * 6.283, r = 0.5 + Math.random() * 0.5; this.moves.puff(el, { x: p.x + Math.cos(a) * r, y: y + Math.random() * 0.4, z: p.z + Math.sin(a) * r }, { x: Math.cos(a + 1.4) * 1.6, y: 3.5 + Math.random() * 3, z: Math.sin(a + 1.4) * 1.6 }, 1.3); }
+        if (by.hero) { this.panel.grown(rank); this.sound('chime'); }
+    }
     onCombo(name, by, to, els) { this.combo = name; if (by.hero) { this.panel.combo(name, els); this.coach?.did('combo', name); } }
     /** What `what` was coming down on, or at, `f` was stopped by `name`. */
     onBlock(f, name, what, above) { this.onRead(f); if (this.open(f, 'block')) f.counterT = MASTERY.block.secs; if (f.hero) this.deed('block'); if (f.hero) { this.blocked = { name, what: what?.name, above }; if (above) { this.panel.say('Blocked!', what?.el, what?.name); this.coach?.did('block', name); } } }
@@ -706,7 +713,7 @@ class Training {
         return MOTIONS.filter(m => st || m !== 'down').map(m => {
             const el = this._elementOf(m), s = st || nextInString(this.last, m, this.t).stance;
             const mv = this.moveOf(el, m, s), c = held && held !== el && _hurts(mv) ? COMBOS[[held, el].sort().join('+')] : null;
-            return { motion: m, el, name: mv.name, combo: next?.motion === m ? next.name : c?.name || '', rank: this.rank(this.hero, el) };
+            return { motion: m, el, name: mv.name, combo: next?.motion === m ? next.name : c?.name || '', rank: this.rank(this.hero) };
         });
     }
 

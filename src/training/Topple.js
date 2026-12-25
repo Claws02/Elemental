@@ -6,9 +6,10 @@
 // there. Rest the thumb on one and it trembles; drag, and a line on the ground
 // shows where it will lie; let go and it goes over. Whoever is under it is
 // struck to the ground. It breaks as it lands: two blocks lie where they fell
-// and two roll on into the ring, and lie where they stop. All of them are
+// and two roll on across the ring, slower and slower, and lie where they stop. All of them are
 // solid, and stay for the round. A new round finds every stone standing.
 //
+// It takes earth: without it among your elements, a finger there is a stroke like any other.
 // Everyone does it the same way: { by, i, d }, who, which stone, which way.
 // Numbers: data/training.js TOPPLE.
 // ============================================================
@@ -28,7 +29,9 @@ export class Topple {
     get posts() { return this.stage.posts; }
     get moves() { return this.arena.moves; }
 
-    can(by) { return by.alive && !by.held && !by.casting && !by.winded && !by.ride && !by.leads && by.breath > TOPPLE.breath * 0.8 && this.used < TOPPLE.most && !this.holds.some(h => h.by === by); }
+    /** Stone answers to whoever has earth among their elements. */
+    has(by) { return Object.values(by.home || this.arena.home).includes('earth'); }
+    can(by) { return this.has(by) && by.alive && !by.held && !by.casting && !by.winded && !by.ride && !by.leads && by.breath > TOPPLE.breath * 0.8 && this.used < TOPPLE.most && !this.holds.some(h => h.by === by); }
     /** The standing stone at (x, y) on the glass, or -1. */
     at(x, y) {
         const cam = this.g.cam.cam; let best = -1, bd = Infinity;
@@ -126,7 +129,7 @@ export class Topple {
         // The top of it goes on.
         for (const [j, turn, len] of [[2, T.fan, T.rolls[0]], [3, -T.fan, T.rolls[1]]]) {
             const q = at(h * (0.72 + (j - 2) * 0.2)), D = d.clone().applyAxisAngle(UP, turn * (f.i % 2 ? 1 : -1));
-            m._wave(by, { name: 'Falling Stone', el: 'earth', kind: 'wave', up: 3, speed: T.speed, len, wide: 1.1, dmg: T.roll, push: 9, power: 1, block: true, tale: null }, m.foes(by)[0] || by, D);
+            m._wave(by, { name: 'Falling Stone', el: 'earth', kind: 'wave', up: 3, speed: T.speed, eases: T.eases, len, wide: 1.1, dmg: T.roll, push: 9, power: 1, block: true, tale: null }, m.foes(by)[0] || by, D);
             const w = m.waves[m.waves.length - 1]; w.x = q.x; w.z = q.z; w.s = 1.6;
             w.rests = e => this._rest(n + j, { x: e.x, y: Ground.height(e.x, e.z), z: e.z }, Math.atan2(e.d.x, e.d.z) + rnd(0.5), 1.7);
         }

@@ -1,0 +1,153 @@
+// ============================================================
+// TRICKS — the eight moves that do something no other does, and what all of them are worth (D-046)
+//
+//   tricks   the fuse, the double, the called stone, the burrow, the cloud, the tether, the echo and trading places
+//   stone    a standing stone is only for whoever has earth, and its blocks roll across the ring and slow to a stop
+//   grow     you and they grow stronger as the round goes, from harm given and taken, and it shows
+//   worth    thrown at somebody who walks about: the slower a move, the more it does, and one of a kind is worth another
+//   rounds   two bots, round after round: about as long as rounds are meant to be, and both have grown by the end
+//
+// The game runs on a clock of its own here, a frame at a time as fast as the machine goes, and nothing is drawn.
+// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/tricks.js [tricks stone grow worth:1/2 rounds]   (none named: all of them)
+// ============================================================
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
+const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace(/\?.*$/, '');
+
+/** In the page, before the game: once `__fast()` is called, time is counted in frames and frames follow each other at once. */
+function clock() {
+    const real = performance.now.bind(performance), later = window.setTimeout.bind(window), frame = window.requestAnimationFrame.bind(window), forget = window.clearTimeout.bind(window);
+    let now = 0, on = false, frames = [], id = 1e6; const due = [], ch = new MessageChannel();
+    performance.now = () => on ? now : real();
+    ch.port1.onmessage = () => { now += 1000 / 60; for (const t of due.filter(t => t.at <= now)) { due.splice(due.indexOf(t), 1); t.f(); } const run = frames; frames = []; for (const f of run) f(now); if (due.length || frames.length) ch.port2.postMessage(0); };
+    window.requestAnimationFrame = f => { if (!on) return frame(f); frames.push(f); ch.port2.postMessage(0); return ++id; };
+    window.setTimeout = (f, ms = 0, ...a) => { if (!on) return later(f, ms, ...a); due.push({ at: now + ms, f: () => f(...a), id: ++id }); return id; };
+    window.clearTimeout = i => { const k = due.findIndex(t => t.id === i); if (k >= 0) due.splice(k, 1); else forget(i); };
+    window.__fast = () => { now = real(); on = true; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'bufferSubData', 'texSubImage2D']) WebGL2RenderingContext.prototype[k] = () => {}; };
+}
+
+(async () => {
+    const exe = process.env.CHROMIUM_PATH;
+    const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    const ctx = await browser.newContext({ viewport: { width: 500, height: 280 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    const page = await ctx.newPage(), errors = [];
+    page.on('pageerror', e => { console.log(`  FAIL the game threw: ${(e.stack || e.message).slice(0, 400)}`); setTimeout(() => process.exit(1), 200); });
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    let bad = 0;
+    const check = (ok, msg) => { if (!ok) bad++; console.log((ok ? '  ok   ' : '  FAIL ') + msg); };
+    const ev = (fn, a) => page.evaluate(fn, a), only = process.argv.slice(2), want = n => !only.length || only.some(o => o.split(':')[0] === n), js = JSON.stringify;
+    await page.addInitScript(clock);
+    await page.goto(`${BASE}?scene=training`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__EL?.lab && window.__EL.ready, null, { timeout: 90000 });
+    await ev(async () => {
+        const L = __EL.lab, H = (x, z) => __EL.world.terrain.height(x, z);
+        window.T = () => __EL.particles.t; window.D = await import('./src/data/training.js'); window.S = await import('./src/training/Sets.js'); window.Tempo = await import('./src/training/Tempo.js');
+        window.tick = () => new Promise(r => setTimeout(r, 16));
+        window.W = async s => { const t = T(); while (T() - t < s) await tick(); };
+        window.setup = async o => { Object.assign(L.set, { element: 'all', lock: 'on', movement: 'on', swing: 'on', opponent: 'partners', theirs: 'same', skill: 'normal', hurt: 'off', list: 'off', rings: 'off', power: 'one' }, o); __EL.vitals.invulnerable = L.set.hurt === 'off'; L.start(); L.panel.setup.close(); L.next(); await W(0.5); };
+        window.apart = (a, b) => Math.hypot(a.body.position.x - b.body.position.x, a.body.position.z - b.body.position.z);
+        // You at +z, one of them `gap` m off who only stands there, everybody else away.
+        window.fresh = async (gap = 7) => {
+            L.moves.clear(); L.over = null; L.target = null; L.lock(L.fighters[1]); const f = L.target;
+            for (const q of L.fighters) if (!q.hero) { q.c.mind = () => {}; q.c.hp = q.c.maxHp = 1e4; if (q !== f) q.body.position.set(40, H(40, 40) + 1, 40); }
+            for (const [q, z] of [[L.hero, gap / 2], [f, -gap / 2]]) { if (q.held) L.moves.states.free(q, 'up', null, true); q.body.position.set(0, H(0, z) + 1, z); q.body.velocity.set(0, 0, 0); q.heldT = q.restT = q.slowT = q.wetT = 0; q.casting = q.guard = q.burn = q.last = null; q.breath = 1; q.winded = false; }
+            __EL.cam.yaw = 0; await W(0.3); return f;
+        };
+        window.moveOf = id => id.split('.').reduce((o, k) => o[k], D.MOVES);
+        // Cast `id` at them, and watch for `secs`: what hit them and when, and whatever `run` writes down.
+        window.go = async (id, gap = 7, secs = 3, run) => {
+            const f = await fresh(gap), m = L.moves, was = m.hit, hp = f.c.hp, t = T(), o = { hits: [] };
+            m.hit = function (by, to, dmg, ...a) { if (to === f) o.hits.push([+(T() - t).toFixed(1), +dmg.toFixed(1)]); return was.call(this, by, to, dmg, ...a); };
+            m.cast(L.hero, moveOf(id), f, {}); while (T() - t < secs) { run?.(f, T() - t, o, L.hero, m); await tick(); }
+            m.hit = was; o.lost = +(hp - f.c.hp).toFixed(1); return o;
+        };
+        __fast();
+    });
+
+    if (want('tricks')) {
+        await ev(() => setup());
+        const r = await ev(async () => {
+            const L = __EL.lab, R = {}, z = q => +q.body.position.z.toFixed(1);
+            R.fuse = await go('fire.tap.fuse');
+            R.double = await go('fire.circle.double', 6, 4.6, (f, t, o, h, m) => { o.hid ||= h.hiddenT > 0; o.away = Math.max(o.away || 0, z(h) - 3); const d = m.zones.find(q => q.limbs); o.lures ||= !!m.tricks.decoy(f); if (d && t > 1.6 && t < 1.7) f.body.position.set(d.x + 0.5, d.y + 1, d.z); });
+            R.recall = await go('earth.tap.recall', 7, 2.5, (f, t, o, h, m) => { const s = m.shots.find(q => q.by === h); if (s && o.from === undefined && s.t > 0) o.from = +(f.body.position.z - s.p.z).toFixed(1); });
+            R.burrow = await go('earth.down.burrow', 8, 2.5, (f, t, o, h, m) => { if (h.buried) { o.under = true; o.unseen ||= !m.states._root(h).visible; const p = f.c.hp; } o.near = Math.min(o.near ?? 99, +apart(h, f).toFixed(1)); });
+            R.up = !L.hero.buried && L.moves.states._root(L.hero).visible;
+            R.cloud = await go('water.up.cloud', 7, 4.6, (f, t, o) => { f.body.velocity.x = 2.5; o.wet ||= f.wetT > 0; });
+            R.tether = await go('water.side.tether', 4, 3.6, (f, t, o, h) => { f.c.mind = (c, dt, move) => { if (!f.held) move({ x: 0, y: 0, z: -1 }, 6); }; o.far = Math.max(o.far || 0, +apart(h, f).toFixed(1)); });
+            const alone = await go('air.tap.echo', 7, 1.5); await go('fire.tap.still', 7, 1.5); const kept = L.hero.made;
+            const f = L.target, hp = f.c.hp, b = f.burn = null; L.moves.cast(L.hero, moveOf('air.tap.echo'), f, {}); const name = L.hero.casting?.mv.name; await W(1.5); R.echo = { alone: alone.lost, kept, name, lost: +(hp - f.c.hp).toFixed(1) };
+            R.swap = await go('air.circle.swap', 8, 1.5, (f, t, o, h) => { o.was ??= [z(h), z(f)]; o.is = [z(h), z(f)]; });
+            return R;
+        });
+        check(r.fuse.hits.length === 2 && r.fuse.hits[1][0] - r.fuse.hits[0][0] > 0.8 && r.fuse.hits[1][1] > 3 * r.fuse.hits[0][1], `Slow Fuse sticks to them, and goes off a moment later (${js(r.fuse)})`);
+        check(r.double.hid && r.double.lures && r.double.away > 1 && r.double.hits.length === 1 && r.double.lost > 12, `Burning Double stands where you stood, they go for it, and it bursts on whoever comes near (${js(r.double)})`);
+        check(r.recall.from > 2 && r.recall.hits.length === 1, `Called Stone comes from behind them (${js(r.recall)})`);
+        check(r.burrow.under && r.burrow.unseen && r.burrow.near < 2 && r.burrow.hits.length === 1 && r.up, `Burrow takes you under the ground and up beneath them (${js(r.burrow)})`);
+        check(r.cloud.hits.length >= 5 && r.cloud.wet, `Rain Cloud goes where they go, and rains on them (${js([r.cloud.hits.length, r.cloud.lost])})`);
+        check(r.tether.far < 6 && r.tether.hits.length >= 1, `Water Tether: they can't get further than it is long (${js(r.tether)})`);
+        check(r.echo.kept === 'fire.tap.still' && r.echo.name !== 'Second Wind' && r.echo.lost > 6 && r.echo.alone > 0, `Second Wind is your last move again; with none, a gust (${js(r.echo)})`);
+        check(Math.abs(r.swap.is[0] - r.swap.was[1]) < 2.5 && Math.abs(r.swap.is[1] - r.swap.was[0]) < 4, `Trade Places: you are where they were, and they where you were (${js(r.swap)})`);
+        // Hurt, or the round over, in the middle of any of them: nobody is left under the ground, tied up or unseen.
+        const left = await ev(async () => { const L = __EL.lab, out = []; for (const id of ['earth.down.burrow', 'water.side.tether', 'fire.circle.double', 'water.up.cloud', 'fire.tap.fuse']) { const f = await fresh(7); L.moves.cast(L.hero, moveOf(id), f, {}); await W(0.55); L.moves.clear(); await W(0.4); const r = L.moves.states._root(L.hero); if (L.hero.buried || !r.visible || f.leash || f.sticks?.length || L.moves.zones.length) out.push(id); } return out; });
+        check(!left.length, `and a round that ends in the middle of one leaves nothing of it (${js(left)})`);
+    }
+
+    if (want('stone')) {
+        const r = await ev(async () => {
+            const L = __EL.lab, K = L.topple, out = {};
+            for (const mix of ['all', 'earth', 'fire+earth', 'fire', 'water+air']) { await setup({ element: mix }); L.hero.breath = 1; out[mix] = K.can(L.hero); }
+            await setup({ element: 'earth' }); return out;
+        });
+        check(r.all && r.earth && r['fire+earth'] && !r.fire && !r['water+air'], `a standing stone comes down only for whoever has earth (${js(r)})`);
+    }
+
+    if (want('grow')) {
+        const r = await ev(async () => {
+            await setup({ power: 'rising' }); const L = __EL.lab, f = await fresh(6), seen = [], h = L.hero, tag = () => document.querySelector('.tr-you')?.dataset.rank || '';
+            const one = async (by, to, d) => { L.moves.hit(by, to, d, 'fire', {}); await W(0.1); seen.push([L.rank(h), tag(), +(h.grew || 0).toFixed(0)]); };
+            seen.push([L.rank(h), tag()]); for (let i = 0; i < 5; i++) await one(h, f, 15);
+            const throws = async () => { await W(0.6); const a = f.c.hp; h.breath = 1; L.moves.cast(h, moveOf('fire.tap.still'), f, {}); await W(1.2); return +(a - f.c.hp).toFixed(1); }; const strong = await throws(); h.landed = {}; h.grew = 0; await W(0.1); const plain = await throws(); h.grew = 200; await W(0.1); L.start(true); await W(0.4); return { seen, strong, plain, after: [L.rank(h), tag()] };
+        });
+        check(r.seen[0][0] === 0 && r.seen[2][0] === 1 && r.seen.at(-1)[0] === 2 && r.seen.at(-1)[1] === 'III' && r.seen[0][1] === '', `power II after ${js(r.seen[2])}, III after ${js(r.seen.at(-1))}`);
+        check(r.strong > r.plain * 1.3 && r.strong < r.plain * 1.5 && r.after[0] === 0, `at III a move does ${(r.strong / r.plain).toFixed(2)} times as much, and the next round starts at I (${js(r)})`);
+    }
+
+    if (want('worth')) {
+        const [part, of] = (only.find(o => o.startsWith('worth:'))?.slice(6) || '1/1').split('/').map(Number);
+        const r = await ev(async ([part, of]) => {
+            await setup(); const L = __EL.lab, m = L.moves, out = [];
+            const ids = D.ELEMENTS.flatMap(e => D.MOTIONS.flatMap(k => Object.values(D.MOVES[e][k]))).filter(v => !v.dive && S.role(v) !== 'guard' && !v.curtain && !v.mine && !v.again && !v.hides).map(v => v.id).filter((_, i) => i % of === part - 1);
+            const walk = c => (q, dt, move) => { if (c.held) return; c.tt = (c.tt || 0) - dt; if (c.tt <= 0) { c.tt = 0.8 + Math.random() * 1.6; c.way = Math.random() < 0.5 ? 1 : -1; } const h = L.hero.body.position, p = c.body.position, dx = h.x - p.x, dz = h.z - p.z, l = Math.hypot(dx, dz) || 1, k = Math.max(-1, Math.min(1, (l - c.gap) * 0.3)); move({ x: -dz / l * c.way + dx / l * k, y: 0, z: dx / l * c.way + dz / l * k }, D.BOT.speed); };
+            for (const id of ids) {
+                const mv = moveOf(id), got = [];
+                for (const gap of S.role(mv) === 'near' ? [2.5, 3.5, 4.5] : [4.5, 7, 9.5]) { const f = await fresh(gap); f.gap = gap; f.c.mind = walk(f); await W(0.35); const hp = f.c.hp; m.cast(L.hero, mv, f, {}); await W(2.6); got.push(hp - f.c.hp); }
+                out.push([mv.name, Tempo.heft(mv), +(got.reduce((a, b) => a + b, 0) / got.length).toFixed(1), got.filter(g => g > 1).length]);
+            }
+            return out;
+        }, [part, of]);
+        const mean = h => { const l = r.filter(q => q[1] === h).map(q => q[2]); return l.reduce((a, b) => a + b, 0) / l.length; }, m = { light: +mean('light').toFixed(1), mid: +mean('mid').toFixed(1), heavy: +mean('heavy').toFixed(1) };
+        check(m.light + 1 < m.mid && m.mid + 3 < m.heavy, `the longer a move takes, the more it does to somebody walking (${js(m)}, ${r.length} moves)`);
+        const wild = r.filter(q => q[2] > { light: 17, mid: 24, heavy: 36 }[q[1]]), idle = r.filter(q => !q[3]);
+        check(!wild.length && idle.length <= r.length * 0.05, `none is worth far more than its like, and hardly any misses three times (${js(wild)} · ${js(idle)})`);
+    }
+
+    if (want('rounds')) {
+        const r = await ev(async () => {
+            const L = __EL.lab, out = []; D.OPPONENTS.ffa.bots = 2;
+            for (let n = 0; n < 11; n++) {
+                await setup({ opponent: 'ffa', theirs: 'all', power: 'rising' }); const [a, b] = L.fighters.slice(1), h = L.hero.body; L.hero.out = true; b.dmgK = 1; a.dmgK = D.SKILL.normal.dmg; b.c.hp = b.c.maxHp = 100; a.c.hp = a.c.maxHp = D.SKILL.normal.hp;
+                a.body.position.set(0, a.body.position.y, -5); b.body.position.set(0, b.body.position.y, 5); const t = T(), at = [0, 0, 0];
+                while (T() - t < 80 && a.c.hp > 0 && b.c.hp > 0 && a.alive !== false && b.alive !== false) { h.position.set(0, 60, 80); h.velocity.set(0, 0, 0); L.over = null; for (const k of [1, 2]) if (!at[k] && Math.max(L.rank(a), L.rank(b)) >= k) at[k] = +(T() - t).toFixed(1); await tick(); }
+                out.push([+(T() - t).toFixed(1), at[1], at[2]]);
+            }
+            return out;
+        }), mid = k => { const l = r.map(q => q[k] || 99).sort((a, b) => a - b); return l[l.length >> 1]; };
+        check(mid(0) > 13 && mid(0) < 36, `a round between two of them lasts about ${mid(0)} s (${js(r.map(q => q[0]))})`);
+        check(mid(1) < mid(0) * 0.5 && mid(2) < mid(0) * 0.9, `and somebody is at II after ${mid(1)} s and at III after ${mid(2)} s, with time to use it`);
+    }
+
+    const real = errors.filter(e => !/favicon|404/.test(e));
+    check(!real.length, `no errors (${real.slice(0, 2).join(' | ').slice(0, 300)})`);
+    console.log(bad ? `TRICKS FAIL (${bad})` : 'TRICKS PASS'); await browser.close(); process.exit(bad ? 1 : 0);
+})();
