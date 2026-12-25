@@ -321,7 +321,8 @@ class Training {
         const m = readMotion(pts);
         if (m === 'tap' && this.set.movement === 'off' && !this.hero.ready) { t.spent = true; return; }
         this._leading(t, at);
-        this.motion(m, t.air ? 'air' : this.stance, t.at, { ...this._swing(pts, m), bend: this.bend });
+        const mv = this.motion(m, t.air ? 'air' : this.stance, t.at, { ...this._swing(pts, m), bend: this.bend });
+        if (mv && draws(mv)) t.lead.drew = true;                // the whole line shows, from the start: it is made of that
         this._lead(t.lead, x, y);
     }
     // How the stroke was made, beside which one it was: { way, swing } for Moves.cast.

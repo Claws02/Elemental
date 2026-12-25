@@ -365,7 +365,7 @@ const W = 852, H = 393;
             const near = () => m.shots.filter(q => q.by !== L.hero).map(q => `${q.p.distanceTo(L.hero.at(q.p.clone())).toFixed(1)} m off, t ${q.t.toFixed(2)}, ${q.v.length().toFixed(1)} m/s`).join(' and ') || 'nothing';
             wrap(m, 'cast', (by, mv) => window.__log.push(`${t()} ${by.hero ? 'you' : 'they'} begin ${mv.name}${by.hero ? `, in the air: ${near()}` : ''}`)); wrap(m, '_release', by => by.hero && window.__log.push(`${t()} yours is made: ${near()}`)); wrap(m, 'hit', (by, to, dmg) => to.hero && window.__log.push(`${t()} it hits you`)); wrap(L, 'onAnswer', (f, how) => window.__log.push(`${t()} ${how}`)); });
         if (process.env.CHAPTER) await ev(n => { const L = __EL.lab; L.lock(L.fighters[1]); L.coach.chapter(n); }, +process.env.CHAPTER);       // CHAPTER=7: only from there on
-        for (let n = 0; n < many + 12; n++) {
+        for (let n = 0; n < many * 1.6; n++) {            // some steps take a few goes on a slow machine (Meet it: six); one that can never be done is still found
             const s = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 90 && (L.coach.rest > 0 || (L.wait > 0 && !L.coach.step?.ice) || L.hero.rush || !__EL.player.grounded); i++) await __W(50); if (!L.coach.step?.foe) L.last = null; return L.coach.step; });
             if (!s) break;
             tries[s.title] = (tries[s.title] || 0) + 1;
