@@ -570,10 +570,10 @@ export const GATHER = { from: 0.15, grow: 0.2, at: {
 export const WARN = { from: 2.6, least: 0.02, now: 0.5, rider: 0.55 };          // `now`: s between two of those; `rider`: s before somebody riding at you is there
 /** Computer Wielders. `bend`: how often they steer what they throw; `chain`: how often they go on to what a move sets up. `ride`: how often, a second, one takes to its element; `opens`: which of MASTERY they have. */
 export const SKILL = {
-    // `great`: how likely, each second it is whole, they raise a great move; `aim`: how well they lead it. `take`: how often they take a shot out of the air; `topple`: how likely, each second, they bring a stone down on you.
+    // `great`: how long they keep a whole great move before they raise it, s, from and to (0: never); `aim`: how well they lead it. `take`: how often they take a shot out of the air; `topple`: how likely, each second, they bring a stone down on you.
     easy: { name: 'Easy', swing: 0, bend: 0, chain: 0, out: 0.3, ride: 0.03, opens: [], great: 0, aim: 0, take: 0, topple: 0, every: 3, windup: 0.75, dodge: 0.1, guard: 0.05, dmg: 0.5, lead: 0.2, hp: 80 },
-    normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], great: 0.25, aim: 0.5, take: 0.08, topple: 0.02, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
-    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], great: 0.5, aim: 0.85, take: 0.2, topple: 0.05, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
+    normal: { name: 'Normal', swing: 0.35, bend: 0.25, chain: 0.35, out: 0.6, ride: 0.08, opens: ['ride'], great: [4, 14], aim: 0.5, take: 0.08, topple: 0.02, every: 2, windup: 0.55, dodge: 0.4, guard: 0.2, dmg: 0.75, lead: 0.7, hp: 100 },
+    hard: { name: 'Hard', swing: 0.8, bend: 0.6, chain: 0.8, out: 0.9, ride: 0.12, opens: ['ride', 'block', 'answer'], great: [2, 8], aim: 0.85, take: 0.2, topple: 0.05, every: 1.25, windup: 0.38, dodge: 0.75, guard: 0.4, dmg: 1, lead: 1, hp: 120 },
 };
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all twenty: your list is theirs. */
 export const BOT = {

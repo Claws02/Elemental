@@ -18,6 +18,7 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { elementFor } from './Motions.js';
 import { BOT, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, TEMPO, wayOf, TOPPLE } from '../data/training.js';
 import { draws } from './Drawn.js';
+import { RING } from './Great.js';
 import { moveAt, places } from './Sets.js';
 import { breathe, takes } from './Tempo.js';
 import { swung } from './Swing.js';
@@ -169,6 +170,8 @@ export function think(arena, { passive = false } = {}) {
         if (c.lead) _lead(c, dt);
         const me = c.fighter, S = SKILL[arena.set.skill], b = c.body, foe = arena.nearest(me, true);
         c.foe = foe;
+        // Whole, they keep it a while, whatever else they are doing, and then it comes at their first free moment. (A chance for each second they stood free let a busy one sit on it half a round.)
+        if (S.great && (me.will || 0) >= 1) c.keeps = (c.keeps ?? S.great[0] + Math.random() * (S.great[1] - S.great[0])) - dt; else c.keeps = null;
         if (me.held) { _getOut(arena, me, S); return; }
         if (!foe || arena.over) { b.velocity.x *= 0.85; b.velocity.z *= 0.85; return; }
         _v.set(foe.body.position.x - c.pos.x, 0, foe.body.position.z - c.pos.z);
@@ -182,7 +185,8 @@ export function think(arena, { passive = false } = {}) {
         // A great move: theirs, led as your thumb would lead it; or yours, and they run from it.
         const G = arena.moves.great, on = G.against(me);
         if (me.leads) { _great(G, c, foe, S, dt); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
-        if (S.great && d < 20 && me.ready && G.ready(me) && Math.random() < S.great * dt) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) return; }
+        // Not at somebody thrown out past the stones, where none can be led: it would be thrown away.
+        if (c.keeps !== null && c.keeps <= 0 && d < 20 && Math.hypot(foe.body.position.x, foe.body.position.z) < RING && me.ready && G.ready(me)) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) { c.keeps = null; return; } }
         if (on) {
             const x = c.pos.x - on.P.x, z = c.pos.z - on.P.z, l = Math.hypot(x, z) || 1;
             if (l < 7) { const s = c.orbitDir, o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz); _w.set(x / l - z / l * s * 0.7, 0, z / l + x / l * s * 0.7); if (out > BOT.leash - 3) { _w.x -= ox / out * 1.6; _w.z -= oz / out * 1.6; } move(_w.normalize(), BOT.speed * (1 + 0.45 * S.aim)); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }

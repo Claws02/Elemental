@@ -123,7 +123,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
 
     // How it was swung goes with it: theirs is as hard, and comes round from the same side.
     await fresh();
-    const swung = b.ev(async () => { const m = __EL.lab.moves, c = m.cast; return new Promise(r => { m.cast = function (by, mv, t, o) { const x = c.call(this, by, mv, t, o); if (!by.hero) { m.cast = c; r({ w: by.casting?.mv.w, s: by.casting?.mv.s, lean: by.casting?.mv.lean, dmg: by.casting?.mv.dmg }); } return x; }; setTimeout(() => { m.cast = c; r(null); }, 9000); }); });
+    const swung = b.ev(async () => { const m = __EL.lab.moves, c = m.cast; return new Promise(r => { const over = setTimeout(() => { m.cast = c; r(null); }, 9000); m.cast = function (by, mv, t, o) { const x = c.call(this, by, mv, t, o); if (!by.hero) { m.cast = c; clearTimeout(over); r({ w: by.casting?.mv.w, s: by.casting?.mv.s, lean: by.casting?.mv.lean, dmg: by.casting?.mv.dmg }); } return x; }; }); });      // the timer goes with it: left running, it unhooked a later check's ears
     const mine = await a.ev(() => { const L = __EL.lab; L.cast(L.hero, 'earth', 'up', 'still', L.target, { swing: { w: 1, s: 0.5, l: -0.8 } }); const q = L.hero.casting.mv; return { w: q.w, s: q.s, lean: q.lean, dmg: q.dmg }; }), theirSwing = await swung;
     check(theirSwing && theirSwing.w === 1 && theirSwing.s === 0.5 && theirSwing.lean === -0.8 && Math.abs(theirSwing.dmg - mine.dmg) < 0.3, `a move is as hard, and comes from the same side, on both screens (${JSON.stringify([mine, theirSwing])})`);
 

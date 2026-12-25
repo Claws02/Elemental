@@ -141,7 +141,7 @@ Right above the crosshair is a sign, of whatever element you used last. Hitting,
 - **It takes things up.** Lead a storm over fire: a Firestorm. Over water: a Waterspout. The hand over fire: a Molten Hand. The river over ice: a Winter River, which freezes where it breaks.
 - **Two can meet.** Bring yours between you and theirs. The elements settle it, and which came harder.
 - **You stand still while you lead it.** Struck for 18, you lose it. That is the way to stop theirs; so is running, a ride, a guard, or your own.
-- It takes a while: about a minute of hard fighting, two if you hang back, and it goes with you from round to round. The ring round it is marked in thirds, and each is told by a chime. In Practice it fills by itself in 25 seconds.
+- It takes a while: about a minute of hard fighting, two if you hang back, and it goes with you from round to round. The ring round it is marked in thirds, and each is told by a chime. In Practice it fills by itself in 25 seconds. A bot keeps a whole one for a while (normal 4 to 14 s, hard 2 to 8 s), then raises it at its first free moment, and not at you while you are out past the stones.
 - It shows on whoever has it: motes drawn up past them from a third on, and two bands of their element going round them once it is whole.
 - Until it is whole it takes no finger, and its flare never does: a stroke over or beside it is still a stroke.
 
