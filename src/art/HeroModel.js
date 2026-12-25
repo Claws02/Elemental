@@ -125,6 +125,63 @@ class Cloth {
     }
 }
 
+// ---- the hair ---------------------------------------------------------------------------------
+// `C.style`, on the neck: the crown is at 0.33, the brow at 0.27, the ears at 0.185, the shoulders at 0. Under a hood or a
+// helm (`C.capped`) only what hangs below it is there. As everybody in the story has it: tied.
+function _hair(k, C) {
+    const style = C.style || 'tied', on = !C.capped;
+    if (style === 'bald') return;
+    const cap = () => k.loft('body', [{ y: 0.12, rx: 0.07, rz: 0.03, z: -0.105 }, { y: 0.18, rx: 0.112, rz: 0.09, z: -0.045 }, { y: 0.25, rx: 0.122, rz: 0.118, z: -0.018 }, { y: 0.31, rx: 0.108, rz: 0.112, z: -0.008 }, { y: 0.35, rx: 0.055, rz: 0.06, z: -0.014 }], 14, null, C.hair);
+    const lock = (x, y, z, rx, rz, len, r) => k.loft('body', [{ y: 0, r }, { y: len * 0.5, r: r * 0.85, z: 0.008 }, { y: len, r: 0.003 }], 6, at(x, y, z, rx, 0, rz), C.hair);
+    const brow = (l = 1) => { for (const [x, z, rx, rz, n] of [[-0.07, 0.085, 2.35, -0.5, 0.1], [-0.03, 0.105, 2.2, -0.35, 0.11], [0.02, 0.108, 2.15, -0.2, 0.1], [0.065, 0.09, 2.3, 0.3, 0.09]]) lock(x, 0.315, z, rx, rz, n * l, 0.028); };
+    const sides = () => { for (const s of [-1, 1]) lock(s * 0.108, 0.255, 0.035, Math.PI - 0.1, s * 0.05, 0.11, 0.022); };
+    const ball = (x, y, z, r, c = C.hair) => k.geo('body', new THREE.IcosahedronGeometry(r, 1), at(x, y, z), c);
+    if (style !== 'crest') cap();
+    switch (style) {
+    case 'tied':          // locks swept over the brow and past the ears, a tied tuft behind
+        if (on) brow(); sides();
+        if (C.capped === 'cowl') break;
+        for (let i = 0; i < 3; i++) lock((i - 1) * 0.02, 0.24, -0.115, -2.35 - i * 0.15, (i - 1) * 0.15, 0.14, 0.03);
+        k.geo('body', new THREE.TorusGeometry(0.026, 0.008, 4, 9), at(0, 0.235, -0.126, 0.7), C.trim);
+        break;
+    case 'short': if (on) { brow(0.6); for (let i = 0; i < 5; i++) lock((i - 2) * 0.04, 0.325, 0.03 - Math.abs(i - 2) * 0.012, 0.9, (2 - i) * 0.25, 0.075, 0.026); } break;
+    case 'long':          // parted, and down past the shoulders
+        if (on) for (const s of [-1, 1]) { lock(s * 0.02, 0.33, 0.085, 2.3, s * 0.95, 0.13, 0.03); lock(s * 0.05, 0.322, 0.075, 2.5, s * 0.8, 0.13, 0.03); }
+        if (C.capped !== 'cowl') k.loft('body', [{ y: -0.09, rx: 0.06, rz: 0.016, z: -0.165 }, { y: -0.02, rx: 0.115, rz: 0.034, z: -0.16 }, { y: 0.08, rx: 0.128, rz: 0.05, z: -0.115 }, { y: 0.18, rx: 0.13, rz: 0.075, z: -0.062 }, { y: 0.27, rx: 0.118, rz: 0.09, z: -0.035 }], 12, null, C.hair);
+        for (const s of [-1, 1]) k.loft('body', [{ y: -0.03, r: 0.006, x: s * 0.125, z: 0.05 }, { y: 0.06, r: 0.024, x: s * 0.128, z: 0.03 }, { y: 0.17, r: 0.028, x: s * 0.12, z: 0.02 }, { y: 0.27, r: 0.02, x: s * 0.1, z: 0.03 }], 7, null, C.hair);
+        break;
+    case 'curls':         // all round, close and full
+        for (let i = 0; i < 44; i++) {
+            const y = 1 - i / 43 * 1.25, r = Math.sqrt(1 - y * y), a = i * 2.39996, x = Math.cos(a) * r, z = Math.sin(a) * r;
+            if (z > 0.35 && y < 0.42 || !on && (y > -0.1 || z > -0.35)) continue;
+            ball(x * 0.122, 0.235 + y * 0.118, z * 0.122 - 0.012, 0.036 + (i % 3) * 0.005);
+        }
+        break;
+    case 'knot':          // drawn up tight
+        if (on) { k.geo('body', new THREE.TorusGeometry(0.03, 0.011, 5, 10), at(0, 0.358, -0.03, Math.PI / 2 - 0.35), C.trim); ball(0, 0.405, -0.045, 0.056); ball(0.012, 0.425, -0.06, 0.036); }
+        break;
+    case 'braids':        // forward over each shoulder, a bead at the end
+        if (on) brow(0.8);
+        for (const s of [-1, 1]) {
+            for (let i = 0; i < 8; i++) k.geo('body', new THREE.SphereGeometry(0.027 - i * 0.0013, 7, 5), at(s * (0.112 + Math.sin(i / 7 * 2.4) * 0.03), 0.18 - i * 0.043, 0.0 + i * 0.0225, 0, 0, s * (i % 2 ? 0.5 : -0.5), 1, 1.15, 0.85), C.hair);
+            k.geo('body', new THREE.SphereGeometry(0.02, 7, 5), at(s * 0.132, -0.158, 0.178), C.trim);
+        }
+        break;
+    case 'crest':         // the sides bare, a ridge from the brow to the neck
+        if (on) for (let i = 0; i < 9; i++) { const a = 1.0 - i * 0.33, y = 0.215 + Math.cos(a) * 0.105, z = Math.sin(a) * 0.115 - 0.008; k.loft('body', [{ y: 0, rx: 0.026, rz: 0.03 }, { y: 0.045, rx: 0.02, rz: 0.027 }, { y: 0.105 - Math.abs(i - 3.5) * 0.007, rx: 0.003, rz: 0.006, z: -0.03 }], 6, at(0, y, z, a), C.hair); }
+        break;
+    }
+}
+
+/** Other clothes on a rig that is in use: what was built for it goes, `fresh`'s takes its place, and whoever holds the rig, or its root, goes on holding it. */
+export function redress(rig, fresh) {
+    const root = rig.root;
+    for (const o of root.children.filter(o => o === rig.shadow || o === rig.hips || o.name === 'joined')) { root.remove(o); o.traverse(q => { q.geometry?.dispose(); q.skeleton?.dispose(); }); }
+    root.add(...fresh.root.children);
+    delete rig.flask;
+    return Object.assign(rig, fresh, { root });
+}
+
 export function buildHero(look = null) {
     const C = { ...HERO, ...look }, conduit = !look || !look.scale || !!look.conduit;       // (a creator look has colours only; a person has a scale)
     const root = new THREE.Group();
@@ -243,13 +300,7 @@ export function buildHero(look = null) {
             k.box('body', 0.054, 0.012, 0.014, at(s * 0.046, 0.228, 0.121, 0, s * 0.34, s * 0.14), C.hair, { ch: 0.003 });
             k.geo('body', new THREE.SphereGeometry(0.03, 7, 5), at(s * 0.109, 0.185, -0.004, 0, 0, 0, 0.4, 1, 0.7), C.skin);
         }
-        // Hair: a cap, locks swept over the brow and past the ears, a tied tuft behind.
-        k.loft('body', [{ y: 0.12, rx: 0.07, rz: 0.03, z: -0.105 }, { y: 0.18, rx: 0.112, rz: 0.09, z: -0.045 }, { y: 0.25, rx: 0.122, rz: 0.118, z: -0.018 }, { y: 0.31, rx: 0.108, rz: 0.112, z: -0.008 }, { y: 0.35, rx: 0.055, rz: 0.06, z: -0.014 }], 14, null, C.hair);
-        const lock = (x, y, z, rx, rz, len, r) => k.loft('body', [{ y: 0, r }, { y: len * 0.5, r: r * 0.85, z: 0.008 }, { y: len, r: 0.003 }], 6, at(x, y, z, rx, 0, rz), C.hair);
-        for (const [x, z, rx, rz, l] of [[-0.07, 0.085, 2.35, -0.5, 0.1], [-0.03, 0.105, 2.2, -0.35, 0.11], [0.02, 0.108, 2.15, -0.2, 0.1], [0.065, 0.09, 2.3, 0.3, 0.09]]) lock(x, 0.315, z, rx, rz, l, 0.028);
-        for (const s of [-1, 1]) lock(s * 0.108, 0.255, 0.035, Math.PI - 0.1, s * 0.05, 0.11, 0.022);
-        for (let i = 0; i < 3; i++) lock((i - 1) * 0.02, 0.24, -0.115, -2.35 - i * 0.15, (i - 1) * 0.15, 0.14, 0.03);
-        k.geo('body', new THREE.TorusGeometry(0.026, 0.008, 4, 9), at(0, 0.235, -0.126, 0.7), C.trim);
+        _hair(k, C);
     }));
 
     // Arms: a deltoid and sleeve, a bare forearm in a laced bracer, a hand with fingers.

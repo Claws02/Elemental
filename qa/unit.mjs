@@ -384,6 +384,13 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
 // ---- mixing elements, and the online duel's referee ---------------------------------------
 {
     const T = await import('../src/data/training.js'), { elementsOf, homes, mixOf } = await import('../src/training/Motions.js');
+    {   // What another phone says it looks like is only ever one of what there is.
+        const { FIGHTER, USUAL, fighter, fighterLook } = await import('../src/data/looks.js'), keys = Object.keys(FIGHTER), js = JSON.stringify;
+        const odd = [null, 'x', {}, 7].map(fighter), bad = fighter([99, -1, 1.5, '2', null, NaN, 3, {}, Infinity]), short = fighter([1]);
+        check(odd.every(q => q === null) && js(bad) === js(USUAL.map((n, i) => i === 6 ? 3 : n)) && js(short) === js([1, ...USUAL.slice(1)]) && fighter([...USUAL, 4, 4]).length === keys.length, `a look that comes from outside is only ever made of what there is (${js([bad, short])})`);
+        const all = keys.flatMap((k, i) => FIGHTER[k].of.map((v, n) => fighterLook(USUAL.map((u, j) => j === i ? n : u))));
+        check(all.every(l => l.scale === 1 && l.conduit && ['skin', 'hair', 'tunic', 'cloak', 'cloakIn', 'trim'].every(k => Number.isInteger(l[k]))) && keys.every(k => !FIGHTER[k].says || FIGHTER[k].says.length === FIGHTER[k].of.length), `whatever they wear, everybody is the same size (${all.length} choices)`);
+    }
     const { DUEL, NET } = await import('../src/data/net.js'), { RULES, isCode, newCode } = await import('../server/src/rules.js'), { Room, Meter } = await import('../server/src/room.js');
     check(T.MIXES.length === 15 && new Set(T.MIXES).size === 15 && T.MIXES.every(m => mixOf(elementsOf(m)) === m), 'all four elements, or any of them: fifteen choices');
     check(JSON.stringify(homes('all')) === JSON.stringify(T.HOME) && T.MIXES.every(m => { const h = homes(m), els = elementsOf(m); return Object.keys(T.HOME).every(k => els.includes(h[k]) && (!els.includes(T.HOME[k]) || h[k] === T.HOME[k])) && els.every(e => Object.values(h).filter(x => x === e).length >= Math.floor(4 / els.length)); }), 'each element keeps its own motion, and those left over are shared out evenly');

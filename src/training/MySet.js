@@ -19,6 +19,13 @@ const HEFT = { light: 'Quick', mid: 'Medium', heavy: 'Heavy' };
 /** What each column is called, with `Moving changes the move` on, and off (then it is the string: Motions.js). */
 export const WAYS = { on: { still: 'Standing', toward: 'Toward them', back: 'Backing off', air: 'In the air' }, off: { [STRING.order[0]]: 'First', [STRING.order[1]]: 'Again', [STRING.order[2]]: 'And again', back: 'Then swipe down' } };
 
+/** Which of your sets you have on, each with its elements. `then()`: another was chosen. */
+export function setsRow(t, { btn, press }, then) {
+    const which = el('div', 'seg');
+    for (let i = 0; i < SETS.n; i++) { const b = press(btn(`Set ${i + 1}`, '', () => { t.wear(i); then(); }), t.slot === i), s = el('span', 'tr-mix'); s.innerHTML = elementsOf(t.sets[i].mix).map(k => `<i style="color:${colour(k)}">${icon(k)}</i>`).join(''); b.append(s); which.append(b); }
+    return which;
+}
+
 export class MySet {
     /** `ui`: { btn, press } of Setup.js. `back()`: leave. */
     constructor(t, box, { btn, press, back }) { Object.assign(this, { t, box, btn, press, back }); this.at = { m: 'tap', s: 'still' }; this.down = null; }
@@ -29,8 +36,7 @@ export class MySet {
         if (!els.includes(this.down)) this.down = els[0];
         const of = m => m === 'down' ? this.down : h[m], ways = WAYS[t.set.movement === 'on' ? 'on' : 'off'];
         // ---- which set, and all of it at once
-        const head = el('div', 'tr-sethead'), which = el('div', 'seg');
-        for (let i = 0; i < SETS.n; i++) { const b = press(btn(`Set ${i + 1}`, '', () => { t.wear(i); this.draw(); }), t.slot === i), s = el('span', 'tr-mix'); s.innerHTML = elementsOf(t.sets[i].mix).map(k => `<i style="color:${colour(k)}">${icon(k)}</i>`).join(''); b.append(s); which.append(b); }
+        const head = el('div', 'tr-sethead'), which = setsRow(t, { btn, press }, () => this.draw());
         const undo = btn('Undo all', '', () => this._put(blank(mix))); undo.disabled = !n;
         head.append(btn('Back', '', this.back, 'tr-back'), which, btn('Surprise me', '', () => this._put(surprise(set))), undo);
         // ---- the strokes
@@ -66,7 +72,7 @@ export class MySet {
         if (!at.s) list.append(el('div', 'note', at.m === 'down' ? 'Swiping down is always the element you used last. Pick one to see and change its moves.' : 'Pick the element this stroke brings. If one would be left without a stroke, they trade.'));
         side.append(list);
         const top = this.box.querySelector('.tr-opts')?.scrollTop || 0, same = this.was === `${at.m}.${at.s}.${k}`; this.was = `${at.m}.${at.s}.${k}`;
-        this.box.replaceChildren(head, ...(t.coach ? [el('div', 'note tr-aside', 'The Lessons teach the usual moves. Your set is back when they are over.')] : []), grid, side);
+        this.box.replaceChildren(head, ...(t.coach && !t.met ? [el('div', 'note tr-aside', 'The Lessons teach the usual moves. Your set is back when they are over.')] : []), grid, side);
         if (same) list.scrollTop = top;
     }
 }

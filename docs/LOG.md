@@ -3,6 +3,16 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-25 · Your move sets and your own fighter, online
+
+- **Why:** Caleb: *"Let's make it so people can have their move sets they make/ edit their move sets for online mode as well."* and *"Can we also customize our characters for online play?"* (D-049)
+- **Did, sets:** the online lobby has your three sets, their elements and My moves, while you wait and between rounds. More time to choose, and a countdown when the other waits.
+- **Did, look:** My look (`MyLook.js`): nine choices with your fighter beside them. The hero wears it at once, and the other phone sees it as a round begins. Seven new kinds of hair, a hood, a circlet, a head wrap, a mask, round glasses and face paint, all modelled in code.
+- **Changed:** the set you have on when you leave a duel is the one you have on in the arena.
+- **Verified:** `online` (two browsers through the real server: a move and a look changed by touch in the lobby; the other sees that move, is hurt by it, and sees them as they are, after a reload too; another set between rounds), `sets look` (both ways up, kept, undone), `unit` (what comes from outside is checked). Every choice looked at, front and back.
+- **Not verified:** two real phones.
+- **Left:** `PLAYTEST_15.md`.
+
 ## 2026-12-25 · Longer rounds, no teleport, upright view, no more floating off
 
 - **Why:** Caleb: *"Well I was saying that the rounds are currently lasting about 15-35 seconds, I'd rather they last between 30 seconds to a minute. I think let's get rid of the teleport, it's a bit too confusing for players when someone else does it."* (D-047)

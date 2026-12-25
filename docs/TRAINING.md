@@ -325,10 +325,18 @@ Rounds won and attacks landed are kept, under *Every move*.
 
 **Against:** practice partners who never hit back, a duel, three on one, last one standing, birds, beasts, a golem, or a friend online. Three levels of skill, and whether you can be hurt. **Their moves** are the same as yours unless you choose otherwise.
 
+## Your own fighter (D-049)
+
+The match → *My look*. Skin, hair (eight kinds) and its colour, face, what is on your head, clothes, tunic, cloak and metal. Turn them with a finger. *Surprise me* deals all nine; *Undo all* is the usual hero. It is who you are in the arena, and who the other phone sees in a duel; the story keeps the one you made at its beginning. Looks only: everybody is the same size, speed and strength.
+
+To add a choice: put it at the **end** of its list in `src/data/looks.js` (what is kept and sent is its place in the list), and model it in `HeroModel.js` (`_hair`) or `Npc.js` (`addExtras`).
+
 ## Online duel
 
-Title → **Online Duel**, or the match → *A friend*. One makes a room and sends the link; the other opens it. Each picks one to four elements, hidden until both are ready, then best of three. You can change elements between rounds. A round is 150 seconds; after that, more health left wins.
+Title → **Online Duel**, or the match → *A friend*. One makes a room and sends the link; the other opens it. Each picks a set and its elements, hidden until both are ready, then best of three. You can change all of it between rounds. A round is 150 seconds; after that, more health left wins.
 
+- **Your sets, moves and look are there too** (D-049): Set 1 to 3, *My moves* and *My look* in the lobby, while you wait and between rounds. They are the arena's own: what you change there is changed. Changing something takes back Ready.
+- You have 60 seconds from your last change and four minutes in all, counted only while the other waits for you; the last 20 seconds are shown.
 - Always locked on, and it can't be paused: the other one is still there.
 - Each phone decides what hits its own player (`Versus.js`), so what stops a move on your screen has stopped it.
 - A dropped line has 20 seconds to come back, and a reloaded page gets its seat back.
@@ -371,6 +379,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/training/Tricks.js` | the fuse, the double, the called stone, the burrow, the cloud, the tether, the echo |
 | `src/training/Sets.js` | which move is on which stroke; what a move is for (pure, unit-tested) |
 | `src/training/MySet.js` | the screen where you choose them |
+| `src/training/MyLook.js` | the screen where you make your fighter; the choices are in `src/data/looks.js` |
 | `src/training/Setup.js` | the match and the options (`Panel.js` is what shows during a fight) |
 | `src/training/Coach.js` | the Lessons, built from the move lists |
 | `src/training/Fighters.js` | the hero, creatures and computer Wielders behind one interface; how a bot thinks |

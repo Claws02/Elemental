@@ -4,7 +4,7 @@
 //
 //   home      make a room, or type a friend's code
 //   lobby     the code, and a link to send; waiting for them
-//   pick      one to four elements, hidden from the other until both are ready
+//   pick      one of your sets, its elements and its moves (D-049), and your look: hidden from the other until both are ready
 //   over      who won; again, or leave
 //   gone      the line is closed, and why
 //
@@ -12,8 +12,10 @@
 // ============================================================
 import { DUEL, NET } from '../data/net.js';
 import { address, newRoom, seat, status } from '../net/Link.js';
-import { elementPicker } from './Setup.js';
+import { btn as key, elementPicker, press } from './Setup.js';
+import { setsRow } from './MySet.js';
 import { elementsOf } from './Motions.js';
+import { changed, homeOf } from './Sets.js';
 
 const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 const OFF = {
@@ -35,14 +37,27 @@ export class Lobby {
         this.said = el('div', 'tr-line'); this.said.setAttribute('role', 'status');
         document.getElementById('hud').append(this.root, this.said);
         this.items = this.root.querySelector('.items');
-        this.mix = null; this.ui = {};
+        this.ui = {}; this.away = false;
         this.asked = new URLSearchParams(location.search).get('join')?.toUpperCase() || '';
         if (!NET.code.test(this.asked)) this.asked = '';
     }
-    show(view, why = '') { this.view = view; this.why = why; if (!view) return this.hide(); this.root.classList.add('on'); this.draw(); if (view === 'home') this._look(); }
+    show(view, why = '') {
+        this.view = view; this.why = why;
+        // In My moves or My look: a friend coming in, or the line coming back, doesn't take that away. Anything else does.
+        if (this.away && !['lobby', 'pick'].includes(view)) this._back();
+        if (!view) return this.hide();
+        this.root.classList.toggle('on', !this.away); this.draw(); if (view === 'home') this._look();
+    }
     hide() { this.view = null; this.root.classList.remove('on'); }
+    /** To My moves (`moves`) or My look (`dress`), and back here. Whoever goes there isn't ready. */
+    _go(where) {
+        this.away = true; this.root.classList.remove('on');
+        this.v.stir();
+        this.v.a.panel.setup[where](() => { this.away = false; if (this.view) { this.root.classList.add('on'); this.draw(); } });
+    }
+    _back() { this.away = false; const S = this.v.a.panel.setup; S.after = null; S.close(); }
     /** A word over the fight, or null. */
-    line(text) { this.said.textContent = text || ''; this.said.classList.toggle('on', !!text); }
+    line(text, low = false) { this.said.textContent = text || ''; this.said.classList.toggle('on', !!text); this.said.classList.toggle('low', low); }
     // A link with a code goes straight in: its room is there already, and a phone still busy loading may be slow to ask. Otherwise: is it open today?
     async _look() {
         if (this.asked && address()) { const c = this.asked; this.asked = ''; return this.v.join(c); }
@@ -57,6 +72,8 @@ export class Lobby {
         const V = this.v, note = s => el('div', 'note', s), big = s => el('div', 'big', s), label = s => el('div', 'label', s);
         const btn = (text, sub, fn, cls = '') => { const b = el('button', cls, text); b.type = 'button'; if (sub) b.append(el('small', '', sub)); b.onclick = e => { e.stopPropagation(); fn(b); }; return b; };
         const close = btn('Back to the arena', '', () => V.link ? V.leave() : this.hide());
+        // Your moves and your look, from here.
+        const mine = () => { const n = changed(V.a.sets[V.a.slot], V.a.set.element), row = el('div', 'tr-few'); row.append(key(n ? `My moves (${n})` : 'My moves', '', () => this._go('moves'), 'tr-own'), key('My look', '', () => this._go('dress'), 'tr-own')); return row; };
         const score = `${V.score[V.seat]} : ${V.score[1 - V.seat]}`;
         const views = {
             home: () => {
@@ -75,16 +92,14 @@ export class Lobby {
                 const link = `${location.origin}${location.pathname}?scene=training&join=${V.code}`;
                 return [...(this.why === 'left' ? [note('They left. The room is still open.')] : []), label('Your room'), big(V.code), btn('Send the link', 'they open it, and they\u2019re in', async b => {
                     try { if (navigator.share) await navigator.share({ title: 'Elemental: a duel', url: link }); else { await navigator.clipboard.writeText(link); b.firstChild.textContent = 'Copied'; } } catch (e) { if (e.name !== 'AbortError') b.firstChild.textContent = link; }
-                }, 'primary'), note('Waiting for the other one…'), close];
+                }, 'primary'), note('Waiting for the other one… Meanwhile:'), mine(), close];
             },
             pick: () => {
-                this.mix ||= V.a.set.element;
-                const send = ready => V.pick(elementsOf(this.mix), ready), L = V.last && !V.last.over && V.score.some(Boolean) ? V.last : null;
+                const A = V.a, L = V.last && !V.last.over && V.score.some(Boolean) ? V.last : null;
                 return [...(V.score.some(Boolean) || V.last && !V.last.over ? [big(score)] : [note(`Best of three: first to ${DUEL.wins}.`)]), ...(L && WHY[L.why] ? [note(WHY[L.why])] : []),
-                    label('Your elements'), elementPicker(this.mix, m => { this.mix = m; if (V.ready) send(false); this.draw(); }, { ui: this.ui, redraw: () => this.draw() }),
-                    note('Fewer elements, more moves in each. They see your choice when the round begins.'),
-                    btn(V.ready ? 'Ready: tap to change' : 'Ready', '', () => { send(!V.ready); this.draw(); }, V.ready ? 'on' : 'primary'),
-                    note(!V.other ? 'They have lost the line. Waiting for them…' : V.theirs ? 'They are ready.' : 'They are choosing.'), btn('Leave', '', () => V.leave())];
+                    setsRow(A, { btn: key, press }, () => { this.ui = {}; this.draw(); }), elementPicker(A.set.element, m => { A.choose('element', m); this.draw(); }, { ui: this.ui, redraw: () => this.draw(), home: homeOf(A.sets[A.slot], A.set.element) }), mine(),
+                    btn(V.ready ? 'Ready: tap to change' : 'Ready', '', () => { V.pick(elementsOf(A.set.element), !V.ready); this.draw(); }, V.ready ? 'on' : 'primary'),
+                    note(!V.other ? 'They have lost the line. Waiting for them…' : V.theirs ? 'They are ready.' : 'They are choosing. You see each other\u2019s choices when the round begins.'), btn('Leave', '', () => V.leave())];
             },
             over: () => [big(score), label(V.score[V.seat] > V.score[1 - V.seat] ? 'You win the duel' : 'They win the duel'), ...(WHY[V.last?.why] ? [note(WHY[V.last.why])] : []),
                 ...(V.other ? [btn('Again', 'another best of three', () => V.again(), 'primary')] : [note('They have gone.')]), btn('Leave', '', () => V.leave())],

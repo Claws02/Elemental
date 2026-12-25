@@ -58,7 +58,7 @@ Rule: **the world is muted so the elements can be loud.** Stone, timber and moss
 
 | Model | File | Draw calls | Notes |
 |---|---|---|---|
-| Hero (protagonist) | `src/art/HeroModel.js` | 14 | 12 jointed parts plus the element stone and contact shadow; about 1.5k triangles. Tunic, crossed strap, one pauldron, bracers, boots with cuffs, hooded cloak, swept hair. Default look only; character creation is a later checklist item |
+| Hero (protagonist) | `src/art/HeroModel.js` | 14 | 12 jointed parts plus the element stone and contact shadow; about 1.5k triangles. Tunic, crossed strap, one pauldron, bracers, boots with cuffs, hooded cloak, swept hair. The story's creator changes four colours; the arena's My look has eight kinds of hair, and things to wear (`data/looks.js`, D-049) |
 | Boulder ×10 | `PropModels.rock` | 1 each | Jittered icosahedron with flat facets, moss cap on most. Own material, for the Earth highlight |
 | Flagstone floor | `PropModels.flagstoneFloor` | 1 | 784 bevelled slabs with dark joints and grass tufts, in one mesh |
 | Ruin wall | `PropModels.ruinWall` | 2 | Coursed stone with crumbling, mossy top rows; Earth runes on the inner face |
