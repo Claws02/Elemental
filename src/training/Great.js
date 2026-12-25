@@ -34,7 +34,7 @@ import { makes, meet } from './Clash.js';
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion();
 const rnd = k => (Math.random() - 0.5) * 2 * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k);
 const LIT = { fire: 0xff7a34, water: 0x8fdcf4, earth: 0xc8a878, air: 0xe6f2ee };
-const RING = 26;                                                     // m: none is led further out than this
+export const RING = 26;                                                     // m: none is led further out than this
 
 export class Great {
     constructor(moves) {

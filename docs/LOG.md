@@ -3,6 +3,15 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-25 · Their shot, a drawn wall, a standing stone
+
+- **Why:** Caleb: *"Let's talk about what other moves there could be that make the game give the player more control of what happens in the game."* Of five ideas he chose *"Draw it / Take theirs / Bring down a stone".* (D-045)
+- **Did:** `Take.js` (what they threw is yours under the thumb), `Drawn.js` (a wall or ice goes on along the thumb's line), `Topple.js` (a standing stone comes down where you point, and its blocks stay as cover). Bots do all three, the lessons have a chapter for them, and both screens of a duel agree on them.
+- **Changed:** a wall no longer slides after the thumb. Locked on, a shot under the finger is taken, not caught into the game's own hand.
+- **Verified:** `control` (new, in CI: each by touch, and the bots), `online` (three new checks), the new lessons by touch for every element, and the arena's other probes.
+- **Not verified:** a thumb on glass; whether a shot at full speed can be caught.
+- **Left:** `PLAYTEST_13.md`.
+
 ## 2026-12-25 · The great move's sign, above the crosshair
 
 - **Why:** Caleb: *"Let's move the big power to be right above the auto lock crosshair."*

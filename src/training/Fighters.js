@@ -16,7 +16,9 @@ import { BEHAVIOURS } from '../creatures/Behaviours.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { elementFor } from './Motions.js';
-import { BOT, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, TEMPO, wayOf } from '../data/training.js';
+import { BOT, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, TEMPO, wayOf, TOPPLE } from '../data/training.js';
+import { draws } from './Drawn.js';
+import { RING } from './Great.js';
 import { moveAt, places } from './Sets.js';
 import { breathe, takes } from './Tempo.js';
 import { swung } from './Swing.js';
@@ -168,16 +170,23 @@ export function think(arena, { passive = false } = {}) {
         if (c.lead) _lead(c, dt);
         const me = c.fighter, S = SKILL[arena.set.skill], b = c.body, foe = arena.nearest(me, true);
         c.foe = foe;
+        // Whole, they keep it a while, whatever else they are doing, and then it comes at their first free moment. (A chance for each second they stood free let a busy one sit on it half a round.)
+        if (S.great && (me.will || 0) >= 1) c.keeps = (c.keeps ?? S.great[0] + Math.random() * (S.great[1] - S.great[0])) - dt; else c.keeps = null;
         if (me.held) { _getOut(arena, me, S); return; }
         if (!foe || arena.over) { b.velocity.x *= 0.85; b.velocity.z *= 0.85; return; }
         _v.set(foe.body.position.x - c.pos.x, 0, foe.body.position.z - c.pos.z);
         const d = Math.max(0.01, _v.length()), to = _v.clone().divideScalar(d);
         if (me.rush) { c._face(Math.atan2(to.x, to.z), 12 * dt); return; }
         if (me.casting) { c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        // Yours, in their hand: round out to one side, and then let go. Or a stone they have loosened.
+        if (c.grab) { if (_grab(arena, c, foe, to, dt)) { c._face(Math.atan2(to.x, to.z), 8 * dt); b.velocity.x *= 0.85; b.velocity.z *= 0.85; return; } c.grab = null; }
+        if (c.push) { const h = c.push; if (!arena.topple.holds.includes(h)) c.push = null; else { b.velocity.x *= 0.8; b.velocity.z *= 0.8; if (h.t > 0.8) { c.push = null; h.d.copy(arena.topple.toward(h.i, foe)); arena.topple.let(h); } return; } }
+        if (S.topple && !on_(arena, me) && Math.random() < S.topple * dt && arena.topple.can(me)) { const i = _stone(arena, me, foe); if (i >= 0) { c.push = arena.topple.grip(me, i, arena.topple.toward(i, foe)); return; } }
         // A great move: theirs, led as your thumb would lead it; or yours, and they run from it.
         const G = arena.moves.great, on = G.against(me);
         if (me.leads) { _great(G, c, foe, S, dt); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
-        if (S.great && d < 20 && me.ready && G.ready(me) && Math.random() < S.great * dt) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) return; }
+        // Not at somebody thrown out past the stones, where none can be led: it would be thrown away.
+        if (c.keeps !== null && c.keeps <= 0 && d < 20 && Math.hypot(foe.body.position.x, foe.body.position.z) < RING && me.ready && G.ready(me)) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) { c.keeps = null; return; } }
         if (on) {
             const x = c.pos.x - on.P.x, z = c.pos.z - on.P.z, l = Math.hypot(x, z) || 1;
             if (l < 7) { const s = c.orbitDir, o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz); _w.set(x / l - z / l * s * 0.7, 0, z / l + x / l * s * 0.7); if (out > BOT.leash - 3) { _w.x -= ox / out * 1.6; _w.z -= oz / out * 1.6; } move(_w.normalize(), BOT.speed * (1 + 0.45 * S.aim)); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
@@ -192,6 +201,7 @@ export function think(arena, { passive = false } = {}) {
         if (shot && shot.seen !== c.id) {
             shot.seen = c.id;
             const r = Math.random(), falls = shot.v.y < -6;
+            if (Math.random() < S.take && arena.moves.take.can(me)) { c.grab = { G: arena.moves.take.start(me, shot, false), t: 0, secs: 0.6 + Math.random() * 0.7, s: Math.random() < 0.5 ? 1 : -1 }; return; }
             if (falls && me.ready && r < S.guard * 1.6) { if (_cover(arena, me, foe)) c.cover = 1.1; }       // out from under it, or under cover
             else if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: falls ? (c.pos.x - shot.p.x || rnd()) : -shot.v.z * s, z: falls ? (c.pos.z - shot.p.z || rnd()) : shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
             else if (r < S.dodge + S.guard) {
@@ -216,6 +226,24 @@ export function think(arena, { passive = false } = {}) {
         if (c.wait <= 0 && me.ready && !me.winded && d < 20 && _cast(arena, me, Math.random() < BOT.careful ? 'guard' : d < 5 ? 'near' : 'far', foe, undefined, S.windup)) c.wait = S.every * (0.75 + Math.random() * 0.5);
     };
 }
+
+const on_ = (arena, me) => arena.moves.great.against(me) || me.leads || me.ride;
+// One that would reach whoever it is for, the nearest to them.
+function _stone(arena, me, foe) {
+    const q = foe.body.position; let best = -1, bd = TOPPLE.rolls[0] + 9;
+    for (const [i, p] of arena.topple.posts.entries()) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (!p.down && d < bd) { bd = d; best = i; } }
+    return best;
+}
+// What they took out of the air: out to one side of them, over your head's height, and then it goes.
+function _grab(arena, c, foe, to, dt) {
+    const g = c.grab, G = arena.moves.take.of(c.fighter); if (!G || G !== g.G) return false;
+    g.t += dt; const u = Math.min(1, g.t / 0.35), p = c.pos;
+    G.goal.set(p.x + to.x * (1.2 + u) - to.z * g.s * 2.2 * u, p.y + 0.9 + 0.8 * u, p.z + to.z * (1.2 + u) + to.x * g.s * 2.2 * u);
+    if (g.t > g.secs) { arena.moves.take.let(G); return false; }
+    return true;
+}
+// A line to draw on with: out from the end of their wall, and round in front of you.
+const _curl = () => { const s = Math.random() < 0.5 ? -1 : 1, out = 2 + Math.random() * 2, far = 4 + Math.random() * 3; return Array.from({ length: 14 }, (_, i) => { const a = i / 13 * 2.6; return { x: s * Math.sin(a) * out, y: far * (1 - Math.cos(a)) / 1.85 + 0.2 }; }); };
 
 // Its thumb: after where they are and are going, as well as they can; and off, once it is over them.
 function _great(great, c, foe, S, dt) {
@@ -253,8 +281,9 @@ function _cast(arena, me, job, foe, q = _pick(me, job), least = 0, way = 0) {
     const up = q.stance === 'air' && me.height <= 0.5, S = SKILL[arena.set.skill], swing = _swing(S.swing), wind = Math.max(least, takes(swung(moveAt(me.moves, q.el, q.motion, q.stance), swing), me).wind, up ? BOT.rise : 0);
     if (!me.alive || !foe.alive || !me.ready) return false;
     // Now and then it is led, as yours can be: wide, and in at the end.
-    const bend = Math.random() < S.bend && q.stance !== 'back' ? { x: 0, y: 0, on: true } : null;
-    if (bend) me.c.lead = { B: bend, t: -wind, x: (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.45), y: Math.random() * 0.5 - 0.1 };
+    const drawn = draws(moveAt(me.moves, q.el, q.motion, q.stance)) && Math.random() < S.bend * 1.4;
+    const bend = drawn ? { x: 0, y: 0, on: false, path: _curl() } : Math.random() < S.bend && q.stance !== 'back' ? { x: 0, y: 0, on: true } : null;
+    if (bend && !drawn) me.c.lead = { B: bend, t: -wind, x: (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.45), y: Math.random() * 0.5 - 0.1 };
     arena.cast(me, q.el, q.motion, q.stance, foe, { wind, bend, way, swing });
     const made = me.casting;
     if (up) arena.moves.after(wind - BOT.rise, () => { if (made && me.casting === made) me.body.velocity.y = BOT.hop; });       // up as it is ready to go

@@ -23,6 +23,9 @@
 //     g  kind, secs, dx, dz  ·  f how                     something holds me · I am free
 //     l                                                   my move was knocked out of my hands
 //     t  name, x, y, z, vx, vy, vz                        I turned your shot
+//     T  name, wave, x, y, z  ·  m  x, y, z  ·  L  how, x, y, z    I have hold of your shot or wave · where I lead it · let go (Take.js)
+//     w  move id, power, ax, az, bx, bz                   one more step of the wall or ice I draw (Drawn.js)
+//     S  which, dx, dz                                    a standing stone comes down, that way (Topple.js)
 //
 // Lobby.js is what is on screen round about it; net/Link.js the line.
 // ============================================================
@@ -35,6 +38,8 @@ import { CreatureFighter } from './Fighters.js';
 import { Lobby } from './Lobby.js';
 import { mixOf } from './Motions.js';
 import { clean } from './Swing.js';
+import { draws } from './Drawn.js';
+import { scale } from './Power.js';
 
 export const ONLINE = { name: 'Online', online: true };
 const FLAG = { wet: 1, mud: 2, burn: 4, root: 8, blind: 16, held: 32 };
@@ -221,6 +226,12 @@ export class Versus {
     freed(how) { this.tell('f', how); }
     lost() { this.tell('l'); }
     turned(s) { this.tell('t', s.mv.name, ...[s.p.x, s.p.y, s.p.z, s.v.x, s.v.y, s.v.z].map(r2)); }
+    took(G) { const p = this.a.moves.take.at(G, _a); this.tell('T', G.q.mv.name, G.wave ? 1 : 0, r2(p.x), r2(p.y), r2(p.z)); }
+    /** Where our thumb leads it: no oftener than NET.bend. */
+    leads(G, must = false) { const t = now(), p = G.goal; if (!must && (t - (this.leadAt || 0) < NET.bend || (this.leadTo && this.leadTo.distanceTo(p) < 0.25))) return; this.leadAt = t; (this.leadTo ||= new THREE.Vector3()).copy(p); this.tell('m', r2(p.x), r2(p.y), r2(p.z)); }
+    tookOff(G, how) { if (how === 'gone') return; const p = this.a.moves.take.at(G, _a); this.tell('L', how, r2(p.x), r2(p.y), r2(p.z)); }
+    piece(mv, a, b) { this.tell('w', mv.id, r2(mv.power || 1), r2(a.x), r2(a.z), r2(b.x), r2(b.z)); }
+    topple(i, d) { this.tell('S', i, r2(d.x), r2(d.z)); }
     _where(must = false) {
         const h = this.a.hero, b = h.body, p = b.position, v = b.velocity, t = now();
         const F = (h.wetT > 1.5 ? FLAG.wet : 0) | (h.mudT > 0 ? FLAG.mud : 0) | (h.burn ? FLAG.burn : 0) | (h.rootT > 0 ? FLAG.root : 0) | (h.blindT > 0 ? FLAG.blind : 0) | (h.held ? FLAG.held : 0);
@@ -272,14 +283,29 @@ export class Versus {
             case 'g': if (HOLDING.includes(x[1])) { this._drop(); m.states.hold(f, x[1], Math.max(0.1, Math.min(4, num(x[2]))), { dir: { x: num(x[3], 1), z: num(x[4], 1) }, by: hero, told: true }); } break;
             case 'f': m.states.free(f, ['thawed', 'shattered', 'melted', 'bent', 'broke free', 'up'].includes(x[1]) ? x[1] : 'up', null, true); break;
             case 'l': m.lose(f); break;
+            // They have hold of ours: it goes where their thumb goes, on this screen too.
+            case 'T': {
+                const at = _a.set(num(x[3], 60), num(x[4], 60), num(x[5], 60)).clone(), wave = !!x[2], q = this._ours(x[1], at, wave);
+                if (!q) { if (!again) (this.early ||= []).push({ x, at: now() }); return false; }
+                q.dead = false;
+                if (wave) { if (!m.waves.includes(q)) { m.waves.push(q); if (q.mesh) m.root.add(q.mesh); } q.x = at.x; q.z = at.z; } else { if (!m.shots.includes(q)) m.shots.push(q); q.p.copy(at); q.was.copy(at); }
+                const G = m.take.start(f, q, wave); if (this.goal && now() - this.goal.at < 0.5) G.goal.copy(this.goal.p);
+                break;
+            }
+            case 'm': { const G = m.take.of(f), p = new THREE.Vector3(num(x[1], 60), num(x[2], 60), num(x[3], 60)); this.goal = { p, at: now() }; if (G) G.goal.copy(p); break; }
+            case 'L': { this.early = this.early?.filter(q => q.x[0] !== 'T'); const G = m.take.of(f); if (G) { const p = _a.set(num(x[2], 60), num(x[3], 60), num(x[4], 60)); if (G.wave) { G.q.x = p.x; G.q.z = p.z; } else G.q.p.copy(p); m.take.let(G, x[1] === 'lost' ? 'lost' : 'let'); } break; }
+            case 'w': {
+                const [el, motion, stance] = String(x[1]).split('.'), L = FROM.includes(el) && Object.hasOwn(MOVES[el], String(motion)) ? MOVES[el][motion] : null, mv = L && Object.hasOwn(L, stance) ? L[stance] : null;
+                if (!mv || !draws(mv) || !hero.alive || !f.alive) return;
+                const a = { x: num(x[3], 40), z: num(x[4], 40) }, b = { x: num(x[5], 40), z: num(x[6], 40) }; if (Math.hypot(b.x - a.x, b.z - a.z) > 3) return;
+                m.drawn.piece(f, { ...scale(mv, Math.max(0.5, Math.min(3, num(x[2]) || 1))), el, id: x[1] }, a, b, m.walls.filter(w => w.by === f && !w.line && w.mv.el === el).pop() || null);
+                break;
+            }
+            case 'S': { const i = num(x[1]) | 0, d = new THREE.Vector3(num(x[2], 1), 0, num(x[3], 1)); if (A.topple.posts[i] && d.lengthSq() > 0.1) A.topple.fell(f, i, d.normalize()); break; }
             case 't': {
                 // Ours, sent back by them: the nearest of that name, from where they had it.
-                const at = _a.set(num(x[2]), num(x[3]), num(x[4])).clone();
-                let s = null;
-                for (const q of m.shots) if (q.by === hero && q.mv.name === x[1] && (!s || q.p.distanceTo(at) < s.p.distanceTo(at))) s = q;
-                s ||= this.gone?.filter(q => q.mv.name === x[1]).pop();                  // it is over on this screen: the last one of that name
+                const at = _a.set(num(x[2]), num(x[3]), num(x[4])).clone(), s = this._ours(x[1], at);
                 if (!s) { if (!again) (this.early ||= []).push({ x, at: now() }); return false; }      // not thrown yet on this screen, the slower of the two: kept till it is (update)
-                if (this.gone) this.gone = this.gone.filter(q => q !== s);
                 if (!m.shots.includes(s)) m.shots.push(s);
                 s.dead = false; s.p.copy(at); s.was.copy(at); s.wall = null; s.life = Math.max(s.life, 2.2);
                 f.told = true; m._turn(s, f); f.told = false;
@@ -287,6 +313,14 @@ export class Versus {
                 break;
             }
         }
+    }
+    // The one of ours they mean: of that name, the nearest to where they had it; or, over already on this screen, the last one of that name.
+    _ours(name, at, wave = false) {
+        const m = this.a.moves, d = q => wave ? Math.hypot(q.x - at.x, q.z - at.z) : q.p.distanceTo(at); let s = null;
+        for (const q of wave ? m.waves : m.shots) if (q.by === this.a.hero && q.mv.name === name && (!s || d(q) < d(s))) s = q;
+        s ||= this.gone?.filter(q => q.mv.name === name && !q.p === wave).pop() || null;
+        if (s && this.gone) this.gone = this.gone.filter(q => q !== s);
+        return s;
     }
     _drop() { const f = this.rival; if (f?.holding) { this.a.moves.letGo(f.holding); f.holding = null; } }
 
@@ -320,8 +354,8 @@ export class Versus {
         const G = A.moves.great.of(A.hero); if (G && G.phase === 'led' && t - (this.greatAt || 0) > 0.25) { this.greatAt = t; this.tell('P', r2(G.P.x), r2(G.P.z)); }
         // Ours that have just gone: the other may yet say they turned one.
         this.gone = (this.gone || []).filter(s => t - s.goneAt < NET.recall);
-        for (const s of this.mineNow || []) if (!A.moves.shots.includes(s) && !this.gone.includes(s)) { s.goneAt = t; this.gone.push(s); }
-        this.mineNow = A.moves.shots.filter(s => s.by.hero);
+        for (const s of this.mineNow || []) if (!A.moves.shots.includes(s) && !A.moves.waves.includes(s) && !this.gone.includes(s)) { s.goneAt = t; this.gone.push(s); }
+        this.mineNow = [...A.moves.shots, ...A.moves.waves].filter(s => s.by.hero);
         this.early = (this.early || []).filter(q => t - q.at < NET.recall && this._do(q.x, true) === false);
         if (f?.holding) { if (f.alive && !f.held && !over && A.hero.alive) A.moves.holding(f.holding, dt); else this._drop(); }
         if (f?.held && f.free && f.held.t > 0.6) A.moves.states.free(f, 'up', null, true);           // that word went missing

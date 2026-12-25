@@ -32,7 +32,8 @@ const SHOTS = path.join(__dirname, 'shots');
     await ev(() => localStorage.clear());
     await page.reload({ waitUntil: 'domcontentloaded' });
     await wait(2500);
-    const a = await page.screenshot(); await wait(1500); const b = await page.screenshot({ path: path.join(SHOTS, 'ui-title.png') });
+    // By what it has drawn, not by the clock: a busy machine can go a second and a half without a frame, and then nothing has moved.
+    const a = await page.screenshot(); await wait(1500); await ev(() => new Promise(r => { let n = 0; const f = () => ++n < 12 ? requestAnimationFrame(f) : r(); requestAnimationFrame(f); })); const b = await page.screenshot({ path: path.join(SHOTS, 'ui-title.png') });
     check(!a.equals(b) && b.length > 120000, `the title is a live scene (${b.length} bytes, moving: ${!a.equals(b)})`);
     const silent = await sound(x => x.on);
     await page.click('#title-menu button:has-text("Controls")');

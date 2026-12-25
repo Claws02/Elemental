@@ -72,7 +72,8 @@ Every one of the eighty was held against what a body would do to make it (2026-1
 |---|---|
 | A shot | bends, lifts, stops, comes back; flies slower while led |
 | A wave, a wheel, a rolling boulder | turns; slows and comes back |
-| Something falling, a ring, a wall, a pillar still gathering | drifts, slides |
+| Something falling, a ring, a pillar still gathering | drifts, slides |
+| A wall just raised, an Ice Ring | goes on along the line you draw (D-045) |
 | A whip | is kept going, and swung: it strikes again, for less |
 | A breath | is turned, once |
 | You (rushing, leaping, diving) | turn, climb, drift |
@@ -107,6 +108,21 @@ The match → *My moves*. Every stroke is a row, every way to stand a column, an
 
 What they do that the others don't: **split** on the way · **come back** through whoever is in between · **skip** along the ground, under a jump · **wait** over your shoulders, then go one by one · **lie there** until somebody steps on them (they glint, and a ring of light goes out from them; the one who laid it can walk over it) · **walk** from you to them and one past · come **from both sides** · **drain** · **hide** you · **pull** (a push the other way).
 
+## What else the thumb can take hold of (D-045)
+
+**Take theirs.** Put your thumb on what they threw while it is in the air. It is yours, and hangs there.
+- Move, and it goes with your thumb: up the screen is further away. Drag it onto somebody and it strikes them. Let go, and it flies at whoever threw it.
+- Anything can be taken: a shot of any element, a boulder rolling, a wave, what falls from the sky. What was thrown together comes together.
+- A dashed ring shows what you can take. It uses breath while you hold it; hurt badly or frozen, you drop it.
+
+**Draw it.** Make a wall (stone, fire, wind) or an Ice Ring, keep your thumb down, and draw. It goes on from its end along your line, 13 m at most: up is away from you. Round them, across their way, back round yourself.
+- Each step is a piece of the same wall with a third of its strength. Stone coming up under somebody throws them aside. Ice catches whoever stands there, once, and leaves the ground slick.
+
+**Bring down a stone.** Rest your thumb on one of the standing stones until it shakes. Drag to point it: marks on the ground show where it will lie. Let go.
+- Whoever is under it is struck down (30). Two blocks lie there and two roll on into the ring. They stop shots and people for the rest of the round. Five stones in a round, whoever brings them down. A tap on one is still a tap.
+
+**Where:** `Take.js`, `Drawn.js`, `Topple.js`, and TAKE, DRAW, TOPPLE in `data/training.js` (every number).
+
 ## Great moves (D-043)
 
 Right above the crosshair is a sign, of whatever element you used last. Hitting, being hit and answering fill it. Whole, it lights up:
@@ -125,7 +141,7 @@ Right above the crosshair is a sign, of whatever element you used last. Hitting,
 - **It takes things up.** Lead a storm over fire: a Firestorm. Over water: a Waterspout. The hand over fire: a Molten Hand. The river over ice: a Winter River, which freezes where it breaks.
 - **Two can meet.** Bring yours between you and theirs. The elements settle it, and which came harder.
 - **You stand still while you lead it.** Struck for 18, you lose it. That is the way to stop theirs; so is running, a ride, a guard, or your own.
-- It takes a while: about a minute of hard fighting, two if you hang back, and it goes with you from round to round. The ring round it is marked in thirds, and each is told by a chime. In Practice it fills by itself in 25 seconds.
+- It takes a while: about a minute of hard fighting, two if you hang back, and it goes with you from round to round. The ring round it is marked in thirds, and each is told by a chime. In Practice it fills by itself in 25 seconds. A bot keeps a whole one for a while (normal 4 to 14 s, hard 2 to 8 s), then raises it at its first free moment, and not at you while you are out past the stones.
 - It shows on whoever has it: motes drawn up past them from a third on, and two bands of their element going round them once it is whole.
 - Until it is whole it takes no finger, and its flare never does: a stroke over or beside it is still a stroke.
 

@@ -8,6 +8,7 @@
 //   over each enemy  their name and health; a ring round the one locked
 //   top left, right  your elements, and who you are against: either opens the match (Setup.js); the gear, its drawer
 // ============================================================
+import { THREE } from '../engine/lib.js';
 import { ELEMENT } from '../art/Palette.js';
 import { ELEMENTS, GREAT, OPPONENTS, WARN } from '../data/training.js';
 import { icon } from '../ui/Icons.js';
@@ -16,7 +17,7 @@ import { elementsOf } from './Motions.js';
 import { Setup } from './Setup.js';
 import { colour, el, glyph } from './Draw.js';
 
-const STROKE = { tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20', down: 'M60 15L62 105', back: 'M105 60h-90', leant: 'M42 105L98 26', rise: 'M14 86L104 40', fall: 'M14 38L104 84', wide: 'M114 60a54 54 0 1 1 -9-30' };
+const STROKE = { around: 'M78 88C108 74 104 22 62 20C34 19 24 40 30 58', tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20', down: 'M60 15L62 105', back: 'M105 60h-90', leant: 'M42 105L98 26', rise: 'M14 86L104 40', fall: 'M14 38L104 84', wide: 'M114 60a54 54 0 1 1 -9-30' };
 const DRAWS = { back: 'side', leant: 'up', rise: 'side', fall: 'side', wide: 'circle' };
 
 const LOCK_HOLD = 350;            // ms
@@ -31,6 +32,7 @@ export class Panel {
             <div class="tr-veil" aria-hidden="true"></div>
             <div class="tr-tags"></div>
             <div class="tr-now" aria-hidden="true"></div>
+            ${'<div class="tr-take" aria-hidden="true" style="display:none"></div>'.repeat(3)}
             <div class="tr-list" aria-hidden="true"></div>
             <div class="tr-combo" role="status"><b></b><span></span></div>
             <div class="tr-coach" role="status"><small></small><b></b><span></span><button type="button">Skip</button></div>
@@ -189,6 +191,7 @@ export class Panel {
             g.ring.style.display = c ? '' : 'none';
             if (c) g.ring.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, -50%)`;
         }
+        this._takes();
         this.$('.tr-lock').classList.toggle('on', t.on);
         this.$('.tr-lock').classList.toggle('off', t.set.lock === 'off');
         this.$('.tr-lock').setAttribute('aria-pressed', String(t.set.lock === 'on'));
@@ -204,6 +207,15 @@ export class Panel {
         if (key === this.listKey) return;
         this.listKey = key;
         this.$('.tr-list').innerHTML = list.map(q => `<p style="--rune:${colour(q.el)}">${q.name}${q.rank ? `<i>${PIPS[q.rank]}</i>` : ''}${q.combo ? `<em>${q.combo}</em>` : ''}${glyph(q.motion)}</p>`).join('');
+    }
+    // A ring round what of theirs is in the air, near enough: put your thumb there, and it is yours.
+    _takes() {
+        const t = this.t, on = t.on && t.set.rings === 'on' && !t.over && t.moves.take.can(t.hero), p = t.hero.body.position;
+        // Yours already: one ring, whole, on what you hold. Thrown together, one ring for all of them.
+        const G = t.moves.take.of(t.hero), had = new Set();
+        const all = G ? [{ q: G.q, p: t.moves.take.at(G, new THREE.Vector3()) }] : on ? t.moves.take.all(t.hero).sort((a, b) => a.p.distanceToSquared(p) - b.p.distanceToSquared(p)).filter(o => { const k = o.q.mv.tale || o.q; return !had.has(k) && had.add(k); }).slice(0, 3) : [];
+        this.takes ||= [...this.root.querySelectorAll('.tr-take')];
+        this.takes.forEach((e, i) => { const o = all[i], s = o && t._glass(o.p), was = e.style.display; e.style.display = s ? '' : 'none'; if (!s) return; e.classList.toggle('held', !!G); e.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`; const el = o.q.look === 'ice' ? 'water' : o.q.mv.el; if (e.dataset.el !== el || was) { e.dataset.el = el; e.style.setProperty('--rune', colour(el)); } });
     }
     dispose() { clearTimeout(this.sayT); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; clearTimeout(this.holdT); this.setup.dispose(); document.getElementById('hud').classList.remove('arena'); this.root.remove(); }
 }

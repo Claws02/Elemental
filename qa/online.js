@@ -123,9 +123,35 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
 
     // How it was swung goes with it: theirs is as hard, and comes round from the same side.
     await fresh();
-    const swung = b.ev(async () => { const m = __EL.lab.moves, c = m.cast; return new Promise(r => { m.cast = function (by, mv, t, o) { const x = c.call(this, by, mv, t, o); if (!by.hero) { m.cast = c; r({ w: by.casting?.mv.w, s: by.casting?.mv.s, lean: by.casting?.mv.lean, dmg: by.casting?.mv.dmg }); } return x; }; setTimeout(() => { m.cast = c; r(null); }, 9000); }); });
+    const swung = b.ev(async () => { const m = __EL.lab.moves, c = m.cast; return new Promise(r => { const over = setTimeout(() => { m.cast = c; r(null); }, 9000); m.cast = function (by, mv, t, o) { const x = c.call(this, by, mv, t, o); if (!by.hero) { m.cast = c; clearTimeout(over); r({ w: by.casting?.mv.w, s: by.casting?.mv.s, lean: by.casting?.mv.lean, dmg: by.casting?.mv.dmg }); } return x; }; }); });      // the timer goes with it: left running, it unhooked a later check's ears
     const mine = await a.ev(() => { const L = __EL.lab; L.cast(L.hero, 'earth', 'up', 'still', L.target, { swing: { w: 1, s: 0.5, l: -0.8 } }); const q = L.hero.casting.mv; return { w: q.w, s: q.s, lean: q.lean, dmg: q.dmg }; }), theirSwing = await swung;
     check(theirSwing && theirSwing.w === 1 && theirSwing.s === 0.5 && theirSwing.lean === -0.8 && Math.abs(theirSwing.dmg - mine.dmg) < 0.3, `a move is as hard, and comes from the same side, on both screens (${JSON.stringify([mine, theirSwing])})`);
+
+    // Taken out of the air: B's thumb has A's fireball, leads it aside, and lets it go. A sees it held, and is hit by it.
+    await fresh();
+    const saw = a.ev(async () => { const L = __EL.lab, t = performance.now(); let held = 0; while (performance.now() - t < 12000) { const G = L.moves.take.list.find(g => g.by.net); if (G) held = Math.abs(G.q.p.x) > Math.abs(held) ? G.q.p.x : held; else if (held) break; await new Promise(r => requestAnimationFrame(r)); } return held; });
+    const holds = b.ev(async () => {
+        const L = __EL.lab, T = L.moves.take; for (let i = 0; i < 900; i++) { const o = T.all(L.hero).find(o => !o.wave && o.p.distanceTo(L.hero.at(o.p.clone())) < 6); if (o) { T.start(L.hero, o.q); break; } await new Promise(r => requestAnimationFrame(r)); }
+        const G = T.of(L.hero); if (!G) return null; const t = __EL.particles.t; while (T.list.includes(G) && __EL.particles.t - t < 1) { G.goal.set(3.5, L.hero.body.position.y + 1, L.hero.body.position.z * 0.7); L.versus.leads(G); await new Promise(r => requestAnimationFrame(r)); }
+        const x = G.q.p.x; T.let(G); return x;
+    });
+    await a.ev(() => { const L = __EL.lab; L.cast(L.hero, 'fire', 'tap', 'still', L.target); });
+    const [hx, sx] = [await holds, await saw], struck = await a.until(() => __EL.vitals.health < 99, null, 8000); await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(B.them - A.me) < 2; });
+    check(hx > 1.5 && sx > 1 && struck && B.me > 99 && Math.abs(B.them - A.me) < 2, `a shot taken out of the air is led aside on both screens (${hx?.toFixed(1)} · ${sx.toFixed(1)} m), and strikes whoever threw it (${A.me.toFixed(0)} · ${B.them.toFixed(0)})`);
+
+    // Drawn on: every step of B's wall is on A's screen, where B drew it.
+    await fresh();
+    await b.ev(() => { const L = __EL.lab; L.cast(L.hero, 'earth', 'up', 'back', L.target, { bend: { x: 0, y: 0, on: false, path: Array.from({ length: 9 }, (_, i) => ({ x: 1 + i * 0.6, y: i * 0.7 })) } }); });
+    const steps = p => p.ev(() => __EL.lab.moves.walls.filter(w => w.line).map(w => [+w.x.toFixed(1), +w.z.toFixed(1)]).sort((x, y) => x[0] - y[0])); let WA, WB;
+    await b.until(() => __EL.lab.moves.walls.some(w => w.line), null, 6000); await settle(async () => { [WA, WB] = [await steps(a), await steps(b)]; return WB.length > 4 && WA.length === WB.length; });
+    check(WB.length > 4 && WA.length === WB.length && WA.every((q, i) => Math.hypot(q[0] - WB[i][0], q[1] - WB[i][1]) < 0.3), `a wall drawn on one screen is drawn on the other (${WB.length} steps · ${WA.length})`);
+
+    // A standing stone brought down lies on both.
+    await fresh();
+    await a.ev(() => { const L = __EL.lab, P = L.topple; P.fell(L.hero, 2, P.toward(2)); });
+    const fallen = p => p.ev(() => ({ down: __EL.lab.topple.posts.map((p, i) => p.down ? i : -1).filter(i => i >= 0), blocks: __EL.lab.topple.blocks.map(b => [b.x, b.z]) })); let LA, LB;
+    await settle(async () => { [LA, LB] = [await fallen(a), await fallen(b)]; return LA.blocks.length === 4 && LB.blocks.length === 4; });
+    check(LA.down.join() === '2' && LB.down.join() === '2' && LA.blocks.length === 4 && LB.blocks.length === 4 && LA.blocks.every((q, i) => LB.blocks.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 1.6)), `a standing stone brought down on one screen lies in the same place on the other (${LA.blocks.length} blocks · ${LB.blocks.length})`);
 
     // A move of your own set is that move on their screen too; and a trap laid here goes off under them there.
     await fresh();

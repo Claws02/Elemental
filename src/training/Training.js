@@ -18,12 +18,14 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { GREAT, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS, STAGE, BLOW } from '../data/training.js';
+import { DRAW, TAKE, TOPPLE, GREAT, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS, STAGE, BLOW } from '../data/training.js';
 import { beat, elementFor, elementsOf, readMotion, readStance, nextInString, strokeEnd } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
 import { Moves } from './Moves.js';
 import { Stage } from './Stage.js';
 import { Hands } from './Hands.js';
+import { Topple } from './Topple.js';
+import { draws } from './Drawn.js';
 import { rankOf } from './Power.js';
 import { breathe, takes } from './Tempo.js';
 import { Panel } from './Panel.js';
@@ -55,6 +57,7 @@ class Training {
         this.moves = new Moves(g, this);
         this.hands = new Hands(this);
         this.stage = new Stage(this); this.fov = g.cam.baseFov; g.cam.baseFov = STAGE.fov;
+        this.topple = new Topple(this);
         this.moves.show();
         Renderer.warm([...this.moves.warm, ...this.stage.materials]);
         this.target = null; this.touch = null; this.holdOn = null; this.last = null; this.queued = null; this.told = false;
@@ -100,7 +103,7 @@ class Training {
     start(on = false) {
         const g = this.g, O = this.against, S = SKILL[this.set.skill], kept = on && !O.passive ? this.fighters.map(f => f.will || 0) : [];
         if (O.lessons) this.set.lock = 'on';
-        this.letGo(); this.moves.clear();
+        this.letGo(); this.moves.clear(); this.topple.stand();
         for (const f of this.fighters.slice(1)) if (g.creatures.all.includes(f.c)) g.creatures._remove(f.c);
         this.fighters = [this.hero];
         this.over = null; this.thumb = null; this.g.cam.play(null); this.unlock();
@@ -243,8 +246,10 @@ class Training {
         if (this.hero.leads) { this.touch = { spent: true }; return true; }
         // Held, a touch is a struggle; and in ice, the motion it makes may be the way out (release).
         if (this.hero.held) { this.moves.states.struggle(this.hero); this.touch = { grip: true, pts: [{ x, y }], far: 0, still: 0 }; return true; }
-        // What is flying at you, under the finger: caught, and from here on the game's own (Hands.js).
-        if (!this.live && this.hands.press(x, y)) { this.letGo(); this.touch = null; this.passing = true; return true; }
+        // Locked on, what is in the air under the finger is yours, and the finger leads it (Take.js).
+        if (this.target && this._take(x, y)) return true;
+        // With targeting off, it is caught, and from here on the game's own (Hands.js).
+        if (!this.live && !this.target && this.hands.press(x, y)) { this.letGo(); this.touch = null; this.passing = true; return true; }
         if (!this.target) {
             const f = this.set.lock === 'off' || this.g.channel.held ? null : this._under(x, y, CAST.pickPx);
             // A wall in the way: a flick cuts it, a tap is still a tap on whoever is behind it.
@@ -258,6 +263,9 @@ class Training {
         const t = performance.now();
         if (this.target) this.moves.chains.begin(this.hero, this.target);
         this.touch = { pts: [{ x, y, t: at }], t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t };
+        // A standing stone under it: rest there, and it is the stone you have hold of (Topple.js).
+        const i = this.topple.can(this.hero) ? this.topple.at(x, y) : -1;
+        if (i >= 0) this.touch.stone = i;
         return true;
     }
     second() { return true; }                // a stray finger means nothing
@@ -269,6 +277,8 @@ class Training {
         if (!t) return this.on;
         if (t.spent) return true;
         if (t.ride) { this._thumb(t.ride, x, y); return true; }
+        if (t.take) { t.take.x = x; t.take.y = y; return true; }
+        if (t.fell) { this._point(t.fell, x, y); return true; }
         if (t.lead) { this._lead(t.lead, x, y); return true; }
         const l = t.pts[t.pts.length - 1], had = t.pts.length;
         // It stopped a moment, and goes on: that was the move, and this leads it.
@@ -292,6 +302,8 @@ class Training {
         this.panel.trail(null);
         if (t.spent) return true;
         if (t.ride) { this.moves.rides.off(this.hero, 'let'); return true; }
+        if (t.take) { const G = this.moves.take.of(this.hero); if (G) this.moves.take.let(G); return true; }
+        if (t.fell) { const h = t.fell; this.topple.let(h); return true; }
         if (t.lead && !this.holdOn) { this._unlead(); return true; }
         if (this.holdOn) { this.letGo(); return true; }
         if (r.x !== undefined) t.pts.push({ x: r.x, y: r.y, t: r.t ?? performance.now() });
@@ -309,23 +321,90 @@ class Training {
         const m = readMotion(pts);
         if (m === 'tap' && this.set.movement === 'off' && !this.hero.ready) { t.spent = true; return; }
         this._leading(t, at);
-        this.motion(m, t.air ? 'air' : this.stance, t.at, { ...this._swing(pts, m), bend: this.bend });
+        const mv = this.motion(m, t.air ? 'air' : this.stance, t.at, { ...this._swing(pts, m), bend: this.bend });
+        if (mv && draws(mv)) t.lead.drew = true;                // the whole line shows, from the start: it is made of that
         this._lead(t.lead, x, y);
     }
     // How the stroke was made, beside which one it was: { way, swing } for Moves.cast.
     _swing(pts, m) { if (this.set.swing === 'off') return { way: m === 'tap' ? 0 : _side(pts) }; const g = readSwing(pts, m, this.mine, true); return { way: g.way, swing: g }; }
     // From here on, whatever `t` does leads.
-    _leading(t, at) { this._unlead(); this.bend = { x: 0, y: 0, on: true }; t.lead = { x: at.x, y: at.y }; if (this.live) this.versus.bent(this.bend); return this.bend; }
+    _leading(t, at) { this._unlead(); this.bend = { x: 0, y: 0, on: true, path: [] }; t.lead = { x: at.x, y: at.y, x0: at.x, y0: at.y, line: [{ x: at.x, y: at.y }] }; if (this.live) this.versus.bent(this.bend); return this.bend; }
     _lead(a, x, y) {
         const B = this.bend, T = STEER.px; if (!B) return;
         // Its middle follows a long reach, so turning back is as quick as setting out.
         const dx = x - a.x, dy = y - a.y, l = Math.hypot(dx, dy); if (l > T) { a.x = x - dx / l * T; a.y = y - dy / l * T; }
         B.x = (x - a.x) / T; B.y = (a.y - y) / T;
+        // The whole line of it, in metres: what is drawn follows that, not only which way the thumb leans (Drawn.js).
+        const q = a.line.at(-1); if (Math.hypot(x - q.x, y - q.y) > 5 && Math.hypot(x - a.x0, y - a.y0) > DRAW.from) { a.line.push({ x, y }); B.path.push({ x: (x - a.x0) / DRAW.px, y: (a.y0 - y) / DRAW.px }); }
         if (Math.hypot(B.x, B.y) > 0.5) this.coach?.did('steer');
-        this.panel.trail([{ x: a.x, y: a.y }, { x, y }], this.hero.used);
+        if (this.moves.drawn.drawing(this.hero)) a.drew = true;
+        this.panel.trail(a.drew ? a.line : [{ x: a.x, y: a.y }, { x, y }], this.hero.used);
         if (this.live) this.versus.bent(B);
     }
     _unlead() { const B = this.bend; if (!B) return; B.on = false; B.x = B.y = 0; this.bend = null; this.panel?.trail(null); if (this.live) this.versus.bent(B); }
+    // ---- what is not yours, in your hand: a shot of theirs, a standing stone (D-045) -----------------------------
+
+    // The nearest of theirs in the air under the finger: yours. → true if there was one
+    _take(x, y) {
+        const T = this.moves.take; if (!T.can(this.hero) || this.over) return false;
+        let best = null, bd = 1;
+        for (const o of T.all(this.hero)) { const s = this._glass(o.p); if (!s) continue; const d = Math.hypot(s.x - x, s.y - y) / (TAKE.pickPx + s.k * (o.wave ? 1.1 : o.q.r)); if (d < bd) { bd = d; best = o; } }
+        if (!best) return false;
+        this.letGo(); this.queued = null; this.panel.trail(null);
+        this.touch = { take: { x, y, x0: x, y0: y } };
+        const G = T.start(this.hero, best.q, best.wave); this._leads(true);
+        return !!G;
+    }
+    /** Where p is on the glass, and k px to a metre there. */
+    _glass(p) { const cam = this.g.cam.cam; _v.copy(p); const d = _v.distanceTo(cam.position); _v.project(cam); return _v.z > 1 ? null : { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight, k: innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * Math.max(0.5, d)) }; }
+    // What is held goes under the finger.
+    _leads(now = false) {
+        const a = this.touch?.take, G = a && this.moves.take.of(this.hero); if (!G) return;
+        const cam = this.g.cam.cam, o = cam.position, y = Math.min(innerHeight - 4, a.y - TAKE.lift);
+        _f.set(a.x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(cam).sub(o).normalize();
+        // Over one of them, it is them: from this low an eye a hand's breadth on the glass is five metres of ground.
+        if (Math.hypot(a.x - a.x0, a.y - a.y0) > TAKE.onto) a.gone = true;          // (it was in front of them when you took it)
+        const on = a.gone && this._under(a.x, a.y, TAKE.onto) || a.gone && this._under(a.x, y, TAKE.onto);
+        if (on) { on.at(G.goal); if (this.live) this.versus.leads(G, now); return; }
+        // Under the finger, as far off as it was when you took it: up the glass is further, down is nearer. Never into the ground.
+        const at = this.moves.take.at(G, _v); a.d ??= at.distanceTo(o);
+        const ground = this.g.player.position.y - 0.4, t = Math.min(TAKE.far, Math.max(TAKE.near, a.d + (a.y0 - a.y) * TAKE.deep), _f.y < -0.01 ? (o.y - ground) / -_f.y : TAKE.far);
+        G.goal.copy(o).addScaledVector(_f, t); G.goal.y = Math.min(G.goal.y, ground + TAKE.high);
+        if (this.live) this.versus.leads(G, now);
+    }
+    onTake(by, G) {
+        if (!by.hero) { if (!G.back.hero) return; this.panel.say('They took it!', G.q.mv.el, G.q.mv.name); return; }
+        const mv = G.q.mv; this.panel.say('Yours!', mv.el, mv.name); this._answered(by); this.coach?.did('take'); if (this.live) this.versus.took(G);
+        if (!this.took) { this.took = true; if (!this.coach) this.panel.hint('It goes where your thumb goes. Let go, and it flies at them.'); }
+    }
+    onTakeOver(by, G, how) {
+        if (!by.hero) return;
+        if (this.touch?.take) this.touch = how === 'let' ? null : { spent: true };
+        this.hero.restT = Math.max(this.hero.restT, TEMPO.hold.rest * 0.6);
+        if (this.live) this.versus.tookOff(G, how);
+        if (how === 'spent' && this.hero.breath <= 0) this.spent();
+    }
+    onDraw(by) { if (by.hero) this.coach?.did('draw'); }
+    onPiece(by, mv, a, b) { if (by.hero && this.live) this.versus.piece(mv, a, b); }
+    // The finger has rested on a standing stone: it has hold of it.
+    _grip(t) {
+        if (!this.topple.can(this.hero) || this.topple.posts[t.stone].down) { delete t.stone; return; }
+        const { x, y } = t.pts.at(-1); this.queued = null; this.panel.trail(null);
+        t.fell = Object.assign(this.topple.grip(this.hero, t.stone, this.topple.toward(t.stone, this.target)), { x, y });
+        this.panel.say('It\u2019s loose', 'earth', 'drag to point it, let go to bring it down', 1.6);
+    }
+    // Which way the thumb has gone from where it took hold, on the ground: up is away from you.
+    _point(h, x, y) {
+        const dx = x - h.x, dy = h.y - y, l = Math.hypot(dx, dy); if (l < TOPPLE.aim) return;
+        const cy = this.g.cam.yaw, s = Math.sin(cy), c = Math.cos(cy);
+        h.d.set((dx * c - dy * s) / l, 0, (-dx * s - dy * c) / l);
+        this.panel.trail([{ x: h.x, y: h.y }, { x, y }], 'earth');
+    }
+    onTopple(by, i, d) {
+        this.panel.trail(null);
+        if (!by.hero) { this.panel.say('A stone is coming down!', 'earth', '', 1.4); return; }
+        this.hero.restT = Math.max(this.hero.restT, TEMPO.heavy.rest); this.coach?.did('topple'); if (this.live) this.versus.topple(i, d);
+    }
     _elementOf(m) { return elementFor(this.home, m, this.hero.used); }
 
     get stance() { return readStance(this.g.input.moveVector(), this.g.player.grounded ? 0 : this.hero.height); }
@@ -366,6 +445,12 @@ class Training {
     moveOf(el, motion, stance, f = this.hero) { return moveAt(f.hero ? this.chosen : f.moves, el, motion, stance); }
     cast(by, el, motion, stance, target, o = {}) { const mv = this.moveOf(el, motion, stance, by); this.moves.cast(by, mv, target, o); if (by.hero && this.live) this.versus.cast(mv.id, o.dir, by.casting?.mv.way ?? 1, o.swing); return mv; }
 
+    // Is what `m` makes now something the thumb goes on drawing? Then a rest after it is only a breath before the line.
+    _draws(m, air) {
+        const off = this.set.movement === 'off'; if (off && m !== 'down') return false;
+        const q = off ? this.last?.motion || 'tap' : m, el = this._elementOf(q);
+        return draws(this.moveOf(el, q, off ? 'back' : air ? 'air' : this.stance));
+    }
     /** The finger stayed down after motion `m`: its element, kept up. */
     startHold(m) {
         if (!this.target || this.over || (m === 'down' && this.set.movement === 'off') || !this.hero.ready || this.hero.winded) return;
@@ -461,7 +546,7 @@ class Training {
     onEnding(f, el, E) { if (f.hero) { this.panel.say(E.name, el); if (this.live) this.versus.cast(`${el}.up.ride`); } }
     /** What a deed opened has just been used. */
     onEdge(f, id) { if (f.hero) this.panel.combo(MASTERY[id].name, []); }
-    letGo() { this._unlead(); if (this.hero.ride) this.moves.rides.off(this.hero, 'lost'); if (this.holdOn) { this.moves.letGo(this.holdOn); this.holdOn = null; if (this.live) this.versus.held(null); this.hero.restT = TEMPO.hold.rest; } }
+    letGo() { this._unlead(); const G = this.moves.take.of(this.hero); if (G) this.moves.take.let(G); for (const h of this.topple.holds.filter(h => h.by === this.hero)) this.topple.drop(h); if (this.hero.ride) this.moves.rides.off(this.hero, 'lost'); if (this.holdOn) { this.moves.letGo(this.holdOn); this.holdOn = null; if (this.live) this.versus.held(null); this.hero.restT = TEMPO.hold.rest; } }
     /** The breath has gone out of something held. */
     spent() { this.panel.say('Out of breath', null, 'slower until the ring fills'); this.sound('gust'); }
     /** Whatever is in the hands, by motion or by the game's own controls, is dropped: the hero has been taken hold of. */
@@ -533,6 +618,9 @@ class Training {
     focus() {
         const V = this.moves.great.view();
         if (V) { const p = this.g.player.position, k = this.hero.leads ? 1.15 : 0.8; return _f.set(p.x + (V.at.x - p.x) * k, p.y + 1.6 + (V.at.y - p.y - 1.6) * k, p.z + (V.at.z - p.z) * k); }
+        // A stone coming down: some way over to it.
+        const F = this.topple.view(this.hero);
+        if (F) { const p = this.g.player.position, d = Math.hypot(F.x - p.x, F.z - p.z), k = Math.min(1, 9 / Math.max(1, d)) * F.k; return _f.set(p.x + (F.x - p.x) * k, p.y + 1.6 + 1.6 * F.k, p.z + (F.z - p.z) * k); }
         if (!this.target) return null;
         const p = this.g.player.position, q = this.target.at(_f), d = Math.hypot(q.x - p.x, q.z - p.z), k = Math.min(1, CAM.reach / Math.max(0.1, d));
         return _f.set(p.x + (q.x - p.x) * k, p.y + 1.6 + (q.y - p.y - 1.6) * Math.max(k, 0.7), p.z + (q.z - p.z) * k);
@@ -560,14 +648,18 @@ class Training {
         if (this.asked > 0 && (this.asked -= dt) <= 0) this.panel.setup.match();
         this.hands.update(dt);
         this.stage.update(dt);
-        this.moves.update(dt);
+        this.moves.update(dt); this.topple.update(dt);
         // The thumb resting: a hold. Over a few frames too: one long frame is not a rest.
         const t = this.touch, now = performance.now();
-        if (t && !t.spent && !t.grip && !t.lead && !this.holdOn && this.target && this.hero.ready && ++t.still > 3) {
+        // Something of theirs comes by where the finger already is.
+        if (t?.pts && !t.spent && !t.grip && !t.lead && !t.take && !t.fell && !this.holdOn && this.target && t.far < MOTION.tapPx && now - t.t0 < TAKE.grace) this._take(t.pts[0].x, t.pts[0].y);
+        this._leads();
+        if (t && t.stone !== undefined && !t.spent && !t.lead && !t.fell && !this.holdOn && t === this.touch && t.far < MOTION.tapPx && now - t.t0 > TOPPLE.holdMs && ++t.still > 3) this._grip(t);
+        if (t && t === this.touch && !t.spent && !t.grip && !t.lead && !t.take && !t.fell && t.stone === undefined && !this.holdOn && this.target && this.hero.ready && ++t.still > 3) {
             if (!t.beat && (t.far < MOTION.tapPx ? now - t.t0 > MOTION.beatMs : now - t.moved > MOTION.pauseMs && beat(t.pts))) t.beat = { ...(t.rest || t.pts[0]) };
             // A thumb that rested may be about to lead: it has a few frames for that, however slow they are.
             if (t.beat) t.waited = (t.waited || 0) + 1;
-            if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs && t.waited > MOTION.waits : now - t.moved > MOTION.restMs) this.startHold(readMotion(t.pts));
+            if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs && t.waited > MOTION.waits : now - t.moved > MOTION.restMs) { const m = readMotion(t.pts), p = t.pts.at(-1); if (t.far >= MOTION.tapPx && this._draws(m, t.air)) this._took(t, t.pts, p, p.x, p.y); else this.startHold(m); }
         }
         if (this.holdOn) { breathe(this.hero, (TEMPO.hold.cost + TEMPO.back) * dt); this.moves.holding(this.holdOn, dt); if (this.hero.breath <= 0) { this.letGo(); if (this.touch) this.touch.spent = true; this.spent(); } }
         if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; else if (this.hero.ready) { const { m, meant, at, o } = this.queued; this.queued = null; this.motion(m, meant, at, o); } }
@@ -624,7 +716,7 @@ class Training {
         removeEventListener('keydown', this._key);
         this.letGo();
         this.hands.dispose();
-        this.moves.dispose(); this.stage.dispose(); this.g.cam.baseFov = this.fov;
+        this.moves.dispose(); this.topple.dispose(); this.stage.dispose(); this.g.cam.baseFov = this.fov;
         this.panel.dispose();
         this.g.vitals.soften = null;
     }
