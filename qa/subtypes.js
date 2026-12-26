@@ -83,6 +83,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     if (want('sign')) {
         await ev(() => setup({ element: 'air' }));
         await ev(() => { window.__c = []; const m = __EL.lab.moves, c = m.cast; m.cast = function (by, mv, ...a) { if (by.hero) window.__c.push(mv.id); return c.call(this, by, mv, ...a); }; });
+        await ev(() => until(() => document.querySelector('.tr-sign').getBoundingClientRect().width > 0));          // it comes with the lock, a frame later
         const sign = await ev(() => { const b = document.querySelector('.tr-sign').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }), else_ = [[560, 180], [561, 181]], rest = () => page.waitForTimeout(150);
         const made = async f => { await ev(async () => { await fresh(8); window.__c.length = 0; const L = __EL.lab; L.armed = false; L.lock(L.nearest(L.hero)); }); await f(); await ev(() => until(() => window.__c.length, 1.5)); return ev(() => window.__c.slice()); };
         const from = {};
@@ -94,7 +95,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         check(down[0] === 'air.down.lightning', `a tap on it, then a swipe down (${js(down)})`);
         const after = await made(() => touch(else_, 60)), off = await made(async () => { await touch([sign, sign], 60); await rest(); await touch([sign, sign], 60); await rest(); await touch(else_, 60); });
         check(after.length && !/lightning/.test(after[0]) && off.length === 1 && !/lightning/.test(off[0]), `the one after is an ordinary one again, and a second tap on the sign puts it out (${js([after, off])})`);
-        const none = await made(async () => { await ev(() => { __EL.lab.hero.breath = 0.12; }); await touch(line(sign, 130, 92), 120); });
+        const none = await made(async () => { await ev(() => { window.__out = setInterval(() => { __EL.lab.hero.breath = 0.12; }, 4); }); await touch(line(sign, 130, 92), 120); }); await ev(() => clearInterval(window.__out));          // (it comes back by itself: held there for as long as a slow machine takes)
         check(!none.some(n => /lightning/.test(n)), `with no breath for one, none is made (${js(none)})`);
         const seen = await ev(async () => {
             const L = __EL.lab, P = document.querySelector('.tr-list'), names = () => [...P.querySelectorAll('p')].filter(p => p.offsetParent).map(p => p.textContent.trim());
