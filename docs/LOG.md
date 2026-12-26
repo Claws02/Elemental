@@ -10,6 +10,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Probes:** a touch that went down, waited for the page and then moved now sparks on a slow machine, so they go down and set off together, as a thumb does.
 - **Changed with it:** keeping an element up comes later (1.1 s and no longer 0.4) while there is breath for a special move; without it, as before.
 - **Mended:** `tricks:worth` compared classes of moves on three casts each at somebody who walked by chance, and failed on one run in a few. They walk the same way for every move now, and each half of the check gets as many strong and weak ones.
+- **Mended:** what falls in many pieces (Crystal Rain, Falling Stones, Downpour, Hail) was scattered by chance alone, and the same move on somebody standing still hit once or six times. The pieces are dealt out evenly now, over the same ground.
 - **Moved:** Lavafall and Great Icicle land as wide as the ordinary moves from above (3 and 2.8 m, from 2.5 and 2.3). The same check showed them missing two walkers in three.
 - **Verified:** `subtypes:spark` by real touch (all five, each at once and held; led; kept still; no breath; what shows), the Lessons for every element, steering, taking hold, swinging, a duel between two browsers.
 - **Not verified:** a real thumb. Whether 0.32 s is right is `PLAYTEST_17.md`.
