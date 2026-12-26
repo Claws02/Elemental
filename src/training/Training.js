@@ -276,7 +276,7 @@ class Training {
         this.letGo();
         const t = performance.now();
         if (this.target) this.moves.chains.begin(this.hero, this.target);
-        this.touch = { pts: [{ x, y, t: at }], t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t };
+        this.touch = { pts: [{ x, y, t: at }], down: at, t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t };
         // A standing stone under it: rest there, and it is the stone you have hold of (Topple.js).
         const i = this.topple.can(this.hero) ? this.topple.at(x, y) : -1;
         if (i >= 0) this.touch.stone = i;
@@ -301,6 +301,8 @@ class Training {
         const p = t.pts.at(-1); t.sub = true; t.lit = now; t.shown = 0; t.beat = null; t.pts = [{ x: p.x, y: p.y, t: now }]; t.far = 0; t.rest = null;          // (the stroke begins here)
         this.sound('spark'); this.g.haptics?.impact('LIGHT', 'spark');
     }
+    // By the clock on the touches themselves it was quicker than that, and only the phone was slow to hear of it: an ordinary one after all.
+    _late(t, at) { if (at - t.down >= SPECIAL.holdMs) return; t.sub = false; t.t0 = performance.now(); t.rested = t.still = 0; }
     /** `way`: every place the thumb passed since the last frame, so a quick circle is still a circle when frames are long. */
     drag(x, y, way = [], at = performance.now()) {
         const t = this.touch;
@@ -315,6 +317,7 @@ class Training {
         const l = t.pts[t.pts.length - 1], had = t.pts.length;
         // It stopped a moment, and goes on: that was the move, and this leads it.
         if (t.beat && !t.grip && !(t.sub && t.far < MOTION.tapPx) && Math.hypot(x - t.beat.x, y - t.beat.y) > MOTION.restPx) { this._took(t, t.pts, t.beat, x, y); return true; }
+        if (t.sub && t.far < MOTION.restPx) this._late(t, way[0]?.timeStamp ?? at);
         if (t.sub && t.far < MOTION.restPx) t.pts[0].t = (way[0]?.timeStamp ?? at) - 16;          // it was only waiting: the stroke's time runs from when it sets off
         for (const e of way) { t.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); t.far = Math.max(t.far, Math.hypot(e.clientX - t.pts[0].x, e.clientY - t.pts[0].y)); }
         t.pts.push({ x, y, t: at });
@@ -339,6 +342,7 @@ class Training {
         if (t.fell) { const h = t.fell; this.topple.let(h); return true; }
         if (t.lead && !this.holdOn) { this._unlead(); return true; }
         if (this.holdOn) { this.letGo(); return true; }
+        if (t.sub && t.far < MOTION.restPx) this._late(t, r.t ?? performance.now());
         if (r.x !== undefined) t.pts.push({ x: r.x, y: r.y, t: r.t ?? performance.now() });
         const m = readMotion(t.pts);
         if (t.grip) { this._getOut(m); return true; }

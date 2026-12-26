@@ -11,6 +11,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Changed with it:** keeping an element up comes later (1.1 s and no longer 0.4) while there is breath for a special move; without it, as before.
 - **Mended:** `tricks:worth` compared classes of moves on three casts each at somebody who walked by chance, and failed on one run in a few. They walk the same way for every move now, and each half of the check gets as many strong and weak ones.
 - **Mended:** what falls in many pieces (Crystal Rain, Falling Stones, Downpour, Hail) was scattered by chance alone, and the same move on somebody standing still hit once or six times. The pieces are dealt out evenly now, over the same ground.
+- **A slow phone:** a quick tap that the game hears of late is still a quick tap: the touches' own clock decides (`_late`). A check on GitHub's slower machines found it.
 - **Moved:** Lavafall and Great Icicle land as wide as the ordinary moves from above (3 and 2.8 m, from 2.5 and 2.3). The same check showed them missing two walkers in three.
 - **Verified:** `subtypes:spark` by real touch (all five, each at once and held; led; kept still; no breath; what shows), the Lessons for every element, steering, taking hold, swinging, a duel between two browsers.
 - **Not verified:** a real thumb. Whether 0.32 s is right is `PLAYTEST_17.md`.

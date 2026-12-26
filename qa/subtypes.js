@@ -90,6 +90,9 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         for (const [m, [pts, ms]] of Object.entries(all)) { from[m] = (await made(() => held(pts, ms)))[0]; plain[m] = (await made(() => touch(m === 'tap' ? still : pts, ms || 60)))[0]; }
         check(Object.entries(from).every(([m, id]) => id === `air.${m}.lightning`), `held till it sparks, every stroke is the special one (${js(from)})`);
         check(Object.entries(plain).every(([m, id]) => id?.startsWith(`air.${m}.`) && !/lightning/.test(id)), `made at once, every stroke is what it was (${js(plain)})`);
+        // A quick tap and a quick swipe that a slow phone only hears of late: what the hand did counts.
+        const late = {}; for (const [m, pts] of [['tap', [at]], ['up', line(at, 130, 92)]]) late[m] = (await made(async () => { const t = Date.now() / 1000, go = (type, p, i) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: t + 0.01 * i, touchPoints: p ? [{ x: p[0], y: p[1], id: 3 }] : [] }); await go('touchStart', pts[0], 0); await sub(); for (let i = 1; i < pts.length; i++) await go('touchMove', pts[i], i); await go('touchEnd', null, pts.length + 5); }))[0];
+        check(late.tap?.startsWith('air.tap.') && late.up?.startsWith('air.up.') && !/lightning/.test(js(late)), `quick by the hand and heard of late, it is the ordinary move (${js(late)})`);
         // How it was swung is read from the stroke, not from the wait before it.
         const pace = await ev(async () => { const L = __EL.lab, w = L._swing; window.__s = []; L._swing = function (...a) { const r = w.apply(this, a); window.__s.push(r.swing?.w ?? 0); return r; }; }); void pace;
         await made(() => held(line(at, 130, 92), 120)); const swung = await ev(() => { delete __EL.lab._swing; return window.__s; });
