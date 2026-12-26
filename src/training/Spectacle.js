@@ -2,7 +2,7 @@
 // SPECTACLE — what the Training Arena's moves look like
 // ============================================================
 //
-//   spikes    stone or ice driven up out of the ground: two instanced meshes
+//   spikes    stone, ice or crystal driven up out of the ground: three instanced meshes
 //   air wall  the faint sheet a wall of wind is seen by
 //
 // The rest of a move's look is matter: Matter.js, Stories.js.
@@ -13,8 +13,9 @@ import { Ground } from '../world/Ground.js';
 import { LOOK } from '../data/training.js';
 import { bodyMaterial } from '../engine/Kit.js';
 import { cutStone } from './Matter.js';
+import { gemMaterial, prism } from './Subtypes.js';
 
-const ROCK = 80, ICE = 50;
+const ROCK = 80, ICE = 50, GEM = 50;
 const UP = new THREE.Vector3(0, 1, 0);
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const rnd = k => (Math.random() - 0.5) * 2 * k;
@@ -44,9 +45,9 @@ export class Spectacle {
     constructor(root) {
         this.root = root;
         this.plane = new THREE.PlaneGeometry(1, 1); this.sheet = _sheet();
-        this.spikes = { earth: this._spikes(ROCK, bodyMaterial({ rim: 0.16, key: '-stone' })), ice: this._spikes(ICE, new THREE.MeshPhongMaterial({ color: 0x86c6e2, emissive: 0x1c6c98, emissiveIntensity: 0.5, transparent: true, opacity: 0.88, flatShading: true, shininess: 100 })) };
+        this.spikes = { earth: this._spikes(ROCK, bodyMaterial({ rim: 0.16, key: '-stone' })), ice: this._spikes(ICE, new THREE.MeshPhongMaterial({ color: 0x86c6e2, emissive: 0x1c6c98, emissiveIntensity: 0.5, transparent: true, opacity: 0.88, flatShading: true, shininess: 100 })), crystal: this._spikes(GEM, gemMaterial(), prism()) };
     }
-    get materials() { return [this.sheet, this.spikes.earth.mesh.material, this.spikes.ice.mesh.material]; }
+    get materials() { return [this.sheet, this.spikes.earth.mesh.material, this.spikes.ice.mesh.material, this.spikes.crystal.mesh.material]; }
 
     /** A wall of wind; stays until it is taken off `root`. The caster scales and turns it. */
     airWall() {
@@ -58,9 +59,9 @@ export class Spectacle {
 
     // ---- spikes ---------------------------------------------------------------------------------------------
 
-    _spikes(n, mat) {
+    _spikes(n, mat, geo = null) {
         // A tooth of it: long faces that lean together, sheared off across the top, never the same twice round.
-        const g = cutStone([[1, 0.16, 0.1, 0.27], [0.3, 0.2, 1, 0.24], [-0.8, 0.14, 0.7, 0.28], [-0.9, 0.22, -0.5, 0.25], [0.1, 0.12, -1, 0.27], [0.8, 0.2, -0.7, 0.26], [0.75, 0.6, 0.2, 0.6], [-0.5, 0.55, 0.6, 0.63], [-0.2, 0.7, -0.7, 0.72], [0, 1, 0, 0.98], [0, -1, 0, 0.3]], 6, 5, 0.2).translate(0, 0.02, 0);
+        const g = geo || cutStone([[1, 0.16, 0.1, 0.27], [0.3, 0.2, 1, 0.24], [-0.8, 0.14, 0.7, 0.28], [-0.9, 0.22, -0.5, 0.25], [0.1, 0.12, -1, 0.27], [0.8, 0.2, -0.7, 0.26], [0.75, 0.6, 0.2, 0.6], [-0.5, 0.55, 0.6, 0.63], [-0.2, 0.7, -0.7, 0.72], [0, 1, 0, 0.98], [0, -1, 0, 0.3]], 6, 5, 0.2).translate(0, 0.02, 0);
         const mesh = new THREE.InstancedMesh(g, mat, n);
         mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = mat.transparent !== true; mesh.receiveShadow = mesh.castShadow;
         this.root.add(mesh);

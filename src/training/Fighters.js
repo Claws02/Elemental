@@ -23,6 +23,7 @@ import { moveAt, places } from './Sets.js';
 import { breathe, takes } from './Tempo.js';
 import { swung } from './Swing.js';
 import { mouth, palm, wear } from './Flask.js';
+import { SPECIAL, SUB_OF } from '../data/subtypes.js';
 
 const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -280,6 +281,8 @@ function _pick(me, job) {
     return { motion, stance, el: _el(me, motion) };
 }
 function _cast(arena, me, job, foe, q = _pick(me, job), least = 0, way = 0) {
+    // With breath to spare, now and then what their element becomes: the same stroke.
+    if (job && job !== 'guard' && me.breath > SPECIAL.least + 0.3 && Math.random() < SKILL[arena.set.skill].special) q = { ...q, stance: SUB_OF[q.el] };
     // Made as yours is, in plain sight from the start, and never quicker than `least` s: what you see is the move itself, and it can be knocked out of their hands.
     const up = q.stance === 'air' && me.height <= 0.5, S = SKILL[arena.set.skill], swing = _swing(S.swing), wind = Math.max(least, takes(swung(moveAt(me.moves, q.el, q.motion, q.stance), swing), me).wind, up ? BOT.rise : 0);
     if (!me.alive || !foe.alive || !me.ready) return false;

@@ -243,15 +243,27 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const tied = await b.until(() => __EL.lab.moves.tricks.leashes.some(l => l.to === __EL.lab.hero), null, 6000), loose = await b.until(() => !__EL.lab.moves.tricks.leashes.length, null, 9000);
     check(tied && loose, 'a tether holds the other on their own phone, and lets go');
 
+    // Lightning, ice, lava and crystal (D-050): what they do to somebody is the same on both.
+    const sub = {}, agree = async () => { await settle(async () => { [A, B] = [await state(a), await state(b)]; return Math.abs(A.them - B.me) < 2 && Math.abs(B.them - A.me) < 2; }); return [A.me, A.them, B.me, B.them].map(Math.round); };
+    for (const id of ['air.tap.lightning', 'earth.tap.crystal', 'fire.down.lava']) { await fresh(); await cast(a, id); const hit = await b.until(() => __EL.vitals.health < 99, null, 8000); await a.page.waitForTimeout(id === 'fire.down.lava' ? 4200 : 500); sub[id] = [hit, ...await agree()]; }
+    check(Object.values(sub).every(([hit, me, them, him]) => hit && me === 100 && Math.abs(them - him) < 2), `lightning, crystal and lava hurt the one they hit, and both screens agree (${JSON.stringify(sub)})`);
+    await fresh(); await cast(a, 'earth.tap.crystal'); const stuck = await b.until(() => __EL.lab.hero.gems?.n > 0, null, 8000), shown = await a.until(() => __EL.lab.versus.rival.gems?.n > 0, null, 3000); const g0 = await agree(); await a.page.waitForTimeout(400); await cast(a, 'fire.tap.still'); const broke = await b.until(() => !__EL.lab.hero.gems, null, 5000), g1 = await agree();
+    check(stuck && shown && broke && g0[2] - g1[2] > 6, `crystals stick in them on both screens, and break on both (${JSON.stringify([g0, g1])})`);
+    await fresh(); await cast(b, 'earth.side.crystal'); await a.until(() => __EL.lab.moves.walls.some(w => w.mv.mirror && w.by.net), null, 6000); await a.page.waitForTimeout(700); await cast(a, 'fire.tap.still'); const sent = await a.until(() => __EL.vitals.health < 99, null, 8000), m1 = await agree();
+    check(sent && m1[2] === 100 && Math.abs(m1[0] - m1[3]) < 2, `their Mirror Wall sends your fireball back to you (${JSON.stringify(m1)})`);
+    await fresh(); await cast(a, 'water.down.ice'); const iced = await b.until(() => __EL.lab.hero.held?.kind === 'frozen', null, 8000), icedToo = await a.until(() => __EL.lab.versus.rival.held?.kind === 'frozen', null, 4000); await agree();
+    check(iced && icedToo, 'a Great Icicle freezes them, on both');
+    await fresh();
+
     // Every move there is, thrown at once from both sides: nothing breaks.
     await fresh();
     for (const p of [a, b]) await p.ev(() => { __EL.vitals.invulnerable = true; });
-    await Promise.all([a, b].map(p => p.ev(async () => { const L = __EL.lab, D = await import('/src/data/training.js'.replace(/^\//, new URL('.', location.href).pathname)); for (const el of D.ELEMENTS) for (const m of D.MOTIONS) for (const s of D.STANCES) { L.hero.restT = 0; L.hero.casting = null; L.hero.breath = 1; if (!L.hero.held) L.cast(L.hero, el, m, s, L.target); await new Promise(r => setTimeout(r, 110)); } })));
+    await Promise.all([a, b].map(p => p.ev(async () => { const L = __EL.lab, D = await import('/src/data/training.js'.replace(/^\//, new URL('.', location.href).pathname)); for (const el of D.ELEMENTS) for (const m of D.MOTIONS) for (const s of [...D.STANCES, ...Object.keys(D.MOVES[el][m]).filter(k => D.MOVES[el][m][k].sub)]) { L.hero.restT = 0; L.hero.casting = null; L.hero.breath = 1; if (!L.hero.held) L.cast(L.hero, el, m, s, L.target); await new Promise(r => setTimeout(r, 110)); } })));
     await Promise.all([a, b].map(p => p.ev(async () => { const L = __EL.lab, D = await import('./src/data/training.js'), S = await import('./src/training/Sets.js'), was = L.sets[L.slot]; for (const el of D.ELEMENTS) for (const m of D.MOTIONS) for (const [k, v] of Object.entries(D.MOVES[el][m])) { if (!v.spare) continue; L.hero.restT = 0; L.hero.casting = null; L.hero.breath = 1; L.sets[L.slot] = S.put(was, el, m, 'still', k); if (!L.hero.held) L.cast(L.hero, el, m, 'still', L.target); L.sets[L.slot] = was; await new Promise(r => setTimeout(r, 130)); } })));
     await a.page.waitForTimeout(2500);
     for (const p of [a, b]) await p.ev(() => { __EL.vitals.invulnerable = false; });
     [A, B] = [await state(a), await state(b)];
-    check(!errors.length && await a.ev(() => __EL.lab.versus.fighting) && await b.ev(() => __EL.lab.versus.fighting), `all 127 moves cross the line both ways${errors.length ? ': ' + errors[0] : ''}`);
+    check(!errors.length && await a.ev(() => __EL.lab.versus.fighting) && await b.ev(() => __EL.lab.versus.fighting), `all 147 moves cross the line both ways${errors.length ? ': ' + errors[0] : ''}`);
 
     // ---- the line drops
     await fresh();

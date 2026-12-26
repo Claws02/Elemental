@@ -168,13 +168,13 @@ function clock() {
             for (const id of ids) {
                 const mv = moveOf(id), got = [];
                 for (const gap of S.role(mv) === 'near' ? [2.5, 3.5, 4.5] : [4.5, 7, 9.5]) { const f = await fresh(gap); f.gap = gap; f.c.mind = walk(f); await W(0.35); const hp = f.c.hp; m.cast(L.hero, mv, f, {}); await W(2.6); got.push(hp - f.c.hp); }
-                out.push([mv.name, Tempo.heft(mv), +(got.reduce((a, b) => a + b, 0) / got.length).toFixed(1), got.filter(g => g > 1).length]);
+                out.push([mv.name, Tempo.heft(mv), +(got.reduce((a, b) => a + b, 0) / got.length).toFixed(1), got.filter(g => g > 1).length, !!mv.sub]);      // (a special one costs 1.6 times the breath: it may do a quarter more)
             }
             return out;
         }, [part, of]);
         const mean = h => { const l = r.filter(q => q[1] === h).map(q => q[2]); return l.reduce((a, b) => a + b, 0) / l.length; }, m = { light: +mean('light').toFixed(1), mid: +mean('mid').toFixed(1), heavy: +mean('heavy').toFixed(1) };
         check(m.light + 1 < m.mid && m.mid + 3 < m.heavy, `the longer a move takes, the more it does to somebody walking (${js(m)}, ${r.length} moves)`);
-        const wild = r.filter(q => q[2] > { light: 17, mid: 24, heavy: 36 }[q[1]]), idle = r.filter(q => !q[3]);
+        const wild = r.filter(q => q[2] > { light: 17, mid: 24, heavy: 36 }[q[1]] * (q[4] ? 1.25 : 1)), idle = r.filter(q => !q[3]);
         check(!wild.length && idle.length <= r.length * 0.05, `none is worth far more than its like, and hardly any misses three times (${js(wild)} · ${js(idle)})`);
     }
 

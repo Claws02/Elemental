@@ -19,11 +19,11 @@ const OWN = MOTIONS.filter(m => m !== 'down');
 export const NOTHING = Object.freeze({ home: Object.freeze({}), moves: Object.freeze({}) });
 export const blank = (mix = 'all') => ({ mix, home: {}, moves: {} });
 
-/** Can `mv` go there? A dive needs a height to come down from: its harm is paid for by getting up there. */
-export const fits = (mv, stance) => stance === 'air' || !mv.dive;
+/** Can `mv` go there? A subtype's has a sign of its own (data/subtypes.js); a dive needs a height to come down from: its harm is paid for by getting up there. */
+export const fits = (mv, stance) => !mv.sub && (stance === 'air' || !mv.dive);
 /** What can go on a stroke, for somebody standing so: its own first, then the new ones, then those of the other ways to stand. */
 export function choices(el, motion, stance) {
-    const all = Object.entries(MOVES[el][motion]).filter(([k, mv]) => k === stance || fits(mv, stance)), rank = ([k, mv]) => k === stance ? 0 : mv.spare ? 1 : 2;
+    const all = Object.entries(MOVES[el][motion]).filter(([, mv]) => !mv.sub && (mv.id.endsWith(`.${stance}`) || fits(mv, stance))), rank = ([k, mv]) => k === stance ? 0 : mv.spare ? 1 : 2;
     return all.sort((a, b) => rank(a) - rank(b)).map(([key, mv]) => ({ key, mv }));
 }
 /** The move there: what was put there, or the one on the list. */
@@ -75,7 +75,7 @@ export function shuffled(set, k, r = Math.random) {
 
 /** What a move is for: 'guard' (it looks after you), 'near' (you have to be close) or 'far'. How a bot knows what to do with a list it didn't choose. */
 export function role(mv) {
-    if (['guard', 'wall', 'heal'].includes(mv.kind) || mv.hide || mv.hides || mv.away || (mv.kind === 'leap' && !mv.then && !mv.under)) return 'guard';
+    if (['guard', 'wall', 'heal'].includes(mv.kind) || mv.hide || mv.hides || mv.away || mv.mirror || (mv.kind === 'leap' && !mv.then && !mv.under)) return 'guard';
     return ['rush', 'burst'].includes(mv.kind) || mv.mine || (mv.kind === 'cone' && mv.len < 9) || (mv.kind === 'sweep' && mv.reach < 7) || (mv.kind === 'leap' && (mv.then?.dive || mv.under)) ? 'near' : 'far';
 }
 /** Of a bot's list for that (BOT.near, far, guard), the places that still do it; and any others that do now. `el(m)`: whose stroke it is. */

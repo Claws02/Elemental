@@ -256,11 +256,11 @@ export class Juice {
     light(p, color, power = 30, life = 0.4) { Lights.flash({ x: p.x, y: p.y + 0.5, z: p.z }, color, power, 11, life); }
 
     /** Splinters of ice. */
-    crystals(p, n = 14) {
+    crystals(p, n = 14, c0 = 0xeafaff, c1 = 0x8fd8f4) {
         if (!this.chips) return;
         for (let i = 0, m = this._n(n); i < m; i++) {
             const a = Math.random() * 6.283, v = 2 + Math.random() * 4;
-            this.chips.spawn({ x: p.x, y: p.y + 0.3, z: p.z, vx: Math.cos(a) * v, vy: 2 + Math.random() * 4, vz: Math.sin(a) * v, max: 0.6 + Math.random() * 0.5, s0: 0.1 + Math.random() * 0.2, s1: 0.06, c0: 0xeafaff, c1: 0x8fd8f4 });
+            this.chips.spawn({ x: p.x, y: p.y + 0.3, z: p.z, vx: Math.cos(a) * v, vy: 2 + Math.random() * 4, vz: Math.sin(a) * v, max: 0.6 + Math.random() * 0.5, s0: 0.1 + Math.random() * 0.2, s1: 0.06, c0, c1 });
         }
     }
 

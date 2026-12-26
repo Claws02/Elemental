@@ -14,7 +14,8 @@ A separate place to try new controls and moves before the game takes them. **Tit
 | Keep the thumb down after a stroke and **drag** | You lead what you sent: across, up, slower, back. Let go: it turns in at them |
 | Keep the thumb down after any of them, **still** | That element kept up: jet, stone after stone, stream, cyclone. Drag to aim it |
 | **How you swing**: slow, flicked, long, short, leaned | The same move made harder, quicker, bigger, tighter, or round from that side (below) |
-| Any move, then **hit** with a different element within 5 s | They combine (six ways). The first need not land. The element waiting circles you, and the list shows what each motion would make: *Water Whip → Freeze* |
+| **The star beside Jump** | Special moves: lightning, ice, lava, crystal. Start any stroke on it; or tap it, and the next stroke anywhere is the special one. More breath (below) |
+| Any move, then **hit** with a different element within 5 s | They combine (eighteen ways). The first need not land. The element waiting circles you, and the list shows what each motion would make: *Water Whip → Freeze* |
 | Nobody locked on | The game's own controls, unchanged |
 
 Swiping up on the left thumb jumps as well, so the right one stays free.
@@ -39,8 +40,8 @@ The way your thumb goes is the way the element goes. **Tap**: straight at them. 
 | Earth down | Falling Stones | Rock Fist | Stone Slide | Earth Slam |
 | Water tap | Water Bolt | Water Drill | Water Cannon | Ice Spears |
 | Water up | Geyser | Tidal Wave | Healing Spring | Waterspout |
-| Water side | Water Whip | Wave Ride | Water Shield | Water Sickle |
-| Water circle | Whirlpool | Ice Ring | Mist Veil | Bursting Orb |
+| Water side | Water Whip | Wave Ride | Mist Veil | Water Sickle |
+| Water circle | Whirlpool | Ice Ring | Water Shield | Bursting Orb |
 | Water down | Waterfall | Splash Kick | Undertow | Downpour |
 | Air tap | Air Bullet | Palm Strike | Backstep Shot | Gust |
 | Air up | Lift | Rising Gale | Wind Leap | Updraft |
@@ -88,6 +89,46 @@ Every one of the eighty was held against what a body would do to make it (2026-1
 | A pair, then swipe down within 3 s | Freeze → **Shatter** · Firestorm → **Fire Tornado** · Lava → **Eruption** · Steam → **Scalding Rain** · Mud → **Swallowed** · Sandstorm → **Buried** |
 
 The list on screen names the one you could make now, beside its stroke.
+
+## Special moves: lightning, ice, lava, crystal (D-050)
+
+Each element turns into one other thing, and there is one way to ask for it: **the star beside Jump**. Start any stroke on it, and that stroke is the special one. Or tap it, and the next stroke, anywhere, is. Tap it again to put it out. It is the same five strokes, and how you stand doesn't matter, so there is nothing more to learn than *the star makes it special*. With one element chosen it shows that one's own sign. While it waits, the list on the screen is the special moves.
+
+| | Lightning (from air) | Ice (from water) | Lava (from fire) | Crystal (from earth) |
+|---|---|---|---|---|
+| Is | there at once; jumps to whoever is near | cold that adds up until they freeze | ground that burns where you left it | sticks in them, and breaks on the next hit of anything else |
+| tap | Lightning Bolt | Ice Lance | Lava Ball | Crystal Darts |
+| up | Rising Bolt | Glacier | Little Volcano | Crystal Bloom |
+| side | Sweeping Arc | Ice Skate | Lava River | Mirror Wall |
+| circle | Storm Ring | Blizzard | Lava Moat | Crystal Cage |
+| down | Thunderbolt | Great Icicle | Lavafall | Crystal Rain |
+
+**They take more breath**: 1.6 times what a move of that weight does, and you need three tenths of a breath to begin one (`SPECIAL`). Winded, the star is dim.
+
+**Water carries lightning**: on somebody wet it does a quarter more, holds them a moment, and jumps twice as far.
+
+**Any two of the eight make something**, whichever comes first, and a swipe down ends it:
+
+| Hit with one, then the other | Makes | Swipe down |
+|---|---|---|
+| Air + Lightning | Thunderclap | Thunderfall |
+| Water + Ice | Deep Freeze | Shatter |
+| Fire + Lava | Magma Burst | Eruption |
+| Earth + Crystal | Geode | Crystal Crush |
+| Water + Lightning | Live Water | Thunderfall |
+| Earth + Lightning | Glass Spikes | Thunderfall |
+| Ice + Lightning | Thundercrack | Thunderfall |
+| Crystal + Lightning | Prism | Thunderfall |
+| Lava + Lightning | Ash Storm | Thunderfall |
+| Ice + Lava | Black Glass | Shatter |
+| Crystal + Ice | Diamond Dust | Crystal Crush |
+| Crystal + Lava | Crystal Bomb | Crystal Crush |
+
+Any other pair is what their elements make: ice and fire, Steam. So somebody with one element has a pair of their own now.
+
+**Bots** use them too: a normal one for about a fifth of its moves, a hard one a quarter, an easy one hardly ever.
+
+**Strokes that did not fit** were mended at the same time: Wind Blade and Twin Crescents come round from the side, Mud Pit runs across the way you swipe, Bursting Orb goes round, Stone Slide leaves a stone falling where you stood, and Water Shield (a circle) and Mist Veil (sideways) traded places.
 
 ## Your own moves (D-042)
 
@@ -360,6 +401,9 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | File | What |
 |---|---|
 | `src/data/training.js` | every number: 80 moves and 47 to choose from, holds, combinations, opponents, skill, camera |
+| `src/data/subtypes.js` | lightning, ice, lava, crystal: the twenty moves, what two of them make, what they cost |
+| `src/training/Subtypes.js` | what is their own: striking at once and jumping on, lava that lies there, crystals that stick, the mirror and the cage |
+| `src/training/Arcs.js` | lightning, as seen |
 | `src/training/Motions.js` | reads the thumb and the stick (pure, unit-tested) |
 | `src/training/Moves.js` | does a move, for any fighter against any other |
 | `src/training/Swing.js` | how a stroke was made, and what that does to a move (pure, unit-tested) |
@@ -390,6 +434,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `qa/steer.js` | proof of steering, of the nine combinations, of the bots at both, of thirty body shapes |
 | `qa/arena.js` | proof of the place, of what a blow does, that every element's matter comes and goes, of the charge, and what a frame costs |
 | `qa/sets.js` | proof of the forty-seven new moves, of choosing them by touch, and of who else uses them |
+| `qa/subtypes.js` | proof of the twenty special moves, of the star by touch, of every pair of the eight |
 | `qa/tricks.js` | proof of the seven tricks, of how you grow, of what every move is worth and how long a round lasts, on a clock of its own |
 | `qa/stories.js` | proof of the stories, the meetings, the wall moves, the hands, power, time, what falls and what holds (`node qa/stories.js fire above`) |
 

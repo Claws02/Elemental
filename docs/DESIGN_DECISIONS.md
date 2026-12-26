@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-050 | Lightning, ice, lava and crystal, on one sign; any two of the eight combine | decided (built, unplayed) | 2026-12-26 |
 | D-049 | Your sets and your own fighter, in the arena and online | decided (built, unplayed) | 2026-12-25 |
 | D-048 | Held upright, the arena is seen from further off; and nobody stays in the air | decided (built, unplayed) | 2026-12-25 |
 | D-047 | A round lasts 30 seconds to a minute, and nobody is moved from one spot to another at once | decided (built, unplayed) | 2026-12-25 |
@@ -537,6 +538,23 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-050 Lightning, ice, lava and crystal            Status: decided 2026-12-26 ("Let's make even more moves. The moves all need to feel like they match the swipe that they correspond to, they should give the players more capabilities to control everything ... I want more combos, we can start going into element subtypes and such while still keeping a simple and easy to understand UI. I don't want this so confusing a 10 year old couldn't figure it out ... we haven't even touched lightning yet. The sub types I think should take more breath, then optimize them for gameplay."); built, unplayed. Arena and duels only.
+
+Question:    How do twenty more moves and twelve more combinations fit under a thumb that a ten year old can follow?
+Player fantasy served:   my element has something stronger in it, and I can reach for it
+Looked at:   Spellbreak (two inputs, and everything combines), Magicka (deep, and nobody remembers it), Fantasy Strike (one input a move), Nielsen Norman on children (big targets, one action a control)
+Options:     (a) a second ring of element buttons: eight to tell apart in a fight · (b) more ways to stand or to swing: already full (D-038) · (c) a subtype you put in your set: nobody would meet it · (d) one sign that makes any stroke special
+Decision:    (d). The star beside Jump: start a stroke on it, or tap it and make the stroke anywhere. The same five strokes, one row each, whatever you are doing with the left thumb. One rule to tell somebody: *the star makes it special*.
+Which:       air: lightning · water: ice · fire: lava · earth: crystal. Each has one thing nothing else does: there at once and jumps · adds up · stays on the ground · stays in them. Lightning is air's because a storm is.
+Cost:        1.6 times the breath of a move of its weight, and three tenths of a breath to begin (D-033 stands: repeating one leaves you winded).
+Pairs:       every two of the eight make something. Twelve have a row of their own; the rest are what their elements make, so nothing has to be learned twice.
+Also:        six of the 127 did not go the way they are swiped; they do now (`TRAINING.md`).
+Kept out:    subtypes are not offered for a place in your set, and do not take up a held stroke; the star is the only way to them.
+Tradeoffs:   one more control on the right. It is beside Jump, 62 px, and clear of everything, held either way.
+Measured:    bots, about 200 rounds: normal 43 seconds in the middle (as before), hard about 30. A special does 4 to 9% of a bar when a bot makes it, an ordinary move about 5.
+Falsify:     he never touches the star; or uses nothing else; or asks which stroke makes what.
+Verify by:   `qa/subtypes.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_16.md` [unverified]
 
 ### D-049 Your sets and your own fighter, in the arena and online            Status: decided 2026-12-25 ("Let's make it so people can have their move sets they make/ edit their move sets for online mode as well." · "Can we also customize our characters for online play?"); built, unplayed. Arena and duels only.
 

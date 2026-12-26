@@ -309,6 +309,7 @@ const W = 852, H = 393;
             // The way a ride ends (D-034) is theirs as it is yours: only off one they took, and never for the easy ones.
             const rode = new Set(), ends = [], R = L.moves.rides, go = R.start, who = by => L.fighters.indexOf(by);
             R.start = function (by, el, ...a) { const ok = go.call(this, by, el, ...a); if (by.ride) rode.add(`${who(by)} ${RIDES[by.ride.el].end.name}`); return ok; };
+            const special = new Set(Object.values(MOVES).flatMap(e => Object.values(e).flatMap(m => Object.values(m))).filter(v => v.sub).map(v => v.name));
             L.moves.cast = (by, mv, ...a) => { if (!by.hero) { if (rode.has(`${who(by)} ${mv.name}`)) ends.push(mv.name); else seen.add(mv.name); } return c(by, mv, ...a); };
             L.start();                                          // only now that all of it is watched: loading the lists can take a busy machine half the fight
             for (let i = 0; i < 120 && seen.size < 10; i++) await __W(300);          // chosen by chance: long enough that a few repeats can't fail it
@@ -318,9 +319,9 @@ const W = 852, H = 393;
             R.start(f, 'earth', L.fighters[2]); if (f.ride) f.ride.lift = 1; await __W(900); if (f.ride) R.off(f, 'let'); await __W(100);
             L.moves.cast = c; delete R.start;
             L.set.skill = 'easy'; const easy = ELEMENTS.some(e => L.open(f, `ride.${e}`)); L.set.skill = 'hard';
-            return { ends: [...new Set(ends)], easy, can: new Set([...BOT.near, ...BOT.far, ...BOT.guard]).size, seen: seen.size, other: [...seen].filter(n => !mine.has(n)) };
+            return { ends: [...new Set(ends)], easy, can: new Set([...BOT.near, ...BOT.far, ...BOT.guard]).size, seen: seen.size, other: [...seen].filter(n => !mine.has(n) && !special.has(n)) };
         });
-        check(theirs.can === 20 && theirs.seen >= 8 && !theirs.other.length && theirs.ends.length && !theirs.easy, `the bots fight with your thirty-two moves and the ends of the rides they take, and no others (${JSON.stringify(theirs)})`);
+        check(theirs.can === 20 && theirs.seen >= 8 && !theirs.other.length && theirs.ends.length && !theirs.easy, `the bots fight with your thirty-two moves and the ends of the rides they take, the special ones among them, and no others (${JSON.stringify(theirs)})`);
         // Up on a ride before they ever took a step: off it, they still know where to stand. (They stood nowhere, NaN, and it spread to everybody they touched.)
         const first = await ev(async () => {
             const L = __EL.lab, R = L.moves.rides; L.start();
@@ -395,10 +396,13 @@ const W = 852, H = 393;
                 // Without moving, a string is the same motion over again, and a guard is a swipe down after it.
                 const back = movement === 'off' && (s.need[1]?.endsWith('.back') || s.need[0] === 'block'), times = movement === 'off' ? { toward: 2, air: 3 }[s.need[1]?.split('.')[1]] || 1 : 1;
                 if (s.before) { await draw(s.before); await idle0(); await ev(() => __W(80)); }
+                // The sign beside Jump, tapped, makes the next stroke a special one.
+                const sign = async () => { const q = await ev(() => { __EL.lab.hero.breath = 1; const r = document.querySelector('.tr-sign').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await put(2, ...q); await lift(2); await ev(() => __W(80)); };
+                if (s.sign === true) await sign();
                 for (let i = 0; i < times; i++) { if (i) await idle0(); await draw(s.draw, { quick: !!s.foe }); }
                 if (back) { await idle0(); await draw('down'); }
                 // (A Spike as anybody would: when they go up, and the list says so beside the swipe down.)
-                if (s.then) { await stick(null); if (s.title === 'Spike') await ev(async () => { const t = __EL.particles.t; while (__EL.particles.t - t < 1.6 && __EL.lab.list().find(q => q.motion === 'down')?.combo !== 'Spike') await __W(10); }); else { await idle0(); await ev(() => __W(80)); } await draw(s.then); await ev(() => __W(600)); }
+                if (s.then) { await stick(null); if (s.title === 'Spike') await ev(async () => { const t = __EL.particles.t; while (__EL.particles.t - t < 1.6 && __EL.lab.list().find(q => q.motion === 'down')?.combo !== 'Spike') await __W(10); }); else { await idle0(); await ev(() => __W(80)); } if (s.sign === 'then') await sign(); await draw(s.then); await ev(() => __W(600)); }
             }
             await ev(s => __W(s ? 500 : 60), s.foe);
             await stick(null);
