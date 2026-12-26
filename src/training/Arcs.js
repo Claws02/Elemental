@@ -44,7 +44,7 @@ export class Arcs {
         for (let i = 0; i < forks; i++) { const u = 0.25 + 0.55 * Math.random(), p = A.clone().lerp(B, u), k = L * (0.12 + Math.random() * 0.16); this.live.push({ a: p, b: p.clone().addScaledVector(_d.copy(B).sub(A).normalize(), k * 0.8).add(_e.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(k * 1.7)), secs: secs * 0.7, w: w * 0.5, rough, t: 0, seed: ++this.n * 31 }); }
     }
     /** The same for this one frame: what is there as long as you go on asking for it. `key`: a number, so that it keeps its shape. */
-    held(a, b, key, w = 0.2, rough = 1, k = 1) { if (this.now.length < MOST) this.now.push({ a: a.clone(), b: b.clone(), w, rough, seed: key * 17, k }); }
+    held(a, b, key, w = 0.2, rough = 1, k = 1, tint = null) { if (this.now.length < MOST) this.now.push({ a: a.clone(), b: b.clone(), w, rough, seed: key * 17, k, tint }); }
 
     draw(dt) {
         this.t += dt;

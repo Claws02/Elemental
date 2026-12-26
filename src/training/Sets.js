@@ -19,7 +19,7 @@ const OWN = MOTIONS.filter(m => m !== 'down');
 export const NOTHING = Object.freeze({ home: Object.freeze({}), moves: Object.freeze({}) });
 export const blank = (mix = 'all') => ({ mix, home: {}, moves: {} });
 
-/** Can `mv` go there? A subtype's has a sign of its own (data/subtypes.js); a dive needs a height to come down from: its harm is paid for by getting up there. */
+/** Can `mv` go there? A subtype's is made by holding first (data/subtypes.js); a dive needs a height to come down from: its harm is paid for by getting up there. */
 export const fits = (mv, stance) => !mv.sub && (stance === 'air' || !mv.dive);
 /** What can go on a stroke, for somebody standing so: its own first, then the new ones, then those of the other ways to stand. */
 export function choices(el, motion, stance) {

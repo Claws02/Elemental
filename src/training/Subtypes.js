@@ -349,11 +349,19 @@ export class Subtypes {
                 if ((g.t -= dt) <= 0) { f.gems = null; this.shatter(p, g.n * 2, 1.5); }
                 else for (const q of g.at) { q.t += dt; const a = q.a + f.facing, x = Math.sin(a), z = Math.cos(a), h = q.h * Math.min(1, q.t * 7) * Math.min(1, g.t * 4); this.gem(_a.set(p.x + x * 0.2, p.y + q.y, p.z + z * 0.2), _b.set(x, q.up, z), h, 1.1, q.a); }
             }
+            if (f.hero && this.charged && !c) this._ready(f, dt);
             if (c?.sub) this._made(f, c, 1 - Math.max(0, f.casting.t) / f.casting.of, dt);
             if (f.held?.kind === 'shocked') for (let i = 0; i < 3; i++) { const o = () => _c.set(p.x + rnd(0.42), p.y - 0.8 + Math.random() * 1.7, p.z + rnd(0.42)); if (Math.random() < dt * 40) this.arcs.line(o().clone(), o().clone(), { secs: 0.1, w: 0.16, rough: 1.8 }); }
         }
         this.mesh.visible = this.mesh.count > 0; if (this.mesh.visible) this.mesh.instanceMatrix.needsUpdate = true;
         this.arcs.draw(dt);
+    }
+    // The thumb has sparked, and what it will be is not said yet: with one element, that one's, in the hand; with more, sparks of all of theirs.
+    _ready(f, dt) {
+        if (this.charged.length === 1) { this._made(f, { sub: this.charged[0] }, 0.8, dt); return; }
+        const h = f.hand(new THREE.Vector3()), n = this.charged.length;
+        this.charged.forEach((s, i) => { const a = i / n * 6.283 + this.M.t * 7, c = Math.cos(a) * 0.4, d = Math.sin(a) * 0.4; this.arcs.held(_a.set(h.x + c * 0.15, h.y + d * 0.15, h.z), _b.set(h.x + c, h.y + d, h.z + d * 0.4), 300 + i, 0.16, 1.4, 1, new THREE.Color(SUBS[s].rune).toArray()); });
+        Lights.hold(f, h, 0xffe6b0, 20, 7);
     }
     // While it is made: seen from across the ring, and never taken for the element it comes from.
     _made(f, mv, k, dt) {
@@ -363,7 +371,7 @@ export class Subtypes {
         else if (mv.sub === 'lava') { this.M.stone(h, _q.setFromAxisAngle(UP, this.M.t * 5), 0.24 * k * (mv.big ? 1.6 : 1), 1); Lights.hold(f, h, SUBS.lava.glow, 22 * k, 7); }
         else for (let i = 0; i < 3; i++) { const a = i * 2.1 + this.M.t * 5; this.M.ice(_m.compose(_a.set(h.x + Math.cos(a) * 0.3, h.y, h.z + Math.sin(a) * 0.3), _q.setFromAxisAngle(_b.set(1, i, 0).normalize(), a), _s.set(0.08 * k, 0.2 * k, 0.08 * k)), 1); }
     }
-    clear() { this.marks.length = 0; if (this.drops) this.drops.length = 0; this.arcs.clear(); this.mesh.count = 0; this.mesh.visible = false; for (const f of this.m.arena.fighters) f.gems = null; }
+    clear() { this.charged = null; this.marks.length = 0; if (this.drops) this.drops.length = 0; this.arcs.clear(); this.mesh.count = 0; this.mesh.visible = false; for (const f of this.m.arena.fighters) f.gems = null; }
     dispose() { this.arcs.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }
 }
 const i6 = () => Math.random() * 6 | 0;

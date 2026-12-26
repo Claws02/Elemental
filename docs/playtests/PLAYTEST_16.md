@@ -1,5 +1,7 @@
 # Playtest 16: lightning, ice, lava, crystal (6 minutes, one phone)
 
+> Replaced by [`PLAYTEST_17.md`](PLAYTEST_17.md): there is no star any more (D-051).
+
 Title → Training Arena. Answer yes or no; a word more if it is no.
 
 **1. Without being told (1 min).** Hand it to somebody who hasn't seen it.

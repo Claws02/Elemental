@@ -14,7 +14,7 @@ A separate place to try new controls and moves before the game takes them. **Tit
 | Keep the thumb down after a stroke and **drag** | You lead what you sent: across, up, slower, back. Let go: it turns in at them |
 | Keep the thumb down after any of them, **still** | That element kept up: jet, stone after stone, stream, cyclone. Drag to aim it |
 | **How you swing**: slow, flicked, long, short, leaned | The same move made harder, quicker, bigger, tighter, or round from that side (below) |
-| **The star beside Jump** | Special moves: lightning, ice, lava, crystal. Start any stroke on it; or tap it, and the next stroke anywhere is the special one. More breath (below) |
+| **Hold still till it sparks**, then any of these | Special moves: lightning, ice, lava, crystal. Let go for the tap, or swipe, or draw the circle. More breath (below) |
 | Any move, then **hit** with a different element within 5 s | They combine (eighteen ways). The first need not land. The element waiting circles you, and the list shows what each motion would make: *Water Whip → Freeze* |
 | Nobody locked on | The game's own controls, unchanged |
 
@@ -90,9 +90,19 @@ Every one of the eighty was held against what a body would do to make it (2026-1
 
 The list on screen names the one you could make now, beside its stroke.
 
-## Special moves: lightning, ice, lava, crystal (D-050)
+## Special moves: lightning, ice, lava, crystal (D-050, D-051)
 
-Each element turns into one other thing, and there is one way to ask for it: **the star beside Jump**. Start any stroke on it, and that stroke is the special one. Or tap it, and the next stroke, anywhere, is. Tap it again to put it out. It is the same five strokes, and how you stand doesn't matter, so there is nothing more to learn than *the star makes it special*. With one element chosen it shows that one's own sign. While it waits, the list on the screen is the special moves.
+Each element turns into one other thing, and there is one way to ask for it, with no button: **hold your thumb still until it sparks, then make your move**. Let go, and it is the special tap; swipe or circle, and it is that stroke's. The same five strokes, and how you stand doesn't matter.
+
+| The thumb comes down and | What it is |
+|---|---|
+| moves, or lets go, at once | the ordinary move |
+| rests a moment, then moves (before the spark) | a tap you lead, as before |
+| rests about a third of a second (`SPECIAL.holdMs`) | **it sparks**: a ring closes round the thumb and lights up, your hands glow, it ticks, and the list on the screen turns into the special moves |
+| then swipes, circles or lets go | the special move of that stroke. The wait doesn't count towards how hard it was swung |
+| or goes on resting (`SPECIAL.waitMs` more) | the element kept up, as before. Without breath for a special one that comes at once, as it used to |
+
+A thumb on a standing stone takes hold of the stone, and never sparks.
 
 | | Lightning (from air) | Ice (from water) | Lava (from fire) | Crystal (from earth) |
 |---|---|---|---|---|
@@ -103,7 +113,7 @@ Each element turns into one other thing, and there is one way to ask for it: **t
 | circle | Storm Ring | Blizzard | Lava Moat | Crystal Cage |
 | down | Thunderbolt | Great Icicle | Lavafall | Crystal Rain |
 
-**They take more breath**: 1.6 times what a move of that weight does, and you need three tenths of a breath to begin one (`SPECIAL`). Winded, the star is dim.
+**They take more breath**: 1.6 times what a move of that weight does, and you need three tenths of a breath to begin one (`SPECIAL`). With less than that there is no spark, and the ring round the crosshair flashes.
 
 **Water carries lightning**: on somebody wet it does a quarter more, holds them a moment, and jumps twice as far.
 
@@ -434,7 +444,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `qa/steer.js` | proof of steering, of the nine combinations, of the bots at both, of thirty body shapes |
 | `qa/arena.js` | proof of the place, of what a blow does, that every element's matter comes and goes, of the charge, and what a frame costs |
 | `qa/sets.js` | proof of the forty-seven new moves, of choosing them by touch, and of who else uses them |
-| `qa/subtypes.js` | proof of the twenty special moves, of the star by touch, of every pair of the eight |
+| `qa/subtypes.js` | proof of the twenty special moves, of holding till it sparks, by touch, of every pair of the eight |
 | `qa/tricks.js` | proof of the seven tricks, of how you grow, of what every move is worth and how long a round lasts, on a clock of its own |
 | `qa/stories.js` | proof of the stories, the meetings, the wall moves, the hands, power, time, what falls and what holds (`node qa/stories.js fire above`) |
 

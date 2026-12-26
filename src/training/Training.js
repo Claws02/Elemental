@@ -68,7 +68,6 @@ class Training {
         this.moves.show();
         Renderer.warm([...this.moves.warm, ...this.stage.materials]);
         this.target = null; this.touch = null; this.holdOn = null; this.last = null; this.queued = null; this.told = false;
-        this.armed = false;                                   // the sign beside Jump was tapped: the next stroke is its element's subtype
         this.over = null; this.round = 0;
         g.vitals.floor = 1;                                   // beaten here is a new round, not a death
         g.vitals.soften = (a, cause, from) => ROUND.toll * (from && !ELEMENTS.includes(cause) && this.hero.guard ? a * this.hero.guard.cut : a); g.vitals.mends = ROUND.toll;
@@ -119,7 +118,7 @@ class Training {
         this.letGo(); this.moves.clear(); this.topple.stand();
         for (const f of this.fighters.slice(1)) if (g.creatures.all.includes(f.c)) g.creatures._remove(f.c);
         this.fighters = [this.hero];
-        this.over = null; this.thumb = null; this.armed = false; this.g.cam.play(null); this.unlock();
+        this.over = null; this.thumb = null; this.g.cam.play(null); this.unlock();
         this.tally = { casts: 0, landed: 0, taken: 0, t: 0 };
         this.round++;
         const b = g.player.body; if (g.player.climb) g.player.letClimb();
@@ -210,7 +209,7 @@ class Training {
         this.letGo();
         this.target = f;
         this.coach?.did('lock');
-        if (first) { this.g.intent.release?.({ flick: false, vx: 0, vy: 0, x: 0, y: 0 }); if (!this.coach) this.panel.hint(this.set.element === 'all' ? 'Right thumb: tap, swipe up, sideways or down, or draw a circle. Keep your thumb down and lead what you threw.' : 'Right thumb: tap, swipe up, sideways or down, or draw a circle. Keep your thumb down and lead it.'); }
+        if (first) { this.g.intent.release?.({ flick: false, vx: 0, vy: 0, x: 0, y: 0 }); if (!this.coach) this.panel.hint('Right thumb: tap, swipe or draw a circle. Hold still till it sparks first, and it is a special move.'); }
         this.sound('menu');
     }
     unlock() {
@@ -277,37 +276,31 @@ class Training {
         this.letGo();
         const t = performance.now();
         if (this.target) this.moves.chains.begin(this.hero, this.target);
-        this.touch = { pts: [{ x, y, t: at }], t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t, sub: this.armed };
-        if (this.armed) return true;
+        this.touch = { pts: [{ x, y, t: at }], t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t };
         // A standing stone under it: rest there, and it is the stone you have hold of (Topple.js).
         const i = this.topple.can(this.hero) ? this.topple.at(x, y) : -1;
         if (i >= 0) this.touch.stone = i;
         return true;
     }
     second() { return true; }                // a stray finger means nothing
-    // ---- the sign beside Jump: the subtypes (data/subtypes.js, D-050) --------------------------------------------------
+    // ---- held till it sparks: the subtypes (data/subtypes.js, D-051) --------------------------------------------------
     //
-    // A stroke that begins on it is its element's subtype, whatever the stroke. Only tapped, it waits for the next one, wherever that is made.
+    // A thumb that comes down and stays still charges what it is about to make. After SPECIAL.holdMs it sparks, and whatever it does then, let go, swipe or
+    // circle, is its element's subtype. Moved before that, it leads what a tap makes, as ever; still for SPECIAL.waitMs more, and the element is kept up (not in the lesson about it: there it waits for you).
 
     /** Breath enough to begin one? */
     get special() { const h = this.hero; return !h.winded && h.breath >= SPECIAL.least; }
-    signPress(x, y, at = performance.now()) {
-        const h = this.hero;
-        if (this.over || this.versus?.waiting || h.leads || h.held || h.ride) return false;
-        if (!this.target) { const f = this.nearest(h); if (!f) return false; this.lock(f); }
-        this.letGo(); this.queued = null;
-        const t = performance.now(); this.moves.chains.begin(h, this.target);
-        this.touch = { pts: [{ x, y, t: at }], t0: t, moved: t, far: 0, still: 0, air: this.stance === 'air', at: this.t, sub: true, sign: true };
-        return true;
+    /** How far the thumb that is down has got with it, 0..1; 1: it has sparked. */
+    get charging() { const t = this.touch; return !t?.pts ? 0 : t.sub ? 1 : _rests(t) && this.target && !this.over && !this.versus?.waiting && !this.holdOn && t.stone === undefined && this.special ? Math.min(0.99, (performance.now() - t.t0) / SPECIAL.holdMs) : 0; }
+    // Over a few frames as well as so many ms: on a slow phone too there is time to begin to lead before it sparks. Without the breath for one (`poor`)
+    // there is no spark, and the element is kept up as soon as MOTION.holdMs says.
+    _charge(t, now) {
+        if (t.sub || t.poor || this.over || this.versus?.waiting || !_rests(t) || this.holdOn || this.hero.held || t.stone !== undefined) return;
+        if ((t.rested = (t.rested || 0) + 1) <= MOTION.waits || now - t.t0 < SPECIAL.holdMs) return;
+        if (!this.special) { t.poor = true; this.panel.dear(); return; }
+        const p = t.pts.at(-1); t.sub = true; t.lit = now; t.shown = 0; t.beat = null; t.pts = [{ x: p.x, y: p.y, t: now }]; t.far = 0; t.rest = null;          // (the stroke begins here)
+        this.sound('spark'); this.g.haptics?.impact('LIGHT', 'spark');
     }
-    /** Only touched: the next stroke is one; touched again, it is not. */
-    arm(on = !this.armed) {
-        if (on && !this.special) { this.panel.hint('Catch your breath first. These take more of it.'); on = false; }
-        this.armed = on; this.sound('menu');
-        if (on && !this.toldSign && !this.coach) { this.toldSign = true; this.panel.hint('Now tap, swipe or draw a circle anywhere. Or start your swipe right on the button.'); }
-    }
-    /** What the sign makes of `el`. */
-    subOf(el) { return SUB_OF[el]; }
     /** `way`: every place the thumb passed since the last frame, so a quick circle is still a circle when frames are long. */
     drag(x, y, way = [], at = performance.now()) {
         const t = this.touch;
@@ -321,7 +314,8 @@ class Training {
         if (t.lead) { this._lead(t.lead, x, y); return true; }
         const l = t.pts[t.pts.length - 1], had = t.pts.length;
         // It stopped a moment, and goes on: that was the move, and this leads it.
-        if (t.beat && !t.grip && Math.hypot(x - t.beat.x, y - t.beat.y) > MOTION.restPx) { this._took(t, t.pts, t.beat, x, y); return true; }
+        if (t.beat && !t.grip && !(t.sub && t.far < MOTION.tapPx) && Math.hypot(x - t.beat.x, y - t.beat.y) > MOTION.restPx) { this._took(t, t.pts, t.beat, x, y); return true; }
+        if (t.sub && t.far < MOTION.restPx) t.pts[0].t = (way[0]?.timeStamp ?? at) - 16;          // it was only waiting: the stroke's time runs from when it sets off
         for (const e of way) { t.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); t.far = Math.max(t.far, Math.hypot(e.clientX - t.pts[0].x, e.clientY - t.pts[0].y)); }
         t.pts.push({ x, y, t: at });
         if (Math.hypot(x - (t.rest?.x ?? t.pts[0].x), y - (t.rest?.y ?? t.pts[0].y)) > MOTION.restPx) { t.moved = performance.now(); t.still = 0; t.beat = null; t.rest = { x, y }; }
@@ -348,10 +342,9 @@ class Training {
         if (r.x !== undefined) t.pts.push({ x: r.x, y: r.y, t: r.t ?? performance.now() });
         const m = readMotion(t.pts);
         if (t.grip) { this._getOut(m); return true; }
-        if (t.sign && m === 'tap') { this.arm(); return true; }
         // A tap right on somebody else: them, instead.
         if (m === 'tap' && !t.sub) { const f = this._under(r.x ?? t.pts[0].x, r.y ?? t.pts[0].y, CAST.switchPx, this.target); if (f) { this.lock(f); return true; } }
-        this.motion(m, t.air ? 'air' : this.stance, t.at, { ...this._swing(t.pts, m), sub: t.sub });          // begun in the air, it is meant for the air, though the jump may end first
+        this.motion(m, t.air ? 'air' : this.stance, t.at, { ...this._swing(t.pts, m, t.sub), sub: t.sub });          // begun in the air, it is meant for the air, though the jump may end first
         return true;
     }
     // ---- the thumb that stays down (Steer.js) ------------------------------------------------------------------
@@ -359,15 +352,15 @@ class Training {
     // The stroke `pts` is done: cast it, and from `at` on the thumb leads it.
     _took(t, pts, at, x, y) {
         const m = readMotion(pts);
-        if (m === 'tap' && t.sign) return;
         if (m === 'tap' && this.set.movement === 'off' && !this.hero.ready) { t.spent = true; return; }
         this._leading(t, at);
-        const mv = this.motion(m, t.air ? 'air' : this.stance, t.at, { ...this._swing(pts, m), bend: this.bend, sub: t.sub });
+        const mv = this.motion(m, t.air ? 'air' : this.stance, t.at, { ...this._swing(pts, m, t.sub), bend: this.bend, sub: t.sub });
         if (mv && draws(mv)) t.lead.drew = true;                // the whole line shows, from the start: it is made of that
         this._lead(t.lead, x, y);
     }
     // How the stroke was made, beside which one it was: { way, swing } for Moves.cast.
-    _swing(pts, m) { if (this.set.swing === 'off') return { way: m === 'tap' ? 0 : _side(pts) }; const g = readSwing(pts, m, this.mine, true); return { way: g.way, swing: g }; }
+    _swing(pts, m, sub) { if (sub && m === 'tap') return { way: 0 };          // (it was held to charge it, not to make it hard)
+        if (this.set.swing === 'off') return { way: m === 'tap' ? 0 : _side(pts) }; const g = readSwing(pts, m, this.mine, true); return { way: g.way, swing: g }; }
     // From here on, whatever `t` does leads.
     _leading(t, at) { this._unlead(); this.bend = { x: 0, y: 0, on: true, path: [] }; t.lead = { x: at.x, y: at.y, x0: at.x, y0: at.y, line: [{ x: at.x, y: at.y }] }; if (this.live) this.versus.bent(this.bend); return this.bend; }
     _lead(a, x, y) {
@@ -456,8 +449,8 @@ class Training {
         if (this.hero.held) { this.moves.states.struggle(this.hero); this._getOut(m); return null; }
         if (!this.hero.ready) { this.queued = { m, meant, at, o, t: CAST.buffer }; return null; }
         let stance, sub = o.sub && SUB_OF[this._elementOf(m)];
-        if (sub && !this.special) { this.armed = false; this.panel.hint('Catch your breath first. These take more of it.'); this.panel.dear(); return null; }
-        if (sub) { stance = sub; this.armed = false; this.last = { motion: m, i: -1, t: this.t }; }
+        if (sub && !this.special) { this.panel.hint('Catch your breath first. These take more of it.'); this.panel.dear(); return null; }
+        if (sub) { stance = sub; this.last = { motion: m, i: -1, t: this.t }; }
         else if (m === 'down' && this.set.movement === 'off') {
             // Where moving doesn't choose, down is the guard, whatever you last used.
             m = this.last?.motion || 'tap'; stance = 'back';
@@ -708,11 +701,13 @@ class Training {
         if (t?.pts && !t.spent && !t.grip && !t.lead && !t.take && !t.fell && !this.holdOn && this.target && t.far < MOTION.tapPx && now - t.t0 < TAKE.grace) this._take(t.pts[0].x, t.pts[0].y);
         this._leads();
         if (t && t.stone !== undefined && !t.spent && !t.lead && !t.fell && !this.holdOn && t === this.touch && t.far < MOTION.tapPx && now - t.t0 > TOPPLE.holdMs && ++t.still > 3) this._grip(t);
-        if (t && t === this.touch && !t.spent && !t.grip && !t.lead && !t.take && !t.fell && t.stone === undefined && !this.holdOn && this.target && this.hero.ready && !(t.sign && t.far < MOTION.tapPx) && ++t.still > 3) {
-            if (!t.beat && (t.far < MOTION.tapPx ? now - t.t0 > MOTION.beatMs : now - t.moved > MOTION.pauseMs && beat(t.pts))) t.beat = { ...(t.rest || t.pts[0]) };
+        if (t?.pts && t === this.touch && this.target) this._charge(t, now);
+        this.moves.subs.charged = t?.sub && t === this.touch && !t.lead ? [...new Set(Object.values(this.home))].map(e => SUB_OF[e]) : null;
+        if (t && t === this.touch && !t.spent && !t.grip && !t.lead && !t.take && !t.fell && t.stone === undefined && !this.holdOn && this.target && this.hero.ready && ++t.still > 3) {
+            if (!t.beat && !(t.sub && t.far < MOTION.tapPx) && (t.far < MOTION.tapPx ? now - t.t0 > MOTION.beatMs : now - t.moved > MOTION.pauseMs && beat(t.pts))) t.beat = { ...(t.rest || t.pts[0]) };
             // A thumb that rested may be about to lead: it has a few frames for that, however slow they are.
             if (t.beat) t.waited = (t.waited || 0) + 1;
-            if (t.far < MOTION.tapPx ? now - t.t0 > MOTION.holdMs && t.waited > MOTION.waits : now - t.moved > MOTION.restMs) { const m = readMotion(t.pts), p = t.pts.at(-1); if (t.sub || t.far >= MOTION.tapPx && this._draws(m, t.air)) this._took(t, t.pts, p, p.x, p.y); else this.startHold(m); }
+            if (t.far < MOTION.tapPx ? t.sub ? !this.coach?.step?.spark && ++t.shown > SPECIAL.waits && now - t.lit > SPECIAL.waitMs : t.poor && now - t.t0 > MOTION.holdMs && t.waited > MOTION.waits : now - t.moved > MOTION.restMs) { const m = readMotion(t.pts), p = t.pts.at(-1); if (t.far >= MOTION.tapPx && (t.sub || this._draws(m, t.air))) this._took(t, t.pts, p, p.x, p.y); else this.startHold(m); }
         }
         if (this.holdOn) { breathe(this.hero, (TEMPO.hold.cost + TEMPO.back) * dt); this.moves.holding(this.holdOn, dt); if (this.hero.breath <= 0) { this.letGo(); if (this.touch) this.touch.spent = true; this.spent(); } }
         if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; else if (this.hero.ready) { const { m, meant, at, o } = this.queued; this.queued = null; this.motion(m, meant, at, o); } }
@@ -762,7 +757,7 @@ class Training {
     }
     /** What each motion casts now, for the list on screen: [{ motion, el, name }]. */
     list() {
-        const sub = this.armed || !!this.touch?.sub, st = this.set.movement === 'on' ? this.stance : null, next = this.target ? this.moves.chains.next(this.hero, this.target) : null, held = this.hero.charge?.el;
+        const sub = !!this.touch?.sub, st = this.set.movement === 'on' ? this.stance : null, next = this.target ? this.moves.chains.next(this.hero, this.target) : null, held = this.hero.charge?.el;
         return MOTIONS.filter(m => st || sub || m !== 'down').map(m => {
             const el = this._elementOf(m), s = sub ? SUB_OF[el] : st || nextInString(this.last, m, this.t).stance;
             const mv = this.moveOf(el, m, s), c = held && _hurts(mv) ? pairOf(COMBOS, held, mv.sub || el) : null;
@@ -781,6 +776,8 @@ class Training {
         this.g.vitals.soften = null; this.g.vitals.mends = 1; if (this.g.glide) this.g.glide.cold = false;
     }
 }
+// Down, and not gone anywhere: no stroke yet, and nothing it has hold of.
+const _rests = t => !!t.pts && t.far < MOTION.tapPx && !t.spent && !t.grip && !t.lead && !t.take && !t.fell && !t.ride;
 const _aim = new THREE.Vector3(), LIT = { fire: 0xff6a24, water: 0x3fc4f4, earth: 0xffb04a, air: 0xa8f4e0 };
 
 // The side a stroke went to: 1 to the right.

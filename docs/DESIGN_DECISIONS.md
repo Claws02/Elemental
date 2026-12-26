@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-051 | A special move is held until it sparks: no button | decided (built, unplayed) | 2026-12-26 |
 | D-050 | Lightning, ice, lava and crystal, on one sign; any two of the eight combine | decided (built, unplayed) | 2026-12-26 |
 | D-049 | Your sets and your own fighter, in the arena and online | decided (built, unplayed) | 2026-12-25 |
 | D-048 | Held upright, the arena is seen from further off; and nobody stays in the air | decided (built, unplayed) | 2026-12-25 |
@@ -539,19 +540,37 @@ Online:      three more numbers with each move; a phone without them casts the o
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
 
+### D-051 A special move is held until it sparks            Status: decided 2026-12-26 ("We shouldn't need another button beside jump to be able to do the special moves. Let's figure out a way to do it with out doing anything else like a new button."); built, unplayed. Arena and duels only. Replaces the star of D-050; the moves are the same.
+
+Question:    How does the one thumb that taps, swipes and circles also say *special*, with nothing new on the screen?
+Player fantasy served:   I gather it in my hand, and then I let it go
+Options, and what each breaks:
+             (a) a slow stroke: slow already means hard (D-038), a circle is always slow, and whoever draws slowly makes one every time
+             (b) the same stroke twice: can't open with one, and a string is made by repeating (D-036)
+             (c) two fingers: the other thumb is walking, so it takes a second finger of the same hand
+             (d) pull back, then swipe: nothing to pull back for a tap or a circle, and it is a swipe down
+             (e) a longer or bigger stroke: big is already how far it reaches (D-038)
+             (f) let the ordinary move charge up by itself: then it is not yours to choose
+             (g) hold still until it sparks, then make the stroke
+Decision:    (g). One rule to tell somebody: *hold your thumb till it sparks, then make your move.* It works the same for all five, and the wait is what a stronger move ought to cost.
+What gave way:   keeping an element up (hold a tap) comes 1.1 s after the thumb is down and no longer 0.4, as long as there is breath for a special move. Below that it is as it was. Leading a tap still begins at 0.15 s, and has until 0.32.
+Shown by:    a ring that closes round the thumb and lights up, wider than a thumb; the element's other self in the hands; a tick; the list.
+Verify by:   `qa/subtypes.js spark`, `qa/training.js` 12 to 17 · `playtests/PLAYTEST_17.md` [unverified]
+Falsify:     special moves by accident when he meant to lead a tap (then `SPECIAL.holdMs` up); or he waits for a spark that has already gone over into the flame (then `waitMs` up).
+
 ### D-050 Lightning, ice, lava and crystal            Status: decided 2026-12-26 ("Let's make even more moves. The moves all need to feel like they match the swipe that they correspond to, they should give the players more capabilities to control everything ... I want more combos, we can start going into element subtypes and such while still keeping a simple and easy to understand UI. I don't want this so confusing a 10 year old couldn't figure it out ... we haven't even touched lightning yet. The sub types I think should take more breath, then optimize them for gameplay."); built, unplayed. Arena and duels only.
 
 Question:    How do twenty more moves and twelve more combinations fit under a thumb that a ten year old can follow?
 Player fantasy served:   my element has something stronger in it, and I can reach for it
 Looked at:   Spellbreak (two inputs, and everything combines), Magicka (deep, and nobody remembers it), Fantasy Strike (one input a move), Nielsen Norman on children (big targets, one action a control)
 Options:     (a) a second ring of element buttons: eight to tell apart in a fight · (b) more ways to stand or to swing: already full (D-038) · (c) a subtype you put in your set: nobody would meet it · (d) one sign that makes any stroke special
-Decision:    (d). The star beside Jump: start a stroke on it, or tap it and make the stroke anywhere. The same five strokes, one row each, whatever you are doing with the left thumb. One rule to tell somebody: *the star makes it special*.
+Decision:    (d), since replaced by D-051 (no button). The star beside Jump: start a stroke on it, or tap it and make the stroke anywhere. The same five strokes, one row each, whatever you are doing with the left thumb. One rule to tell somebody: *the star makes it special*.
 Which:       air: lightning · water: ice · fire: lava · earth: crystal. Each has one thing nothing else does: there at once and jumps · adds up · stays on the ground · stays in them. Lightning is air's because a storm is.
 Cost:        1.6 times the breath of a move of its weight, and three tenths of a breath to begin (D-033 stands: repeating one leaves you winded).
 Pairs:       every two of the eight make something. Twelve have a row of their own; the rest are what their elements make, so nothing has to be learned twice.
 Also:        six of the 127 did not go the way they are swiped; they do now (`TRAINING.md`).
 Kept out:    subtypes are not offered for a place in your set, and do not take up a held stroke; the star is the only way to them.
-Tradeoffs:   one more control on the right. It is beside Jump, 62 px, and clear of everything, held either way.
+Tradeoffs:   (gone with D-051) one more control on the right. It is beside Jump, 62 px, and clear of everything, held either way.
 Measured:    bots, about 200 rounds: normal 43 seconds in the middle (as before), hard about 30. A special does 4 to 9% of a bar when a bot makes it, an ordinary move about 5.
 Falsify:     he never touches the star; or uses nothing else; or asks which stroke makes what.
 Verify by:   `qa/subtypes.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_16.md` [unverified]

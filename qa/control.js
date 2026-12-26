@@ -45,7 +45,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     });
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
     // Move the finger along `pts`, a few steps to each.
-    const along = async (pts, n = 5) => { for (let i = 1; i < pts.length; i++) for (let k = 1; k <= n; k++) await touch('touchMove', pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / n, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / n); };
+    const along = async (pts, n = 5, all = []) => { for (let i = 1; i < pts.length; i++) for (let k = 1; k <= n; k++) { const p = touch('touchMove', pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / n, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / n); if (i === 1 && k < 4) all.push(p); else await p; } await Promise.all(all); };
 
     if (want('take')) {
         await ev(() => setup({ opponent: 'partners', rings: 'on' }));
@@ -83,7 +83,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         for (const [el, id, stroke] of [['earth', 'up', [[640, 300], [640, 190]]], ['fire', 'up', [[640, 300], [640, 190]]], ['air', 'side', [[560, 250], [690, 250]]], ['water', 'circle', null]]) {
             await ev(async ([el, id]) => { setup({ opponent: 'partners', element: el, movement: 'on' }); await W(0.1); await fresh(8); const L = __EL.lab; Object.defineProperty(L, 'stance', { configurable: true, get: () => L.want }); L.want = id === 'circle' ? 'toward' : 'back'; L.hero.breath = 1; }, [el, id]);
             const pts = stroke || Array.from({ length: 13 }, (_, i) => [600 + 45 * Math.sin(i / 12 * 6.283), 240 - 45 * Math.cos(i / 12 * 6.283)]), end = pts.at(-1);
-            await touch('touchStart', ...pts[0]); await along(pts, stroke ? 6 : 1); await ev(async ([[x, y], rest]) => { const L = __EL.lab; await until(() => L.touch?.beat || L.touch?.lead, 1.5); if (rest) await W(0.5); window.rode = !!L.hero.ride || !!L.holdOn; L.drag(x + 9, y); }, [end, el === 'earth' || el === 'air']);          // (a slow machine takes longer between two touches than a rest does)
+            await Promise.all([touch('touchStart', ...pts[0]), along(pts, stroke ? 6 : 1)]);          // (down and off at once: with a slow machine's wait between, it has sparked)
+             await ev(async ([[x, y], rest]) => { const L = __EL.lab; await until(() => L.touch?.beat || L.touch?.lead, 1.5); if (rest) await W(0.5); window.rode = !!L.hero.ride || !!L.holdOn; L.drag(x + 9, y); }, [end, el === 'earth' || el === 'air']);          // (a slow machine takes longer between two touches than a rest does)
             // Right, away, and back across behind them: a hook round them.
             const line = [end, [end[0] + 45, end[1]], [end[0] + 45, end[1] - 95], [end[0] - 10, end[1] - 110]];
             await along(line, 4);

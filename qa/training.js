@@ -55,7 +55,10 @@ const W = 852, H = 393;
     const draw = async (m, { stay = false, quick = false } = {}) => {
         // `quick`: the whole stroke at once. Sent one by one, each point waits for a frame, and at ten frames a second no finger is that slow.
         if (quick) return Promise.all([...PATH[m].map(([dx, dy]) => put(2, 600 + dx, 215 + dy)), lift(2)]);
-        for (const [dx, dy] of PATH[m]) await put(2, 600 + dx, 215 + dy); if (!stay) await lift(2); };
+        const at = PATH[m].map(([dx, dy]) => [600 + dx, 215 + dy]); await Promise.all(at.slice(0, 2).map(p => put(2, ...p)));          // (off at once: with a wait between, it has sparked)
+        for (const p of at.slice(2)) await put(2, ...p); if (!stay) await lift(2); };
+    // The same, held still where it begins until it sparks: a special move (D-051).
+    const spark = async m => { const [[x, y], ...rest] = PATH[m].map(([dx, dy]) => [600 + dx, 215 + dy]); await ev(() => { __EL.lab.hero.breath = 1; }); await put(2, x, y); await ev(async () => { for (let i = 0; i < 200 && !__EL.lab.touch?.sub; i++) await __W(10); }); for (const p of rest) await put(2, ...p); await lift(2); };
     const ready = () => page.waitForFunction(() => window.__EL?.lab && window.__EL.ready, null, { timeout: 90000 });
     const setup = async o => { await ev(async o => {
         const L = __EL.lab;
@@ -396,13 +399,10 @@ const W = 852, H = 393;
                 // Without moving, a string is the same motion over again, and a guard is a swipe down after it.
                 const back = movement === 'off' && (s.need[1]?.endsWith('.back') || s.need[0] === 'block'), times = movement === 'off' ? { toward: 2, air: 3 }[s.need[1]?.split('.')[1]] || 1 : 1;
                 if (s.before) { await draw(s.before); await idle0(); await ev(() => __W(80)); }
-                // The sign beside Jump, tapped, makes the next stroke a special one.
-                const sign = async () => { const q = await ev(() => { __EL.lab.hero.breath = 1; const r = document.querySelector('.tr-sign').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await put(2, ...q); await lift(2); await ev(() => __W(80)); };
-                if (s.sign === true) await sign();
-                for (let i = 0; i < times; i++) { if (i) await idle0(); await draw(s.draw, { quick: !!s.foe }); }
+                for (let i = 0; i < times; i++) { if (i) await idle0(); if (s.spark === true) await spark(s.draw); else await draw(s.draw, { quick: !!s.foe }); }
                 if (back) { await idle0(); await draw('down'); }
                 // (A Spike as anybody would: when they go up, and the list says so beside the swipe down.)
-                if (s.then) { await stick(null); if (s.title === 'Spike') await ev(async () => { const t = __EL.particles.t; while (__EL.particles.t - t < 1.6 && __EL.lab.list().find(q => q.motion === 'down')?.combo !== 'Spike') await __W(10); }); else { await idle0(); await ev(() => __W(80)); } if (s.sign === 'then') await sign(); await draw(s.then); await ev(() => __W(600)); }
+                if (s.then) { await stick(null); if (s.title === 'Spike') await ev(async () => { const t = __EL.particles.t; while (__EL.particles.t - t < 1.6 && __EL.lab.list().find(q => q.motion === 'down')?.combo !== 'Spike') await __W(10); }); else { await idle0(); await ev(() => __W(80)); } if (s.spark === 'then') await spark(s.then); else await draw(s.then); await ev(() => __W(600)); }
             }
             await ev(s => __W(s ? 500 : 60), s.foe);
             await stick(null);
