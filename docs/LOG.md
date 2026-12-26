@@ -3,6 +3,17 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-26 · Lightning, ice, lava and crystal
+
+- **Why:** Caleb: *"Let's make even more moves. The moves all need to feel like they match the swipe that they correspond to ... I want more combos, we can start going into element subtypes and such while still keeping a simple and easy to understand UI. I don't want this so confusing a 10 year old couldn't figure it out ... we haven't even touched lightning yet. The sub types I think should take more breath"* (D-050)
+- **Did:** twenty special moves (`data/subtypes.js`, `training/Subtypes.js`, `training/Arcs.js`), all from one sign beside Jump: a stroke begun on it, or a tap on it and then a stroke. Twelve more combinations and two more ways to end one. Bots use them; the Lessons have a chapter on them; *Every move* lists them.
+- **Mended:** six moves that did not go the way they were swiped (Wind Blade, Twin Crescents, Mud Pit, Bursting Orb, Stone Slide, and Water Shield and Mist Veil, which traded places).
+- **Fixed on the way:** Skipping Stone often died on the ground where it should have skipped: the ray for walls met the ground first, and called it a wall. This is what had turned CI red on the default branch. And a stone wall hit on its face now lets what it is made of decide (needed for the Mirror Wall).
+- **Also fixed:** a loose stone the size of a fist stopped a whole swing of fire, water or lightning; it is swept along now (`PEBBLE`). Where two pools of the same lava or mud meet, they burn once and not twice.
+- **Verified:** `subtypes` (every move hits; the sign by touch, both ways up; all 28 pairs; crystals, wet, mirror, cage, blizzard, lava), `online` (all 147 moves both ways; crystals, ice and the mirror agree on both screens), `unit`, about 200 rounds between bots, and the arena's other probes. Every move and pair looked at.
+- **Not verified:** a thumb, a phone, a ten year old.
+- **Left:** `PLAYTEST_16.md`.
+
 ## 2026-12-25 · Your move sets and your own fighter, online
 
 - **Why:** Caleb: *"Let's make it so people can have their move sets they make/ edit their move sets for online mode as well."* and *"Can we also customize our characters for online play?"* (D-049)

@@ -181,7 +181,7 @@ async function clash() {
     // One slow frame can carry them from out of reach to face to face: whoever is looked at first, they meet.
     { let met = 0; for (let k = 0; k < 3; k++) { const { h, f } = await fresh({ gap: 9, litter: false }), n = m.clashes.n; m.cast(h, mv('earth', 'tap', 'toward'), f); m.cast(f, mv('water', 'side', 'toward'), h); await until(() => h.rush && f.rush, 1); put(f, h.body.position.x, h.body.position.z - 1.7); if (h.rush) m._rushing(h, 0.001); if (m.clashes.n > n || await until(() => m.clashes.n > n, 0.1)) met++; } ok(met === 3, `…and at whatever frame rate (${met} of 3)`); }
     { const { h, f } = await fresh({ gap: 7, litter: false }); m.cast(f, mv('fire', 'circle', 'still'), h); await until(() => m.zones.length, 1); await W(0.2); const z = m.zones[0]; m.cast(h, { ...mv('water', 'circle', 'toward'), freeze: 0, el: 'water', r: 4 }, f); await until(() => z.met || !m.zones.includes(z), 1); ok(z && (z.met || !m.zones.includes(z)), 'water puts a ring of fire out'); }
-    { const { h, f } = await fresh({ gap: 7, litter: false }); m.zone(f, { ...mv('water', 'circle', 'back'), secs: 6 }, 0, 0); await W(0.3); const z = m.zones[0]; m.cast(h, mv('air', 'tap', 'air'), f); await until(() => z.met, 0.6); ok(z.met, 'wind clears a mist'); }
+    { const { h, f } = await fresh({ gap: 7, litter: false }); m.zone(f, { ...mv('water', 'side', 'back'), secs: 6 }, 0, 0); await W(0.3); const z = m.zones[0]; m.cast(h, mv('air', 'tap', 'air'), f); await until(() => z.met, 0.6); ok(z.met, 'wind clears a mist'); }
     { const { h, f } = await fresh({ gap: 6, litter: false }); m.cast(f, mv('earth', 'circle', 'back'), h); await W(0.4); const n = m.guards[0]?.n; m.cast(h, shots.fire, f); await W(0.7); ok(m.guards[0] && m.guards[0].n < n, `a blow knocks stones off stone armour (${n} → ${m.guards[0]?.n})`); }
     { const { h, f } = await fresh({ gap: 7, litter: false }); m.cast(h, mv('water', 'tap', 'still'), f); await until(() => m.M.pools.length, 1.2); const q = m.M.pools[0]; m.cast(h, shots.fire, f); await until(() => q.t > q.life * 0.7, 1.2); ok(q && q.t > q.life * 0.7, 'fire boils off the puddle water left'); }
     // The place itself.
@@ -298,7 +298,7 @@ async function time() {
 
 async function above() {
     const out = [], ok = (c, s) => out.push([!!c, s]), falls = eval(window.__falls);
-    const cover = { 'a stone wall': mv('earth', 'up', 'back'), 'a wall of fire': mv('fire', 'up', 'back'), 'a crosswind': mv('air', 'side', 'back'), 'stone armour': mv('earth', 'circle', 'back'), 'a water shield': mv('water', 'side', 'back') };
+    const cover = { 'a stone wall': mv('earth', 'up', 'back'), 'a wall of fire': mv('fire', 'up', 'back'), 'a crosswind': mv('air', 'side', 'back'), 'stone armour': mv('earth', 'circle', 'back'), 'a water shield': mv('water', 'circle', 'back') };
     // What the faller did, said only when a check fails.
     let log = [];
     { const n = (o, k, f) => { const was = o[k]; o[k] = function (...a) { f(...a); return was.apply(this, a); }; };

@@ -47,7 +47,7 @@ import { scale } from './Power.js';
 
 export const ONLINE = { name: 'Online', online: true };
 const FLAG = { wet: 1, mud: 2, burn: 4, root: 8, blind: 16, held: 32 };
-const FROM = ['fire', 'earth', 'water', 'air'], HOLDING = ['frozen', 'clay', 'floored', 'tumble'];
+const FROM = ['fire', 'earth', 'water', 'air'], HOLDING = ['frozen', 'clay', 'floored', 'tumble', 'shocked'];
 const _a = new THREE.Vector3();
 const num = (v, most = 200) => Number.isFinite(v) ? Math.max(-most, Math.min(most, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;

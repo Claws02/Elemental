@@ -10,10 +10,11 @@
 // A choice counts at once and is kept (Training.js `choose`); closing either goes on with the fight.
 // ============================================================
 import { ELEMENT } from '../art/Palette.js';
-import { ELEMENTS, MOTIONS, RIDES, OPPONENTS, SKILL, HOLDS, COMBOS, FINISH, STRING, LESSON } from '../data/training.js';
+import { ELEMENTS, MOTIONS, RIDES, OPPONENTS, SKILL, HOLDS, COMBOS, FINISH, STRING, LESSON, MOVES } from '../data/training.js';
+import { GEMS, SUBS, SUB_OF } from '../data/subtypes.js';
 import { icon } from '../ui/Icons.js';
 import { elementFor, elementsOf, homes, mixOf } from './Motions.js';
-import { colour, el, glyph, MOTION_NAME } from './Draw.js';
+import { colour, el, glyph, MOTION_NAME, nameOf } from './Draw.js';
 import { changed, moveAt } from './Sets.js';
 import { MyLook } from './MyLook.js';
 import { MySet } from './MySet.js';
@@ -151,10 +152,15 @@ export class Setup {
             const ways = on ? { still: 'Standing or sideways', toward: 'Toward them', back: 'Back', air: 'In the air' } : { [STRING.order[0]]: 'First', [STRING.order[1]]: 'Again', [STRING.order[2]]: 'And again', back: 'Then swipe down' };
             for (const s of Object.keys(ways)) { const p = el('p'); p.append(el('span', '', ways[s]), el('b', '', moveAt(this.t.chosen, k, m, s).name)); row.append(p); }
             if (els.length > 1 && m !== 'down') { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', m === 'up' ? RIDES[k].name : HOLDS[k].name)); row.append(p); }
+            const sub = SUB_OF[k], p = el('p', 'special'); p.style.setProperty('--rune', colour(sub)); p.innerHTML = `<span>${icon(els.length > 1 ? 'star' : sub)} Special: ${SUBS[sub].name}</span>`; p.append(el('b', '', MOVES[k][m][sub].name)); row.append(p);
             box.append(row);
         }
         if (els.length === 1) box.append(el('div', 'note', `Swipe up and keep holding: ${RIDES[els[0]].name}. Keep holding after any other motion: ${HOLDS[els[0]].name}.`));
-        else { const c = el('div', 'tr-move'); c.append(el('h3', '', 'Two elements: any move, then a hit with another')); for (const [k, o] of Object.entries(COMBOS)) if (k.split('+').every(e => els.includes(e))) { const p = el('p'); p.append(el('span', '', k.split('+').map(e => ELEMENT[e].name).join(' + ')), el('b', '', on ? `${o.name}, then down: ${FINISH[o.name].name}` : o.name)); c.append(p); } box.append(c); }
+        // What makes something together: the elements you have and what each turns into, two at a time.
+        { const have = [...els, ...els.map(e => SUB_OF[e])], c = el('div', 'tr-move'); c.append(el('h3', '', els.length > 1 ? 'Any two that differ: hit with one, then with the other' : `${ELEMENT[els[0]].name} and ${SUBS[SUB_OF[els[0]]].name}: hit with one, then with the other`));
+            for (const [k, o] of Object.entries(COMBOS)) if (k.split('+').every(e => have.includes(e))) { const p = el('p'); p.append(el('span', '', k.split('+').map(nameOf).join(' + ')), el('b', '', on ? `${o.name}, then down: ${FINISH[o.name].name}` : o.name)); c.append(p); }
+            if (have.includes('crystal')) { const p = el('p'); p.append(el('span', '', 'Crystal, then anything else'), el('b', '', GEMS.name)); c.append(p); }
+            box.append(c); }
         const c = el('div', 'tr-move'); c.append(el('h3', '', 'One after another'));
         for (const [a, b, name] of LESSON.chains) if (on || b !== 'down') { const p = el('p'); p.append(el('span', '', `${MOTION_NAME[a]}, then ${a === b ? 'the other way' : MOTION_NAME[b].toLowerCase()}`), el('b', '', name)); c.append(p); }
         box.append(c, el('div', 'note', 'After any stroke, keep your thumb down and drag: across, it bends; up, it lifts or hurries; down, it slows, stops and comes back.'));

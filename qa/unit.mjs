@@ -248,7 +248,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     let l = null; const s = []; for (let i = 0; i < 4; i++) { l = nextInString(l, 'tap', i * 0.5); s.push(l.stance); }
     check(s.join() === 'still,toward,air,still' && nextInString(l, 'up', 2).stance === 'still' && nextInString(l, 'tap', 60).stance === 'still', `the same motion again is the next of its string; another motion, or a wait, starts over (${s})`);
     const all = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => T.STANCES.map(k => T.MOVES[e][m][k])));
-    check(all.length === 80 && all.every(m => m?.name && m.kind) && new Set(all.map(m => m.name)).size === 80 && Object.keys(T.COMBOS).length === 6, `eighty moves, no two the same name, and six combinations (${new Set(all.map(m => m.name)).size})`);
+    check(all.length === 80 && all.every(m => m?.name && m.kind) && new Set(all.map(m => m.name)).size === 80 && Object.keys(T.COMBOS).filter(k => k.split('+').every(e => T.ELEMENTS.includes(e))).length === 6, `eighty moves, no two the same name, and six combinations (${new Set(all.map(m => m.name)).size})`);
     // The thumb that stays down: where the stroke ended, and what comes after leads it.
     const then = (a, dx, dy, n = 8) => { const e = a[a.length - 1]; return a.concat(Array.from({ length: n }, (_, i) => ({ x: e.x + dx * (i + 1) / n, y: e.y + dy * (i + 1) / n }))); };
     const wrong = [];
@@ -261,22 +261,22 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(beat(line(0, -80)) && !beat(ring(45, 1, 0.5)) && beat(ring(45, 1, 0.95)) && !beat(line(3, 3)), 'a stroke that stops a moment is one; half a circle is not');
     const H = { tap: 'fire', up: 'earth', side: 'water', circle: 'air' };
     check(elementFor(H, 'down', 'water') === 'water' && elementFor(H, 'down', null) === 'fire' && elementFor({ ...H, side: 'fire' }, 'down', 'water') === 'fire' && elementFor(H, 'up', 'water') === 'earth', 'a swipe down is the element used last, if it is still one of yours');
-    check(all.every(m => { const w = T.wayOf(m); return m.id === `${m.id.split('.')[0]}.${w.join('.')}`; }) && Object.values(T.COMBOS).every(c => T.FINISH[c.name]?.name) && new Set(Object.values(T.FINISH).map(f => f.name)).size === 6, 'every move knows which way it goes, and every pair has an end of its own');
+    check(all.every(m => { const w = T.wayOf(m); return m.id === `${m.id.split('.')[0]}.${w.join('.')}`; }) && Object.values(T.COMBOS).every(c => T.FINISH[c.name]?.name) && new Set(Object.values(T.COMBOS).map(c => c.name)).size === Object.keys(T.COMBOS).length && new Set(Object.values(T.FINISH).map(f => f.name)).size === 8, 'every move knows which way it goes, and every pair has a name of its own and an end');
 }
 
 // ---- the arena: the moves you choose (D-042) ------------------------------------------------
 {
     const T = await import('../src/data/training.js'), S = await import('../src/training/Sets.js'), { homes } = await import('../src/training/Motions.js'), { takes } = await import('../src/training/Tempo.js'), { swung } = await import('../src/training/Swing.js'), { scale } = await import('../src/training/Power.js');
-    const js = JSON.stringify, each = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => Object.entries(T.MOVES[e][m]).map(([k, v]) => ({ e, m, k, v })))), spare = each.filter(q => q.v.spare);
-    check(each.length === 127 && spare.length === 47 && new Set(each.map(q => q.v.name)).size === 127 && T.ELEMENTS.every(e => T.MOTIONS.every(m => [6, 7].includes(Object.keys(T.MOVES[e][m]).length))) && each.every(q => q.v.id === `${q.e}.${q.m}.${q.k}` && T.wayOf(q.v)[0] === q.m && T.STANCES.includes(T.wayOf(q.v)[1])),
-        `forty-seven more moves, at least two for every stroke of every element, and no two of the hundred and twenty-seven the same name (${each.length})`);
+    const js = JSON.stringify, each = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => Object.entries(T.MOVES[e][m]).map(([k, v]) => ({ e, m, k, v })))), spare = each.filter(q => q.v.spare), of4 = each.filter(q => !q.v.sub);
+    check(of4.length === 127 && spare.length === 47 && new Set(each.map(q => q.v.name)).size === each.length && T.ELEMENTS.every(e => T.MOTIONS.every(m => [7, 8].includes(Object.keys(T.MOVES[e][m]).length))) && each.every(q => q.v.id === `${q.e}.${q.m}.${q.k}` && T.wayOf(q.v)[0] === q.m && T.STANCES.includes(T.wayOf(q.v)[1])),
+        `forty-seven more moves, at least two for every stroke of every element, and no two of the hundred and twenty-seven the same name (${of4.length})`);
     const harm = v => (v.dmg || 0) * (v.splits ? v.splits.n * v.splits.share : v.returns || v.both ? 2 : v.ring || v.row ? 1 : v.kind === 'rain' ? 1 : v.n || 1) + (v.sticks?.dmg || 0) + (v.leash?.snap || 0) || v.mine?.dmg || (v.dps || 0) * v.secs || 0;
     const wild = spare.filter(({ v }) => v.name !== 'Vanish' && (harm(v) < 5 || harm(v) > 26)), long = spare.filter(({ v }) => !v.says || v.says.length > 60);
     check(!wild.length && !long.length, `none of them is worth much more or less than the others, and each says what it does in a line (${js([wild.map(q => [q.v.name, harm(q.v)]), long.map(q => q.v.name)])})`);
     check(scale(T.MOVES.fire.circle.trap, 1.5).mine.dmg === 27 && swung(T.MOVES.fire.circle.trap, { w: 1, s: 0, l: 0 }).mine.dmg > 18 && T.MOVES.fire.circle.trap.mine.dmg === 18, 'what lies in a trap grows as the rest does');
     // One scale (D-046): what a move does when it lands, fire that clings included, against what it takes to make. qa/balance.js holds it to that in the arena.
     const { heft } = await import('../src/training/Tempo.js'), worth = v => harm({ ...v, dmg: v.dmg || v.then?.dmg || v.under?.dmg }) + 3 * (v.burn || v.then?.burn || v.under?.burn || v.mine?.burn || 0), of = { light: [], mid: [], heavy: [] };
-    for (const { v } of each) if (S.role(v) !== 'guard' && !v.curtain && !v.mine && !v.roots && !v.eye && v.kind !== 'rain' && worth(v)) of[heft(v)].push([v.name, worth(v)]);
+    for (const { v } of of4) if (S.role(v) !== 'guard' && !v.curtain && !v.mine && !v.roots && !v.eye && v.kind !== 'rain' && worth(v)) of[heft(v)].push([v.name, worth(v)]);
     const mids = Object.fromEntries(Object.entries(of).map(([k, l]) => [k, l.map(q => q[1]).sort((a, b) => a - b)[l.length >> 1]])), off = Object.entries({ light: [8, 18.5], mid: [8, 28], heavy: [10, 32] }).flatMap(([k, [lo, hi]]) => of[k].filter(q => q[1] < lo || q[1] > hi));
     check(mids.light < mids.mid - 3 && mids.mid < mids.heavy - 5 && !off.length, `the longer a move takes, the more it does (${js(mids)}; off the scale: ${js(off)})`);
     // Every place, everything it can be.
@@ -302,6 +302,23 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(spare.every(({ v }) => { const t = takes(v); return t.wind > 0 && t.breath > 0; }), 'the new ones take time and breath too');
 }
 
+// ---- the arena: what each element becomes (D-050) -------------------------------------------
+{
+    const T = await import('../src/data/training.js'), B = await import('../src/data/subtypes.js'), S = await import('../src/training/Sets.js'), { takes, heft } = await import('../src/training/Tempo.js'), { lessons } = await import('../src/training/Coach.js');
+    const subs = T.ELEMENTS.flatMap(e => T.MOTIONS.map(m => ({ e, m, v: T.MOVES[e][m][B.SUB_OF[e]] })));
+    check(subs.length === 20 && subs.every(({ e, m, v }) => v?.sub === B.SUB_OF[e] && B.SUBS[v.sub].of === e && v.el === e && v.id === `${e}.${m}.${v.sub}` && T.wayOf(v)[0] === m && v.says && v.says.length <= 60) && Object.keys(B.SUBS).length === 4,
+        'four subtypes, one of each element, and one move of each for every stroke, that goes the way of its stroke');
+    check(subs.every(({ v }) => Math.abs(takes(v).breath - T.TEMPO[heft(v)].breath * B.SPECIAL.breath) < 1e-9 && takes(v).breath >= B.SPECIAL.least) && B.SPECIAL.breath >= 1.5 && B.SPECIAL.breath * T.TEMPO.heavy.breath < 0.6, `they take more breath than anything of their weight, and never all of it (${T.TEMPO.mid.breath} becomes ${(B.SPECIAL.breath * T.TEMPO.mid.breath).toFixed(2)})`);
+    // They have a sign of their own: none is on offer for a stroke, and no save can put one there.
+    check(T.ELEMENTS.every(e => T.MOTIONS.every(m => T.STANCES.every(s => S.choices(e, m, s).every(c => !c.mv.sub)))) && !Object.keys(S.tidy({ moves: { 'air.tap.still': 'lightning' } }).moves).length && S.moveAt(null, 'air', 'tap', 'lightning').name === 'Lightning Bolt', 'they are made on the sign, and never take the place of a move');
+    // Any two that are not the same make something, whichever came first; the four and what they become.
+    const all8 = [...T.ELEMENTS, ...Object.keys(B.SUBS)], none = all8.flatMap(a => all8.filter(b => b !== a).filter(b => !B.pairOf(T.COMBOS, a, b) || B.pairOf(T.COMBOS, a, b) !== B.pairOf(T.COMBOS, b, a) || !T.FINISH[B.pairOf(T.COMBOS, a, b).name]).map(b => `${a}+${b}`));
+    check(!none.length && all8.every(a => !B.pairOf(T.COMBOS, a, a)) && B.pairOf(T.COMBOS, 'lava', 'water').name === 'Steam' && B.pairOf(T.COMBOS, 'water', 'lightning').name === 'Live Water' && Object.keys(T.COMBOS).length === 18, `any two of the eight make something, either way round, with an end to it; eighteen of them (${none})`);
+    // …so somebody with one element has a pair as well.
+    const taught = T.MIXES.filter(mix => { const L = lessons(mix, true).filter(s => s.sign); return L.filter(s => s.need[0] === 'move').length === 5 && L.some(s => s.need[0] === 'combo') && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)); });
+    check(taught.length === T.MIXES.length, 'the lessons teach the sign, all five strokes on it, and a pair, whatever you fight with');
+}
+
 // ---- the arena: what a move takes, and what the lessons teach ----------------------------
 {
     const T = await import('../src/data/training.js'), { takes, breathe, heft, made } = await import('../src/training/Tempo.js'), { lessons } = await import('../src/training/Coach.js');
@@ -315,7 +332,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(row(0) === 1 && row(1) === T.TEMPO.again.cost && row(2) > row(1) && row(9) === T.TEMPO.again.most && takes(two[1], { last: made(two[0], {}, 0) }, 0.6).dear < 1 && takes(one, { last: made(one, {}, 0) }, 9).dear === 1, `the same move again costs more each time (${[0, 1, 2, 3, 9].map(row).join(', ')}), another element less, and it is forgotten after a while`);
     check(same < 1.4 && same < mixed, `nobody can spam: one light move over and over ${same.toFixed(2)} a second, two in turn ${mixed.toFixed(2)}`);
     for (const el of T.MIXES) for (const moving of [true, false]) {
-        const L = lessons(el, moving), taught = new Set(L.filter(s => s.need[0] === 'move').map(s => s.need[1])), kinds = new Set(L.map(s => s.need[0]));
+        const L = lessons(el, moving), taught = new Set(L.filter(s => s.need[0] === 'move' && !s.sign).map(s => s.need[1])), kinds = new Set(L.map(s => s.need[0]));
         check(taught.size === (moving ? 20 : 16) && ['lock', 'steer', 'hold', 'ride', 'block', 'meet', 'answer', 'free'].every(k => kinds.has(k)) && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)) && (moving || !L.some(s => s.stick)), `the lessons for ${el}${moving ? '' : ', without moving'}: every move, and what to do when hit (${L.length} steps)`);
     }
     const falls = all.filter(m => m.kind === 'rain' || m.dive || m.then?.dive), up = T.ABOVE.from / T.ABOVE.speed;

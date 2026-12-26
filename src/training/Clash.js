@@ -107,6 +107,8 @@ export class Clash {
     /** Shot `s` comes to wall `w`, whoever's. → 'stop' | 'turn' | 'on' */
     shotWall(s, w) {
         const S = { ...this._of(s.mv), el: _look(s) }, foe = this.m.enemy(s.by, w.by), W = { el: w.mv.el, mv: w.mv, name: w.mv.name };
+        // A mirror gives everything back, and is the worse for it.
+        if (w.mv.mirror && foe) { this._tell(S, W, s.p.clone(), 0.6 + s.r); w.hp -= S.force * (CLASH.mass[S.el] || 1); this.m.sound('crystal', 1, s.p); if (w.hp > 0) return 'turn'; w.broken = true; w.t = w.mv.secs; return 'turn'; }
         if (w.mv.el === 'earth') { this.wear(w, S, s.p); return 'stop'; }
         if (w.mv.el === 'fire') {
             if (S.el === 'fire') { if (!foe) { s.mv = { ...s.mv, dmg: s.mv.dmg * 1.2 }; s.r *= 1.12; return 'on'; } w.t = Math.min(w.t, w.mv.secs - 1.2); return 'stop'; }

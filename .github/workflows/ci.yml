@@ -52,6 +52,8 @@ jobs:
             probes: training:6,7,8,9,10,11
           - group: arena-sets
             probes: sets:moves,mine sets:ways,look,others
+          - group: arena-subtypes
+            probes: subtypes:moves subtypes:sign,pairs subtypes:own
           - group: arena-great
             probes: great:lead great:ways,bots,cost arena
           - group: arena-control

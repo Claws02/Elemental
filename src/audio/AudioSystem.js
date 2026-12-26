@@ -209,6 +209,10 @@ class AudioSystem {
         case 'cyclone': this.noise(0.6 * v, 1.2, 240, 1600, { ...o, q: 3, attack: 0.4, wet: 0.2 }); break;
         // Ice, glass, bells.
         case 'freeze': for (let i = 0; i < 4; i++) this.tone(0.14 * v, 0.7, rnd(1500, 3200), undefined, { ...o, fm: 2.76, at: i * 0.05, wet: 0.5 }); break;
+        // Lightning: the crack of it, then the sky; and one spark. Crystal: struck glass.
+        case 'thunder': this.noise(0.75 * v, 0.07, 7000, 1800, { ...o, type: 'highpass' }); this.noise(0.8 * v, 1.3, 900, 70, { ...o, type: 'lowpass', brown: true, attack: 0.01 }); this.tone(0.5 * v, 0.5, 120 * r, 34, o); break;
+        case 'spark': for (let i = 0; i < 3; i++) this.noise(rnd(0.12, 0.3) * v, 0.035, rnd(3500, 7000), 2200, { ...o, at: i * 0.028, type: 'highpass' }); this.tone(0.07 * v, 0.08, 1900 * r, 700, { ...o, type: 'sawtooth' }); break;
+        case 'crystal': for (const [i, f] of [1568, 2093, 2637, 3136].entries()) this.tone(0.1 * v, 0.6, f * r, undefined, { ...o, fm: 3.4, at: i * 0.03, wet: 0.5 }); break;
         case 'shatter': this.noise(0.35 * v, 0.2, 6000, 2600, { ...o, type: 'highpass' }); for (let i = 0; i < 6; i++) this.tone(0.12 * v, rnd(0.25, 0.7), rnd(1800, 4800), undefined, { ...o, fm: 1.7, at: rnd(0, 0.16), wet: 0.4 }); break;
         case 'chime': { const n = [587, 660, 880, 988, 1175][Math.random() * 5 | 0]; this.tone(0.07 * v, 2.2, n, n, { ...o, pan: rnd(-0.6, 0.6), wet: 0.8, fm: 2.01, bus: this.beds }); break; }
         case 'ping': this.tone(0.06 * v, 1.6, rnd(1800, 3600), undefined, { pan: rnd(-0.7, 0.7), wet: 0.8, fm: 2.76, bus: this.beds }); break;

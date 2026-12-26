@@ -9,13 +9,12 @@
 //   top left, right  your elements, and who you are against: either opens the match (Setup.js); the gear, its drawer
 // ============================================================
 import { THREE } from '../engine/lib.js';
-import { ELEMENT } from '../art/Palette.js';
 import { ELEMENTS, GREAT, OPPONENTS, WARN } from '../data/training.js';
 import { icon } from '../ui/Icons.js';
 import { wayOut } from './Coach.js';
 import { elementsOf } from './Motions.js';
 import { Setup } from './Setup.js';
-import { colour, el, glyph } from './Draw.js';
+import { colour, el, glyph, nameOf } from './Draw.js';
 
 const STROKE = { around: 'M78 88C108 74 104 22 62 20C34 19 24 40 30 58', tap: 'M60 60h.1', up: 'M60 105L62 15', side: 'M15 60h90', circle: 'M95 60a35 35 0 1 1 -6-20', down: 'M60 15L62 105', back: 'M105 60h-90', leant: 'M42 105L98 26', rise: 'M14 86L104 40', fall: 'M14 38L104 84', wide: 'M114 60a54 54 0 1 1 -9-30' };
 const DRAWS = { back: 'side', leant: 'up', rise: 'side', fall: 'side', wide: 'circle' };
@@ -44,6 +43,7 @@ export class Panel {
             <button class="tr-side tr-them" type="button"></button>
             <button class="tr-gear" type="button" aria-label="Pause and options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
             <button class="tr-great" type="button"><svg class="full" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/><path d="M30 0v5M55.98 45l-4.33-2.5M4.02 45l4.33-2.5"/></svg><span></span></button>
+            <button class="tr-sign" type="button"><span></span></button>
             <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>`;
         const hud = document.getElementById('hud');
         hud.append(root);
@@ -65,6 +65,11 @@ export class Panel {
         G.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (t.greatPress(e.clientX, e.clientY)) { this.leads = e.pointerId; try { G.setPointerCapture(e.pointerId); } catch (x) { /* a probe's finger */ } } };
         G.onpointermove = e => { if (e.pointerId === this.leads) { e.preventDefault(); e.stopPropagation(); t.greatDrag(e.clientX, e.clientY); } };
         G.onpointerup = G.onpointercancel = e => { if (e.pointerId !== this.leads) return; e.stopPropagation(); this.leads = null; t.greatRelease(); };
+        // The sign beside Jump: a stroke that starts on it is a special one (data/subtypes.js); only tapped, the next is.
+        const S = $('.tr-sign');
+        S.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (t.signPress(e.clientX, e.clientY, e.timeStamp)) { this.signs = e.pointerId; S.classList.add('down'); this.acc = 1; try { S.setPointerCapture(e.pointerId); } catch (x) { /* a probe's finger */ } } };
+        S.onpointermove = e => { if (e.pointerId === this.signs) { e.preventDefault(); e.stopPropagation(); t.drag(e.clientX, e.clientY, e.getCoalescedEvents?.().slice(0, -1) || [], e.timeStamp); } };
+        S.onpointerup = S.onpointercancel = e => { if (e.pointerId !== this.signs) return; e.stopPropagation(); this.signs = null; S.classList.remove('down'); if (e.type === 'pointercancel') { t.letGo(); t.touch = null; this.trail(null); } else t.release({ x: e.clientX, y: e.clientY, t: e.timeStamp, flick: false, vx: 0, vy: 0 }); };
         this.setup = new Setup(t, root);
         // On the way up, and only if the finger stayed: a stroke that starts on one is still not a tap on it.
         for (const [b, fn] of [['.tr-you', () => this.setup.match()], ['.tr-them', () => this.setup.match()], ['.tr-gear', () => this.setup.options()]]) { $(b).onpointerdown = e => e.stopPropagation(); $(b).onclick = e => { e.stopPropagation(); fn(); }; }
@@ -90,7 +95,7 @@ export class Panel {
     combo(name, els) {
         const c = this.$('.tr-combo');
         c.querySelector('b').textContent = name + '!';
-        c.querySelector('span').replaceChildren(...els.flatMap((e, i) => { const s = el('i', '', ELEMENT[e].name); s.style.color = colour(e); return i ? [' + ', s] : [s]; }));
+        c.querySelector('span').replaceChildren(...els.flatMap((e, i) => { const s = el('i', '', nameOf(e)); s.style.color = colour(e); return i ? [' + ', s] : [s]; }));
         this.$('.tr-say').classList.remove('on');
         c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
         clearTimeout(this.comboT);
@@ -101,12 +106,12 @@ export class Panel {
         const c = this.$('.tr-coach'), show = this.$('.tr-show');
         c.classList.toggle('on', !!s); c.classList.remove('done');
         show.innerHTML = '';
-        if (!s) return;
+        if (!s) { this.$('.tr-sign').classList.remove('here'); return; }
         c.querySelector('small').textContent = `${s.part} · ${s.n} of ${s.of}`; c.querySelector('b').textContent = s.title; c.querySelector('span').textContent = s.text;
-        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(this.t._elementOf(DRAWS[m] || m))}" d="${STROKE[m]}"/>`;
+        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(s.sign ? s.el : this.t._elementOf(DRAWS[m] || m))}" d="${STROKE[m]}"/>`;
         const all = [s.before, s.draw, s.then].filter(Boolean), cls = [['one'], ['first', 'second'], ['turn', 'turn b', 'turn c']][all.length - 1];
         show.innerHTML = all.map((m, i) => draw(m, cls[i])).join('');
-        show.dataset.pace = s.pace || '';
+        show.dataset.pace = s.pace || ''; this.$('.tr-sign').classList.toggle('here', !!s.sign);
         document.getElementById('hud').dataset.trStick = s.stick || '';
     }
     coachDone() { this.$('.tr-coach').classList.add('done'); this.$('.tr-show').innerHTML = ''; }
@@ -204,11 +209,18 @@ export class Panel {
             if (this.ge !== ge) { this.ge = ge; G.style.setProperty('--rune', colour(ge)); G.querySelector('span').innerHTML = icon(ge); G.setAttribute('aria-label', `${GREAT[ge].name}. Press, drag to lead it, let go`); }
             const k = up && t.moves.great.of(me) ? Math.max(0, 1 - t.moves.great.of(me).t / (GREAT.rise + GREAT.most)) : will; if (Math.abs(k - (this.gk ?? -1)) > 0.004) { this.gk = k; G.querySelector('circle').style.strokeDasharray = `${(k * 100).toFixed(1)} 200`; }
         }
+        const S = this.$('.tr-sign'), had = t.on && !t.over && !me.leads, els = [...new Set(Object.values(t.home))], face = els.length === 1 ? t.subOf(els[0]) : 'star';
+        S.classList.toggle('on', had);
+        if (had) {
+            S.classList.toggle('armed', t.armed); S.classList.toggle('low', !t.special); S.setAttribute('aria-pressed', String(t.armed));
+            if (this.face !== face) { this.face = face; S.style.setProperty('--rune', face === 'star' ? '#ffffff' : colour(face)); S.classList.toggle('star', face === 'star'); S.querySelector('span').innerHTML = icon(face); S.setAttribute('aria-label', `${face === 'star' ? 'Special moves' : nameOf(face)}. Start a swipe here, or tap, then make any move`); }
+        }
         if ((this.acc += dt) < 0.08) return;
         this.acc = 0;
         const list = t.set.list === 'on' && t.on ? t.list() : [], key = list.map(q => q.name + q.combo + q.rank).join();
         if (key === this.listKey) return;
         this.listKey = key;
+        this.$('.tr-list').classList.toggle('special', t.armed || !!t.touch?.sub);
         this.$('.tr-list').innerHTML = list.map(q => `<p style="--rune:${colour(q.el)}">${q.name}${q.rank ? `<i>${PIPS[q.rank]}</i>` : ''}${q.combo ? `<em>${q.combo}</em>` : ''}${glyph(q.motion)}</p>`).join('');
     }
     // A ring round what of theirs is in the air, near enough: put your thumb there, and it is yours.

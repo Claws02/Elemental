@@ -313,6 +313,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 @keyframes tr-great { to { box-shadow: 0 0 34px 5px var(--rune); } }
 @keyframes tr-whole { from { transform: rotate(-90deg) scale(2.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tr-great.ready { animation: none; } }
+.tr-sign { position: absolute; right: calc(var(--right) + 74px); bottom: calc(var(--bottom) + 38px); width: 62px; height: 62px; padding: 0; border-radius: 50%; border: 2px solid var(--rune); background: var(--glass); color: #fff; display: none; place-items: center; cursor: pointer; pointer-events: auto; touch-action: none; --rune: #fff; transition: transform .15s, opacity .2s; }
+.tr-sign.on { display: grid; }
+.tr-sign span { display: grid; pointer-events: none; } .tr-sign .ico { width: 32px; height: 32px; fill: color-mix(in srgb, var(--rune) 35%, transparent); stroke: var(--rune); }
+.tr-sign.star { border-color: transparent; background: linear-gradient(rgba(8,20,28,.86), rgba(8,20,28,.86)) padding-box, conic-gradient(#ffe83d, #ff3a3a, #e28cff, #b4dcff, #ffe83d) border-box; }
+.tr-sign.low { opacity: .45; }
+.tr-sign.down, .tr-sign.armed { transform: scale(1.12); box-shadow: 0 0 20px 3px var(--rune); }
+.tr-sign.star:is(.down, .armed) { box-shadow: 0 0 22px 4px #ffd86a; }
+.tr-sign.armed { animation: tr-sign .7s ease-in-out infinite alternate; }
+.tr-sign.here:not(.down) { animation: tr-sign .7s ease-in-out infinite alternate; box-shadow: 0 0 20px 4px #ffe08a; }
+@keyframes tr-sign { to { transform: scale(1.22); } }
+@media (prefers-reduced-motion: reduce) { .tr-sign.armed { animation: none; } }
+.tr-list.special p { background: color-mix(in srgb, var(--rune) 26%, rgba(8,20,28,.8)); box-shadow: inset 0 0 0 1px var(--rune); }
 .tr-lock.on { border-color: #ffe08a; background: rgba(255,200,90,.24); }
 .tr-lock.on svg { stroke: #ffe08a; }
 .tr-lock .no { display: none; stroke: #ff9a8a; stroke-width: 2.4; }
@@ -371,8 +383,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-moves { display: grid; gap: 12px; }
 .tr-move h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: var(--rune, var(--ink)); }
 .tr-move p { margin: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
-.tr-move p span { color: var(--ink-dim); }
-@media (orientation: landscape) { .tr-say { top: 52px; } .tr-combo { top: 44px; } .tr-combo b { font-size: 34px; } }
+.tr-move p span { color: var(--ink-dim); } .tr-move p.special span { display: inline-flex; align-items: center; gap: 6px; color: var(--rune); } .tr-move p.special .ico { width: 15px; height: 15px; }
+/* Upright, the buttons take the right of the bottom: what is said there keeps to the left of them. */
+@media (orientation: portrait) { #hud .tr-hint, .tr-coach { left: 16px; transform: none; max-width: calc(100vw - var(--right) - 74px - 62px - 28px); } .tr-coach { grid-template-columns: 1fr; padding: 9px 12px; } .tr-coach button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 6px; } }
+@media (orientation: landscape) { #hud .tr-hint, .tr-coach { max-width: min(470px, calc(100vw - 2 * (var(--right) + 74px + 62px + 12px))); } .tr-say { top: 52px; } .tr-combo { top: 44px; } .tr-combo b { font-size: 34px; } }
 @media (prefers-reduced-motion: reduce) { .tr-tag.hit .bar { animation: none; } .tr-show path { animation: none !important; opacity: .8; } .tr-combo { transition: none !important; } }
 /* the arena's two sides and its gear: the story's own rings, compass and gear step aside */
 #hud.arena :is(.hud-rings, .hud-compass, .hud-gear, .hud-element) { display: none; }

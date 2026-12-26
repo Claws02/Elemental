@@ -27,6 +27,7 @@ import * as Lights from '../engine/Lights.js';
 import { ripple } from '../world/WaterBodies.js';
 import { lens } from '../engine/Post.js';
 import { GATHER, MATTER, POWER } from '../data/training.js';
+import { SUBS } from '../data/subtypes.js';
 import { takes } from './Tempo.js';
 import { PUFF, TRAIL } from './Bursts.js';
 
@@ -107,6 +108,7 @@ export class Stories {
 
     /** A shot, drawn: and what it sheds, and stirs, as it goes. */
     shot(s, dt) {
+        if (s.look === 'crystal') { this.m.subs.shot(s); if (s.t >= 0) this.M.trails.add(s, s.p, s.r * 0.9, TRAIL.air, 0.22); return; }
         const p = s.p, el = s.look, hung = s.mv.hangs && s.t < 0, grown = hung ? 0.9 : s.t < 0 ? 0.35 + 0.65 * (1 + s.t / MATTER.gather) : 1, r = s.r * grown, h = p.y - Ground.height(p.x, p.z), wild = Math.random();
         if (s.t >= 0) this.m.tell(s.mv, 'travel', { fire: 'streams back from where it goes', water: 'a body of water, dripping', earth: 'turns, and sheds dust', air: 'bends the light, drags dust under it', ice: 'a spear, smoking cold' }[el]);
         _a.copy(s.v).normalize();
@@ -162,6 +164,7 @@ export class Stories {
 
     /** It lands at `p`, `r` across. `d`: the way it was going. `on`: somebody. */
     impact(mv, el, p, r, { d = null, on = null, k = 0.5, hot = 0 } = {}) {
+        if (mv?.sub && el !== 'ice' && this.m.subs.impact(mv, p, r, on)) return;
         const f = foot(p), low = p.y - f.y < 1.7, big = r > 1.2, M = this.M;
         if (el === 'earth') {
             M.shatter(p, Math.round(5 + r * 7), Math.min(0.5, 0.12 + r * 0.22), 2.6 + r * 1.3, d ? _a.copy(d).multiplyScalar(-0.5) : null, hot);
@@ -305,7 +308,7 @@ export class Stories {
             const p = f.at(_d).clone(), low = foot(p);
             // The last element used, still in the hands: the next hit with another combines with it.
             if (f.charge) for (const k of [0, 1]) {
-                const a = T * 5 + k * Math.PI, x = p.x + Math.cos(a) * 0.62, y = p.y - 0.15 + Math.sin(a * 0.5) * 0.22, z = p.z + Math.sin(a) * 0.62, c = f.charge.el, s = Math.min(1, f.charge.t * 2);
+                const a = T * 5 + k * Math.PI, x = p.x + Math.cos(a) * 0.62, y = p.y - 0.15 + Math.sin(a * 0.5) * 0.22, z = p.z + Math.sin(a) * 0.62, c = SUBS[f.charge.el]?.of || f.charge.el, s = Math.min(1, f.charge.t * 2);
                 if (c === 'fire') M.fire(_b.set(x, y, z), _a.set(Math.sin(a) * 0.16, 0.12, -Math.cos(a) * 0.16), 0.2 * s, 1.1, s, k);
                 else if (c === 'water') M.orb(_b.set(x, y, z), 0.085 * s);
                 else if (c === 'earth') M.stone(_b.set(x, y, z), _q.setFromAxisAngle(_a.set(1, 0.4, 0.2).normalize(), T * 4 + k), 0.085 * s);
@@ -315,7 +318,7 @@ export class Stories {
             // The hands draw the shape of the swing, in what they swing; a body going fast draws its way.
             const el = f.casting?.mv.el || f.posing?.el, kind = TRAIL[el];
             if (el && !f.held) M.trails.add(f.id + 'h', f.hand(_a), f.casting ? 0.11 : 0.16, kind, 0.26, f.casting ? 0.75 : 1);
-            if (f.rush && el) M.trails.add(`${f.id}r`, _a.set(p.x, p.y - 0.05, p.z), 0.72, kind, 0.36, 0.95);
+            if (f.rush && el) M.trails.add(`${f.id}r`, _a.set(p.x, p.y - (f.rush.mv.skates ? 0.7 : 0.05), p.z), f.rush.mv.skates ? 0.2 : 0.72, kind, 0.36, 0.95);
             // What gathers toward a great move shows on them, for whoever faces them too: motes drawn up past them, then, whole, two bands of it going round.
             const will = f.leads ? 0 : f.will || 0, is = f.used || f.el || 'fire';
             if (will > 0.33 && Math.random() < dt * (will * 34 - 8)) { const a = Math.random() * 6.283, r = 0.55 + Math.random() * 0.5; this.m.puff(is, _b.set(p.x + Math.cos(a) * r, low.y + 0.15, p.z + Math.sin(a) * r), _c.set(-Math.sin(a) * 1.2, 2.2 + will * 1.6, Math.cos(a) * 1.2), 0.42); }
@@ -328,7 +331,7 @@ export class Stories {
     // A move being made: the element grows in the hand, as big as the move will be heavy, and where the move will come from
     // (WINDUP): at the heels, in the ground, overhead, all round. With the body's own shape, this is what there is to see coming.
     _gathering(f, dt) {
-        const c = f.casting, el = c.mv.freeze || c.mv.ice ? 'ice' : c.mv.el, k = 1 - Math.max(0, c.t) / c.of, big = Math.min(1.7, 0.55 + takes(c.mv).wind * 2.6), h = f.hand(_d), r = (GATHER.from + GATHER.grow * k) * big, T = this.M.t;
+        const c = f.casting, el = c.mv.freeze || c.mv.ice || c.mv.sub === 'ice' ? 'ice' : c.mv.el, k = 1 - Math.max(0, c.t) / c.of, big = Math.min(1.7, 0.55 + takes(c.mv).wind * 2.6), h = f.hand(_d), r = (GATHER.from + GATHER.grow * k) * big, T = this.M.t;
         this._grow(el, h, r, k, dt);
         if (el === 'fire') Lights.hold(f, h, 0xff7a34, 14 * k * big, 7);
         const at = GATHER.at[f.posing?.mode?.split('.')[0]], p = f.body.position;

@@ -17,6 +17,7 @@ import { COMBOS, FINISH, HOLDS, LESSON, MOTIONS, MOVES, RIDES, STATE, STRING, SW
 
 import { elementFor, elementsOf, homes } from './Motions.js';
 import { leans } from './Swing.js';
+import { GEMS, SUBS, SUB_OF, pairOf } from '../data/subtypes.js';
 
 const up1 = s => s[0].toUpperCase() + s.slice(1);
 
@@ -83,6 +84,10 @@ export function lessons(element = 'all', moving = true, swing = true) {
     add(7, { title: 'Take theirs', el: of(am), foe: { ...foe(af), n: 1 }, take: true, text: 'Put your thumb on what they throw while it is in the air. It is yours: lead it, and let go to send it at them.', need: ['take'] });
     if (els.includes('earth')) add(7, { title: 'Bring down a stone', el: 'earth', text: 'Rest your thumb on one of the standing stones until it shakes. Drag to point it, and let go. It lies there for the rest of the round.', need: ['topple'] });
     add(7, { title: 'Your great move', el: of('up'), great: true, text: 'In a fight, hitting and being hit fills the sign above the crosshair. It is full now. Press it, drag to lead what rises, and let go to bring it down.', need: ['great'] });
+    // What each of them becomes, on the sign beside Jump: the same strokes (data/subtypes.js).
+    MOTIONS.forEach((m, i) => { const e = of(m), sub = SUB_OF[e], mv = MOVES[e][m][sub]; add(8, { title: `${SUBS[sub].name}: ${mv.name}`, el: sub, sign: true, draw: m, text: `${m === 'tap' ? 'Tap the glowing button beside Jump, then tap anywhere.' : `Start on the glowing button, and ${S[m]}.`} ${i && !many ? mv.says : SUBS[sub].says}`, need: ['move', `${m}.${sub}`] }); });
+    { const e = of('tap'), c = pairOf(COMBOS, e, SUB_OF[e]); add(8, { title: `${ELEMENT[e].name} and ${SUBS[SUB_OF[e]].name}: ${c.name}`, el: SUB_OF[e], sign: 'then', draw: 'tap', then: 'tap', text: 'Tap them. Then tap the glowing button, and tap them again. Any two that are not the same make something.', need: ['combo', c.name] }); }
+    if (els.includes('earth')) { const m = MOTIONS.find(q => of(q) === 'earth'); add(8, { title: GEMS.name, el: 'crystal', sign: true, draw: m, then: 'tap', text: `Start on the glowing button, and ${S[m]}: crystals stick in them. Now hit them with ${many ? 'any other element' : 'plain stone'}.`, need: ['combo', GEMS.name] }); }
     return steps;
 }
 

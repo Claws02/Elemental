@@ -11,6 +11,7 @@
 //   chilled   frost climbing up from the feet, slower and slower; at the top, frozen
 //   floored   knocked off their feet by something heavy, on their back, and up again
 //   tumbling  thrown into the air with nothing to stand on, turning over until they land
+//   shocked   lightning in every muscle, for a moment: soaked, or when a pair says so (Subtypes.js)
 //   rooted    feet held in stone: they can cast; a dash or a leap tears them out
 //   blind     steam or sand in the eyes: they aim wide
 //
@@ -68,7 +69,7 @@ export class States {
         // Whatever they were doing, they are not doing now.
         f.casting = f.rush = f.posing = null;
         for (const q of this.m.dives.filter(q => q.by === f)) this.m.dives.splice(this.m.dives.indexOf(q), 1);
-        if (kind === 'frozen' || kind === 'clay') { this._still(f, true); f.guard = null; }
+        if (kind === 'frozen' || kind === 'clay' || kind === 'shocked') { this._still(f, true); f.guard = null; }
         if (f.hero) { if (f.player.climb) f.player.letClimb(); this.m.arena.dropAll?.(); }
         else if (f.c.state === 'windup') f.c._to('circle');
         const p = f.at(new THREE.Vector3()), foot = this.m._foot(p);
@@ -208,6 +209,7 @@ export class States {
             if (h.t >= h.secs) this.free(f, h.tries > 2 ? 'broke free' : 'thawed');
             return;
         }
+        if (h.kind === 'shocked') { const k = Math.sin(h.t * 90 + h.seed); r.quaternion.premultiply(_q.setFromAxisAngle(_a.set(Math.sin(h.seed), 0, Math.cos(h.seed)), k * 0.07)); r.position.x += k * 0.025; if (h.t >= h.secs) this.free(f, 'up'); return; }
         let a, up = 0;
         if (h.kind === 'tumble') {
             a = h.t * STATE.tumble.spin * Math.min(1, h.t * 5); up = 0.9;

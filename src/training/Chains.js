@@ -38,7 +38,7 @@ export class Chains {
     up(by, to) { return to?.tossed?.by === by && this.now - to.tossed.t < CHAIN.spike.secs && (to.height > 0.6 || this.now - (to.tossed.begun ?? -9) < CHAIN.spike.late); }
     /** A thumb has come down: what it is about to do counts from here. */
     begin(by, to) { if (this.up(by, to) && to.height > 0.6) to.tossed.begun = this.now; }
-    _ring(by) { return this.m.zones.find(z => z.by === by && !z.shut && !z.mv.mine && !z.mv.hide && !z.mv.lava && !z.mv.tornado && !z.mv.follow && !z.mv.across && z.t > 0.1 && z.t < z.mv.secs - 0.1); }
+    _ring(by) { return this.m.zones.find(z => z.by === by && !z.shut && !z.mv.mine && !z.mv.hide && !z.mv.lava && !z.mv.tornado && !z.mv.follow && !z.mv.across && !z.mv.vent && !z.mv.cage && !z.mv.field && z.t > 0.1 && z.t < z.mv.secs - 0.1); }
 
     /** `mv` leaves `by`'s hands. → true: it became something else, and is done */
     go(by, mv, target) {
@@ -89,6 +89,8 @@ export class Chains {
     // ---- the end of a pair ------------------------------------------------------------------------------------
 
     _finish(pair, els, by, mv, to) {
+        if (['thunder', 'gem'].includes(FINISH[pair].as)) { this.m.subs.finish(FINISH[pair], els, by, mv, to); return; }
+        pair = FINISH[pair].as || pair;
         const F = FINISH[pair], m = this.m, M = m.M, S = m.states, L = m.look, k = mv.power || 1, o = { tag: mv.tag, name: F.name }, p = to.at(new THREE.Vector3()), foot = m._foot(p), el = { Freeze: 'water', Firestorm: 'fire', Lava: 'fire', Steam: 'water' }[pair] || 'earth';
         m.arena.onCombo?.(F.name, by, to, els);
         m.tell(mv, 'travel', F.name); m.tell(mv, 'clash', F.name);

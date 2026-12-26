@@ -1,6 +1,6 @@
 # Status: Elemental
 
-**Updated:** 2026-12-25 · **State:** Active
+**Updated:** 2026-12-26 · **State:** Active
 **One line:** A high-fantasy, physics-driven mobile action-adventure where you learn to move the elements.
 
 This is the hand-off. Read it first; update it in the same PR as the work (see `CLAUDE.md`, Session protocol). History goes in [`LOG.md`](LOG.md).
@@ -9,6 +9,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 - **The story made to follow** (D-040; PR #26, merged): waiting on a person. The reading behind it: `AUDIT_STORY_2026-12.md`. What comes after, ranked, with future moves: [`MASTER_PLAN.md`](MASTER_PLAN.md).
 - **Four phases on the fights, one PR each, the next only after the last is played** (asked for 2026-12-23): 1 what the playtest felt (D-033, built; waiting on `playtests/PLAYTEST_04.md`), 1b the four rides and what skill opens (D-034, built ahead of 2 because it was asked for; waiting on `playtests/PLAYTEST_05.md`), 2 the arena's controls in the Cistern flock, 3 bodies and weight, 4 balance by bots and three proposals to come back for.
+- **Lightning, ice, lava and crystal** (D-050, arena and duels only): twenty special moves on one sign beside Jump, twelve more combinations, and six moves mended that did not go the way they were swiped. Built; waiting on `playtests/PLAYTEST_16.md`.
 - **Your sets and your own fighter, online too** (D-049, arena and duels only): sets and moves chosen and changed in the lobby; a look you make, which the other phone sees. Built; waiting on `playtests/PLAYTEST_15.md`, which needs two phones.
 - **Power that fits a round, and seven tricks** (D-046, D-047, arena and duels only): moves scaled by how long they take, rounds of 30 seconds to a minute with both sides growing in them, stones for earth only. Built; waiting on `playtests/PLAYTEST_14.md`.
 - **What isn't yours, in your hand** (D-045, arena and duels only): take their shot out of the air, draw a wall on, bring a standing stone down. Built; waiting on `playtests/PLAYTEST_13.md`.
@@ -48,6 +49,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
+- Play `playtests/PLAYTEST_16.md` (6 min): the star.
 - Play `playtests/PLAYTEST_11.md` (5 min): the great moves.
 - Play `playtests/PLAYTEST_10.md` (5 min): your own moves.
 - Play `playtests/PLAYTEST_09.md` (6 min): how you swing.
