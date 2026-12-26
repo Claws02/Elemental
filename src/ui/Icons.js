@@ -9,7 +9,7 @@ const PATHS = {
     fire: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 3-5 0 2 1 3 2 3 1-3-1-5 1-9z',
     air: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2',
     // What they become.
-    lightning: 'M13 2 5 14h6l-1 8 8-12h-6z', ice: 'M12 3v18M4 7.5l16 9M20 7.5l-16 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5', lava: 'M9 7h6l5 13H4zM9 7l1.5 3L12 8l1.5 3L15 7M10 4l-1-2M14 4l1-2M12 4V2', crystal: 'M8 3h8l4 6-8 12L4 9zM4 9h16M8 3l4 18 4-18', star: 'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z',
+    lightning: 'M13 2 5 14h6l-1 8 8-12h-6z', ice: 'M12 3v18M4 7.5l16 9M20 7.5l-16 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5', lava: 'M9 7h6l5 13H4zM9 7l1.5 3L12 8l1.5 3L15 7M10 4l-1-2M14 4l1-2M12 4V2', crystal: 'M8 3h8l4 6-8 12L4 9zM4 9h16M8 3l4 18 4-18',
     // What a hold is about to do.
     pull: 'M12 16V5M8 9l4-4 4 4M4 20h16M7 20l2-3M17 20l-2-3',
     raise: 'M8 20V9l4-4 4 4v11M4 20h16M8 13h8',

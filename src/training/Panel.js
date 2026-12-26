@@ -10,6 +10,7 @@
 // ============================================================
 import { THREE } from '../engine/lib.js';
 import { ELEMENTS, GREAT, OPPONENTS, WARN } from '../data/training.js';
+import { SUB_OF } from '../data/subtypes.js';
 import { icon } from '../ui/Icons.js';
 import { wayOut } from './Coach.js';
 import { elementsOf } from './Motions.js';
@@ -28,6 +29,7 @@ export class Panel {
         const root = this.root = el('div', 'tr');
         root.innerHTML = `
             <svg class="tr-trail" aria-hidden="true"><polyline/></svg>
+            <div class="tr-charge" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" pathLength="100"/></svg></div>
             <div class="tr-veil" aria-hidden="true"></div>
             <div class="tr-tags"></div>
             <div class="tr-now" aria-hidden="true"></div>
@@ -43,7 +45,6 @@ export class Panel {
             <button class="tr-side tr-them" type="button"></button>
             <button class="tr-gear" type="button" aria-label="Pause and options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
             <button class="tr-great" type="button"><svg class="full" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/><path d="M30 0v5M55.98 45l-4.33-2.5M4.02 45l4.33-2.5"/></svg><span></span></button>
-            <button class="tr-sign" type="button"><span></span></button>
             <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>`;
         const hud = document.getElementById('hud');
         hud.append(root);
@@ -65,11 +66,6 @@ export class Panel {
         G.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (t.greatPress(e.clientX, e.clientY)) { this.leads = e.pointerId; try { G.setPointerCapture(e.pointerId); } catch (x) { /* a probe's finger */ } } };
         G.onpointermove = e => { if (e.pointerId === this.leads) { e.preventDefault(); e.stopPropagation(); t.greatDrag(e.clientX, e.clientY); } };
         G.onpointerup = G.onpointercancel = e => { if (e.pointerId !== this.leads) return; e.stopPropagation(); this.leads = null; t.greatRelease(); };
-        // The sign beside Jump: a stroke that starts on it is a special one (data/subtypes.js); only tapped, the next is.
-        const S = $('.tr-sign');
-        S.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (t.signPress(e.clientX, e.clientY, e.timeStamp)) { this.signs = e.pointerId; S.classList.add('down'); this.acc = 1; try { S.setPointerCapture(e.pointerId); } catch (x) { /* a probe's finger */ } } };
-        S.onpointermove = e => { if (e.pointerId === this.signs) { e.preventDefault(); e.stopPropagation(); t.drag(e.clientX, e.clientY, e.getCoalescedEvents?.().slice(0, -1) || [], e.timeStamp); } };
-        S.onpointerup = S.onpointercancel = e => { if (e.pointerId !== this.signs) return; e.stopPropagation(); this.signs = null; S.classList.remove('down'); if (e.type === 'pointercancel') { t.letGo(); t.touch = null; this.trail(null); } else t.release({ x: e.clientX, y: e.clientY, t: e.timeStamp, flick: false, vx: 0, vy: 0 }); };
         this.setup = new Setup(t, root);
         // On the way up, and only if the finger stayed: a stroke that starts on one is still not a tap on it.
         for (const [b, fn] of [['.tr-you', () => this.setup.match()], ['.tr-them', () => this.setup.match()], ['.tr-gear', () => this.setup.options()]]) { $(b).onpointerdown = e => e.stopPropagation(); $(b).onclick = e => { e.stopPropagation(); fn(); }; }
@@ -106,12 +102,14 @@ export class Panel {
         const c = this.$('.tr-coach'), show = this.$('.tr-show');
         c.classList.toggle('on', !!s); c.classList.remove('done');
         show.innerHTML = '';
-        if (!s) { this.$('.tr-sign').classList.remove('here'); return; }
+        if (!s) return;
         c.querySelector('small').textContent = `${s.part} · ${s.n} of ${s.of}`; c.querySelector('b').textContent = s.title; c.querySelector('span').textContent = s.text;
-        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(s.sign ? s.el : this.t._elementOf(DRAWS[m] || m))}" d="${STROKE[m]}"/>`;
+        const draw = (m, cls) => `<path class="${cls}" pathLength="100" style="stroke:${colour(s.spark ? s.el : this.t._elementOf(DRAWS[m] || m))}" d="${STROKE[m]}"/>`;
         const all = [s.before, s.draw, s.then].filter(Boolean), cls = [['one'], ['first', 'second'], ['turn', 'turn b', 'turn c']][all.length - 1];
-        show.innerHTML = all.map((m, i) => draw(m, cls[i])).join('');
-        show.dataset.pace = s.pace || ''; this.$('.tr-sign').classList.toggle('here', !!s.sign);
+        // Held first: a ring where the thumb comes down, before the stroke it is for.
+        const held = s.spark === 'then' ? s.then : s.spark && s.draw, at = held && /M\s*([\d.]+)[\s,]+([\d.]+)/.exec(STROKE[held]);
+        show.innerHTML = all.map((m, i) => draw(m, cls[i])).join('') + (at ? `<circle class="hold${s.then ? ' two' : ''}${s.spark === 'then' ? ' b' : ''}" cx="${at[1]}" cy="${at[2]}" r="25" pathLength="100" style="stroke:${colour(s.el)}"/>` : '');
+        show.dataset.pace = s.pace || ''; show.dataset.held = s.spark ? '1' : '';
         document.getElementById('hud').dataset.trStick = s.stick || '';
     }
     coachDone() { this.$('.tr-coach').classList.add('done'); this.$('.tr-show').innerHTML = ''; }
@@ -209,19 +207,21 @@ export class Panel {
             if (this.ge !== ge) { this.ge = ge; G.style.setProperty('--rune', colour(ge)); G.querySelector('span').innerHTML = icon(ge); G.setAttribute('aria-label', `${GREAT[ge].name}. Press, drag to lead it, let go`); }
             const k = up && t.moves.great.of(me) ? Math.max(0, 1 - t.moves.great.of(me).t / (GREAT.rise + GREAT.most)) : will; if (Math.abs(k - (this.gk ?? -1)) > 0.004) { this.gk = k; G.querySelector('circle').style.strokeDasharray = `${(k * 100).toFixed(1)} 200`; }
         }
-        const S = this.$('.tr-sign'), had = t.on && !t.over && !me.leads, els = [...new Set(Object.values(t.home))], face = els.length === 1 ? t.subOf(els[0]) : 'star';
-        S.classList.toggle('on', had);
-        if (had) {
-            S.classList.toggle('armed', t.armed); S.classList.toggle('low', !t.special); S.setAttribute('aria-pressed', String(t.armed));
-            if (this.face !== face) { this.face = face; S.style.setProperty('--rune', face === 'star' ? '#ffffff' : colour(face)); S.classList.toggle('star', face === 'star'); S.querySelector('span').innerHTML = icon(face); S.setAttribute('aria-label', `${face === 'star' ? 'Special moves' : nameOf(face)}. Start a swipe here, or tap, then make any move`); }
-        }
+        this._charges();
         if ((this.acc += dt) < 0.08) return;
         this.acc = 0;
         const list = t.set.list === 'on' && t.on ? t.list() : [], key = list.map(q => q.name + q.combo + q.rank).join();
         if (key === this.listKey) return;
         this.listKey = key;
-        this.$('.tr-list').classList.toggle('special', t.armed || !!t.touch?.sub);
+        this.$('.tr-list').classList.toggle('special', !!t.touch?.sub);
         this.$('.tr-list').innerHTML = list.map(q => `<p style="--rune:${colour(q.el)}">${q.name}${q.rank ? `<i>${PIPS[q.rank]}</i>` : ''}${q.combo ? `<em>${q.combo}</em>` : ''}${glyph(q.motion)}</p>`).join('');
+    }
+    // Round the thumb: a ring that fills while it is held still, and lights up when the move has turned into its special one.
+    _charges() {
+        const t = this.t, k = t.charging, q = t.touch?.pts?.at(-1), c = this.$('.tr-charge'), lit = k >= 1, on = !!q && !t.touch.lead && k > 0.42;      // (a tap is over before it shows)
+        c.classList.toggle('on', on); if (!on) { c.classList.remove('lit'); return; }
+        c.style.transform = `translate(${q.x.toFixed(0)}px, ${q.y.toFixed(0)}px)`; c.querySelector('circle').style.strokeDasharray = `${(k * 100).toFixed(0)} 200`;
+        if (lit && !c.classList.contains('lit')) { c.classList.add('lit'); this.acc = 1; const els = [...new Set(Object.values(t.home))]; c.classList.toggle('all', els.length > 1); c.style.setProperty('--rune', els.length > 1 ? '#ffe08a' : colour(SUB_OF[els[0]])); }
     }
     // A ring round what of theirs is in the air, near enough: put your thumb there, and it is yours.
     _takes() {

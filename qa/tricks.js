@@ -163,15 +163,19 @@ function clock() {
         const [part, of] = (only.find(o => o.startsWith('worth:'))?.slice(6) || '1/1').split('/').map(Number);
         const r = await ev(async ([part, of]) => {
             await setup(); const L = __EL.lab, m = L.moves, out = [];
-            const ids = D.ELEMENTS.flatMap(e => D.MOTIONS.flatMap(k => Object.values(D.MOVES[e][k]))).filter(v => !v.dive && S.role(v) !== 'guard' && !v.curtain && !v.mine && !v.again && !v.hides).map(v => v.id).filter((_, i) => i % of === part - 1);
-            const walk = c => (q, dt, move) => { if (c.held) return; c.tt = (c.tt || 0) - dt; if (c.tt <= 0) { c.tt = 0.8 + Math.random() * 1.6; c.way = Math.random() < 0.5 ? 1 : -1; } const h = L.hero.body.position, p = c.body.position, dx = h.x - p.x, dz = h.z - p.z, l = Math.hypot(dx, dz) || 1, k = Math.max(-1, Math.min(1, (l - c.gap) * 0.3)); move({ x: -dz / l * c.way + dx / l * k, y: 0, z: dx / l * c.way + dz / l * k }, D.BOT.speed); };
+            const worth = v => v.dmg || v.then?.dmg || v.under?.dmg || v.dps || 0;
+            const ids = D.ELEMENTS.flatMap(e => D.MOTIONS.flatMap(k => Object.values(D.MOVES[e][k]))).filter(v => !v.dive && S.role(v) !== 'guard' && !v.curtain && !v.mine && !v.again && !v.hides)
+                .sort((a, b) => Tempo.heft(a).localeCompare(Tempo.heft(b)) || worth(b) - worth(a)).map(v => v.id).filter((_, i) => i % of === part - 1);          // (each half gets as many strong and weak ones of every class: which move comes next in the file is no reason)
+            // They walk the same way for every move at the same distance: chance decided this once, with a third of the moves in a class (D-051).
+            const walk = (c, seed) => { let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; return (q, dt, move) => { if (c.held) return; c.tt = (c.tt || 0) - dt; if (c.tt <= 0) { c.tt = 0.8 + rnd() * 1.6; c.way = rnd() < 0.5 ? 1 : -1; } const h = L.hero.body.position, p = c.body.position, dx = h.x - p.x, dz = h.z - p.z, l = Math.hypot(dx, dz) || 1, k = Math.max(-1, Math.min(1, (l - c.gap) * 0.3)); move({ x: -dz / l * c.way + dx / l * k, y: 0, z: dx / l * c.way + dz / l * k }, D.BOT.speed); }; };
             for (const id of ids) {
                 const mv = moveOf(id), got = [];
-                for (const gap of S.role(mv) === 'near' ? [2.5, 3.5, 4.5] : [4.5, 7, 9.5]) { const f = await fresh(gap); f.gap = gap; f.c.mind = walk(f); await W(0.35); const hp = f.c.hp; m.cast(L.hero, mv, f, {}); await W(2.6); got.push(hp - f.c.hp); }
+                for (const gap of S.role(mv) === 'near' ? [2.5, 3.5, 4.5] : [4.5, 7, 9.5]) { const f = await fresh(gap); f.gap = gap; f.c.mind = walk(f, 7 + Math.round(gap * 1000)); f.c.tt = 0; await W(0.35); const hp = f.c.hp; m.cast(L.hero, mv, f, {}); await W(2.6); got.push(hp - f.c.hp); }
                 out.push([mv.name, Tempo.heft(mv), +(got.reduce((a, b) => a + b, 0) / got.length).toFixed(1), got.filter(g => g > 1).length, !!mv.sub]);      // (a special one costs 1.6 times the breath: it may do a quarter more)
             }
             return out;
         }, [part, of]);
+        if (process.env.ALL) console.log(js(r));
         const mean = h => { const l = r.filter(q => q[1] === h).map(q => q[2]); return l.reduce((a, b) => a + b, 0) / l.length; }, m = { light: +mean('light').toFixed(1), mid: +mean('mid').toFixed(1), heavy: +mean('heavy').toFixed(1) };
         check(m.light + 1 < m.mid && m.mid + 3 < m.heavy, `the longer a move takes, the more it does to somebody walking (${js(m)}, ${r.length} moves)`);
         const wild = r.filter(q => q[2] > { light: 17, mid: 24, heavy: 36 }[q[1]] * (q[4] ? 1.25 : 1)), idle = r.filter(q => !q[3]);

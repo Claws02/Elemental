@@ -2,11 +2,11 @@
 // SUBTYPES — lightning, ice, lava and crystal (D-050)
 //
 //   moves   all twenty, cast at somebody standing there: each hits, takes more breath than an ordinary one, and leaves nothing behind
-//   sign    by touch: a stroke begun on it, a tap on it and then a stroke anywhere, a second tap; no breath for one; what the list shows; its size and place, held either way
+//   spark   by touch: held till it sparks, every stroke is the special one; made at once, led before it, kept still after it, or without the breath, it is not; what shows
 //   pairs   any two of the eight make something, and a swipe down ends it; crystals break; lightning goes further in the wet
 //   own     what is each one's own: jumps, strikes what flies in, sends back, closes, adds up, burns where it lies
 //
-// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/subtypes.js [moves sign pairs own]   (none named: all of them)
+// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/subtypes.js [moves spark pairs own]   (none named: all of them)
 // ============================================================
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
@@ -58,8 +58,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     const ring = ([x, y], r = 55, n = 18) => Array.from({ length: n + 1 }, (_, i) => [x - r + Math.cos(i / n * 6.6) * r, y + Math.sin(i / n * 6.6) * r]);
     const touch = async (pts, ms) => {
         const t = Date.now() / 1000;
-        for (let i = 0; i < pts.length; i++) await cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', timestamp: t + ms / 1000 * i / Math.max(1, pts.length - 1), touchPoints: [{ x: pts[i][0], y: pts[i][1], id: 3 }] });
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', timestamp: t + ms / 1000, touchPoints: [] });
+        await Promise.all([...pts.map((p, i) => cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', timestamp: t + ms / 1000 * i / Math.max(1, pts.length - 1), touchPoints: [{ x: p[0], y: p[1], id: 3 }] })), cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', timestamp: t + ms / 1000, touchPoints: [] })]);
     };
 
     if (want('moves')) {
@@ -80,36 +79,44 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         check(left.every(n => !n), `cleared, nothing of them is left (${js(left)})`);
     }
 
-    if (want('sign')) {
+    if (want('spark')) {
         await ev(() => setup({ element: 'air' }));
         await ev(() => { window.__c = []; const m = __EL.lab.moves, c = m.cast; m.cast = function (by, mv, ...a) { if (by.hero) window.__c.push(mv.id); return c.call(this, by, mv, ...a); }; });
-        await ev(() => until(() => document.querySelector('.tr-sign').getBoundingClientRect().width > 0));          // it comes with the lock, a frame later
-        const sign = await ev(() => { const b = document.querySelector('.tr-sign').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }), else_ = [[560, 180], [561, 181]], rest = () => page.waitForTimeout(150);
-        const made = async f => { await ev(async () => { await fresh(8); window.__c.length = 0; const L = __EL.lab; L.armed = false; L.lock(L.nearest(L.hero)); }); await f(); await ev(() => until(() => window.__c.length, 1.5)); return ev(() => window.__c.slice()); };
-        const from = {};
-        for (const [m, pts, ms] of [['up', line(sign, 130, 92), 120], ['side', line(sign, 150, 181), 120], ['circle', ring(sign), 420]]) from[m] = (await made(() => touch(pts, ms)))[0];
-        check(js(from) === js({ up: 'air.up.lightning', side: 'air.side.lightning', circle: 'air.circle.lightning' }), `a stroke begun on the sign is the special one (${js(from)})`);
-        const two = await made(async () => { await touch([sign, sign], 60); await rest(); await touch(else_, 60); });
-        check(js(two) === js(['air.tap.lightning']), `a tap on it, then a tap anywhere: one lightning bolt (${js(two)})`);
-        const down = await made(async () => { await touch([sign, sign], 60); await rest(); await touch(line([560, 120], 130, -90), 110); });
-        check(down[0] === 'air.down.lightning', `a tap on it, then a swipe down (${js(down)})`);
-        const after = await made(() => touch(else_, 60)), off = await made(async () => { await touch([sign, sign], 60); await rest(); await touch([sign, sign], 60); await rest(); await touch(else_, 60); });
-        check(after.length && !/lightning/.test(after[0]) && off.length === 1 && !/lightning/.test(off[0]), `the one after is an ordinary one again, and a second tap on the sign puts it out (${js([after, off])})`);
-        const none = await made(async () => { await ev(() => { window.__out = setInterval(() => { __EL.lab.hero.breath = 0.12; }, 4); }); await touch(line(sign, 130, 92), 120); }); await ev(() => clearInterval(window.__out));          // (it comes back by itself: held there for as long as a slow machine takes)
-        check(!none.some(n => /lightning/.test(n)), `with no breath for one, none is made (${js(none)})`);
-        const seen = await ev(async () => {
-            const L = __EL.lab, P = document.querySelector('.tr-list'), names = () => [...P.querySelectorAll('p')].filter(p => p.offsetParent).map(p => p.textContent.trim());
-            await fresh(8); await W(0.3); const a = names(); L.arm(true); await W(0.3); const b = names(), on = P.classList.contains('special'); L.arm(false); await W(0.3); return { a, b, on, back: names() };
-        });
-        check(seen.on && seen.b.some(t => /Lightning Bolt/.test(t)) && !seen.a.some(t => /Lightning/.test(t)) && js(seen.back) === js(seen.a), `while it waits, the list on the screen is the special ones (${js(seen.b)})`);
-        const box = () => ev(() => {
-            const S = document.querySelector('.tr-sign').getBoundingClientRect(), all = [...document.querySelectorAll('button')].filter(e => { const b = e.getBoundingClientRect(); return !e.classList.contains('tr-sign') && b.width && getComputedStyle(e).visibility !== 'hidden' && e.checkVisibility?.({ checkOpacity: true }) !== false && Math.hypot(b.x + b.width / 2 - S.x - S.width / 2, b.y + b.height / 2 - S.y - S.height / 2) < (Math.min(b.width, b.height) + S.width) / 2 - 1; });
-            return { w: S.width, h: S.height, out: S.x < 0 || S.right > innerWidth || S.bottom > innerHeight, on: all.map(e => e.className || e.id) };
-        });
-        const wide = await box(); await page.setViewportSize({ width: 393, height: 852 }); await page.waitForTimeout(300); const tall = await box(); await page.setViewportSize({ width: 852, height: 393 }); await page.waitForTimeout(200);
-        check([wide, tall].every(b => b.w >= 44 && b.h >= 44 && !b.out && !b.on.length), `big enough for a thumb and clear of the others, held either way (${js([wide, tall])})`);
-        const all = await ev(async () => { const L = __EL.lab, b = document.querySelector('.tr-sign'), r = {}; for (const e of ['fire', 'earth', 'water', 'air', 'all']) { await setup({ element: e }); await W(0.2); r[e] = b.classList.contains('star') ? 'star' : b.innerHTML.length + ':' + b.style.getPropertyValue('--rune'); } return r; });
-        check(new Set(Object.values(all)).size === 5 && all.all === 'star', `its picture is what it will be (${js(all)})`);
+        const at = [560, 190], still = [at, [561, 190]], sub = () => ev(() => until(() => __EL.lab.touch?.sub, 2)), one = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 3 }] : [] });
+        const made = async f => { await ev(async () => { await fresh(8); window.__c.length = 0; const L = __EL.lab; L.lock(L.nearest(L.hero)); }); await f(); await ev(() => until(() => window.__c.length, 1.5)); return ev(() => window.__c.slice()); };
+        // Down, still till it sparks, then the stroke, stamped as quick as a hand makes it.
+        const held = async (pts, ms) => { await one('touchStart', pts[0]); await sub(); const t = Date.now() / 1000; for (let i = 1; i < pts.length; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', timestamp: t + ms / 1000 * i / pts.length, touchPoints: [{ x: pts[i][0], y: pts[i][1], id: 3 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', timestamp: t + ms / 1000, touchPoints: [] }); };
+        const from = {}, plain = {}, all = { tap: [[at], 0], up: [line(at, 130, 92), 120], down: [line(at, 130, -90), 120], side: [line(at, 150, 181), 120], circle: [ring(at), 420] };
+        for (const [m, [pts, ms]] of Object.entries(all)) { from[m] = (await made(() => held(pts, ms)))[0]; plain[m] = (await made(() => touch(m === 'tap' ? still : pts, ms || 60)))[0]; }
+        check(Object.entries(from).every(([m, id]) => id === `air.${m}.lightning`), `held till it sparks, every stroke is the special one (${js(from)})`);
+        check(Object.entries(plain).every(([m, id]) => id?.startsWith(`air.${m}.`) && !/lightning/.test(id)), `made at once, every stroke is what it was (${js(plain)})`);
+        // A quick tap and a quick swipe that a slow phone only hears of late: what the hand did counts.
+        const late = {}; for (const [m, pts] of [['tap', [at]], ['up', line(at, 130, 92)]]) late[m] = (await made(async () => { const t = Date.now() / 1000, go = (type, p, i) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: t + 0.01 * i, touchPoints: p ? [{ x: p[0], y: p[1], id: 3 }] : [] }); await go('touchStart', pts[0], 0); await sub(); for (let i = 1; i < pts.length; i++) await go('touchMove', pts[i], i); await go('touchEnd', null, pts.length + 5); }))[0];
+        check(late.tap?.startsWith('air.tap.') && late.up?.startsWith('air.up.') && !/lightning/.test(js(late)), `quick by the hand and heard of late, it is the ordinary move (${js(late)})`);
+        // How it was swung is read from the stroke, not from the wait before it.
+        const pace = await ev(async () => { const L = __EL.lab, w = L._swing; window.__s = []; L._swing = function (...a) { const r = w.apply(this, a); window.__s.push(r.swing?.w ?? 0); return r; }; }); void pace;
+        await made(() => held(line(at, 130, 92), 120)); const swung = await ev(() => { delete __EL.lab._swing; return window.__s; });
+        check(swung.length && Math.abs(swung.at(-1)) < 0.5, `the wait does not make it a slow, heavy stroke (${js(swung)})`);
+        // Down a moment, and led before it sparks: the tap it was, and yours to steer.
+        const led = await made(async () => { await ev(async () => { const L = __EL.lab; L.press(560, 190); await until(() => L.touch?.beat || L.touch?.sub, 1); for (const d of [12, 30, 55]) L.drag(560 + d, 190); window.__led = { lead: !!L.touch?.lead, sub: !!L.touch?.sub }; L.release({ x: 615, y: 190 }); }); });
+        check(led[0]?.startsWith('air.tap.') && !/lightning/.test(led[0]) && await ev(() => __led.lead && !__led.sub), `moved before it sparks, it is a tap you lead, as ever (${js(led)})`);
+        // Kept still after it, or without the breath for one: the element, kept up.
+        const jet = async breath => { await ev(async b => { await fresh(8); const L = __EL.lab; L.hero.breath = b; window.__t = T(); window.__keep = setInterval(() => { if (!L.holdOn) L.hero.breath = b; }, 4); }, breath); await one('touchStart', at); const r = await ev(async () => { const L = __EL.lab; let lit = false; const t0 = performance.now(); await until(() => { lit ||= !!L.touch?.sub; return L.holdOn; }, 3); return { on: L.holdOn?.el, lit, ms: Math.round(performance.now() - t0) }; }); await one('touchEnd'); await ev(() => clearInterval(window.__keep)); return r; };
+        const long = await jet(1), poor = await jet(0.2);
+        check(long.on === 'air' && long.lit && poor.on === 'air' && !poor.lit && poor.ms < long.ms - 300, `kept still, it is held on to; with no breath for a special one there is no spark, and it comes sooner (${js([long, poor])})`);
+        const none = await made(async () => { await ev(() => { window.__out = setInterval(() => { __EL.lab.hero.breath = 0.12; }, 4); }); await touch(line(at, 130, 92), 120); }); await ev(() => clearInterval(window.__out));
+        check(!none.some(n => /lightning/.test(n)), `with no breath for one, a stroke is still a stroke (${js(none)})`);
+        // Seen: the ring round the thumb, the light in the hand, and the list.
+        const seen = async element => { await ev(async e => { await setup({ element: e }); await fresh(8); await W(0.3); }, element); const names = () => ev(() => [...document.querySelectorAll('.tr-list p')].filter(p => p.offsetParent).map(p => p.textContent.trim())), a = await names(); await one('touchStart', at); await sub();
+            const r = await ev(async () => { await until(() => document.querySelector('.tr-charge').classList.contains('lit'), 1); await W(0.15); const c = document.querySelector('.tr-charge'), b = c.querySelector('svg').getBoundingClientRect(); return { lit: c.classList.contains('lit'), off: Math.round(Math.hypot(b.x + b.width / 2 - 560, b.y + b.height / 2 - 190)), w: Math.round(b.width), rune: c.style.getPropertyValue('--rune'), hands: __EL.lab.moves.subs.charged?.length }; }), b = await names(); await one('touchEnd'); await ev(() => W(1.2)); return { a, b, back: await names(), gone: await ev(() => !document.querySelector('.tr-charge').classList.contains('on') && !__EL.lab.moves.subs.charged), ...r }; };
+        const S1 = await seen('air'), S4 = await seen('all');
+        check([S1, S4].every(q => q.lit && q.off < 4 && q.w >= 90 && q.gone) && S1.rune !== S4.rune && S1.hands === 1 && S4.hands === 4, `sparked, a ring shows round the thumb, bigger than it, and it goes with it (${js([S1, S4].map(q => [q.off, q.w, q.rune, q.hands]))})`);
+        check(S1.b.some(t => /Lightning Bolt/.test(t)) && !S1.a.some(t => /Lightning/.test(t)) && !S1.back.some(t => /Lightning/.test(t)), `and the list on the screen is the special ones, for as long (${js(S1.b)})`);
+        // Made, and still led: it is no longer about to be.
+        await ev(() => fresh(12)); await one('touchStart', at); await sub(); for (const p of line(at, 110, 90, 6).slice(1)) await one('touchMove', p); await ev(() => until(() => __EL.lab.touch?.lead || __EL.lab.touch?.ride, 2)); await one('touchMove', [at[0] + 30, at[1] - 110]);
+        const on = await ev(async () => { await W(0.1); return [!!__EL.lab.touch?.lead, document.querySelector('.tr-charge').classList.contains('on'), __EL.lab.moves.tales.at(-1)?.name]; }); await one('touchEnd');
+        check(on[0] && !on[1], `made, and led on, the ring is gone (${js(on)})`);
+        check(await ev(() => !document.querySelector('.tr-sign') && document.querySelectorAll('.tr > button').length), 'there is no button for it');
     }
 
     if (want('pairs')) {

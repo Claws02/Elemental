@@ -9,7 +9,7 @@
 //
 // One of each for every stroke, the same however you stand, so there are four things to learn and not twenty:
 // the stroke still says how it goes (D-036), the subtype says what it does. They take more breath (`breath`),
-// and are made by starting the stroke on the sign beside Jump (Panel.js), or by tapping that first.
+// and are made by holding the thumb still until it sparks, and then making the stroke (Training.js, _charge).
 //
 // Each is an ordinary row of MOVES[element][stroke], under its subtype's name: `air.tap.lightning`. It keeps its
 // element (`el`), so whatever knows only four goes on working; `sub` is what Subtypes.js reads.
@@ -24,7 +24,7 @@ export const SUBS = {
 };
 export const SUB_OF = Object.fromEntries(Object.entries(SUBS).map(([k, s]) => [s.of, k]));
 /** `breath`: times what a move of its weight takes · `least`: the breath there has to be to begin one. */
-export const SPECIAL = { breath: 1.6, least: 0.3 };
+export const SPECIAL = { breath: 1.6, least: 0.3, holdMs: 320, waitMs: 800, waits: 12 };          // (`waits`: frames, for a slow phone)
 
 /**
  * New here: `tell`: its wind-up, times the usual · kind 'strike': a line, there at once; `lag` s from when it is aimed to when it is there; `jumps` on to `n` more
@@ -45,14 +45,14 @@ const S = {
         up: { name: 'Glacier', kind: 'pillar', ice: true, row: 5, delay: 0.18, r: 1.25, dmg: 18, up: 5, chill: 0.7, says: 'Ice breaks up through the ground, from you to them' },
         side: { name: 'Ice Skate', kind: 'rush', skates: true, ice: true, speed: 17, secs: 0.5, hit: 1.3, dmg: 9, chill: 0.3, shards: { kind: 'bolt', ice: true, n: 3, every: 0.07, spread: 0.07, speed: 30, r: 0.18, dmg: 4.5, chill: 0.22 }, says: 'You slide to that side, and throw ice as you go' },
         circle: { name: 'Blizzard', kind: 'zone', at: 'target', r: 3.3, secs: 3, dps: 7, chills: 0.75, says: 'Snow goes round them. Whoever stays in it freezes' },
-        down: { name: 'Great Icicle', kind: 'rain', ice: true, n: 1, over: 0.1, r: 2.3, dmg: 20, big: 1, freeze: 1.2, says: 'Falls on them, and freezes who it hits' },
+        down: { name: 'Great Icicle', kind: 'rain', ice: true, n: 1, over: 0.1, r: 2.8, dmg: 20, big: 1, freeze: 1.2, says: 'Falls on them, and freezes who it hits' },
     },
     fire: {
         tap: { name: 'Lava Ball', kind: 'bolt', speed: 20, r: 0.42, dmg: 15, blast: 1.7, burn: 2, spill: { r: 1.5, secs: 2.6, dps: 5 }, heft: 'mid', says: 'It bursts, and what it hits stays on the ground' },
         up: { name: 'Little Volcano', kind: 'zone', at: 'ahead', r: 1.1, secs: 4.4, dps: 8, vent: { every: 0.75, bolt: { kind: 'bolt', arc: true, speed: 15, r: 0.26, dmg: 6, blast: 1, burn: 1 } }, says: 'It comes up in front of you, and throws lava at them' },
         side: { name: 'Lava River', kind: 'zone', at: 'target', across: 2.5, r: 1.6, secs: 4, dps: 11, lava: true, drags: true, says: 'It runs across their way, from side to side' },
         circle: { name: 'Lava Moat', kind: 'burst', r: 4.2, dmg: 17, push: 9, burn: 2, moat: { n: 8, out: 3, r: 1, secs: 3.4, dps: 9 }, says: 'A ring of lava round you. Let them try' },
-        down: { name: 'Lavafall', kind: 'rain', n: 1, over: 0.1, r: 2.5, dmg: 21, big: 1, burn: 3, fells: 1, spill: { r: 2.3, secs: 3.4, dps: 7 }, says: 'Falls on them, and lies there burning' },
+        down: { name: 'Lavafall', kind: 'rain', n: 1, over: 0.1, r: 3, dmg: 21, big: 1, burn: 3, fells: 1, spill: { r: 2.3, secs: 3.4, dps: 7 }, says: 'Falls on them, and lies there burning' },
     },
     earth: {
         tap: { name: 'Crystal Darts', kind: 'bolt', n: 3, every: 0.1, spread: 0.04, speed: 31, r: 0.2, dmg: 5.5, gems: 1, heft: 'mid', says: 'Three, and each one sticks in them' },

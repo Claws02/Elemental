@@ -46,6 +46,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         window.hits = () => { const m = L.moves, was = m.hit, n = []; m.hit = function (by, to, dmg, el, o) { if (by.hero && to === L.target) n.push(+dmg.toFixed(1)); return was.call(this, by, to, dmg, el, o); }; n.stop = () => { m.hit = was; return n; }; return n; };
     });
 
+    const begin = pts => Promise.all(pts.map((p, i) => touch(i ? 'touchMove' : 'touchStart', ...p)));
     if (want('lead')) {
         await ev(() => setup());
         // The stroke, then on from its end by these steps, each held `rest` s of game time; then the thumb is lifted.
@@ -57,8 +58,8 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
             if (stroke.length === 1) await ev(async ([x, y, steps, rest]) => { const L = __EL.lab, f = () => new Promise(r => requestAnimationFrame(r)); L.press(x, y); await until(() => L.touch?.beat || L.holdOn, 1); for (const [dx, dy] of steps) { for (let i = 0; i < 6; i++) { x += dx / 6; y += dy / 6; L.drag(x, y); await f(); } await W(rest); } L.release({ x, y }); }, [x, y, steps, rest]);
             // A quick one is sent all at once: point by point, each waits for a frame, and at ten a second a tap is a hold.
             if (stroke.length > 1 && !steps.length) { await Promise.all([touch('touchStart', x, y), ...stroke.slice(1).map(q => touch('touchMove', ...q)), touch('touchEnd')]); return seen(); }
-            if (stroke.length > 1) await touch('touchStart', x, y);
-            for ([x, y] of stroke.slice(1)) await touch('touchMove', x, y);
+            // (Down and off at once: with a slow machine's wait between, it has sparked.)
+            if (stroke.length > 1) await begin(stroke); [x, y] = stroke.at(-1);
             if (stroke.length > 1) for (const [dx, dy] of steps) { for (let i = 0; i < 3; i++) { x += dx / 3; y += dy / 3; await touch('touchMove', x, y); } if (rest) await ev(s => W(s), rest); }
             if (stroke.length > 1) await touch('touchEnd');
             return seen();
@@ -81,7 +82,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const aimed = await ev(async () => { const L = __EL.lab; await W(0.15); const h = hits(); await W(0.6); return { el: L.holdOn?.el, hit: h.stop().length, x: L.bend?.x }; });
         await touch('touchEnd');
         check(jet.el === 'fire' && jet.hit > 1 && aimed.el === 'fire' && aimed.hit === 0 && aimed.x > 0.8 && await ev(() => !__EL.lab.holdOn && !__EL.lab.bend), `kept still it is the jet; dragged, the jet is aimed off them (${JSON.stringify([jet, aimed])})`);
-        await ev(() => fresh(9)); await touch('touchStart', 600, 260); for (const [x, y] of up.slice(1)) await touch('touchMove', x, y);
+        await ev(() => fresh(9)); await begin([[600, 260], ...up.slice(1)]);
         const rides = await ev(() => until(() => __EL.lab.hero.ride?.el, 2)); await touch('touchEnd');
         check(!!rides, `swiped up and kept still, you still ride (${rides})`);
     }
@@ -142,7 +143,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         }
         // Made with the thumb: up, and down again.
         await ev(() => fresh(4.5)); await ev(() => { __EL.lab.set.element = 'water'; __EL.lab.combo = null; });
-        const stroke = async (...p) => { await touch('touchStart', ...p[0]); for (const q of p.slice(1)) await touch('touchMove', ...q); await touch('touchEnd'); };
+        const stroke = async (...p) => { await Promise.all([begin(p), touch('touchEnd')]); };
         await stroke([600, 260], [602, 220], [603, 170]); const offered = await ev(async () => { const L = __EL.lab; return until(() => L.list().find(q => q.motion === 'down')?.combo === 'Spike', 2); }); await stroke([600, 170], [601, 220], [602, 260]);
         const spiked = await ev(() => until(() => __EL.lab.combo === 'Spike', 2));
         check(offered && spiked, `by thumb: a geyser, the list says Spike beside the swipe down, and a swipe down makes it (${[offered, spiked]}, ${await ev(() => __EL.lab.moves.tales.slice(-3).map(t => t.name))})`);

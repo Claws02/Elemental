@@ -152,7 +152,7 @@ export class Setup {
             const ways = on ? { still: 'Standing or sideways', toward: 'Toward them', back: 'Back', air: 'In the air' } : { [STRING.order[0]]: 'First', [STRING.order[1]]: 'Again', [STRING.order[2]]: 'And again', back: 'Then swipe down' };
             for (const s of Object.keys(ways)) { const p = el('p'); p.append(el('span', '', ways[s]), el('b', '', moveAt(this.t.chosen, k, m, s).name)); row.append(p); }
             if (els.length > 1 && m !== 'down') { const p = el('p'); p.append(el('span', '', 'Keep holding'), el('b', '', m === 'up' ? RIDES[k].name : HOLDS[k].name)); row.append(p); }
-            const sub = SUB_OF[k], p = el('p', 'special'); p.style.setProperty('--rune', colour(sub)); p.innerHTML = `<span>${icon(els.length > 1 ? 'star' : sub)} Special: ${SUBS[sub].name}</span>`; p.append(el('b', '', MOVES[k][m][sub].name)); row.append(p);
+            const sub = SUB_OF[k], p = el('p', 'special'); p.style.setProperty('--rune', colour(sub)); p.innerHTML = `<span>${icon(sub)} After the spark: ${SUBS[sub].name}</span>`; p.append(el('b', '', MOVES[k][m][sub].name)); row.append(p);
             box.append(row);
         }
         if (els.length === 1) box.append(el('div', 'note', `Swipe up and keep holding: ${RIDES[els[0]].name}. Keep holding after any other motion: ${HOLDS[els[0]].name}.`));

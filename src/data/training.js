@@ -39,7 +39,7 @@ export const MIXES = ['all', ...Array.from({ length: 14 }, (_, i) => ELEMENTS.fi
 
 export const MOTION = {
     tapPx: 20,            // moved less than this: a tap
-    holdMs: 380,          // a finger down and still this long: a hold
+    holdMs: 380,          // a finger down and still this long: a hold (with the breath for a special move it sparks first: SPECIAL in subtypes.js)
     waits: 5,             // and at least this many frames after it rested: time to begin to lead, on a slow phone too
     beatMs: 150,          // …and still this long, then moved: the tap's move, steered (STEER)
     pauseMs: 80,          // a stroke that stops this long and goes on: its move, steered

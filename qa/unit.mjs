@@ -309,14 +309,14 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(subs.length === 20 && subs.every(({ e, m, v }) => v?.sub === B.SUB_OF[e] && B.SUBS[v.sub].of === e && v.el === e && v.id === `${e}.${m}.${v.sub}` && T.wayOf(v)[0] === m && v.says && v.says.length <= 60) && Object.keys(B.SUBS).length === 4,
         'four subtypes, one of each element, and one move of each for every stroke, that goes the way of its stroke');
     check(subs.every(({ v }) => Math.abs(takes(v).breath - T.TEMPO[heft(v)].breath * B.SPECIAL.breath) < 1e-9 && takes(v).breath >= B.SPECIAL.least) && B.SPECIAL.breath >= 1.5 && B.SPECIAL.breath * T.TEMPO.heavy.breath < 0.6, `they take more breath than anything of their weight, and never all of it (${T.TEMPO.mid.breath} becomes ${(B.SPECIAL.breath * T.TEMPO.mid.breath).toFixed(2)})`);
-    // They have a sign of their own: none is on offer for a stroke, and no save can put one there.
-    check(T.ELEMENTS.every(e => T.MOTIONS.every(m => T.STANCES.every(s => S.choices(e, m, s).every(c => !c.mv.sub)))) && !Object.keys(S.tidy({ moves: { 'air.tap.still': 'lightning' } }).moves).length && S.moveAt(null, 'air', 'tap', 'lightning').name === 'Lightning Bolt', 'they are made on the sign, and never take the place of a move');
+    // They are made by holding first: none is on offer for a stroke, and no save can put one there.
+    check(T.ELEMENTS.every(e => T.MOTIONS.every(m => T.STANCES.every(s => S.choices(e, m, s).every(c => !c.mv.sub)))) && !Object.keys(S.tidy({ moves: { 'air.tap.still': 'lightning' } }).moves).length && S.moveAt(null, 'air', 'tap', 'lightning').name === 'Lightning Bolt', 'they are made by holding first, and never take the place of a move');
     // Any two that are not the same make something, whichever came first; the four and what they become.
     const all8 = [...T.ELEMENTS, ...Object.keys(B.SUBS)], none = all8.flatMap(a => all8.filter(b => b !== a).filter(b => !B.pairOf(T.COMBOS, a, b) || B.pairOf(T.COMBOS, a, b) !== B.pairOf(T.COMBOS, b, a) || !T.FINISH[B.pairOf(T.COMBOS, a, b).name]).map(b => `${a}+${b}`));
     check(!none.length && all8.every(a => !B.pairOf(T.COMBOS, a, a)) && B.pairOf(T.COMBOS, 'lava', 'water').name === 'Steam' && B.pairOf(T.COMBOS, 'water', 'lightning').name === 'Live Water' && Object.keys(T.COMBOS).length === 18, `any two of the eight make something, either way round, with an end to it; eighteen of them (${none})`);
     // …so somebody with one element has a pair as well.
-    const taught = T.MIXES.filter(mix => { const L = lessons(mix, true).filter(s => s.sign); return L.filter(s => s.need[0] === 'move').length === 5 && L.some(s => s.need[0] === 'combo') && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)); });
-    check(taught.length === T.MIXES.length, 'the lessons teach the sign, all five strokes on it, and a pair, whatever you fight with');
+    const taught = T.MIXES.filter(mix => { const L = lessons(mix, true).filter(s => s.spark); return L.filter(s => s.need[0] === 'move').length === 5 && L.some(s => s.need[0] === 'combo') && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)); });
+    check(taught.length === T.MIXES.length, 'the lessons teach the spark, all five strokes after it, and a pair, whatever you fight with');
 }
 
 // ---- the arena: what a move takes, and what the lessons teach ----------------------------
@@ -332,7 +332,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(row(0) === 1 && row(1) === T.TEMPO.again.cost && row(2) > row(1) && row(9) === T.TEMPO.again.most && takes(two[1], { last: made(two[0], {}, 0) }, 0.6).dear < 1 && takes(one, { last: made(one, {}, 0) }, 9).dear === 1, `the same move again costs more each time (${[0, 1, 2, 3, 9].map(row).join(', ')}), another element less, and it is forgotten after a while`);
     check(same < 1.4 && same < mixed, `nobody can spam: one light move over and over ${same.toFixed(2)} a second, two in turn ${mixed.toFixed(2)}`);
     for (const el of T.MIXES) for (const moving of [true, false]) {
-        const L = lessons(el, moving), taught = new Set(L.filter(s => s.need[0] === 'move' && !s.sign).map(s => s.need[1])), kinds = new Set(L.map(s => s.need[0]));
+        const L = lessons(el, moving), taught = new Set(L.filter(s => s.need[0] === 'move' && !s.spark).map(s => s.need[1])), kinds = new Set(L.map(s => s.need[0]));
         check(taught.size === (moving ? 20 : 16) && ['lock', 'steer', 'hold', 'ride', 'block', 'meet', 'answer', 'free'].every(k => kinds.has(k)) && L.every(s => s.title && s.text && !/undefined/.test(s.title + s.text)) && (moving || !L.some(s => s.stick)), `the lessons for ${el}${moving ? '' : ', without moving'}: every move, and what to do when hit (${L.length} steps)`);
     }
     const falls = all.filter(m => m.kind === 'rain' || m.dive || m.then?.dive), up = T.ABOVE.from / T.ABOVE.speed;
