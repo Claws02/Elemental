@@ -167,11 +167,12 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         // Two bots with nothing usual left, at each other: they get on with it.
         const fight = await ev(async () => {
             const L = __EL.lab, S = await import('./src/training/Sets.js'), W = async s => { const t = __EL.particles.t; while (__EL.particles.t - t < s) await new Promise(r => setTimeout(r, 10)); };
-            L.choose('skill', 'hard'); L.choose('hurt', 'off'); const seen = new Set(), c = L.moves.cast; L.moves.cast = function (by, mv, ...a) { if (!by.hero) seen.add(mv.name + (mv.spare ? '*' : '')); return c.call(this, by, mv, ...a); };
+            L.choose('skill', 'hard'); L.choose('hurt', 'off'); const seen = [], c = L.moves.cast; L.moves.cast = function (by, mv, ...a) { if (!by.hero) seen.push(mv.name + (mv.spare ? '*' : '')); return c.call(this, by, mv, ...a); };
             for (const f of L.fighters) if (!f.hero) { f.moves = S.shuffled(S.blank(), 1); f.home = S.homeOf(f.moves, 'all'); }
             await W(24); L.moves.cast = c; return [...seen];
         });
-        check(fight.filter(n => n.endsWith('*')).length >= 4, `a bot uses what it brought (${fight.join(', ')})`);
+        // Counted in casts, not in different moves: which of fourteen or so it repeats is chance (4 to 7 different ones in 24 s, once 3; 10 to 12 casts).
+        const own = fight.filter(n => n.endsWith('*')); check(own.length >= 4 && new Set(own).size >= 2, `a bot uses what it brought: ${own.length} of ${fight.length} (${fight.join(', ')})`);
     }
     const real = errors.filter(e => !/favicon|404/.test(e));
     check(!real.length, `nothing thrown (${real.slice(0, 3).join(' | ')})`);

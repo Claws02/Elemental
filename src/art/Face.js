@@ -29,7 +29,7 @@ export function buildFace(neck, C, joint) {
 
 /** How it feels: brows [up, turned in], mouth corners up, eyes shut by, mouth open by. */
 const MOODS = {
-    calm: [0, 0, 0.08, 0, 0], ask: [0.8, -0.1, 0.05, -0.1, 0], loud: [0.15, 0.5, -0.1, -0.12, 0.25], soft: [0.25, -0.45, -0.18, 0.28, 0], glad: [0.35, -0.05, 0.55, 0.12, 0.05],
+    calm: [0, 0, 0.08, 0, 0], ask: [0.8, -0.1, 0.05, -0.1, 0], loud: [0.45, 0.1, 0.1, -0.12, 0.25], soft: [0.25, -0.45, -0.18, 0.28, 0], glad: [0.35, -0.05, 0.55, 0.12, 0.05],
     strain: [-0.3, 0.75, -0.25, 0.3, 0.12], hurt: [0.2, -0.6, -0.5, 0.75, 0.5], afraid: [0.9, -0.65, -0.35, -0.25, 0.35], fierce: [-0.35, 0.8, -0.2, 0.08, 0.1],
 };
 const VOWEL = { a: 1, o: 0.8, e: 0.6, i: 0.45, u: 0.5, y: 0.4 };
@@ -58,6 +58,6 @@ export class Face {
         J.lids.rotation.x = -0.72 + lid * 2.2;
         J.eyes.position.x = this.look.x * 0.0072; J.eyes.position.y = 0.197 + this.look.y * 0.0045;
         J.mouth.forEach((m, i) => { const s = i ? 1 : -1; m.rotation.z = s * this.v[2] * 0.75; m.scale.set(1 - this.open * 0.2, 1 + this.open * 2.6, 1); m.position.y = 0.1065 - this.open * 0.006; });
-        J.brows.forEach((b, i) => { const s = i ? 1 : -1; b.position.y = 0.23 + this.v[0] * 0.011; b.rotation.z = s * (0.14 + this.v[1] * 0.42); });
+        J.brows.forEach((b, i) => { const s = i ? 1 : -1; b.position.y = 0.23 + this.v[0] * 0.011; b.rotation.z = s * (0.02 + this.v[1] * 0.46); });
     }
 }

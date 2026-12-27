@@ -13,6 +13,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Did, title (D-055):** you before the stone with the four elements; nine choices, seen on you as you make them.
 - **What can't be done, and what was done in its place:** recorded players (instruments made from numbers); hearing it (pitch, key, loudness and spectrum measured); film faces (lids, eyes, brows and lips, which is what shows at that distance).
 - **Mended on the way:** gliding was barred and falls cost nothing once the arena's body rules met the story (found by Skyreach's probe). And touching a bird on the first night locked on to it, where it has to be your own wild fire that gets away from you.
+- **A check that was a throw of the dice:** `sets:others` asked for four *different* new moves out of a bot in 24 seconds. It uses them ten times in fourteen either way, before and after this work; how many different ones is chance. It counts casts now.
 - **Verified:** `field`, `music`, `you` (new), the story's probes, the arena's, and the whole story played through by the driver.
 - **Not verified:** a phone, a thumb, and above all ears.
 - **Left:** `PLAYTEST_18.md`.
