@@ -561,7 +561,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-cup .tr-cupof { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; padding: 6px 4px; font-size: 13px; font-weight: 800; text-align: center; }
 .tr-cupof .ico { width: 24px; height: 24px; color: rgba(255,240,215,.4); } .tr-cupof.m1 .ico { color: #d08a52; } .tr-cupof.m2 .ico { color: #d3dae2; } .tr-cupof.m3 .ico { color: #ffc93c; }
 .tr-cupof:not(.m0) .ico path { fill: currentColor; fill-opacity: .35; }
-.tr-past { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .tr-cup .tr-foesb { min-height: 44px; padding: 6px 14px; } .tr-foesb small { display: inline; margin-left: 8px; color: var(--ink-dim); font-size: 13px; }
+.tr-cuphead .tr-past { flex: 1; color: var(--ink-dim); font-size: 14px; font-weight: 700; } .hud-menu .tr-foesb { width: auto; min-height: 44px; margin: 0; padding: 4px 16px; border-radius: 999px; font-size: 14px; white-space: nowrap; } .tr-cuphead .tr-foesb + .tr-coins { margin-left: 0; }
 .tr-foes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 8px; } .tr-foes .unmet .pic { filter: grayscale(1) brightness(.45); }
 .tr-gains { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 2px 22px; } .tr-gain { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; } .tr-gain b { color: #ffd98f; font-variant-numeric: tabular-nums; }
 .tr-worth h3 small { margin-left: 8px; }
@@ -571,3 +571,5 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 @media (orientation: portrait) { .tr-cups { grid-template-columns: repeat(3, 1fr); } }
 .tr-till { grid-column: 1 / -1; } .tr-look .panel.trying { grid-template-rows: auto minmax(0, 1fr) auto; }
 @media (orientation: portrait) { .tr-look .panel.trying { grid-template-rows: auto minmax(0, 36fr) minmax(0, 64fr) auto; } .tr-till { flex-wrap: wrap; } .tr-till p { flex: 1 1 100%; } .tr-till button { flex: 1; } }
+@media (max-height: 460px) { .tr-cup .tr-cupof { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 6px; min-height: 44px; } .tr-cupof .ico { width: 20px; height: 20px; } }
+@media (orientation: portrait) { .tr-look .panel { grid-template-columns: minmax(0, 1fr); } .tr-look .tr-sethead h3 { display: none; } .tr-look .tr-sethead .tr-coins { margin-left: auto; padding: 0 11px !important; } }

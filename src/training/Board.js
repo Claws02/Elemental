@@ -116,9 +116,8 @@ export class Board {
             b.setAttribute('aria-label', `${c.name}${P.shelf[k] ? `, won: ${MEDAL[P.shelf[k]]}` : ''}`); cups.append(b);
         }
         const how = el('p', 'tr-rule', shut ? `Opens when you have won ${was.after} other cups. You have ${P.cups}.` : was.says);
-        const foes = btn('Rivals', `${P.beaten} of ${CAST.length} beaten`, () => this.show('foes'), 'tr-foesb'), past = C.played ? note(C.won ? `Champion ${C.won === 1 ? 'once' : `${C.won} times`}, in ${C.played} ${C.played === 1 ? 'tournament' : 'tournaments'}.` : `Your best so far: ${PLACES[C.best].toLowerCase()}.`) : null;
-        const line = el('div', 'tr-past'); line.append(foes, past || '');
-        return [this._head('Tournament', this._coins()), cups, how, this._yours(), line, this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), Object.assign(btn('Begin', '', () => T.alone(), 'primary'), { disabled: shut }))];
+        const foes = btn(`Rivals ${P.beaten}/${CAST.length}`, '', () => this.show('foes'), 'tr-foesb');
+        return [this._head('Tournament', el('small', 'tr-past', !C.played ? '' : C.won ? `Champion ${C.won === 1 ? 'once' : `${C.won} times`} in ${C.played}` : `Best so far: ${PLACES[C.best].toLowerCase()}`), foes, this._coins()), cups, how, this._yours(), this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), Object.assign(btn('Begin', '', () => T.alone(), 'primary'), { disabled: shut }))];
     }
     _foes(S, T) {
         const P = T.a.purse, grid = el('div', 'tr-foes');
