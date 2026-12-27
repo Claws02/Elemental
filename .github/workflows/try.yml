@@ -1,0 +1,42 @@
+# Scratch: runs each line of try/jobs.json on GitHub's machines; pictures go to claude/tourney-try-out-<name>. Not for merging.
+name: Try
+on:
+  push:
+    branches: [claude/tourney-try]
+permissions:
+  contents: write
+concurrency:
+  group: try
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs: { jobs: "${{ steps.j.outputs.jobs }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: j
+        run: echo "jobs=$(jq -c . try/jobs.json)" >> "$GITHUB_OUTPUT"
+  try:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save playwright@1.56 && npx playwright install --with-deps chromium
+      - name: Go
+        run: |
+          npx --yes http-server -p 8140 -s -c-1 . &
+          npx --yes wait-on -t 30000 http://127.0.0.1:8140/index.html
+          mkdir -p /tmp/out; echo "=====GO"; (${{ matrix.run }}) 2>&1 | grep -v toNonIndexed || true; echo "=====END"
+      - name: Pictures
+        if: always() && matrix.pics
+        run: |
+          mkdir -p /tmp/out; cp -r qa/shots/* /tmp/out/ 2>/dev/null || true; cd /tmp/out && git init -q -b out && git add -A && git -c user.name=try -c user.email=try@users.noreply.github.com commit -qm "pictures"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/tourney-try-out-${{ matrix.name }}
