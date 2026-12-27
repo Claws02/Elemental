@@ -48,8 +48,13 @@ export class Panel {
             <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>`;
         const hud = document.getElementById('hud');
         hud.append(root);
-        hud.classList.add('arena');                                           // the story's own rings, compass and menu step aside
-        document.getElementById('hud-hint').classList.add('gone');           // the game's own opening tips: not these controls
+        // In the story (Field.js) this is laid over the game's own screen, and only shows in a fight; the arena has the screen to itself.
+        const field = this.field = !!t.field;
+        root.classList.toggle('field', field);
+        if (!field) {
+            hud.classList.add('arena');                                       // the story's own rings, compass and menu step aside
+            document.getElementById('hud-hint').classList.add('gone');       // the game's own opening tips: not these controls
+        }
         const $ = this.$ = s => root.querySelector(s);
         this.line = $('.tr-trail polyline');
         this.tags = new Map();
@@ -66,9 +71,11 @@ export class Panel {
         G.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (t.greatPress(e.clientX, e.clientY)) { this.leads = e.pointerId; try { G.setPointerCapture(e.pointerId); } catch (x) { /* a probe's finger */ } } };
         G.onpointermove = e => { if (e.pointerId === this.leads) { e.preventDefault(); e.stopPropagation(); t.greatDrag(e.clientX, e.clientY); } };
         G.onpointerup = G.onpointercancel = e => { if (e.pointerId !== this.leads) return; e.stopPropagation(); this.leads = null; t.greatRelease(); };
-        this.setup = new Setup(t, root);
-        // On the way up, and only if the finger stayed: a stroke that starts on one is still not a tap on it.
-        for (const [b, fn] of [['.tr-you', () => this.setup.match()], ['.tr-them', () => this.setup.match()], ['.tr-gear', () => this.setup.options()]]) { $(b).onpointerdown = e => e.stopPropagation(); $(b).onclick = e => { e.stopPropagation(); fn(); }; }
+        if (!field) {
+            this.setup = new Setup(t, root);
+            // On the way up, and only if the finger stayed: a stroke that starts on one is still not a tap on it.
+            for (const [b, fn] of [['.tr-you', () => this.setup.match()], ['.tr-them', () => this.setup.match()], ['.tr-gear', () => this.setup.options()]]) { $(b).onpointerdown = e => e.stopPropagation(); $(b).onclick = e => { e.stopPropagation(); fn(); }; }
+        } else for (const b of root.querySelectorAll('.tr-side, .tr-gear, .tr-coach')) b.style.display = 'none';
         $('.tr-coach button').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); t.coach?.skip(); };
         this.acc = 0;
     }
@@ -154,7 +161,7 @@ export class Panel {
         them.innerHTML = `<b></b>${theirs ? row(theirs) : ''}`; them.firstChild.textContent = theirs ? 'Them' : O.name; them.setAttribute('aria-label', `Against: ${O.name}${theirs ? `, ${says(theirs)}` : ''}. Change the match`);
     }
     refresh() {
-        this.sides();
+        if (!this.field) this.sides();
         for (const g of this.tags.values()) { g.el.remove(); g.ring.remove(); g.tell.remove(); }
         this.tags.clear();
         for (const f of this.t.fighters) {
@@ -232,5 +239,5 @@ export class Panel {
         this.takes ||= [...this.root.querySelectorAll('.tr-take')];
         this.takes.forEach((e, i) => { const o = all[i], s = o && t._glass(o.p), was = e.style.display; e.style.display = s ? '' : 'none'; if (!s) return; e.classList.toggle('held', !!G); e.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`; const el = o.q.look === 'ice' ? 'water' : o.q.mv.el; if (e.dataset.el !== el || was) { e.dataset.el = el; e.style.setProperty('--rune', colour(el)); } });
     }
-    dispose() { clearTimeout(this.sayT); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; clearTimeout(this.holdT); this.setup.dispose(); document.getElementById('hud').classList.remove('arena'); this.root.remove(); }
+    dispose() { clearTimeout(this.sayT); clearTimeout(this.hintT); clearTimeout(this.comboT); delete document.getElementById('hud').dataset.trStick; clearTimeout(this.holdT); this.setup?.dispose(); document.getElementById('hud').classList.remove('arena'); this.root.remove(); }
 }

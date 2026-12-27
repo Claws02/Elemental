@@ -110,7 +110,7 @@ export class Great {
     /** Struck while leading one: told by Moves.hit. */
     struck(f, dmg) { const G = this.of(f); if (G && !f.net && G.phase !== 'fall' && (G.harm += dmg) >= GREAT.breaks) this.lose(G); }
 
-    _in(p, r) { const l = Math.hypot(p.x, p.z); if (l > r) { p.x *= r / l; p.z *= r / l; } return p; }
+    _in(p, r) { const c = this.m.arena.centre, x = p.x - c.x, z = p.z - c.z, l = Math.hypot(x, z); if (l > r) { p.x = c.x + x * r / l; p.z = c.z + z * r / l; } return p; }
     _floor(p) { return Math.max(Ground.height(p.x, p.z), Ground.water(p.x, p.z)?.level ?? -99); }
     /** Whether one of them has `f` inside it, going along. */
     holds(f) { return this.all.some(G => G.caught?.some(c => c.f === f)); }
@@ -387,7 +387,7 @@ export class Great {
     }
     // The ground gives way, really: it is lower there from now on, to stand in, to hide in, for water to run into.
     _dig(at, r, deep, rim) {
-        const T = Ground.terrain; if (!T?.dent || Ground.water(at.x, at.z) || Math.hypot(at.x, at.z) > 28) return;
+        const T = Ground.terrain; if (!T?.dent || this.m.arena.field || Ground.water(at.x, at.z) || Math.hypot(at.x, at.z) > 28) return;          // (in the story the ground stays as it is: people walk there)
         T.dent(at.x, at.z, r, deep, rim);
         for (const e of Physics.all()) { const b = e.body; if (b.type !== CANNON.Body.DYNAMIC || Math.hypot(b.position.x - at.x, b.position.z - at.z) > r * 1.6) continue; b.wakeUp(); const y = Ground.height(b.position.x, b.position.z) + (e.data?.radius || 0.45); if (b.position.y < y) b.position.y = y; }
         at.y = Ground.height(at.x, at.z);
@@ -409,7 +409,7 @@ export class Great {
         m.sound('splash', 1, at); m.sound('wave', 1, at); this.splash.begin(at, 5.2, 6.2, 1.25); m.story.burst({ el: 'water' }, 'water', at, G.D.end.r);
         for (let i = 0; i < 60; i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 8; m.P.drop?.spawn({ x: at.x, y: at.y + 1, z: at.z, vx: Math.cos(a) * s, vy: 5 + Math.random() * 8, vz: Math.sin(a) * s, max: 1.5, s0: 0.28, s1: 0.09 }); }
         for (const q of this.M.pools) if (q.flood) q.t = q.life;
-        const x = clamp(at.x, -10, 10), z = clamp(at.z, -10, 10), q = { x, y: Ground.height(x, z), z, r: S.r, kind: 'water', turn: 0, t: 0, life: S.secs, flood: true };
+        const c = m.arena.centre, x = c.x + clamp(at.x - c.x, -10, 10), z = c.z + clamp(at.z - c.z, -10, 10), q = { x, y: Ground.height(x, z), z, r: S.r, kind: 'water', turn: 0, t: 0, life: S.secs, flood: true };
         M.pools.unshift(q); this.flood.begin(q); this.flood.strike(at.x, at.z, 4, 13);
         if (G.fed === 'ice') m.after(0.55, () => { if (this.flood.q === q) { q.kind = 'ice'; m.sound('crack', 1, at); } });
         for (const p of M.fires) if (Math.hypot(p.x - x, p.z - z) < S.r) p.t = Math.max(p.t, p.life - 0.2);

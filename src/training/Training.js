@@ -40,14 +40,15 @@ import { readSwing, swung, told, usual } from './Swing.js';
 import { blank, homeOf, moveAt, NOTHING, shuffled, tidy } from './Sets.js';
 import { GEMS, SPECIAL, SUBS, SUB_OF, pairOf } from '../data/subtypes.js';
 
-const KEY = 'elemental.training';
+export const KEY = 'elemental.training';
 const _v = new THREE.Vector3(), _f = new THREE.Vector3();
 
 export const training = g => new Training(g);
 
-class Training {
-    constructor(g) {
-        this.g = g;
+export class Training {
+    constructor(g) { this.g = g; this.begin(); }
+    begin() {
+        const g = this.g;
         addDuelists();
         const saved = _read();
         this.set = Object.fromEntries(Object.entries(CHOICES).map(([k, all]) => [k, all.includes(saved.set?.[k]) ? saved.set[k] : all[0]]));
@@ -82,6 +83,8 @@ class Training {
         else if (g.choose) this.asked = 0.4;                  // from the title: who are you fighting, first (once there is a picture behind it)
     }
 
+    /** What you chose, and what you have earned, on this device. */
+    keep() { _write(this); }
     /** s until the hero can make another move. */
     get wait() { const h = this.hero; return h.held ? h.held.secs - h.held.t : h.casting ? h.casting.t + h.casting.rest : h.restT; }
     set wait(t) { const h = this.hero; if (h.casting) h.casting.rest = t; h.restT = t; }
@@ -100,9 +103,9 @@ class Training {
     /** Which element each of your strokes is. */
     get home() { return homeOf(this.chosen, this.set.element); }
     /** Change the set you have on: `s` is all of it (Sets.js `put`, `give`). */
-    choosing(s) { this.sets[this.slot] = s; this.last = null; _write(this); this._share(); this.panel.refresh(); this.versus?.stir(); }
+    choosing(s) { this.sets[this.slot] = s; this.last = null; this.keep(); this._share(); this.panel.refresh(); this.versus?.stir(); }
     /** Your fighter: `a` as data/looks.js keeps it, or null: as they were. */
-    dress(a) { this.look = fighter(a); redress(this.g.player.rig, npcModel(fighterLook(this.look))); wear(this.g.player.rig); _write(this); this.versus?.stir(); }
+    dress(a) { this.look = fighter(a); redress(this.g.player.rig, npcModel(fighterLook(this.look))); wear(this.g.player.rig); this.keep(); this.versus?.stir(); }
     /** Another of your sets, and the elements it fights with. */
     wear(i) { if (!this.sets[i]) return; this.slot = i; const mix = this.sets[i].mix; if (mix !== this.set.element && !this.live) this.choose('element', mix); else this.choosing(this.sets[i]); }
     // Whoever fights as you do has it at once.
@@ -167,7 +170,7 @@ class Training {
         this._last(won ? this.target || this.fighters.find(f => !f.hero) : this.hero);
         const k = this.set.lock === 'off' ? 'free' : this.set.movement, T = this.tally, r = this.results[k] ||= { played: 0, won: 0, casts: 0, landed: 0, taken: 0 };
         r.played++; r.won += won ? 1 : 0; r.casts += T.casts; r.landed += T.landed; r.taken += Math.round(T.taken);
-        _write(this);
+        this.keep();
         this.panel.say(won ? 'You win' : 'Knocked out', null, `${T.casts ? `${T.landed} of ${T.casts} attacks landed · ` : ''}${Math.round(T.taken)} damage taken · ${Math.round(T.t)} s`, ROUND.again);
     }
     /** The last blow, seen from beside it: slowly round whoever it felled. */
@@ -180,7 +183,7 @@ class Training {
         if (!CHOICES[key].includes(value)) return;
         this.set[key] = value;
         if (key === 'element') this.sets[this.slot] = { ...this.sets[this.slot], mix: value };
-        _write(this);
+        this.keep();
         this.last = null; this.told = false; this.due = null;
         // Online, between rounds: nobody to start again against. The round behind the lobby is over when you leave.
         if (key === 'element' && this.met) { this.versus.stir(); this.panel.refresh(); return; }
@@ -209,9 +212,10 @@ class Training {
         this.letGo();
         this.target = f;
         this.coach?.did('lock');
-        if (first) { this.g.intent.release?.({ flick: false, vx: 0, vy: 0, x: 0, y: 0 }); if (!this.coach) this.panel.hint('Right thumb: tap, swipe or draw a circle. Hold still till it sparks first, and it is a special move.'); }
+        if (first) { this.g.intent.release?.({ flick: false, vx: 0, vy: 0, x: 0, y: 0 }); this._howTo(); }
         this.sound('menu');
     }
+    _howTo() { if (!this.coach) this.panel.hint('Right thumb: tap, swipe or draw a circle. Hold still till it sparks first, and it is a special move.'); }
     unlock() {
         this.letGo();
         this.target = null; this.touch = null; this.queued = null;
@@ -574,7 +578,7 @@ class Training {
     deed(id, k = 1) {
         const was = Math.floor(this.mastery.n[id]), opened = this.mastery.did(id, k);
         if (opened) { const q = MASTERY[id]; this.panel.opened(q); this.sound('chime'); }
-        if (opened || Math.floor(this.mastery.n[id]) !== was) _write(this);
+        if (opened || Math.floor(this.mastery.n[id]) !== was) this.keep();
     }
     onRide() {}
     onDismount(f, how, r, end) {
@@ -693,12 +697,8 @@ class Training {
     }
     get t() { return this.g.particles.t; }
 
-    update(dt) {
-        const g = this.g;
-        if (this.asked > 0 && (this.asked -= dt) <= 0) this.panel.setup.match();
-        this.hands.update(dt);
-        this.stage.update(dt);
-        this.moves.update(dt); this.topple.update(dt);
+    // The thumb that is down, frame by frame: what it rests on, charges, keeps up or leads.
+    _thumbs(dt) {
         // The thumb resting: a hold. Over a few frames too: one long frame is not a rest.
         const t = this.touch, now = performance.now();
         // Something of theirs comes by where the finger already is.
@@ -715,6 +715,14 @@ class Training {
         }
         if (this.holdOn) { breathe(this.hero, (TEMPO.hold.cost + TEMPO.back) * dt); this.moves.holding(this.holdOn, dt); if (this.hero.breath <= 0) { this.letGo(); if (this.touch) this.touch.spent = true; this.spent(); } }
         if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; else if (this.hero.ready) { const { m, meant, at, o } = this.queued; this.queued = null; this.motion(m, meant, at, o); } }
+    }
+    update(dt) {
+        const g = this.g;
+        if (this.asked > 0 && (this.asked -= dt) <= 0) this.panel.setup.match();
+        this.hands.update(dt);
+        this.stage.update(dt);
+        this.moves.update(dt); this.topple.update(dt);
+        this._thumbs(dt);
         this.coach?.update(dt);
         this.versus?.update(dt);
         // Who is left.
@@ -788,5 +796,5 @@ const _aim = new THREE.Vector3(), LIT = { fire: 0xff6a24, water: 0x3fc4f4, earth
 const _side = pts => pts.at(-1).x < pts[0].x ? -1 : 1;
 const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !mv.hides && !mv.away && !(mv.kind === 'leap' && !mv.then && !mv.under);
 
-function _read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+export function _read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list, element: t.sets[t.slot].mix } : t.set, results: t.results, sets: t.sets, slot: t.slot, mastery: t.mastery.n, mine: t.mine, look: t.look })); } catch (e) { /* private mode: this visit only */ } }

@@ -95,7 +95,7 @@ export class Rides {
             // Set down by the element: nobody is hurt by the end of a ride.
             if (f.soft) { if (f.body.velocity.y < -9) f.body.velocity.y = -9; if (f.height < 0.2 || f.ride) f.soft = false; }
             // With air in your hands you float down; with anything else you drop. A fall never hurts here: what they do to you does.
-            if (f.hero) { f.vitals._vy = 0; if (this.m.g.glide) this.m.g.glide.barred = !!f.ride || !_airy(f); }
+            if (f.hero) { const A = this.m.arena; if (!A.field || A.on || f.ride || f.soft) f.vitals._vy = 0; if (this.m.g.glide) this.m.g.glide.barred = !!f.ride || !(A.field || _airy(f)); }
             const r = f.ride;
             if (!r) continue;
             if (!f.alive || f.held) { this.off(f, 'lost'); continue; }

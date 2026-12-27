@@ -3,6 +3,20 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-27 · The whole game: fights, music, faces, and you on the title
+
+- **Asked:** "Take a look at the game. Let's make it 100x better. If you think something isn't possible, prove it's not. Then prove how else you can do the same function."
+- **Looked:** every chapter, title to credits. What held it back most: the best of the game (the arena's moves) was not in the story; there was no music at all; you couldn't see who you were making; and faces were painted boxes.
+- **Did, fights (D-052):** touch an enemy in any chapter and you have the arena's moves, as far as the story has taught you. The world is still done by hand. `training/Field.js`.
+- **Did, music (D-053):** twelve pieces, fifteen instruments made in code, played as the fight goes. A slider in the pause menu.
+- **Did, faces (D-054):** everybody blinks, looks, frowns, and moves their mouth when they speak.
+- **Did, title (D-055):** you before the stone with the four elements; nine choices, seen on you as you make them.
+- **What can't be done, and what was done in its place:** recorded players (instruments made from numbers); hearing it (pitch, key, loudness and spectrum measured); film faces (lids, eyes, brows and lips, which is what shows at that distance).
+- **Mended on the way:** gliding was barred and falls cost nothing once the arena's body rules met the story (found by Skyreach's probe). And touching a bird on the first night locked on to it, where it has to be your own wild fire that gets away from you.
+- **Verified:** `field`, `music`, `you` (new), the story's probes, the arena's, and the whole story played through by the driver.
+- **Not verified:** a phone, a thumb, and above all ears.
+- **Left:** `PLAYTEST_18.md`.
+
 ## 2026-12-26 · Special moves with no button
 
 - **Asked:** "We shouldn't need another button beside jump to be able to do the special moves."

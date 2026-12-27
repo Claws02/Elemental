@@ -7,6 +7,7 @@
 //   hands     loops driven by what is in use: a stream's bubbling, a flame jet, wind, a glide, stone under foot,
 //             and the hum of the acting element: a steady chord when it's trained, a wobbling one while it's wild
 //   foley     one-shots answering EventBus: thump and gravel, splash and hiss, crackle and whoosh, chime, ice
+//   music     the place's own piece, with as much of the orchestra as what is happening asks for (Score.js, D-053)
 //   voice     a line of dialogue ticks at its speaker's own pitch
 //
 // The context starts on the first touch or key (browsers insist). Nothing here changes the game: it listens.
@@ -19,6 +20,8 @@
 
 import { EventBus, EV } from '../core/EventBus.js';
 import { Settings } from '../core/Settings.js';
+import { pieceFor } from '../data/music.js';
+import { Score } from './Score.js';
 import { SOUND as S, LAYERS, BEDS, BY_MOOD, BY_SCENE, CHORD, VOICE, impactVoice, falloff } from '../data/sound.js';
 
 export function bedFor(id, mood) {
@@ -44,7 +47,7 @@ class AudioSystem {
         const go = () => this.unlock();
         for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, go, { capture: true, passive: true });
         document.addEventListener('visibilitychange', () => { if (this.ctx) document.hidden ? this.ctx.suspend() : this.ctx.resume(); });
-        Settings.on((k, v) => { if (k === 'volume') this._volume(v); });
+        Settings.on((k, v) => { if (k === 'volume') this._volume(v); if (k === 'music' && this.score) this.score.volume = v; });
     }
 
     // ---- the desk -------------------------------------------------------------------------------
@@ -77,6 +80,8 @@ class AudioSystem {
         this.on = true;
         this._volume(Settings.get('volume'));
         this.setBed(this.bed, 0.6);
+        this.score = new Score(c, this.master, this.hall); this.score.volume = Settings.get('music');
+        this.score.play(this.tune ?? null);
     }
 
     _volume(v) { if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : v * (this.ducked ? 0.3 : 1), this.ctx.currentTime, 0.15); }
@@ -134,6 +139,26 @@ class AudioSystem {
         this.bed = name;
         this.sparse = Object.fromEntries(Object.entries(b.sparse || {}).map(([k, s]) => [k, { every: s, t: rnd(0.3, s) }]));
         if (this.on) for (const l of LAYERS) this._set(l, b[l] || 0, tau);
+    }
+
+    /** The piece for here (data/music.js PIECES), or null for none. */
+    setTune(name) { this.tune = name; this.score?.play(name); }
+    /** How bad it is, 0..3 (Score.js): what is after you, whether you are at it, and how it goes. */
+    _danger() {
+        const G = this.game, L = G?.lab; if (!L || G.vitals?.dead) return 0;
+        const last = f => f && f.hp < 0.35, me = L.hero;
+        if (L.field) { if (!L.threat || L.hush) return 0; const at = L.on || this.t - (this.struckAt ?? -9) < 6; return !at ? 1 : L.fighters.some(f => f.boss) || last(me) ? 3 : 2; }
+        return L.over || L.against?.passive || L.versus?.waiting ? 1 : last(me) || last(L.target) ? 3 : 2;
+    }
+    // A fight that has been one, and is over: a few notes to say how it went.
+    _outcome(dt) {
+        const L = this.game?.lab, d = this.score.wantLevel; if (!L) return;
+        if (d >= 2) { this.fought = (this.fought || 0) + dt; this.overT = 0; return; }
+        if (!(this.fought > 0)) return;
+        if (L.field ? L.threat && !this.game.vitals.dead : !L.over) { if (!L.field) this.fought = 0; return; }
+        if ((this.overT = (this.overT || 0) + dt) < 0.25) return;
+        const won = L.field ? !this.game.vitals.dead : L.over.won; if (this.fought > 3 || !L.field) this.score.sting(won ? 'won' : 'lost');
+        this.fought = 0;
     }
 
     // ---- one-shots --------------------------------------------------------------------------------
@@ -269,7 +294,8 @@ class AudioSystem {
         on(EV.STONE_TOUCHED, () => h('resonance')); on(EV.GROWTH, () => h('level')); on(EV.CHARM, () => h('charm'));
         on(EV.CHECKPOINT, () => { if (this.t > 2) h('checkpoint'); });
         on(EV.SURGE_COMING, e => { this.surge = e.secs; this.beatT = 0; }); on(EV.SURGE, e => h({ fire: 'boom', earth: 'slam', water: 'wave', air: 'gust' }[e.el]));
-        on(EV.SOUND, e => h(e.name, e.k ?? 1, e)); on(EV.MOOD, e => this.setBed(bedFor(this.game.id, e.name)));
+        on(EV.SOUND, e => h(e.name, e.k ?? 1, e)); on(EV.MOOD, e => { this.setBed(bedFor(this.game.id, e.name)); this.setTune(pieceFor(this.game.id, e.name)); });
+        on(EV.CREATURE_HIT, () => { this.struckAt = this.t; }); on(EV.LEARNED, () => this.score?.sting('learned'));
         on(EV.SAY, e => this._speak(e));
     }
 
@@ -286,12 +312,12 @@ class AudioSystem {
         this.detach();
         this.game = game; this.t = 0; this.surge = 0; this.ducked = false;
         this._listen();
-        this.setBed(bedFor(game.id, game.mood));
+        this.setBed(bedFor(game.id, game.mood)); this.setTune(pieceFor(game.id, game.mood)); this.struckAt = -9; this.fought = 0;
         if (this.on) this._volume(Settings.get('volume'));
         return () => { if (this.game === game) this.detach(); };
     }
     detach() {
-        this.off.forEach(f => f()); this.off = []; this.game = null; this.ticks = null;
+        this.off.forEach(f => f()); this.off = []; this.game = null; if (this.score) this.score.danger = 0; this.ticks = null;
         if (this.on) for (const l of ['stream', 'jet', 'gale', 'glide', 'rumble', 'fire', 'hum', 'hold']) this._set(l, 0, 0.2);
         if (this.on && this.hush < 1) { this.hush = 1; for (const b of ['beds', 'hands']) this[b].gain.setTargetAtTime(S.bus[b], this.ctx.currentTime, S.duck.release); }
     }
@@ -307,6 +333,7 @@ class AudioSystem {
             if (T.i >= T.line.length) this.ticks = null;
         }
         const G = this.game;
+        if (this.score) { this.score.danger = this._danger(); this._outcome(dt); this.score.hush = !!(G?.story?.talking || G?.talk?.busy); this.score.update(dt); }
         if (!this.on || !G?.player) return;
         const P = G.player, m = G.moves, it = G.intent, busy = it && !['idle', 'done'].includes(it.state), wild = busy && G.prog.wild(it.element);
         this._set('stream', G.water?.stream ? 0.5 : 0); this._set('jet', G.jet?.on ? 0.42 : 0); this._set('gale', it?.state === 'wind' || G.combos?.cyclone ? 0.3 : 0);

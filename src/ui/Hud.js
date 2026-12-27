@@ -349,7 +349,7 @@ export class Hud {
 
     /**
      * The settings button (top right) opens the drawer and pauses the game: Resume; Save Checkpoint (here and now); aim
-     * assist (input/AimAssist.js); volume and graphics (core/Settings.js); the controls, drawn (Guide.js); back to the title.
+     * assist (input/AimAssist.js); volume, music and graphics (core/Settings.js); the controls, drawn (Guide.js); back to the title.
      * `o`: { assist, pause(bool), save() → true when written, quit() or null (no title to go back to), knows(ability) }.
      */
     menu(o) {
@@ -362,13 +362,16 @@ export class Hud {
         };
         const el = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
         const seg = (all, now, pick) => { const row = el('div', 'seg'); for (const [k, name] of all) row.append(btn(name, '', () => { pick(k); render(); }, now === k ? 'on' : '')); return row; };
+        const slider = (key, name) => {
+            const s = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 100, value: Math.round(Settings.get(key) * 100), className: 'slider' });
+            s.setAttribute('aria-label', name); s.style.setProperty('--v', s.value + '%');
+            s.oninput = () => { Settings.set(key, s.value / 100); s.style.setProperty('--v', s.value + '%'); };
+            return s;
+        };
         const AIM = { off: 'exactly where you flick', assist: 'a throw that\u2019s close bends onto its target', lock: 'a ring on the target in front; flick roughly toward it' };
         const GFX = { auto: 'trades sharpness for a steady frame rate', high: 'everything, always', battery: 'draws less, runs cooler' };
         const render = () => {
-            const vol = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 100, value: Math.round(Settings.get('volume') * 100), className: 'slider' });
-            vol.setAttribute('aria-label', 'Audio volume');
-            vol.oninput = () => { Settings.set('volume', vol.value / 100); vol.style.setProperty('--v', vol.value + '%'); };
-            vol.style.setProperty('--v', vol.value + '%');
+            const vol = slider('volume', 'Audio volume'), music = slider('music', 'Music');
             items.replaceChildren(
                 btn('Resume', '', close, 'primary'),
                 btn('Save Checkpoint', 'here, now', b => { const ok = o.save(); b.querySelector('small').textContent = ok ? 'saved' : 'not saved (a test scene)'; }),
@@ -376,6 +379,7 @@ export class Hud {
                 seg([['off', 'Off'], ['assist', 'Assist'], ['lock', 'Lock']], o.assist.mode, m => o.assist.setMode(m)),
                 el('div', 'note', AIM[o.assist.mode]),
                 el('div', 'label', 'Audio volume'), vol,
+                el('div', 'label', 'Music'), music,
                 el('div', 'label', 'Graphics quality'),
                 seg([['auto', 'Auto'], ['high', 'High'], ['battery', 'Battery']], Settings.get('quality'), q => Settings.set('quality', q)),
                 el('div', 'note', GFX[Settings.get('quality')]),

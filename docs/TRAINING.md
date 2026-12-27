@@ -438,6 +438,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/training/Coach.js` | the Lessons, built from the move lists |
 | `src/training/Fighters.js` | the hero, creatures and computer Wielders behind one interface; how a bot thinks |
 | `src/training/Training.js` | the lock, the input, rounds, results |
+| `src/training/Field.js` | all of this in the story's own fights (D-052): what is yours by now, who can be locked on to, no arena round it |
 | `src/training/Panel.js` | the setup, health over heads, the list, the trail |
 | `scripts/scenes/training.mjs` | the place: a 48 m ring, a pond, a stone yard, things to break, ruins to climb |
 | `qa/training.js` | the probe (`node qa/training.js 5 9` runs only those checks; 12 to 17 are the Lessons) |

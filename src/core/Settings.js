@@ -3,12 +3,13 @@
 // ============================================================
 //
 //   volume    0..1                               (audio/AudioSystem.js)
+//   music     0..1, beside everything else        (audio/Score.js)
 //   quality   'auto' | 'high' | 'battery'        (engine/Renderer.js setQuality)
 //
 // Aim assist keeps its own key (input/AimAssist.js).
 // ============================================================
 
-const KEY = 'elemental.settings', DEFAULTS = { volume: 0.8, quality: 'auto' };
+const KEY = 'elemental.settings', DEFAULTS = { volume: 0.8, music: 0.8, quality: 'auto' };
 const _heard = new Set();
 let _now = null;
 

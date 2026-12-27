@@ -142,7 +142,7 @@ export class Talk {
         const turns = Array.isArray(say[0]) ? say : [say];
         const n = this.count.get(npc.id) || 0;
         this.count.set(npc.id, n + 1);
-        this.who = name;
+        this.who = name; this.npc = npc;
         this.queue.push(...turns[n % turns.length]);
         npc.hold?.(TALK.hold);
         EventBus.emit(EV.TALK, { id: npc.id, n });

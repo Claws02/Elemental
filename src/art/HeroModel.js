@@ -30,6 +30,7 @@ import { THREE } from '../engine/lib.js';
 import { Kit, at, kitMaterials } from '../engine/Kit.js';
 import { HERO, ELEMENT } from './Palette.js';
 import { Ground } from '../world/Ground.js';
+import { Face, buildFace } from './Face.js';
 
 const HIP_Y = 0.95;
 
@@ -293,15 +294,13 @@ export function buildHero(look = null) {
         // The head: chin, jaw, cheekbones, brow, crown.
         k.loft('body', [{ y: 0.055, rx: 0.034, rz: 0.034, z: 0.052 }, { y: 0.08, rx: 0.07, rz: 0.082, z: 0.03 }, { y: 0.13, rx: 0.098, rz: 0.112, z: 0.012 }, { y: 0.19, rx: 0.11, rz: 0.124, z: 0.006 }, { y: 0.25, rx: 0.11, rz: 0.124, z: 0 }, { y: 0.3, rx: 0.09, rz: 0.1, z: -0.008 }, { y: 0.325, rx: 0.045, rz: 0.05, z: -0.012 }], 16, null, C.skin);
         k.loft('body', [{ y: 0.135, rx: 0.02, rz: 0.018, z: 0.128 }, { y: 0.15, rx: 0.019, rz: 0.022, z: 0.128 }, { y: 0.21, rx: 0.011, rz: 0.012, z: 0.122 }], 6, null, C.skin);      // nose
-        k.box('body', 0.05, 0.009, 0.01, at(0, 0.106, 0.121), dark(C.skin));                                 // mouth
         for (const s of [-1, 1]) {
             k.geo('body', new THREE.SphereGeometry(0.021, 8, 6), at(s * 0.045, 0.197, 0.107, 0, s * 0.3, 0, 1.15, 0.75, 0.55), 0xf0ece2);
-            k.geo('body', new THREE.SphereGeometry(0.0125, 7, 5), at(s * 0.045, 0.197, 0.115, 0, s * 0.3, 0, 1, 1.15, 0.5), 0x2c2018);
-            k.box('body', 0.054, 0.012, 0.014, at(s * 0.046, 0.228, 0.121, 0, s * 0.34, s * 0.14), C.hair, { ch: 0.003 });
             k.geo('body', new THREE.SphereGeometry(0.03, 7, 5), at(s * 0.109, 0.185, -0.004, 0, 0, 0, 0.4, 1, 0.7), C.skin);
         }
         _hair(k, C);
     }));
+    const face = buildFace(neck, C, _joint);          // the eyes, the lids, the brows and the mouth: they move
 
     // Arms: a deltoid and sleeve, a bare forearm in a laced bracer, a hand with fingers.
     const shoulder = [], elbow = [];
@@ -334,7 +333,7 @@ export function buildHero(look = null) {
 
     const want = new THREE.Color(ELEMENT.earth.rune), have = want.clone(), state = { active: 0, progress: 0, wild: false };
     const rig = {
-        root, shadow, hips, spine, neck, cloak, cloth, thigh, knee, shoulder, elbow, conduit,
+        root, shadow, hips, spine, neck, face, cloak, cloth, thigh, knee, shoulder, elbow, conduit,
         stone, stoneMat, veinMat, height: 1.8,
         /** The acting element: the stone and the veins cross-fade to it. `active` 0..1 how hard it's being used, `progress` a hold filling, `wild` untamed. */
         setElement(key, { active = 0, progress = 0, wild = false, now = false } = {}) {
@@ -412,6 +411,7 @@ export class HeroAnimator {
         this.stanceT = 0;
         this.was = null;         // where the root was last frame (the cloak trails behind real movement)
         this.squash = 0; this.squashV = 0;
+        this.face = rig.face ? new Face(rig.face) : null;
         this.feet = [0, 0];      // how much lower the ground is under each foot than under the hero
     }
 
@@ -420,7 +420,7 @@ export class HeroAnimator {
     lift() { this.liftT = 0; }
     /** Struck: knocked back a step, guard up. */
     /** Struck: `k` how hard (1 as ever), `turn` −1..1 the side it came from. */
-    flinch(k = 1, turn = 0) { this.flinchT = 0; this.flinchK = k; this.flinchY = turn; }
+    flinch(k = 1, turn = 0) { this.face?.feel('hurt', 0.45 + 0.2 * k); this.flinchT = 0; this.flinchK = k; this.flinchY = turn; }
     /** Feet down after a fall at `v` m/s: the knees take it. */
     land(v) { if (v < 3.5) return; this.landT = 0; this.landK = Math.min(1, (v - 3.5) / 8); this.squashV -= 1.5 + this.landK * 3.5; }
     jump() { this.jumpT = 0; this.squashV += 2.4; }
@@ -433,6 +433,7 @@ export class HeroAnimator {
         this.speed = speed;
         this.channel = channel;
         const r = this.rig;
+        if (this.face) { if (this.face.j !== r.face) this.face.j = r.face; this.face.update(dt, { gaze: channel ? { x: channel.yaw * 0.8, y: channel.pitch * 0.8 } : this.gaze, base: stance === 'slam' || channel?.mode?.includes?.('.') ? 'fierce' : channel ? 'strain' : this.base || 'calm' }); }
         const run = Math.min(1, speed / 6.5);           // 0 idle … 1 flat-out run
         const stride = 1.35 + run * 0.5;                // metres per full cycle
         this.phase += (speed * dt / stride) * Math.PI * 2;

@@ -83,6 +83,8 @@ src/
   story/Talk.js         tap anyone and they answer (data/talk.js)
   creatures/            creatures and their minds; Architect.js is the last boss
   audio/AudioSystem.js  every sound, synthesised; listens to the EventBus
+  audio/Score.js        the music: reads data/music.js (Compose.js), plays Instruments.js (made in Baker.js, a worker)
+  art/Face.js           lids, eyes, brows, lips, for everybody
   elements/Mobility.js  surf, slide, dash, slam, vault, column launch
   elements/Combos.js    wave, cyclone, spear, steam, shatter, meteor
   engine/Post.js        the finishing passes: glow, sun shafts, colour grade

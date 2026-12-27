@@ -15,11 +15,11 @@ What would make the game better, ranked by how much a player would feel it. Comp
 | 3 | **Play the accident instead of picking it.** Hold everything steady with your thumbs while it grows; where you let it go is the choice | The worst minute of the story is yours | Some work |
 | 4 | **Reading stones.** Cael's own craft: hand on an old stone and see, faintly, what happened there | You meet Thessaly early, and see Cael once more, late | Some work |
 | 5 | **"What we know"**: a page in the pause drawer, one line per clue, and who told you | You come back after a week and still follow it | Ready |
-| 6 | **Faces that look at you.** Eyes that find you, blink, brows, a mouth that moves with the line | The campfire and Cael's death stop being puppets | Some work, then new |
+| 6 | **Faces that look at you.** Eyes that find you, blink, brows, a mouth that moves with the line | The campfire and Cael's death stop being puppets | Built 2026-12-27 (D-054) |
 | 7 | **Take the heat, and put it down** (the first of the new moves) | Strength you have to do something with | Ready |
-| 8 | **One pair of hands.** The arena's directions in the story's fights (D-027, phase 2 of the fights plan) | What you practised works everywhere | Under way elsewhere |
+| 8 | **One pair of hands.** The arena's directions in the story's fights (D-027, phase 2 of the fights plan) | What you practised works everywhere | Built 2026-12-27 (D-052) |
 | 9 | **Towns that change between visits.** Scaffolds, then roofs; or a gap | The consequence has an address | Some work |
-| 10 | **Music.** One short theme per kingdom, one for Cael, and silence used on purpose | You'd know where you are with your eyes shut | New work |
+| 10 | **Music.** One short theme per kingdom, one for Cael, and silence used on purpose | You'd know where you are with your eyes shut | Built 2026-12-27 (D-053), not yet heard |
 | 11 | **A creature that belongs to the cut stones**, one kind, changed by each kingdom | The broken seals become something you meet | Some work |
 | 12 | **An act that ends in a fight you have to work out,** in Acts I and II as in III and V | Something to tell a friend about | Some work |
 
@@ -97,7 +97,7 @@ Each move below: what it does to the world · the thumbs · when the story could
 
 ## 3. Models and animation
 
-*Today:* every model is code (`Kit`): three meshes at most, no files, poses worked out as you move. The mouth is a painted box. **[verified]** Blender characters were agreed on 2026-09-29 for later.
+*Today:* every model is code (`Kit`): three meshes at most, no files, poses worked out as you move. Since 2026-12-27 faces blink, look and talk (D-054). Blender characters were agreed on 2026-09-29 for later.
 
 1. **Eyes, blink, brows, a moving mouth, on the models we have** *(some work)*. Half the gain of new characters at a small part of the cost, and nothing to replace if the new ones wait.
 2. **People who do what they're saying** *(some work)*. Point, sit, turn away, put a hand on a stone. Cael rubs his chisel thumb when he's lying.
@@ -125,7 +125,7 @@ Each move below: what it does to the world · the thumbs · when the story could
 
 ## 6. Sound
 
-*Today:* every sound is made on the spot; there are beds and effects and no music. **[verified]**
+*Today:* every sound is made on the spot; there are beds, effects, and since 2026-12-27 twelve pieces of music (D-053).
 
 1. **Themes** *(new work)*: one phrase per kingdom, made of its element's own instrument; Cael's is three notes, and the Rotunda plays them backwards. Can be synthesised to start with.
 2. **Silence as an effect** *(ready)*. Vaelmont before the wind comes back should have no bed at all.
