@@ -3,6 +3,17 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-27 · A tournament in the arena
+
+- **Asked:** "let's make the arena into a tourney style game of duels. With the final being 4 people versing each other. I want to develop that side of it more." Then: alone on one phone first, to play it soon.
+- **Did:** eight enter, two wins to the final, two losses and out; the final is four at once (D-056). Fourteen named fighters with portraits, a board between fights, a ring that closes, watching when you are beaten, a champion's moment.
+- **Did, underneath:** what two phones say to each other in a fight is its own file (`training/Wire.js`), so that more than two can; the computer's fighters choose between several opponents and don't all fall on one.
+- **What can't be done, and what was done in its place:** several duels at once on one phone (the others' are decided by how good each is, and shown on the board).
+- **The title on a phone held sideways:** the four ways to play stand two by two, so that all of them fit.
+- **Verified:** `tourney` (new: solo, out, final, length, cost), `unit` (300 tournaments refereed), the arena's probes, and `online`, since a duel's code moved.
+- **Not verified:** a phone, a thumb.
+- **Left:** `PLAYTEST_19.md`; friends; a reason to come back.
+
 ## 2026-12-27 · The whole game: fights, music, faces, and you on the title
 
 - **Asked:** "Take a look at the game. Let's make it 100x better. If you think something isn't possible, prove it's not. Then prove how else you can do the same function."

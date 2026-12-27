@@ -159,10 +159,12 @@ export class Panel {
         const says = mix => elementsOf(mix).join(', '), you = this.$('.tr-you'), them = this.$('.tr-them'), mine = t.set.element, theirs = O.wielders ? t.theirs : null;
         you.innerHTML = `<b>You</b>${row(mine)}`; you.setAttribute('aria-label', `You: ${says(mine)}. Change the match`);
         them.innerHTML = `<b></b>${theirs ? row(theirs) : ''}`; them.firstChild.textContent = theirs ? 'Them' : O.name; them.setAttribute('aria-label', `Against: ${O.name}${theirs ? `, ${says(theirs)}` : ''}. Change the match`);
+        // In a tournament: whom you have in front of you, or how many are left.
+        const C = O.cup && t.cup.side; if (C) { them.innerHTML = `<b></b>${C.mix ? row(C.mix) : ''}`; them.firstChild.textContent = C.name; them.setAttribute('aria-label', `Against: ${C.name}. Options`); you.setAttribute('aria-label', `You: ${says(mine)}. Options`); }
     }
     refresh() {
         if (!this.field) this.sides();
-        for (const g of this.tags.values()) { g.el.remove(); g.ring.remove(); g.tell.remove(); }
+        for (const g of this.tags.values()) { g.el.remove(); g.ring.remove(); g.tell.remove(); g.edge.remove(); }
         this.tags.clear();
         for (const f of this.t.fighters) {
             if (f.hero) continue;
@@ -170,10 +172,10 @@ export class Panel {
             if (f.el) e.style.setProperty('--rune', colour(f.el));
             wrap.append(bar); e.append(name, wrap);
             const ring = el('div', 'tr-ring');
-            const tell = el('div', 'tr-tell');
-            for (const q of [e, ring, tell]) q.style.display = 'none';           // till it is known where they are
-            this.$('.tr-tags').append(e, ring, tell);
-            this.tags.set(f, { el: e, bar, ring, tell, hp: -1 });
+            const tell = el('div', 'tr-tell'), edge = el('div', 'tr-edge');
+            for (const q of [e, ring, tell, edge]) q.style.display = 'none';           // till it is known where they are
+            this.$('.tr-tags').append(e, ring, tell, edge);
+            this.tags.set(f, { el: e, bar, ring, tell, edge, hp: -1 });
         }
         this.listKey = null;
     }
@@ -200,6 +202,7 @@ export class Panel {
             const w = t.set.rings === 'on' ? f.tell : null, q = w && w.k > WARN.least && (!w.at || w.at === me) ? t.screen(f) : null;
             g.tell.style.display = q ? '' : 'none';
             if (q) { g.tell.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -50%) scale(${(WARN.from + (1 - WARN.from) * w.k).toFixed(2)})`; g.tell.style.opacity = (0.4 + 0.6 * w.k).toFixed(2); if (g.of !== w.el) { g.of = w.el; g.tell.style.setProperty('--rune', w.el ? colour(w.el) : '#ff9a5a'); } }
+            this._edge(f, g, !on);
             const c = f === t.target && f.alive ? t.screen(f) : null;
             g.ring.style.display = c ? '' : 'none';
             if (c) g.ring.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) translate(-50%, -50%)`;
@@ -222,6 +225,14 @@ export class Panel {
         this.listKey = key;
         this.$('.tr-list').classList.toggle('special', !!t.touch?.sub);
         this.$('.tr-list').innerHTML = list.map(q => `<p style="--rune:${colour(q.el)}">${q.name}${q.rank ? `<i>${PIPS[q.rank]}</i>` : ''}${q.combo ? `<em>${q.combo}</em>` : ''}${glyph(q.motion)}</p>`).join('');
+    }
+    // One of several, out of sight, about to strike you: an arrow at the edge of the glass, that way (as in the story, D-032). Behind you is down.
+    _edge(f, g, out) {
+        const t = this.t, w = out && t.crowd && !t.hero.out && !t.over ? f.tell : null, on = !!w && w.k > 0.15 && (!w.at || w.at === t.hero), e = g.edge.style;
+        if (!on) { if (e.display !== 'none') e.display = 'none'; return; }
+        const p = t.hero.body.position, q = f.body.position, y = t.g.cam.yaw, dx = q.x - p.x, dz = q.z - p.z, r = dx * Math.cos(y) - dz * Math.sin(y), a = -dx * Math.sin(y) - dz * Math.cos(y), l = Math.hypot(r, a) || 1;
+        e.display = ''; e.setProperty('--rune', colour(w.el)); e.opacity = (0.45 + 0.55 * w.k).toFixed(2);
+        e.transform = `translate(${(innerWidth / 2 + r / l * (innerWidth / 2 - 40)).toFixed(0)}px, ${(innerHeight / 2 - a / l * (innerHeight / 2 - 40)).toFixed(0)}px) translate(-50%, -50%) rotate(${Math.atan2(r, a).toFixed(2)}rad)`;
     }
     // Round the thumb: a ring that fills while it is held still, and lights up when the move has turned into its special one.
     _charges() {

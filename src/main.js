@@ -4,7 +4,7 @@
 // ============================================================
 //
 //   title        a live scene (ui/TitleScene.js) behind: Continue (the newest save) · Begin Journey (pick a slot) ·
-//                Load · Training Arena · Online Duel (nothing saved) · Controls (ui/Guide.js)
+//                Load · Tournament · Training Arena · Online Duel (nothing saved) · Controls (ui/Guide.js)
 //   play(scene)  fetch scenes/<id>.json and start it (src/Game.js)
 //   dying        back to the last checkpoint: the session drops what happened
 //                since, the scene starts again at the checkpoint's place and step
@@ -55,7 +55,7 @@ const nextCanvas = () => { const c = used ? freshCanvas() : document.getElementB
 async function play(id, opts = {}) {
     const data = await loadScene(id);
     // The Training Arena brings its own controls on top of the game's (src/training/); no other scene loads them.
-    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose })) }; }
+    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose, cup: !!opts.cup })) }; }
     // A chapter with something to fight has the arena's moves in its fights (src/training/Field.js).
     else if (data.settings?.profile === 'story' && data.objects.some(o => o.type === 'creature')) { const { field } = await import('./training/Field.js'); opts = { ...opts, lab: field }; }
     if (game) { game.stop(); game = null; }
@@ -177,7 +177,9 @@ function title() {
         if (saved.length) menu.append(btn('Continue', `${NAMES[saved[0].scene] || saved[0].scene || ''} · ${when(saved[0])}${saved[0].recovered ? ' · recovered from backup' : ''}`, () => resume(saved[0]), 'primary'));
         menu.append(btn('Begin Journey', saved.length ? 'A new story: choose a slot' : '', () => (saved.length ? slotsMenu('new') : begin(1)), saved.length ? '' : 'primary'));
         if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
-        menu.append(btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
+        const ways = document.createElement('div'); ways.className = 'ways'; menu.append(ways);
+        ways.append(btn('Tournament', 'Eight enter, four reach the final', () => { session = new Session(0, null, { persist: false }); play('training', { cup: true }).catch(fail); }),
+            btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
             btn('Online Duel', 'Somebody else, best of three', () => { session = new Session(0, null, { persist: false }); play('training', { online: true }).catch(fail); }),
             btn('Controls', '', () => { t.classList.add('busy'); menu.replaceChildren(btn('Back', '', main), guide()); }));
     };

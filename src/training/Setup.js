@@ -2,7 +2,7 @@
 // SETUP — the arena's screens: the match, your moves, and the options
 // ============================================================
 //
-//   match      you on the left, them on the right, who they are under it, and Fight. Opened by either side's
+//   match      you on the left, them on the right, who they are under it (the tournament first: Tourney.js), and Fight. Opened by either side's
 //              elements on screen (Panel.js), and first thing when you come in from the title
 //   my moves   which move each stroke makes (MySet.js)
 //   options    the gear's drawer: how it plays, every move, the sound, and the way out
@@ -70,13 +70,13 @@ export class Setup {
         addEventListener('keydown', this._esc, true);
     }
     get shown() { return [...this.root.children].some(m => m.classList.contains('on')); }
-    _show(which) { for (const m of this.root.children) m.classList.toggle('on', m === which); if (which !== this.lookEl) this.look.close(); this.t.g.pause(!!which && !this.t.live && !this.t.met); }
+    _show(which) { for (const m of this.root.children) m.classList.toggle('on', m === which); if (which !== this.lookEl) this.look.close(); this.t.g.pause(!!which && !this.t.live && !this.t.versus?.link); }
     close() { const then = this.after; this.after = null; this._show(null); then?.(); }
 
     // ---- the match ------------------------------------------------------------------------------------------
 
     /** Online there is nothing here to change: the options instead. */
-    match() { if (this.t.live) return this.options(); this.after = null; this._match(); this._show(this.matchEl); }
+    match() { if (this.t.live || this.t.met) return this.options(); this.after = null; this._match(); this._show(this.matchEl); }
     _match() {
         const t = this.t, S = t.set, O = OPPONENTS[S.opponent], again = () => this._match(), then = (k, v) => { t.choose(k, v); again(); };
         const side = (name, sub, body) => { const s = el('section', 'tr-half'), h = el('h3', '', name); h.append(el('small', '', sub)); s.append(h, body); return s; };
@@ -89,6 +89,7 @@ export class Setup {
         const who = el('div', 'tr-who');
         for (const [k, o] of Object.entries(OPPONENTS)) who.append(press(btn(o.name, '', () => then('opponent', k)), S.opponent === k));
         who.append(btn('A friend', '', () => { this.close(); t.online(); }));
+        const cup = btn('Tournament', 'Win two duels and you are in the final: four at once', () => { this.close(); t.tourney(); }, 'tr-gocup');
         const foot = el('div', 'tr-foot'), go = btn(O.passive ? 'Start' : 'Fight', '', () => this.close(), 'primary');
         if (t.coach) {
             const at = el('select'); at.setAttribute('aria-label', 'Start at');
@@ -97,7 +98,7 @@ export class Setup {
             const l = el('label', '', 'Start at'); l.append(at); foot.append(l);
         } else if (!O.passive) { const row = el('div', 'seg'); for (const k of ['easy', 'normal', 'hard']) row.append(press(btn(SKILL[k].name, '', () => then('skill', k)), S.skill === k)); foot.append(row); }
         foot.append(go);
-        const mid = el('section', 'tr-against'), h = el('h3', '', 'Against'); h.append(el('small', '', O.sub)); mid.append(h, who);
+        const mid = el('section', 'tr-against'), h = el('h3', '', 'Against'); h.append(el('small', '', O.sub)); mid.append(h, cup, who);
         this.matchEl.firstElementChild.replaceChildren(you, them, mid, foot);
     }
 
@@ -110,26 +111,26 @@ export class Setup {
 
     options() { this.page = ''; this._options(); this.menuEl.firstElementChild.scrollTop = 0; this._show(this.menuEl); }
     _options() {
-        const t = this.t, S = t.set, live = t.live, hud = t.g.hud, box = this.menuEl.firstElementChild, items = box.lastElementChild, at = box.scrollTop;
+        const t = this.t, S = t.set, live = t.live, cup = !!t.cup?.S, hud = t.g.hud, box = this.menuEl.firstElementChild, items = box.lastElementChild, at = box.scrollTop;
         const flip = (key, name, sub) => { const b = btn(name, sub, () => { t.choose(key, S[key] === 'on' ? 'off' : 'on'); this._options(); }, 'tr-switch'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(S[key] === 'on')); return b; };
-        box.firstElementChild.textContent = this.page === 'moves' ? 'Moves' : live ? 'Online duel' : 'Paused';
-        if (this.page === 'moves') items.replaceChildren(btn('Back', '', () => { this.page = ''; this._options(); box.scrollTop = 0; }), ...(live ? [] : [btn('Change my moves', '', () => this.moves(), 'primary')]), this._moves(), label('What you have learned'), this._learned(), note(this._tally()));
+        box.firstElementChild.textContent = this.page === 'moves' ? 'Moves' : cup ? 'Tournament' : live ? 'Online duel' : 'Paused';
+        if (this.page === 'moves') items.replaceChildren(btn('Back', '', () => { this.page = ''; this._options(); box.scrollTop = 0; }), ...(live || cup ? [] : [btn('Change my moves', '', () => this.moves(), 'primary')]), this._moves(), label('What you have learned'), this._learned(), note(this._tally()));
         else {
             const power = el('div', 'seg four');
             for (const [k, name] of [['rising', 'Grows'], ['one', 'I'], ['two', 'II'], ['three', 'III']]) power.append(press(btn(name, '', () => { t.choose('power', k); this._options(); }), S.power === k));
             items.replaceChildren(
-                btn(live ? 'Back to the duel' : 'Resume', live ? 'it goes on meanwhile' : '', () => this.close(), 'primary'),
-                ...(live ? [] : [btn('Start the round again', '', () => { t.start(); this.close(); })]),
+                btn(live ? 'Back to the fight' : 'Resume', live ? 'it goes on meanwhile' : '', () => this.close(), 'primary'),
+                ...(live || cup ? [] : [btn('Start the round again', '', () => { t.start(); this.close(); })]),
                 btn('Every move', '', () => { this.page = 'moves'; this._options(); box.scrollTop = 0; }),
                 label('How it plays'),
                 flip('list', 'Show my moves on screen', ''),
                 flip('movement', 'Moving changes the move', 'step in to attack, back to defend'),
                 flip('swing', 'How I swing changes the move', 'slow is hard, a flick is quick'),
                 flip('rings', 'Warning rings', 'when a blow is about to land'),
-                ...(live ? [] : [flip('hurt', 'I can be hurt', ''), flip('lock', 'Lock on to enemies', 'off: the story\u2019s own controls'), label('How strong moves get'), power]),
+                ...(live || cup ? [] : [flip('hurt', 'I can be hurt', ''), flip('lock', 'Lock on to enemies', 'off: the story\u2019s own controls'), label('How strong moves get'), power]),
                 label('The rest'),
                 ...(live ? [] : [btn('Sound and graphics', '', () => { this.close(); hud.menuOpen(); })]),
-                ...(live ? [btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); })] : hud.quit ? [btn('Leave the arena', 'back to the title', () => { this.close(); hud.quit(); })] : []));
+                ...(cup ? [btn('Leave the tournament', live ? 'the computer takes your place' : 'and start another whenever you like', () => { this.close(); t.cup.leave(); })] : live ? [btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); })] : hud.quit ? [btn('Leave the arena', 'back to the title', () => { this.close(); hud.quit(); })] : []));
         }
         box.scrollTop = at;
     }
