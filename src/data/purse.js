@@ -36,7 +36,7 @@ export const PRIZES = { 'head.10': 'masters' };
  * `ring`: another closing ring (data/cup.js RING) · `one`: one element each · `glass`: every blow does so many times as much · `great`: how full everybody's great move is as a fight begins.
  */
 export const CUPS = {
-    open:    { name: 'Open Cup', says: 'Win two duels and you are in the final. Lose two and you are out. The final is four at once, and the last one standing wins.' },
+    open:    { name: 'Open Cup', says: 'Win two duels to reach the final. Lose two and you are out. The last of four standing wins.' },
     single:  { name: 'Single Cup', says: 'One element each. Which one is up to you.', one: true },
     narrow:  { name: 'Narrow Cup', says: 'The ring closes from the first second.', ring: { from: [0, 0], secs: 30, r: 22, to: 6.5, last: 50 } },
     glass:   { name: 'Glass Cup', says: 'Every blow does twice as much, yours and theirs.', glass: 2 },
