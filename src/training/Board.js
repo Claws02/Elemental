@@ -2,19 +2,21 @@
 // BOARD — the tournament's screens: who is in it, whom you meet next, and who won (Tourney.js, D-056)
 // ============================================================
 //
-//   home      how it goes, in one line; your elements, moves and look; how good they are; begin. Or with friends
+//   home      which cup, and its rule; your elements, moves and look; how good they are; begin. Or with friends
+//   foes      the fourteen, and how you stand with each
 //   friends   a name, a room of your own, or somebody's code
 //   lobby     the code and a link to it, and who has come; whoever made it begins
 //   board     between fights: every duel to come, what each is for, and yours first
 //   wait      yours is over, the others' aren't
-//   over      the champion, and where you came
+//   over      the champion, where you came, and what it was worth (D-057)
 //   gone      the line is closed, and why
 //
 // It draws what the referee last said (Tourney.S), and says what was touched. Names from other phones are only ever text.
 // ============================================================
 import { SKILL } from '../data/training.js';
-import { FRIENDS, PLACES } from '../data/cup.js';
-import { USUAL } from '../data/looks.js';
+import { CAST, FRIENDS, PLACES } from '../data/cup.js';
+import { FIGHTER, USUAL } from '../data/looks.js';
+import { CUPS, MEDAL, WARES } from '../data/purse.js';
 import { NET } from '../data/net.js';
 import { CUP, named } from '../net/Cup.js';
 import { address, newRoom, seat, status } from '../net/Link.js';
@@ -24,6 +26,7 @@ import { face, hush } from './Faces.js';
 import { btn, elementPicker, press } from './Setup.js';
 import { setsRow } from './MySet.js';
 import { changed, homeOf } from './Sets.js';
+import { elementsOf } from './Motions.js';
 
 const note = s => el('div', 'note', s);
 const OFF = {
@@ -83,6 +86,9 @@ export class Board {
     _group(title, sub, body, cls = '') { const g = el('section', `tr-group ${cls}`), h = el('h3', '', title); if (sub) h.append(el('small', '', sub)); g.append(h, body); return g; }
     _row(...kids) { const d = el('div', 'tr-bouts'); d.append(...kids); return d; }
     _steps() { const S = this.T.S, d = el('div', 'tr-steps'); STEPS.forEach((s, i) => d.append(el('span', i + 1 === S.stage ? 'on' : i + 1 < S.stage ? 'past' : '', s))); return d; }
+    /** What you have to spend. A touch goes to where you spend it. */
+    _coins() { const b = btn(String(this.T.a.purse.coins), '', () => this._go('dress'), 'tr-coins'); b.insertAdjacentHTML('afterbegin', icon('coin')); b.setAttribute('aria-label', `${this.T.a.purse.coins} coins. Spend them on your look`); return b; }
+    _pic(look, d) { const img = el('span', 'pic'), put = () => { const u = face(look, null); if (u) img.style.backgroundImage = `url(${u})`; }; if (face(look, put)) put(); d.append(img); return d; }
     _head(title, ...more) { const h = el('div', 'tr-cuphead'); h.append(el('h2', '', title), ...more); return h; }
     _leave(text = 'Leave') { return btn(this.sure ? 'Tap again to leave' : text, '', () => { if (this.sure || !this.T.S || ['over', 'lobby'].includes(this.T.S.phase)) return this.T.leave(); this.sure = true; this.draw(); }, 'tr-quiet'); }
     _foot(...kids) { const f = el('div', 'tr-foot'); f.append(...kids.filter(Boolean)); return f; }
@@ -104,9 +110,23 @@ export class Board {
     _home() {
         const T = this.T, C = T.a.cups, seg = el('div', 'seg'), back = btn('Back', '', () => T.leave(), 'tr-quiet');
         for (const k of ['easy', 'normal', 'hard']) seg.append(press(btn(SKILL[k].name, '', () => { T.skill = k; this.draw(); }), T.skill === k));
-        const how = el('p', 'tr-rule', 'Win two duels and you are in the final. Lose two and you are out. The final is four at once, and the last one standing wins.');
-        const past = C.played ? note(C.won ? `Champion ${C.won === 1 ? 'once' : `${C.won} times`}, in ${C.played} ${C.played === 1 ? 'tournament' : 'tournaments'}.` : `Your best so far: ${PLACES[C.best].toLowerCase()}.`) : null;
-        return [this._head('Tournament'), how, this._yours(), past, this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), btn('Begin', '', () => T.alone(), 'primary'))];
+        const P = T.a.purse, cups = el('div', 'tr-cups'), was = CUPS[T.rule], shut = !P.open(T.rule); cups.setAttribute('role', 'group'); cups.setAttribute('aria-label', 'Cups');
+        for (const [k, c] of Object.entries(CUPS)) {
+            const b = press(btn(c.name, '', () => { T.rule = k; this.draw(); }, `tr-cupof m${P.shelf[k]}`), T.rule === k); b.insertAdjacentHTML('afterbegin', icon(P.open(k) ? 'cup' : 'lock'));
+            b.setAttribute('aria-label', `${c.name}${P.shelf[k] ? `, won: ${MEDAL[P.shelf[k]]}` : ''}`); cups.append(b);
+        }
+        const how = el('p', 'tr-rule', shut ? `Opens when you have won ${was.after} other cups. You have ${P.cups}.` : was.says);
+        const foes = btn('Rivals', `${P.beaten} of ${CAST.length} beaten`, () => this.show('foes'), 'tr-foesb'), past = C.played ? note(C.won ? `Champion ${C.won === 1 ? 'once' : `${C.won} times`}, in ${C.played} ${C.played === 1 ? 'tournament' : 'tournaments'}.` : `Your best so far: ${PLACES[C.best].toLowerCase()}.`) : null;
+        const line = el('div', 'tr-past'); line.append(foes, past || '');
+        return [this._head('Tournament', this._coins()), cups, how, this._yours(), line, this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), Object.assign(btn('Begin', '', () => T.alone(), 'primary'), { disabled: shut }))];
+    }
+    _foes(S, T) {
+        const P = T.a.purse, grid = el('div', 'tr-foes');
+        for (const c of CAST) {
+            const [w, l] = P.foes[c.name] || [0, 0], d = this._pic(c.look, el('div', `tr-who1${w ? '' : ' unmet'}`)), mix = el('span', 'mix'); mix.innerHTML = elementsOf(c.mix).map(e => `<i style="color:${colour(e)}">${icon(e)}</i>`).join('');
+            d.append(el('b', '', c.name), mix, el('small', '', w || l ? `${w} won, ${l} lost` : 'not met')); grid.append(d);
+        }
+        return [this._head('Rivals', this._coins()), el('p', 'tr-rule', P.beaten === CAST.length ? 'You have beaten every one of them.' : 'The first time you beat somebody is worth something.'), grid, this._foot(btn('Back', '', () => this.show('home'), 'tr-quiet'))];
     }
     _friends() {
         const T = this.T, C = T.a.cups, back = btn('Back', '', () => this.show('home'), 'tr-quiet'), head = this._head('With friends');
@@ -143,12 +163,14 @@ export class Board {
         if (S.stage > 2) G.push(this._group('Out', '', list(i => S.seats[i].place > 0), 'gone'));
         // What comes next, for you.
         const foe = mine && !final ? T.entrant(mine.seats.find(i => i !== S.you)) : null;
-        const says = final ? mine ? me.losses ? 'Bring somebody down, and you take back a quarter of your health.' : 'You won both your duels: your great move starts a third full.' : `You came ${PLACES[me.place].toLowerCase()}. You can watch the final.` : foe ? foe.cast && foe.bot ? `${foe.name}: ${foe.cast.says}` : `${foe.name} is a friend of yours.` : me.place ? `You came ${PLACES[me.place].toLowerCase()}.` : 'You are in the final. Rest, or watch the last duels.';
+        const says = final ? mine ? me.losses ? 'Bring somebody down, and you take back a quarter of your health.' : 'You won both your duels: your great move starts a third full.' : `You came ${PLACES[me.place].toLowerCase()}. You can watch the final.` : foe ? foe.cast && foe.bot ? `${foe.name}: ${foe.cast.says}${this._past(foe.name)}` : `${foe.name} is a friend of yours.` : me.place ? `You came ${PLACES[me.place].toLowerCase()}.` : 'You are in the final. Rest, or watch the last duels.';
         const go = T.ready ? btn('Waiting for the others…', '', () => { T.pick(false); this.draw(); }, 'on') : btn(final ? mine ? 'Enter the final' : 'Watch the final' : foe ? `Fight ${foe.name}` : 'Watch', '', () => { T.pick(true); if (this.view === 'board') this.draw(); }, 'primary');
         const need = mine || (final && !S.seats.some((p, i) => p.here && S.bouts[0].seats.includes(i)));
         const own = mine ? btn('My moves', '', () => this._go('moves'), 'tr-own') : null;
         return [this._head('Tournament', this._steps()), ...G, el('p', 'tr-next', says), this._foot(this._leave(), own, !mine && T.local && btn('Enter again', '', () => T.alone()), need ? go : note('The others are about to fight.'))];
     }
+    /** How you stand with them, once you have met. */
+    _past(name) { const [w, l] = this.T.a.purse.foes[name] || [0, 0]; return w + l ? ` You have won ${w} of ${w + l} against them.` : ''; }
     _wait(S) {
         const live = S.bouts.filter(b => b.live);
         return [this._head('Tournament', this._steps()), this._group('Still fighting', 'the next duels are drawn when they are done', this._row(...live.map(b => this._bout(b)))), this._foot(this._leave())];
@@ -158,7 +180,16 @@ export class Board {
         for (const n of [2, 1, 3, 4]) { const d = this._face(by(n), true); d.dataset.n = n; d.prepend(el('strong', '', PLACES[n])); stand.append(d); }
         const again = T.local || S.host === S.you ? btn(T.local ? 'Again' : 'Another one', '', () => T.again(), 'primary') : note('Whoever made the room can begin another.');
         const ladder = T.local && me.place === 1 && S.skill !== 'hard' ? btn(`Again, on ${SKILL[S.skill === 'easy' ? 'normal' : 'hard'].name.toLowerCase()}`, '', () => T.alone(S.skill === 'easy' ? 'normal' : 'hard')) : null;
-        return [this._head(me.place === 1 ? 'You are the champion' : `${T.entrant(by(1)).name} is the champion`), stand, el('p', 'tr-next', me.place === 1 ? 'You won the tournament.' : `You came ${PLACES[me.place].toLowerCase()}.`), this._foot(this._leave(), ladder, again)];
+        const M = T.medal, cup = CUPS[S.rule] || CUPS.open, won = me.place === 1 ? M?.medal ? `The ${cup.name} is yours, in ${MEDAL[T.a.purse.shelf[S.rule]]}.${M.prize ? ' And the crown.' : ''}` : `You won the ${cup.name}.` : `You came ${PLACES[me.place].toLowerCase()} in the ${cup.name}.`;
+        return [this._head(me.place === 1 ? 'You are the champion' : `${T.entrant(by(1)).name} is the champion`, this._coins()), stand, el('p', 'tr-next', won), this._worth(), this._foot(this._leave(), ladder, again)];
+    }
+    // What it was worth, line by line, and what is within reach.
+    _worth() {
+        const T = this.T, P = T.a.purse, all = T.gains.reduce((s, g) => s + g.coins, 0); if (!all) return null;
+        const box = el('section', 'tr-group tr-worth'), h = el('h3', '', 'Coins'), list = el('div', 'tr-gains'), next = P.next; h.append(el('small', '', `${all} from this one`));
+        for (const g of T.gains) { const r = el('div', 'tr-gain'); r.append(el('span', '', g.n > 1 ? `${g.what} \u00d7${g.n}` : g.what), el('b', '', `+${g.coins}`)); list.append(r); }
+        box.append(h, list); if (next) { const [k, n] = next.split('.'), F = FIGHTER[k], name = F.says ? F.says[n].toLowerCase() : `new ${F.name.toLowerCase()} colour`, off = WARES[next] - P.coins; box.append(note(off > 0 ? `${off} more for the ${name}.` : `Enough for the ${name}, in My look.`)); }
+        return box;
     }
     dispose() { hush(); this.root.remove(); this.said.remove(); }
 }

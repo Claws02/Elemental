@@ -65,9 +65,9 @@ jobs:
           - group: arena-lessons-2
             probes: training:15,16,17 steer
           - group: arena-tourney-1
-            probes: tourney:solo,cost tourney:out
+            probes: tourney:solo,cost tourney:out tourney:cups
           - group: arena-tourney-2
-            probes: tourney:final,length
+            probes: tourney:final,length tourney:purse
           - group: matter-1
             probes: stories:time,above,states stories:fall
           - group: matter-2

@@ -21,6 +21,7 @@
 import { startGame } from './Game.js';
 import { Session, readSlot, listSlots, deleteSlot, blankSave, newGamePlus } from './core/SaveGame.js';
 import { FIGHTER, USUAL, fighter, fighterLook } from './data/looks.js';
+import { Purse } from './training/Purse.js';
 import { NAMES } from './data/world.js';
 import { startTitle } from './ui/TitleScene.js';
 import { guide } from './ui/Guide.js';
@@ -97,7 +98,7 @@ function fail(e) {
 
 let titled = false;            // this page began at the title
 /** Your fighter in the arena, if you have made one (training/MyLook.js). */
-const arenaLook = () => { try { return JSON.parse(localStorage.getItem('elemental.training'))?.look || null; } catch (e) { return null; } };
+const arenaSaved = () => { try { return JSON.parse(localStorage.getItem('elemental.training')); } catch (e) { return null; } }, arenaLook = () => arenaSaved()?.look || null;
 /** Who stands on the title: whoever you last played, or your fighter. */
 function lastLook() {
     const s = listSlots().filter(s => !s.empty).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''))[0];
@@ -128,7 +129,7 @@ function title() {
     const creator = slot => {
         t.classList.add('busy', 'making');
         const keys = Object.keys(FIGHTER), hex = c => '#' + c.toString(16).padStart(6, '0');
-        let now = fighter(arenaLook()) || USUAL.slice();
+        const purse = new Purse(arenaSaved()?.purse); let now = purse.mine(fighter(arenaLook())) || USUAL.slice();
         const show = () => backdrop?.dress(now), leave = () => { t.classList.remove('making'); backdrop?.making(false); };
         const name = Object.assign(document.createElement('input'), { id: 'creator-name', className: 'creator-name', value: 'Ash', maxLength: 16, placeholder: 'Your name' });
         name.setAttribute('aria-label', 'Your name');
@@ -139,6 +140,7 @@ function title() {
                 const F = FIGHTER[k], row = Object.assign(document.createElement('div'), { className: F.says ? 'tr-kinds' : 'swatches' });
                 row.setAttribute('role', 'radiogroup'); row.setAttribute('aria-label', F.name);
                 F.of.forEach((v, n) => {
+                    if (!purse.has(`${k}.${n}`)) return;          // bought or won in the tournament (data/purse.js)
                     const b = btn(F.says ? F.says[n] : '', '', () => { now = now.map((q, j) => j === i ? n : q); show(); draw(); });
                     b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(now[i] === n)); b.dataset.wear = `${k}.${n}`;
                     if (!F.says) { b.style.background = hex(v); b.setAttribute('aria-label', `${F.name} ${n + 1}`); }
@@ -149,7 +151,7 @@ function title() {
             list.scrollTop = top;
         };
         const foot = Object.assign(document.createElement('div'), { className: 'creator-foot' });
-        foot.append(btn('Back', '', () => { leave(); main(); }), btn('Surprise me', '', () => { now = keys.map(k => Math.floor(Math.random() * FIGHTER[k].of.length)); show(); draw(); }), btn('Begin', '', () => {
+        foot.append(btn('Back', '', () => { leave(); main(); }), btn('Surprise me', '', () => { now = keys.map(k => { const all = FIGHTER[k].of.map((_, n) => n).filter(n => purse.has(`${k}.${n}`)); return all[Math.floor(Math.random() * all.length)]; }); show(); draw(); }), btn('Begin', '', () => {
             const save = blankSave(slot);
             save.custom = { name: name.value.trim() || 'Ash', look: fighterLook(now), fighter: now };
             save.meta.name = save.custom.name;
