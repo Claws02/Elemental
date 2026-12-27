@@ -97,11 +97,12 @@ export function startTitle(canvas, look0 = null) {
         Renderer.adapt(raw);
         make += (makeTo - make) * (1 - Math.exp(-3.2 * dt));
         // Before you, low, going a little from side to side; the stone behind. On a wide screen you stand to the right of the words, on a tall one over them.
-        const wide = innerWidth > innerHeight, a = 0.42 * Math.sin(t * 0.13) * (1 - make) + 0.1, r = wide ? 5.1 - 1.5 * make : 7.4 - 1.9 * make, y0 = rig.root.position.y, side = wide ? 1.5 - 0.42 * make : 0;
+        const wide = innerWidth > innerHeight, a = 0.42 * Math.sin(t * 0.13) * (1 - make) + 0.1, r = wide ? 5.1 - 1.9 * make : 7.4 - 2.3 * make, y0 = rig.root.position.y, side = wide ? 1.5 - 0.58 * make : 0;
         camera.position.set(at.x + Math.sin(a) * r, y0 + 1.25 + Math.sin(t * 0.17) * 0.12 + 0.2 * make, at.z + Math.cos(a) * r);
-        look.set(at.x - Math.cos(a) * side, y0 + (wide ? 1.3 - 0.25 * make : 0.4 - 0.55 * make), at.z + Math.sin(a) * side);
+        look.set(at.x - Math.cos(a) * side, y0 + (wide ? 1.3 - 0.28 * make : 0.4 - 0.4 * make), at.z + Math.sin(a) * side);
         camera.lookAt(look);
-        if (!held) { turned += spin; spin *= Math.exp(-5 * dt); if (!makeTo) turned *= Math.exp(-3 * dt); }
+        lamp.intensity = 1.5 + 2.4 * make;                              // and held up to them, while you look
+        if (!held) { turned += spin * Math.min(2, dt * 60); spin *= Math.exp(-5 * dt); if (!makeTo) turned *= Math.exp(-3 * dt); }
         rig.root.rotation.y = a * 0.6 + turned;
         // One hand up, with the fire in it; idle, looking about.
         anim.update(dt, { channel: make > 0.5 ? null : { pitch: -0.35, yaw: 0.1, element: elNow, mode: null } }); rig.glow(dt, t);
