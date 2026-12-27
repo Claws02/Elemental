@@ -89,7 +89,7 @@ export class Setup {
         const who = el('div', 'tr-who');
         for (const [k, o] of Object.entries(OPPONENTS)) who.append(press(btn(o.name, '', () => then('opponent', k)), S.opponent === k));
         who.append(btn('A friend', '', () => { this.close(); t.online(); }));
-        const cup = btn('Tournament', 'Win two duels and you are in the final: four at once', () => { this.close(); t.tourney(); }, 'tr-gocup');
+        const cup = btn('Tournament', '', () => { this.close(); t.tourney(); }, 'tr-gocup');
         const foot = el('div', 'tr-foot'), go = btn(O.passive ? 'Start' : 'Fight', '', () => this.close(), 'primary');
         if (t.coach) {
             const at = el('select'); at.setAttribute('aria-label', 'Start at');
@@ -98,7 +98,7 @@ export class Setup {
             const l = el('label', '', 'Start at'); l.append(at); foot.append(l);
         } else if (!O.passive) { const row = el('div', 'seg'); for (const k of ['easy', 'normal', 'hard']) row.append(press(btn(SKILL[k].name, '', () => then('skill', k)), S.skill === k)); foot.append(row); }
         foot.append(go);
-        const mid = el('section', 'tr-against'), h = el('h3', '', 'Against'); h.append(el('small', '', O.sub)); mid.append(h, cup, who);
+        const mid = el('section', 'tr-against'), h = el('h3', '', 'Against'); h.append(el('small', '', O.sub)); const top = el('div', 'tr-againsthead'); top.append(h, cup); mid.append(top, who);
         this.matchEl.firstElementChild.replaceChildren(you, them, mid, foot);
     }
 
