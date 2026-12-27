@@ -31,6 +31,36 @@ jobs:
       - name: Web build for Capacitor
         run: node scripts/build-web.js
 
+  # The Roblox version: its place is what its sources make, and it plays on Roblox's own Luau, by way of StudioR (nothing to install).
+  roblox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      STUDIOR: ${{ github.workspace }}/studior
+      NODE_OPTIONS: --experimental-transform-types --disable-warning=ExperimentalWarning
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Claws02/StudioR
+          ref: 63c143933f097e857e8b87976bd5d84f2e8953d8
+          path: studior
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The place matches its sources
+        run: python3 roblox/tools/build.py --check
+      - name: Classes, properties, types, and what StudioR sends
+        run: node roblox/tests/check.mjs
+      - name: Strokes, against the web game's
+        run: node roblox/tests/strokes.mjs
+      - name: Moves, reactions, walls, great moves
+        run: node roblox/tests/moves.mjs
+      - name: A player's first two minutes
+        run: node roblox/tests/player.mjs
+      - name: Bots fight, with no error
+        run: node roblox/tests/match.mjs 30
+
   # Every browser probe, in groups of about the same length side by side (GitHub runs 20 jobs at once); one failing hides
   # none of the others (qa/run.sh). qa/unit.mjs checks that no probe, or part of one, is left out. Here: `bash qa/all.sh`.
   probes:

@@ -544,6 +544,19 @@ Online:      three more numbers with each move; a phone without them casts the o
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
 
+### D-056 Roblox gets the arena, written again, and not the story            Status: proposed 2026-12-27 (asked for: "let's make the elemental game into a Roblox game"); built, unplayed by a person
+
+Question:    What of ELEMENTAL is worth having on Roblox first?
+Player fantasy served:   my hand is the element, and my friends are here
+Loop level:  moment → session
+Options:     (a) a thin copy of everything · (b) the story, as chapters · (c) the arena, small and whole, for six with bots
+Evidence:    `roblox/docs/PLAN.md`: phones and rows of buttons; Roblox counts a first visit under a minute against a game, and days played with friends for it. The arena's strokes are the one thing nobody there has
+Decision:    (c), in `roblox/`, sharing no file with the web game. The same strokes, tested against the web's own reader. Sixteen moves of about a hundred and forty; six reactions; four great moves; a taught first minute.
+Not sold:    strength. Ranks show, and do nothing.
+Tradeoffs:   two codes to keep. The arena's newer things (own moves, subtypes, rides, moves in the air) are left out until people know the sixteen.
+Flips:       nobody comes back after one evening (then what you keep comes before more moves), or six at once is a muddle on a phone (then duels first).
+Verify by:   `roblox/tests/` · `playtests/PLAYTEST_19.md` [unverified]
+
 ### D-055 The title is you, and you see who you are making            Status: decided 2026-12-27 ("Let's make it 100x better")
 
 Problem:     the title was a stone and a menu; the creator was four rows of colours beside a picture that didn't show them. The arena already had a far better one (D-049), and the story's hero could not wear it.

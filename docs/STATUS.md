@@ -7,6 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
+- **ELEMENTAL for Roblox, first version** (D-056, `roblox/`, its own code): a ring for six with bots, sixteen moves, reactions, great moves, a taught first minute. Tested on Roblox's own Luau; nobody has played it, and it has never run in Roblox itself. Waiting on `playtests/PLAYTEST_19.md`. Its plan: [`../roblox/docs/PLAN.md`](../roblox/docs/PLAN.md).
 - **The arena's moves in the story, music, faces, and you on the title** (D-052 to D-055): built. Waiting on `playtests/PLAYTEST_18.md`, and on somebody listening: the music has only been measured.
 - **The story made to follow** (D-040; PR #26, merged): waiting on a person. The reading behind it: `AUDIT_STORY_2026-12.md`. What comes after, ranked, with future moves: [`MASTER_PLAN.md`](MASTER_PLAN.md).
 - **Four phases on the fights, one PR each, the next only after the last is played** (asked for 2026-12-23): 1 what the playtest felt (D-033, built; waiting on `playtests/PLAYTEST_04.md`), 1b the four rides and what skill opens (D-034, built ahead of 2 because it was asked for; waiting on `playtests/PLAYTEST_05.md`), 2 the arena's controls in the Cistern flock, 3 bodies and weight, 4 balance by bots and three proposals to come back for.
@@ -50,6 +51,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
+- Play `playtests/PLAYTEST_19.md` (10 min): the Roblox version. Then say yes or no to uploading its own sounds, and choose its name and place there.
 - Play `playtests/PLAYTEST_18.md` (15 min, sound on): the new story. This one before the others.
 - Play `playtests/PLAYTEST_17.md` (5 min): the spark.
 - Play `playtests/PLAYTEST_11.md` (5 min): the great moves.

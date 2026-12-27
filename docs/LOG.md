@@ -3,6 +3,16 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-27 · ELEMENTAL for Roblox, the first version
+
+- **Asked:** "Let's work on making really good Roblox games now, like let's make the elemental game into a Roblox game."
+- **Did:** `roblox/`, apart from the web game: a ring for six with bots in the empty places, sixteen moves by the same strokes, six reactions with finishes, walls to throw through, four great moves, ranks that never make you stronger, and a first minute that teaches it (D-056). One file to open in StudioR, `roblox/Elemental.rbxlx`.
+- **What can't move over, proved, and what was done in its place:** `roblox/docs/LIMITS.md` (the code, the shaders, sound made in code, models made in code).
+- **Found by drawing pictures of it and by real physics, and mended:** boulders that flew over whoever was near; bots stuck on one move after a reaction; names never shown over bots; dashes that stuck to the floor; a player left behind when the lessons ended; a screen too wide for a phone held upright; stones between the camera and you.
+- **Verified:** Roblox's own type checker on every script, every class and property against Roblox's list; 64 checks of moves, reactions, a player's first two minutes and what a changed game could send, on a flat floor and again with StudioR's real physics; strokes against the web game's; bots' matches with no error. In CI (`roblox` job).
+- **Not verified:** Roblox itself, a phone, a thumb, ears, two real players. The pictures were drawn by a small program of our own and not by Roblox.
+- **Left:** `PLAYTEST_19.md`; `roblox/docs/PLAN.md`.
+
 ## 2026-12-27 · The whole game: fights, music, faces, and you on the title
 
 - **Asked:** "Take a look at the game. Let's make it 100x better. If you think something isn't possible, prove it's not. Then prove how else you can do the same function."
