@@ -1331,6 +1331,7 @@ export class Moves {
     // Up too long, by whatever it was: down (ALOFT).
     _aloft(f, dt) {
         const b = f.body, p = b.position;
+        if (this.arena.field && (f.hero ? !this.arena.on || f.player.gliding : f.c.sp.flies || f.c.sp.behaviour === 'flyer')) { f.aloftT = 0; return; }          // (the story's sky is for flying in)
         if (f.net || !f.alive || f.ride || f.buried || f.player?.climb || f.height < 0.4 || this.great.holds(f) || Ground.water(p.x, p.z)?.level > p.y - f.radius || Physics.supported(b)) { f.aloftT = 0; return; }
         if ((f.aloftT = (f.aloftT || 0) + dt) < ALOFT.most) return;
         f.hangT = 0; if (f.hero && this.g.glide) this.g.glide.barred = true;
@@ -1340,7 +1341,7 @@ export class Moves {
     // there, half a man up, for as long as the other stood still; and only pushed, the one drags the other along.)
     _perched(f, dt) {
         const p = f.body.position, v = f.body.velocity;
-        if (f.net || !f.alive || f.rush || f.ride || f.held || f.casting || f.height < 0.2) { f.off = null; return; }
+        if (f.net || !f.alive || f.wild || f.rush || f.ride || f.held || f.casting || f.height < 0.2) { f.off = null; return; }
         if (!f.off) for (const q of this.arena.fighters) {
             if (q === f || !q.alive || q.body.position.y > p.y - 0.25 || p.distanceTo(q.body.position) > f.radius + q.radius + 0.08) continue;
             const x = p.x - q.body.position.x, z = p.z - q.body.position.z, d = Math.hypot(x, z);

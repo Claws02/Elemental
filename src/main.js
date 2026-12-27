@@ -20,7 +20,7 @@
 
 import { startGame } from './Game.js';
 import { Session, readSlot, listSlots, deleteSlot, blankSave, newGamePlus } from './core/SaveGame.js';
-import { CREATOR, lookFrom } from './data/looks.js';
+import { FIGHTER, USUAL, fighter, fighterLook } from './data/looks.js';
 import { NAMES } from './data/world.js';
 import { startTitle } from './ui/TitleScene.js';
 import { guide } from './ui/Guide.js';
@@ -56,6 +56,8 @@ async function play(id, opts = {}) {
     const data = await loadScene(id);
     // The Training Arena brings its own controls on top of the game's (src/training/); no other scene loads them.
     if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose })) }; }
+    // A chapter with something to fight has the arena's moves in its fights (src/training/Field.js).
+    else if (data.settings?.profile === 'story' && data.objects.some(o => o.type === 'creature')) { const { field } = await import('./training/Field.js'); opts = { ...opts, lab: field }; }
     if (game) { game.stop(); game = null; }
     if (backdrop) { backdrop.stop(); backdrop = null; }
     document.getElementById('title').classList.remove('on');
@@ -94,13 +96,22 @@ function fail(e) {
 // ---- the title screen -------------------------------------------------------------------------
 
 let titled = false;            // this page began at the title
+/** Your fighter in the arena, if you have made one (training/MyLook.js). */
+const arenaLook = () => { try { return JSON.parse(localStorage.getItem('elemental.training'))?.look || null; } catch (e) { return null; } };
+/** Who stands on the title: whoever you last played, or your fighter. */
+function lastLook() {
+    const s = listSlots().filter(s => !s.empty).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''))[0];
+    const c = s && readSlot(s.slot)?.save?.custom?.look;
+    return c?.tunic !== undefined ? c : fighter(arenaLook());
+}
 
 function title() {
     titled = true;
     delete window.__EL;
-    if (!backdrop) try { backdrop = startTitle(nextCanvas()); } catch (e) { console.warn('[title] no scene behind the menu', e); }
+    if (!backdrop) try { backdrop = startTitle(nextCanvas(), lastLook()); } catch (e) { console.warn('[title] no scene behind the menu', e); }
     const t = document.getElementById('title'), menu = document.getElementById('title-menu');
     t.classList.add('on');
+    document.querySelector('.title-dev').hidden = !/[?&](dev|debug)\b/.test(location.search);          // (for whoever builds it)
     const slots = listSlots();
     const saved = slots.filter(s => !s.empty).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
     const btn = (label, sub, fn, cls = '') => {
@@ -113,38 +124,47 @@ function title() {
     };
     const when = s => s.savedAt ? new Date(s.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
     const begin = slot => creator(slot);
-    // Who you are: a name and a look. Nothing else; the rest is what you do.
+    // Who you are: a name and a look. Nothing else; the rest is what you do. You see them as you choose, before the stone (TitleScene.js), and a finger turns them.
     const creator = slot => {
-        t.classList.add('busy');
-        const picks = { skin: CREATOR.skin[2], hair: CREATOR.hair[1], tunic: CREATOR.tunic[0], cloak: CREATOR.cloak[0] };
-        menu.replaceChildren();
-        const name = Object.assign(document.createElement('input'), { id: 'creator-name', value: 'Ash', maxLength: 16, placeholder: 'Your name' });
-        name.className = 'creator-name';
-        menu.append(Object.assign(document.createElement('label'), { htmlFor: 'creator-name', className: 'creator-label', textContent: 'Name' }), name);
-        for (const [key, label] of [['skin', 'Skin'], ['hair', 'Hair'], ['tunic', 'Tunic'], ['cloak', 'Cloak']]) {
-            const row = document.createElement('div');
-            row.className = 'swatches';
-            row.setAttribute('role', 'radiogroup');
-            row.setAttribute('aria-label', label);
-            menu.append(Object.assign(document.createElement('span'), { className: 'creator-label', textContent: label }), row);
-            for (const c of CREATOR[key]) {
-                const b = document.createElement('button');
-                b.style.background = '#' + c.toString(16).padStart(6, '0');
-                b.setAttribute('aria-label', `${label} ${CREATOR[key].indexOf(c) + 1}`);
-                b.setAttribute('aria-checked', String(c === picks[key]));
-                b.setAttribute('role', 'radio');
-                b.onclick = () => { picks[key] = c; row.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', String(x === b))); };
-                row.append(b);
-            }
-        }
-        menu.append(btn('Begin', 'Harvest eve in Veyra', () => {
+        t.classList.add('busy', 'making');
+        const keys = Object.keys(FIGHTER), hex = c => '#' + c.toString(16).padStart(6, '0');
+        let now = fighter(arenaLook()) || USUAL.slice();
+        const show = () => backdrop?.dress(now), leave = () => { t.classList.remove('making'); backdrop?.making(false); };
+        const name = Object.assign(document.createElement('input'), { id: 'creator-name', className: 'creator-name', value: 'Ash', maxLength: 16, placeholder: 'Your name' });
+        name.setAttribute('aria-label', 'Your name');
+        const list = Object.assign(document.createElement('div'), { className: 'creator-list' });
+        const draw = () => {
+            const top = list.scrollTop;
+            list.replaceChildren(...keys.flatMap((k, i) => {
+                const F = FIGHTER[k], row = Object.assign(document.createElement('div'), { className: F.says ? 'tr-kinds' : 'swatches' });
+                row.setAttribute('role', 'radiogroup'); row.setAttribute('aria-label', F.name);
+                F.of.forEach((v, n) => {
+                    const b = btn(F.says ? F.says[n] : '', '', () => { now = now.map((q, j) => j === i ? n : q); show(); draw(); });
+                    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(now[i] === n)); b.dataset.wear = `${k}.${n}`;
+                    if (!F.says) { b.style.background = hex(v); b.setAttribute('aria-label', `${F.name} ${n + 1}`); }
+                    row.append(b);
+                });
+                return [Object.assign(document.createElement('span'), { className: 'creator-label', textContent: F.name }), row];
+            }));
+            list.scrollTop = top;
+        };
+        const foot = Object.assign(document.createElement('div'), { className: 'creator-foot' });
+        foot.append(btn('Back', '', () => { leave(); main(); }), btn('Surprise me', '', () => { now = keys.map(k => Math.floor(Math.random() * FIGHTER[k].of.length)); show(); draw(); }), btn('Begin', '', () => {
             const save = blankSave(slot);
-            save.custom = { name: name.value.trim() || 'Ash', look: lookFrom(picks) };
+            save.custom = { name: name.value.trim() || 'Ash', look: fighterLook(now), fighter: now };
             save.meta.name = save.custom.name;
             session = new Session(slot, save);
+            leave();
             play(NEW_GAME_SCENE, { fresh: true }).catch(fail);
-        }, 'primary'), btn('Back', '', main));
+        }, 'primary'));
+        menu.replaceChildren(name, list, foot);
+        draw(); show(); backdrop?.making(true);
     };
+    // They turn under a finger, anywhere that isn't a button.
+    let at = null;
+    t.onpointerdown = e => { if (t.classList.contains('making') && !e.target.closest('.lockup')) { at = e.clientX; t.setPointerCapture(e.pointerId); } };
+    t.onpointermove = e => { if (at !== null) { backdrop?.turn(e.clientX - at); at = e.clientX; } };
+    t.onpointerup = t.onpointercancel = () => { if (at !== null) { at = null; backdrop?.turn(null); } };
     const resume = s => {
         const r = readSlot(s.slot);
         session = new Session(s.slot, r.save);

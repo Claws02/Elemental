@@ -81,7 +81,7 @@ const SHOTS = path.join(__dirname, 'shots');
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.click('#title-menu button');                       // New game
         await page.fill('#creator-name', name);
-        await page.click('.swatches[aria-label="Hair"] button >> nth=4');
+        await page.click('.swatches[aria-label="Hair colour"] button >> nth=4');
         await page.click('#title-menu button.primary');               // Begin
         await page.waitForFunction(() => window.__EL?.story?.step === 'festival', null, { timeout: 30000 });
         await skip();

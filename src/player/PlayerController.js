@@ -25,6 +25,7 @@ import * as Physics from '../engine/Physics.js';
 import { TIER } from '../engine/Physics.js';
 import { buildHero, HeroAnimator } from '../art/HeroModel.js';
 import { fuse } from '../engine/Kit.js';
+import { npcModel } from '../story/Npc.js';
 import { MUD, GLIDE } from '../data/elements.js';
 import { MOVE, JUMP, CLIMB } from '../data/feel.js';
 import { WADE, SWIM } from '../world/WaterBodies.js';
@@ -41,8 +42,8 @@ const BANK = { ahead: 4, grade: 0.8, stuck: 0.4 };     // how far ahead a bank's
 export class PlayerController {
     /** `look`: the protagonist's colours from the character creator (art/Palette.js HERO keys). */
     constructor(scene, spawn, look = null) {
-        this.rig = buildHero(look || undefined);
-        fuse(this.rig.root);
+        // One made with all there is to wear (data/looks.js FIGHTER), or an older save's four colours.
+        if (look?.extras) this.rig = npcModel(look); else { this.rig = buildHero(look || undefined); fuse(this.rig.root); }
         this.anim = new HeroAnimator(this.rig);
         scene.add(this.rig.root);
 

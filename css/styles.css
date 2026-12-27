@@ -227,6 +227,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .title-dev summary { list-style: none; cursor: pointer; text-align: right; opacity: .5; padding: 6px; }
 .title-dev summary::-webkit-details-marker { display: none; }
 .title-dev a { color: var(--ink-dim); padding: 6px; }
+/* Making yourself: you on one side (or above), what there is to choose on the other; it scrolls, the name and the buttons stay. */
+#title.making { pointer-events: auto; touch-action: none; }
+#title.making h1 { display: none; }
+#title.making .lockup { top: 0; bottom: 0; transform: none; display: flex; width: min(430px, 50vw); max-height: none; padding: max(12px, env(safe-area-inset-top)) 0 max(12px, env(safe-area-inset-bottom)); box-sizing: border-box; overflow: hidden; left: calc(env(safe-area-inset-left) + clamp(14px, 3vw, 60px)); }
+#title.making #title-menu { flex: 1; width: 100%; min-height: 0; gap: 8px; }
+.creator-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0 4px 6px 0; scrollbar-width: thin; }
+.creator-list .creator-label { display: block; margin: 9px 0 0; text-shadow: 0 1px 6px #000; } .creator-list .creator-label:first-child { margin-top: 0; }
+.creator-list .swatches { margin-top: 5px; }
+#title-menu .tr-kinds button { min-height: 44px; padding: 4px; text-align: center; font-size: 13px; border-radius: 12px; transform: none; }
+#title-menu .tr-kinds button[aria-checked=true] { background: rgba(255,179,71,.28); border-color: #ffb347; color: #ffdca8; }
+#title-menu .creator-list .swatches button { width: 44px; height: 44px; }
+.creator-foot { display: grid; grid-template-columns: auto 1fr 1.2fr; gap: 8px; } #title-menu .creator-foot button { min-height: 48px; padding: 8px 14px; text-align: center; white-space: nowrap; transform: none; }
 .creator-label { font-size: 13px; font-weight: 800; color: var(--ink); }
 .creator-name { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(244,236,220,.3); background: rgba(12,10,14,.5); color: var(--ink); font: 700 16px 'Nunito', system-ui, sans-serif; user-select: text; -webkit-user-select: text; }
 .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -257,6 +269,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
     .hud-rings { flex-direction: column; } .hud-element, .hud-log { top: calc(var(--top) + 200px); } .hud-health { top: calc(var(--top) + 194px); width: 40px; }
     #title { background: linear-gradient(0deg, rgba(12,9,14,.85), rgba(12,9,14,.3) 60%, transparent); }
     #title .lockup { top: auto; bottom: 9vh; transform: none; }
+    #title.making .lockup { top: 47%; bottom: 0; left: 14px; right: 14px; width: auto; }
 }
 @media (max-height: 460px) {
     .hud-say { bottom: calc(var(--bottom) + 50px); min-height: 0; padding: 15px 18px 10px; font-size: 15px; }
@@ -296,6 +309,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-trail { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tr-trail polyline { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
 .tr-lock { position: absolute; right: calc(var(--right) + 2px); bottom: calc(var(--bottom) + 78px); width: 60px; height: 60px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.4); background: var(--glass); display: grid; place-items: center; cursor: pointer; pointer-events: auto; touch-action: none; }
+#hud.fighting .hud-hint { opacity: 0; }                       /* what the hands do, while the hands are doing something else */
+#hud:has(.hud-say.on) .hud-hint { opacity: 0; }               /* and somebody is speaking there */
+.tr.field:not(.near) .tr-lock { display: none; }                    /* in the story (Field.js): only while something means you harm */
 .tr-lock svg { width: 30px; height: 30px; fill: none; stroke: rgba(255,255,255,.9); stroke-width: 1.8; stroke-linecap: round; }
 /* a great move's sign, right above the crosshair: dim while it fills, and lit when it is whole */
 .tr-great { position: absolute; right: var(--right); bottom: calc(var(--bottom) + 156px); width: 64px; height: 64px; padding: 0; border-radius: 50%; border: 0; background: var(--glass); color: var(--rune); display: none; place-items: center; cursor: pointer; pointer-events: none; touch-action: none; transition: transform .25s; transform: scale(.72); transform-origin: 50% 100%; --rune: #ffe08a; }

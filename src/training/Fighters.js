@@ -16,7 +16,7 @@ import { BEHAVIOURS } from '../creatures/Behaviours.js';
 import { Ground } from '../world/Ground.js';
 import { EventBus, EV } from '../core/EventBus.js';
 import { elementFor } from './Motions.js';
-import { BOT, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, ROUND, TEMPO, wayOf, TOPPLE } from '../data/training.js';
+import { BOT, FIELD, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, ROUND, TEMPO, wayOf, TOPPLE } from '../data/training.js';
 import { draws } from './Drawn.js';
 import { RING } from './Great.js';
 import { moveAt, places } from './Sets.js';
@@ -26,6 +26,10 @@ import { mouth, palm, wear } from './Flask.js';
 import { SPECIAL, SUB_OF } from '../data/subtypes.js';
 
 const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
+/** No longer in it, whichever way. */
+const OUT = ['dead', 'yield', 'flee', 'off', 'held'];
+/** The story's own (Field.js) whom nothing knocks down, freezes solid or carries off: their own rules say what stops them (creatures/Behaviours.js, Architect.js). */
+const STEADY = ['architect', 'golem', 'sentinel', 'guard'];
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 class Fighter {
@@ -92,10 +96,14 @@ export class CreatureFighter extends Fighter {
         super(c.id, name, side);
         Object.assign(this, { c, body: c.body, radius: c.entry.data.radius, chest: c.sp.person ? 0.85 : 0.1 });
         c.fighter = this;
+        this.wild = side === 'wild';
+        this.steady = this.wild && STEADY.includes(c.sp.behaviour);
+        this.boss = this.wild && c.sp.hp > 150;
+        if (this.wild) return;
         wear(this.rig);
         c._flee = () => {};                         // nobody runs from practice (a soaked bird stays to be hit)
     }
-    get alive() { return !this.c.gone && this.c.state !== 'dead' && this.c.state !== 'yield'; }
+    get alive() { return !this.c.gone && !OUT.includes(this.c.state); }
     get hp() { return Math.max(0, this.c.hp / this.c.maxHp); }
     get facing() { return this.c.facing; }
     get rig() { return this.c.model.rig; }
@@ -110,7 +118,7 @@ export class CreatureFighter extends Fighter {
     hand(out) { if (palm(this.rig, out)) return out; const p = this.at(out), f = this.c.facing; p.x += Math.sin(f) * 0.5; p.z += Math.cos(f) * 0.5; return p; }
     face(dir) { this.c.facing = Math.atan2(dir.x, dir.z); }
     act(big) { this.c.model.anim?.[big ? 'lift' : 'throw'](); }
-    hurt(amount, el, by) { this.byMove = true; this.c.react(KIND[el], amount, by?.hero ? 'player' : 'environment'); this.byMove = false; }
+    hurt(amount, el, by) { this.byMove = true; this.c.react(KIND[el], this.boss ? amount * FIELD.boss : amount, by?.hero ? 'player' : 'environment'); this.byMove = false; }
     heal(k) { this.c.hp = Math.min(this.c.maxHp, this.c.hp + k); }
     tick(dt) {
         super.tick(dt);

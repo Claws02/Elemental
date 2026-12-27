@@ -22,7 +22,7 @@ node qa/<area>.js             # steer, look, lesson, core, creatures, prologue, 
 bash qa/all.sh [name]         # every probe CI runs, in CI's own groups, three at a time (~20 min; `JOBS=`)
 ```
 
-CI runs all of the above except the playthrough and ?bench, once per PR update and once after a merge, the probes in 17
+CI runs all of the above except the playthrough and ?bench, once per PR update and once after a merge, the probes in 24
 parallel groups (`.github/workflows/ci.yml`; `qa/unit.mjs` fails if a probe or a part of one is in none). Probes draw one
 picture a second (`qa/thin.js`), so the game runs at 50 to 60 steps a second there, as on a phone; `THIN=0` draws all, at
 about 10. Something that moves should pass at both. A gameplay change gets a probe in `qa/`; run a new or changed one a few times before pushing.
@@ -38,9 +38,9 @@ about 10. Something that moves should pass at both. A gameplay change gets a pro
 | `src/input/` | Gestures (zones, flick), Intent (what a touch means), AimAssist |
 | `src/core/` | EventBus, SaveGame (slots, checkpoints, .bak), Ledger, Progression |
 | `src/scene/` | schema, Catalog (every type's model), validate. **Shared with the editor** |
-| `src/audio/`, `src/ui/` | synthesised sound; HUD, guide, title, epilogue and credits |
+| `src/audio/`, `src/ui/` | synthesised sound and music (`Score.js`, notes in `data/music.js`); HUD, guide, title, epilogue and credits |
 | `src/world/`, `src/creatures/`, `src/story/`, `src/art/` | structures/skins, creatures+behaviours, story runner, models |
-| `src/training/` | the Training Arena: new controls on trial, loaded for scene `training` only |
+| `src/training/` | the Training Arena; `Field.js` brings its moves into the story's fights (D-052) |
 | `src/net/`, `server/` | the line to an online duel; its server, for Cloudflare or plain Node (`server/README.md`) |
 | `scenes/` | every place, as JSON (`docs/SCENES.md`) |
 

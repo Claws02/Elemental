@@ -125,6 +125,12 @@ export const MARK = 5;                // s an element stays in your hands after 
 export const ROUND = { again: 3, heroHp: 100, from: 5, toll: 0.52 };
 
 /**
+ * The arena's moves in the story (Field.js, D-052). `near` m: how close something that means you harm must be to be locked on, and `lose` m, let go of again.
+ * `ranks`: the Power in an element (0..1) at which its moves go up a rank (POWER.worth). `special`: the level of Control that makes a special move of it. `great`: how strong you must be altogether (Progression.might) for a great one. `boss`: the share of a move's harm that one who stands like a wall takes: they are meant to last.
+ */
+export const FIELD = { near: 26, lose: 36, ranks: [0, 0.35, 0.7], special: 3, great: 1.4, boss: 0.6 };
+
+/**
  * What a move takes (Tempo.js), the same for everyone in the ring. `wind`: s from the thumb to the move, element gathering in the
  * hand; struck hard then, it is lost. `rest`: s after it before the next. `breath`: the share of a full breath it uses.
  * A move weighs what its `heft` says, or its kind.

@@ -78,6 +78,10 @@ jobs:
             probes: thornwick swim ruin
           - group: gate
             probes: gate abilities moves
+          - group: field
+            probes: field:fight,known field:story,boss
+          - group: music
+            probes: music:pieces music:live you
           - group: core-1
             probes: smoke ending battle emberwall glass
           - group: core-2

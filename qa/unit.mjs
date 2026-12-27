@@ -467,6 +467,31 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(said.join('/') === 'Ash, it’s ash./nobody/2 times/3wild/', `a line says the words for what the save holds; a variant left out says nothing (${said.join('/')})`);
 }
 
+// ---- the music: every bar full, every strong beat in its chord; every instrument in tune, and silent at neither end ---------
+{
+    const { PIECES, STINGS, PIECE_BY_MOOD, PIECE_BY_SCENE } = await import('../src/data/music.js'), { read, semis, tone, barsOf, write, beat } = await import('../src/audio/Compose.js'), { INSTRUMENTS, parts, bake } = await import('../src/audio/Instruments.js');
+    const bad = []; let bars = 0;
+    for (const [id, p] of Object.entries(PIECES)) for (const [k, S] of Object.entries(p.sections)) {
+        S.tune.split('|').forEach((b, i) => { bars++; if (Math.abs(read(b).length_ - p.beats) > 1e-6) bad.push(`${id} ${k} bar ${i + 1}: ${read(b).length_} beats`); });
+        if (S.tune.split('|').length !== S.chords.length) bad.push(`${id} ${k}: ${S.chords.length} chords`);
+        for (const n of read(S.tune)) { const bar = Math.floor(n.at / p.beats + 1e-6), of = [0, 1, 2].map(i => (tone(p.scale, S.chords[bar], i) % 12 + 12) % 12); if (Math.abs(n.at - bar * p.beats) < 1e-6 && !of.includes((semis(p.scale, n.step, n.oct, n.alt) % 12 + 12) % 12)) bad.push(`${id} ${k} bar ${bar + 1} opens outside its chord`); }
+    }
+    check(bars > 100 && !bad.length, `twelve pieces, ${bars} bars: each is full, and opens on a note of its chord ${bad.slice(0, 4).join('; ')}`);
+    const names = Object.keys(PIECES), lost = [...Object.values(PIECE_BY_MOOD), ...Object.values(PIECE_BY_SCENE)].filter(n => !PIECES[n]);
+    check(names.length === 12 && !lost.length && Object.keys(STINGS).length >= 3, `every place has one of them (${names.join()}) ${lost.join()}`);
+    const off = []; let most = 0;
+    for (const { name, hz } of parts(Object.keys(INSTRUMENTS))) {
+        const R = 32000, a = bake(name, hz, R), top = a.reduce((m, x) => Math.max(m, Math.abs(x)), 0), dc = a.reduce((m, x) => m + x, 0) / a.length;
+        if (!(top > 0.02 && top <= 1.0001) || Math.abs(dc) > 0.02 || a.some(x => !isFinite(x))) off.push(`${name} ${hz}: top ${top.toFixed(2)}, off centre ${dc.toFixed(3)}`);
+        if (!hz) continue;
+        // Where the strength of its own note lies, in fine steps to either side: many players a little apart have a middle.
+        const n = Math.min(a.length, R * 2); let all = 0, mid = 0;
+        for (let c = -60; c <= 60; c += 6) { const w = 2 * Math.cos(2 * Math.PI * hz * 2 ** (c / 1200) / R); let p = 0, q = 0; for (let i = 0; i < n; i++) { const x = a[i] * (0.5 - 0.5 * Math.cos(6.28319 * i / n)) + w * p - q; q = p; p = x; } const e = p * p + q * q - w * p * q; all += e; mid += e * c; }
+        const cents = mid / all; most = Math.max(most, Math.abs(cents)); if (!(Math.abs(cents) < 12)) off.push(`${name} ${hz}: ${cents.toFixed(0)} cents out`);
+    }
+    check(!off.length, `fifteen instruments, made here, in tune (at most ${most.toFixed(0)} hundredths of a semitone out) ${off.slice(0, 4).join('; ')}`);
+}
+
 // ---- nothing left out of CI: every browser probe is in a group (.github/workflows/ci.yml), and of a split one, every part
 {
     const fs = await import('node:fs'), at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');

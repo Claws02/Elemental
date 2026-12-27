@@ -14,6 +14,7 @@
 
 import { NAMES } from '../data/world.js';
 import { REGIONS } from '../core/Ledger.js';
+import { audio } from '../audio/AudioSystem.js';
 
 const PLACE = { verdant: 'The Verdant Reach', saltmere: 'Saltmere', emberwall: 'The Emberwall', skyreach: 'Skyreach', glass: 'The Glass Expanse', capital: 'Halcyra' };
 
@@ -74,6 +75,7 @@ const SPEED = 34;            // px a second; a hand on the screen moves it along
  * @param {Function} o.onFreeRoam
  */
 export function showEnding({ save, onTitle, onNewGamePlus, onFreeRoam }) {
+    audio.setTune('ending');
     const E = epilogue(save), el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
     const root = el('div', '', 'credits'), roll = el('div', '', 'roll'), ends = el('div', '', 'ends');
     root.id = 'credits';

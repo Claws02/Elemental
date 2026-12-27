@@ -240,6 +240,17 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     // Anyone can be talked to: a tap on a person (story/Talk.js).
     const talk = new Talk({ world, story, hud, prog, ledger, session, channel, fire, camera, hero: player });
     intent.talk = talk;
+    // Whoever says it, their mouth moves with it (art/Face.js).
+    const mouths = who => {
+        if (!who) return null;
+        const w = who.toLowerCase(), first = w.split(' ').at(-1), n = (world.npcs || []).filter(n => { const id = n.id.split('_')[0].toLowerCase(); return !world.objects.get(n.id)?.hidden && (id === w || id === first || world.objects.get(n.id)?.item.name === who); }), h = player.position;
+        if (talk.busy && talk.who === who && talk.npc) return talk.npc.anim;
+        if (n.length) return n.sort((a, b) => a.position.distanceToSquared(h) - b.position.distanceToSquared(h))[0].anim;
+        const c = creatures.all.find(c => c.sp.person === first || c.sp.name.toLowerCase() === w);
+        return c ? c.model.anim : who === (session.work.custom?.name || 'Ash') || w === 'you' ? player.anim : null;
+    };
+    let speaks = null;
+    EventBus.on(EV.SAY, e => { speaks?.face?.say(null); speaks = mouths(e.who); speaks?.face?.say(e.line, e.cps); });
     const haptics = new Haptics({ hero: player, intent });
     // Cael's charm: refused, it stays in your pocket, and you can put it on any time. Once on, it stays on.
     const wearCharm = () => {
@@ -469,7 +480,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     };
 
     lab = makeLab?.(api) || null;
-    if (lab) api.lab = lab;
+    if (lab) { api.lab = lab; audio.game.lab = lab; }
 
     function stop() {
         running = false;

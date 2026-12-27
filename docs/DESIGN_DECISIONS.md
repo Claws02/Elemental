@@ -77,6 +77,10 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-055 | The title is you, with the four elements; and you see yourself while you make them | decided (built, unplayed) | 2026-12-27 |
+| D-054 | Faces: eyes, lids, brows and a mouth on the models we have | decided (built, unplayed) | 2026-12-27 |
+| D-053 | Music written as notes and played by instruments made in code | decided (built, never heard by a person) | 2026-12-27 |
+| D-052 | The arena's moves in the story's fights; the game's own controls for the world | decided (built, unplayed) | 2026-12-27 |
 | D-051 | A special move is held until it sparks: no button | decided (built, unplayed) | 2026-12-26 |
 | D-050 | Lightning, ice, lava and crystal, on one sign; any two of the eight combine | decided (built, unplayed) | 2026-12-26 |
 | D-049 | Your sets and your own fighter, in the arena and online | decided (built, unplayed) | 2026-12-25 |
@@ -539,6 +543,46 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-055 The title is you, and you see who you are making            Status: decided 2026-12-27 ("Let's make it 100x better")
+
+Problem:     the title was a stone and a menu; the creator was four rows of colours beside a picture that didn't show them. The arena already had a far better one (D-049), and the story's hero could not wear it.
+Decision:    you stand before the Watchstone with water, stones, fire and wind going round you, drawn by the arena's own matter. *Begin* brings the camera to you, and the nine choices of *My look* are on you as you touch them; a finger turns you. Whoever you made is who walks into Veyra, and is also your fighter in the arena.
+Kept:        saves from before keep their look. The builder's links show only with `?dev`.
+Tradeoffs:   the title draws about as much as a small scene. It stops the moment a chapter loads.
+Verify by:   `qa/you.js`, `qa/prologue.js` · `playtests/PLAYTEST_18.md` [unverified]
+
+### D-054 Faces on the models we have            Status: decided 2026-12-27 (MASTER_PLAN top twelve, 6)
+
+Can't:       film-like faces: a face is about 200 triangles of flat colour with no skin to stretch, and skinned heads would mean new models for some sixty people.
+Instead:     what an eye reads at five metres: lids that close, eyes that go where the head can't yet, brows, and a mouth in two lips that opens with the words. Four small joints, no texture, the same for everybody (`art/Face.js`).
+How:         nine moods set by what is happening (a blow, a shout, a question, being near somebody who is glad). The mouth moves to the length of the line while it is on the screen, and stops with it.
+Tradeoffs:   it isn't lip sync: there are no voices to match.
+Flips:       it looks odd on a phone rather than alive (then keep the blink and the eyes, and drop the mouth).
+Verify by:   `qa/you.js face` · `playtests/PLAYTEST_18.md` [unverified]
+
+### D-053 Music written as notes, played by instruments made in code            Status: decided 2026-12-27 (MASTER_PLAN top twelve, 10)
+
+Question:    How does a game with no audio files, sold as our own work, get an orchestra?
+Options:     (a) buy or license tracks · (b) generated recordings · (c) plain oscillators · (d) instruments worked out from numbers, and a score that plays them
+Can't:       recorded players: there are none here, and a file for each of twelve pieces at three levels is 60 MB or more on a phone, with a licence for each. Also can't: hear it. Nobody who made this has ears.
+Decision:    (d). Fifteen instruments made when the game starts, off the main thread: plucked strings (Karplus-Strong), held ones, voices and horns (PADsynth), struck ones. Twelve pieces as readable notes (`data/music.js`), all written for this game. Each has layers: calm, uneasy, a fight, a boss. A fight brings the drums and horns in at the next beat, and it settles over the seconds after. It goes down under words, and has its own slider.
+Instead of ears: measured. Every instrument is in tune to within 7 hundredths of a semitone; every bar is full and opens on a note of its chord; every piece at three levels never clips, never falls silent, gets fuller as it gets worse, and what sounds is in its key; and enough of a fight is above 200 Hz to carry on a phone's speaker.
+Tradeoffs:   it will not be mistaken for a real orchestra. 22 MB of memory once made. The first seconds of the title may be quiet while they are.
+Flips:       Caleb dislikes the sound of it: the notes are the music, so the same pieces can be played by bought instruments, or handed to a person.
+Verify by:   `qa/music.js`, `qa/unit.mjs` · `playtests/PLAYTEST_18.md` [unverified: nobody has listened]
+
+### D-052 The arena's moves in the story's fights            Status: decided 2026-12-27 (D-027, phase 2)
+
+Question:    The arena has 147 moves and the story had about ten. How do they get into the story without taking the world away from your hands?
+Options:     (a) the arena's controls everywhere · (b) a switch the player sets · (c) locked on to an enemy, the arena's; otherwise the world's · (d) leave it
+Decision:    (c). Touch something that means you harm and you are locked on: tap, swipe, circle, hold till it sparks. When it is over, or you tap the crosshair, your hands are your own again: grab, pour, light, lift.
+Yours as you grow: only elements you have been *taught* (the wild fire of the first night stays wild); one element alone has all four strokes; as strong as your Power; special moves from Control 3; great moves late. Your moves and sets from the arena come with you.
+Creatures:   what stops each is still its own affair (D-032): a golem shrugs off fire till water sets it. Asleep, yielded, or none of the story's business: not a target. Bosses are never held still, and give way to blows less.
+Rejected:    (a) puzzles are done by hand, and strokes can't carry a hoop; (b) nobody finds a switch.
+Tradeoffs:   story fights are likely easier; creatures' health is as it was, except that bosses take 0.6 of a blow.
+Flips:       people lose track of which hands they have (then a clearer frame round a fight), or fights end too soon (`FIELD.boss`, creature health).
+Verify by:   `qa/field.js`, the story's probes, `qa/playthrough.js` · `playtests/PLAYTEST_18.md` [unverified]
 
 ### D-051 A special move is held until it sparks            Status: decided 2026-12-26 ("We shouldn't need another button beside jump to be able to do the special moves. Let's figure out a way to do it with out doing anything else like a new button."); built, unplayed. Arena and duels only. Replaces the star of D-050; the moves are the same.
 

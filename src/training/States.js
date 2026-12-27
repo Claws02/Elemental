@@ -56,6 +56,7 @@ export class States {
     hold(f, kind, secs, { dir = null, by = null, told = false } = {}) {
         if (f.net) { if (!told) return false; if (f.held) this.free(f, 'up', null, true); f.guard = null; f.heldT = 0; }
         const person = f.hero || f.c.sp.person, was = f.held;
+        if (f.steady) { if (kind === 'frozen' && f.alive) f.c.freeze(secs, by?.hero ? 'player' : 'environment'); return false; }
         if (!f.alive || (f.guard && kind !== 'floored') || (!person && kind !== 'frozen') || f.c?.sp.behaviour === 'freezer') return false;
         if (was ? !(kind === 'frozen' && ['tumble', 'floored'].includes(was.kind)) : f.heldT > 0) return false;
         if (was) this._up(f);
@@ -126,9 +127,9 @@ export class States {
         this.m.M.chunk({ x: p.x + rnd(0.3), y: p.y + rnd(0.6), z: p.z + rnd(0.3) }, _b.set(rnd(2), 1.5, rnd(2)), 0.05, h.kind === 'frozen' ? { ice: true, rest: 2 } : { tint: CLAY, rest: 2 });
         this.m.sound('crack', 0.35, p);
     }
-    root(f, secs) { if (f.net || f.guard || f.held || f.heldT > 0 || !(f.hero || f.c.sp.person)) return; f.rootT = secs; this.m.story._dust(this.m._foot(f.body.position), 6, 1.2); }
+    root(f, secs) { if (f.net || f.guard || f.held || f.steady || f.heldT > 0 || !(f.hero || f.c.sp.person)) return; f.rootT = secs; this.m.story._dust(this.m._foot(f.body.position), 6, 1.2); }
     tearOut(f) { if (!(f.rootT > 0)) return; f.rootT = 0; const p = this.m._foot(f.body.position); this.m.M.shatter({ x: p.x, y: p.y + 0.2, z: p.z }, 9, 0.35, 3.5); }
-    blind(f, secs, el) { if (f.net || f.guard) return; f.blindT = Math.max(f.blindT || 0, secs); f.blindOf = el; if (f.c) f.c.daze(secs); }
+    blind(f, secs, el) { if (f.net || f.guard) return; f.blindT = Math.max(f.blindT || 0, secs); f.blindOf = el; if (f.c) f.c.daze(secs, 'blind'); }
 
     // ---- struck -------------------------------------------------------------------------------------------------
 
@@ -183,7 +184,7 @@ export class States {
         for (const f of this.fighters) {
             if (!f.alive) { if (f.held) this.free(f, 'up'); f.wetT = f.mudT = f.chill = f.rootT = f.blindT = 0; continue; }
             // Frozen by the game's own ice: the same ice.
-            if (f.c?.frozen > 0 && !f.held) this.hold(f, 'frozen', f.c.frozen);
+            if (f.c?.frozen > 0 && !f.held && !f.steady) this.hold(f, 'frozen', f.c.frozen);
             const p = f.body.position, w = Ground.water(p.x, p.z), pool = f.height < 0.3 ? M.poolAt(p.x, p.z) : null;
             if (w && p.y - f.radius < w.level) { f.wetT = Math.max(f.wetT || 0, STATE.soaked.secs); f.burn = null; f.mudT = 0; }
             if (f.burn && pool && pool.kind !== 'ice') { f.burn = null; this.m.story.steam(f.at(_a), 4); }
