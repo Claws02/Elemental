@@ -80,6 +80,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-057 | A reason to come back: coins for how you fight, six cups, fourteen rivals | decided (built, unplayed) | 2026-12-27 |
 | D-058 | The Climb: one life, floor after floor, each a little harder | decided (built, unplayed) | 2026-12-27 |
 | D-059 | Your record: what you have won, where you begin | decided (built, unplayed) | 2026-12-28 |
+| D-060 | The iPhone app: the same game, in an app that keeps its saves | decided (built; simulator only) | 2026-12-28 |
 | D-056 | The arena is a tournament: duels that lead to a final of four | decided (built, unplayed) | 2026-12-27 |
 | D-055 | The title is you, with the four elements; and you see yourself while you make them | decided (built, unplayed) | 2026-12-27 |
 | D-054 | Faces: eyes, lids, brows and a mouth on the models we have | decided (built, unplayed) | 2026-12-27 |
@@ -809,3 +810,11 @@ Decision:    one line, twice: on the title under *Tournament*, and on the tourna
 Not:         a table of everybody. It needs names and scores kept on the server, and anybody can send a score that isn't true, since each phone says what happened on it (D-031).
 Kept:        on this device, in this browser, like the coins. Another phone starts from nothing.
 Mended:      the count of tournaments. One that ended with the same fight as the one before it, which is every final, wasn't counted until the page was loaded again; and one you lost and watched to the end was counted twice.
+
+### D-060 The iPhone app: the same game, in an app that keeps its saves            Status: decided 2026-12-28 ("Build it")
+
+Question:    what does the game need to be an app, beyond a wrapper?
+Decision:    Capacitor 8, as configured since D-001, with the whole game inside. Three things a web page doesn't need: a second copy of every save in the phone's own store (iOS may empty localStorage), a way on when the graphics are taken or errors storm, and friends' links that lead to the website.
+Also:        iPhone only for now, any way round, no status bar, and the edges' gestures wait for a second swipe, since thumbs start there. App ID `com.clawengineering.elemental`, after CLAWGames'.
+Not:         Capacitor 9 (the project is on 8, and the haptics plugin with it). No analytics and no crash reports sent: what went wrong stays on the phone.
+Flips if:    the frame rate in the app is worse than in Safari on the same phone.

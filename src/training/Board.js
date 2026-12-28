@@ -22,7 +22,7 @@ import { FIGHTER, USUAL } from '../data/looks.js';
 import { CUPS, MEDAL, WARES } from '../data/purse.js';
 import { NET } from '../data/net.js';
 import { CUP, named } from '../net/Cup.js';
-import { address, newRoom, seat, status } from '../net/Link.js';
+import { address, invite, newRoom, seat, status } from '../net/Link.js';
 import { icon } from '../ui/Icons.js';
 import { colour, el } from './Draw.js';
 import { face, hush } from './Faces.js';
@@ -183,7 +183,7 @@ export class Board {
     _joining() { return [this._head('With friends'), note('Going in…'), this._foot(btn('Back', '', () => this.T.leave() || this.show('home'), 'tr-quiet'))]; }
     _gone() { return [this._head('With friends'), el('p', 'tr-rule', GONE[this.why] || GONE.down), this._foot(btn('Back', '', () => this.show('home'), 'tr-quiet'), btn('Try again', '', () => { this.state = null; this.show('friends'); }, 'primary'))]; }
     _lobby(S, T) {
-        const link = `${location.origin}${location.pathname}?scene=training&cup=${T.code}`, places = el('div', 'tr-places'), host = S.host === S.you, n = S.seats.filter(Boolean).length;
+        const link = invite('cup', T.code), places = el('div', 'tr-places'), host = S.host === S.you, n = S.seats.filter(Boolean).length;
         for (const [i, p] of S.seats.entries()) { const d = el('div', `tr-place${p ? '' : ' free'}${i === S.you ? ' you' : ''}`); d.append(el('b', '', p ? i === S.you ? named(p.name) ? `${named(p.name)} (you)` : 'You' : named(p.name) || `Player ${i + 1}` : 'the computer')); places.append(d); }
         const seg = el('div', 'seg'); for (const k of ['easy', 'normal', 'hard']) seg.append(press(btn(SKILL[k].name, '', () => { T.skill = k; this.draw(); }), T.skill === k));
         const send = btn('Send the link', '', async b => { try { if (navigator.share) await navigator.share({ title: 'Elemental: a tournament', url: link }); else { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = link; } });

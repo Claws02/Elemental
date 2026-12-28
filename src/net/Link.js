@@ -7,8 +7,11 @@
 // The server is data/net.js NET.url. For the tests, ?server= may name one on
 // this machine, and only on this machine: a link must not send anyone elsewhere.
 // ============================================================
+import { native } from '../core/Keep.js';
 import { NET } from '../data/net.js';
 
+/** What to send a friend. The app's own address means nothing outside it, so from there it is the website's: they play in the browser. */
+export const invite = (what, code) => `${native() ? NET.web : location.origin + location.pathname}?scene=training&${what}=${code}`;
 export function address() {
     const s = new URLSearchParams(location.search).get('server');
     return s && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(s) ? s : NET.url;

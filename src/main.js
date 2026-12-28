@@ -24,6 +24,8 @@ import { FIGHTER, USUAL, fighter, fighterLook } from './data/looks.js';
 import { Purse } from './training/Purse.js';
 import { summary } from './training/Record.js';
 import { NAMES } from './data/world.js';
+import { restore } from './core/Keep.js';
+import { listen } from './core/Faults.js';
 import { startTitle } from './ui/TitleScene.js';
 import { guide } from './ui/Guide.js';
 import { showEnding } from './ui/Ending.js';
@@ -205,6 +207,9 @@ function title() {
     };
     main();
 }
+
+listen();
+await restore();                          // in the app: saves the phone has cleared come back before anything reads them
 
 const query = new URLSearchParams(location.search);
 const param = query.get('scene');
