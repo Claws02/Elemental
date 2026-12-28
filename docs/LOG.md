@@ -3,6 +3,12 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-28 · The server knows tournaments
+
+- **Did:** Caleb said yes to the upload; `server/src` went to the Worker `elemental-online`, checked letter for letter before and after.
+- **Verified:** two browsers on the real site and the real server, on GitHub's machines: all of `friends` and all of `online`. Before that, both on Cloudflare's own runtime (`wrangler dev`), which found that the server never answered a phone that hung up, so it couldn't come straight back; mended.
+- **Not verified:** real phones, mobile data, more than two people.
+
 ## 2026-12-27 · The Climb
 
 - **Asked:** "a mode where winning lets me continue and such and I want to get as far as possible with the challenges slightly getting harder as it goes on."
