@@ -37,7 +37,7 @@ const NTH = ['', '1st', '2nd', '3rd', '4th'], GOLD = 0xffd070;
 export class Tourney extends Wire {
     constructor(arena) {
         super(arena);
-        this.link = this.local = this.S = null; this.skill = arena.set.skill; this.rule = 'open'; this.gains = []; this.others = []; this.words = [];
+        this.link = this.local = this.S = null; this.skill = arena.set.skill; this.rule = 'open'; this.gains = []; this.feats = new Set(); this.medal = null; this.others = []; this.words = [];
         this.board = new Board(this);
         this.wall = new Wall(arena.g.scene);
         this.watch(arena.hero);
