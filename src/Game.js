@@ -419,7 +419,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         stage.update(dt);
         lab?.update(dt);
         const held = lab?.focus() || channel.held?.entry.mesh.position || channel.aim?.pos || null;
-        cam.update(dt, player.position, held);
+        cam.update(dt, lab?.eye || player.position, held);          // (`eye`: somebody else, watched)
         cam.wide = moves.surfing || moves.sliding ? 6 : player.gliding ? 5 : jet.on ? 4 : 0;
         juice.wild(intent.element && !['idle', 'done'].includes(intent.state) && prog.wild(intent.element) ? intent.element : null, dt);
         juice.update(dt);

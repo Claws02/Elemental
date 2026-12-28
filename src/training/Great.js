@@ -211,7 +211,7 @@ export class Great {
     _meet(a, b) {
         if (a.phase !== 'led' || b.phase !== 'led' || !this.m.enemy(a.by, b.by)) return;
         const dx = b.P.x - a.P.x, dz = b.P.z - a.P.z, d = Math.hypot(dx, dz) || 1, p = this._heart(a), q = this._heart(b); if (Math.min(d, Math.hypot(p.x - q.x, p.z - q.z)) > GREAT.meets) return;
-        if (this.m.arena.judges?.() === false) { for (const G of [a, b]) G.V.multiplyScalar(0.6); return; }              // the other phone says how it went
+        if (this.m.arena.judges?.(a, b) === false) { for (const G of [a, b]) G.V.multiplyScalar(0.6); return; }              // the other phone says how it went
         const at = (G, s) => 1 + Math.max(0, s * (G.V.x * dx + G.V.z * dz) / d) / G.D.top * 1.6, r = meet({ el: a.fed || a.el, force: at(a, 1) * a.mv.power }, { el: b.fed || b.el, force: at(b, -1) * b.mv.power });
         this.m.arena.onGreatMeet?.(a, b, r);
         this.crash(a, b, r);

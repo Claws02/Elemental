@@ -37,7 +37,7 @@ with friends for it. So the first version is the arena and not the story: playin
 
 ## Next, in order
 
-1. **Play it on a phone** and answer `../../docs/playtests/PLAYTEST_19.md`. Everything about feel is a guess until then.
+1. **Play it on a phone** and answer `../../docs/playtests/PLAYTEST_20.md`. Everything about feel is a guess until then.
 2. **Its own sounds** (needs your yes to upload).
 3. **Its own place** on Roblox, and a name nobody else has. *Elemental Battlegrounds* is a well-known Roblox game, and *Elemental* is a film.
 4. **Duels**, and a leaderboard of the week.

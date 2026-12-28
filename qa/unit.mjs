@@ -492,6 +492,54 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(!off.length, `fifteen instruments, made here, in tune (at most ${most.toFixed(0)} hundredths of a semitone out) ${off.slice(0, 4).join('; ')}`);
 }
 
+// ---- the tournament (D-056): eight enter, four reach the final, one is left
+{
+    const { Cup, CUP, named } = await import('../src/net/Cup.js'), { CAST, GRADE, RING, ringAt } = await import('../src/data/cup.js'), { fighter } = await import('../src/data/looks.js'), { elementsOf } = await import('../src/training/Motions.js');
+    check(CAST.length === CUP.cast.length && new Set(CAST.map(c => c.name)).size === CAST.length && CAST.every(c => fighter(c.look) && elementsOf(c.mix).length && c.says && named(c.name) === c.name) && [...CUP.cast].every(g => GRADE[+g]), `${CAST.length} of the computer's fighters, each with a name, a look, elements and a line`);
+    { const fs = await import('node:fs'), at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8'); check(at('../src/net/Cup.js') === at('../server/src/cup.js'), 'the server\u2019s referee is the phone\u2019s, letter for letter'); }
+    let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bad = new Set(); let finals = 0, both = 0;
+    for (let n = 0; n < 300; n++) {
+        const people = 1 + n % 3; let S, t = 1000, g = 0; const c = new Cup((s, m) => { if (s === 0) S = m; }, null, rand);
+        for (let i = 0; i < people; i++) c.join('', t, 'p' + i);
+        c.message(0, { k: 'pick', els: ['fire'], ready: false }, t); c.message(0, { k: 'start', skill: 'normal' }, t);
+        while (S.phase !== 'over' && g++ < 80) {
+            t += 1000;
+            if (S.phase === 'board') { for (let i = 0; i < people && S.phase === 'board'; i++) c.message(i, { k: 'pick', ready: true }, t); continue; }
+            const b = S.bouts.find(b => b.live && !b.over), left = b.seats.filter(i => !b.out.includes(i)), i = left[rand() * left.length | 0];
+            c.message(S.seats[i].auto ? b.owner : i, { k: 'down', bout: b.id, seat: i, by: left.find(q => q !== i) }, t);
+        }
+        const f = S.done.find(d => d.stage === 4), pairs = S.done.filter(d => d.stage < 4).map(d => [...d.seats].sort().join());
+        if (S.phase !== 'over') bad.add('stuck'); else if (f?.seats.length !== 4 || !f.seats.every(i => S.seats[i].wins >= 2)) bad.add('final'); if (S.seats.map(p => p.place).sort().join() !== '1,2,3,4,5,5,7,7') bad.add('places');
+        if (new Set(pairs).size !== pairs.length) bad.add('met twice'); if (f?.seats.includes(0)) finals++; if (people > 1 && f?.seats.includes(0) && f.seats.includes(1)) both++;
+    }
+    check(!bad.size && finals > 100 && both > 40, `300 tournaments of one to three people: four in every final, a place for all, nobody met twice before it ${[...bad].join()} (${finals} finals with the first of them in it, ${both} with two)`);
+    let S; const c = new Cup((s, m) => { if (s === 0) S = m; }, null, rand); c.join('', 1000, 'a'); c.message(0, { k: 'start', skill: 'normal' }, 1000); c.message(0, { k: 'pick', ready: true }, 1000);
+    const b = S.bouts.find(b => b.seats.includes(0)); c.message(0, { k: 'down', bout: b.id + 99, seat: 0, by: -1 }, 2000); c.message(0, { k: 'down', bout: b.id, seat: 9, by: -1 }, 2000); c.message(0, { k: 'down', bout: b.id, seat: '0', by: {} }, 2000); c.message(0, null, 2000); c.message(0, { k: 'start', skill: 'x' }, 2000);
+    check(S.phase === 'fight' && !b.out.length, 'what makes no sense to the referee changes nothing');
+    const kept = JSON.parse(JSON.stringify(c.keep())); let S2; const d = new Cup((s, m) => { if (s === 0) S2 = m; }, kept, rand); d.join('a', 3000, 'z'); d.message(0, { k: 'down', bout: b.id, seat: 0, by: b.seats.find(i => i) }, 3000);
+    check(S2 && S2.seats[0].losses === 1, 'put away and taken out again, it goes on from where it was');
+    const rs = Array.from({ length: 120 }, (_, t) => ringAt(t, true)); check(rs[RING.from[1] - 1] === Infinity && rs.slice(1).every((r, i) => r <= rs[i]) && rs.at(-1) === 0, 'the ring only ever closes, and to nothing in the end');
+}
+
+// ---- what a tournament is worth (D-057): coins, wares, cups, rivals
+{
+    const { CUPS, FEATS, MEDALS, PAYS, PRIZES, WARES } = await import('../src/data/purse.js'), { FIGHTER, USUAL } = await import('../src/data/looks.js'), { Purse } = await import('../src/training/Purse.js'), { CAST, RING, ringAt } = await import('../src/data/cup.js'), KEYS = Object.keys(FIGHTER);
+    const there = k => { const [q, n] = k.split('.'); return FIGHTER[q]?.of[n] !== undefined && (!FIGHTER[q].says || FIGHTER[q].says[n]); }, all = [...Object.keys(WARES), ...Object.keys(PRIZES)];
+    check(all.every(there) && Object.values(PRIZES).every(c => CUPS[c]) && KEYS.every(k => !FIGHTER[k].says || FIGHTER[k].says.length === FIGHTER[k].of.length) && !all.some(k => k in WARES && k in PRIZES), `${all.length} things to earn, each of them there to wear`);
+    const old = { skin: 7, style: 8, hair: 8, face: 5, head: 5, cut: 4, tunic: 8, cloak: 8, trim: 5 };
+    check(KEYS.every(k => FIGHTER[k].of.every((_, n) => n < old[k] ? !all.includes(`${k}.${n}`) : all.includes(`${k}.${n}`))), 'everything there was to wear before is still free; what is new is earned');
+    let puts = 0; const p = new Purse({ coins: 100, had: ['head.5', 'nonsense', 'head.1'], shelf: { open: 9 }, foes: { Rook: [1, 'x'] } }, () => puts++), look = USUAL.slice(); look[KEYS.indexOf('tunic')] = 8; look[KEYS.indexOf('cloak')] = 8;
+    const L = p.lacks(look), no = p.buy(look); p.pay(30); const yes = p.buy(look), again = p.buy(look);
+    check(p.had.has('head.5') && !p.had.has('head.1') && p.shelf.open === 3 && L.coins === 120 && !no && yes && p.coins === 10 && !again && p.mine(look).join() === look.join() && puts === 2, `a purse holds what it should: bought once, only with enough (${JSON.stringify([L.coins, no, yes, p.coins, again])})`);
+    const crown = USUAL.slice(); crown[KEYS.indexOf('head')] = 10; p.pay(9999); const can = p.buy(crown), won = p.won('masters', 'easy'), more = p.won('masters', 'hard'), less = p.won('masters', 'normal');
+    check(!can && won.prize === 'head.10' && p.has('head.10') && more.medal && !more.prize && !less.medal && p.shelf.masters === 3, 'the crown can\u2019t be bought, only won; a medal only ever gets better');
+    const q = new Purse(null); check(q.coins === 0 && !q.open('masters') && q.open('glass') && q.met('Rook', false) === false && q.met('Rook', true) === true && q.met('Rook', true) === false && q.beaten === 1, 'the first win over somebody counts once');
+    check(Object.keys(PAYS).join() === Object.keys(MEDALS).join() && PAYS.easy < PAYS.normal && PAYS.normal < PAYS.hard && Object.values(FEATS).every(f => f.name && f.coins >= 10) && WARES['tunic.8'] <= 60, 'harder pays more, and the first thing is within reach of one tournament');
+    const N = { ...RING, ...CUPS.narrow.ring }, rs = Array.from({ length: 120 }, (_, t) => ringAt(t, true, N)); check(rs[1] < 23 && rs[40] === N.to && rs.at(-1) === 0, 'the Narrow Cup\u2019s ring closes from the start, and to nothing in the end');
+    const { Cup, CUP } = await import('../src/net/Cup.js'); let S, four = true; for (let n = 0; n < 50; n++) { const c = new Cup((s, m) => { if (s === 0) S = m; }); c.join('', 1, 'a'); c.message(0, { k: 'start', skill: 'normal', rule: 'masters' }, 1); four &&= S.rule === 'masters' && S.seats.filter(p => p.bot && CUP.cast[p.who] === '2').length === 4; }
+    check(four && CAST.length === 14, 'the best four are always in the Masters\u2019 Cup');
+}
+
 // ---- nothing left out of CI: every browser probe is in a group (.github/workflows/ci.yml), and of a split one, every part
 {
     const fs = await import('node:fs'), at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -499,7 +547,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     const parts = n => runs.filter(r => r.startsWith(n + ':')).flatMap(r => r.slice(n.length + 1).split(','));
     const NOT = ['playthrough', 'bench', 'thin', 'gallerysheet', 'modelsheet'];            // the long one (by hand), and what is no probe
     const probes = fs.readdirSync(new URL('.', import.meta.url)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).filter(f => !NOT.includes(f));
-    const want = { training: Array.from({ length: Math.max(...[...at('training.js').matchAll(/if \(want\((\d+)\)/g)].map(m => +m[1])) }, (_, i) => String(i + 1)), stories: at('stories.js').match(/const ALL = \[(.+?)\]/)[1].replace(/[' ]/g, '').split(',') };
+    const want = { training: Array.from({ length: Math.max(...[...at('training.js').matchAll(/if \(want\((\d+)\)/g)].map(m => +m[1])) }, (_, i) => String(i + 1)), tourney: [...new Set([...at('tourney.js').matchAll(/if \(want\('(\w+)'\)/g)].map(m => m[1]))], stories: at('stories.js').match(/const ALL = \[(.+?)\]/)[1].replace(/[' ]/g, '').split(',') };
     const missing = probes.filter(p => !runs.some(r => r.split(':')[0] === p));
     for (const [p, all] of Object.entries(want)) if (!runs.includes(p)) missing.push(...all.filter(x => !parts(p).includes(x)).map(x => `${p}:${x}`));
     for (const r of new Set(parts('world').map(x => +x.split('/')[1]))) for (let i = 1; i <= r; i++) if (!parts('world').includes(`${i}/${r}`)) missing.push(`world:${i}/${r}`);

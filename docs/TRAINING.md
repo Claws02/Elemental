@@ -382,6 +382,25 @@ The match → *My look*. Skin, hair (eight kinds) and its colour, face, what is 
 
 To add a choice: put it at the **end** of its list in `src/data/looks.js` (what is kept and sent is its place in the list), and model it in `HeroModel.js` (`_hair`) or `Npc.js` (`addExtras`).
 
+## The tournament (D-056)
+
+Title → *Tournament*, or the arena's match screen → *Tournament*. Eight enter: you, and seven of the computer's fourteen.
+
+| | Who meets | Win | Lose |
+|---|---|---|---|
+| Duel 1 | everybody, drawn | one win | one loss |
+| Duel 2 | winners with winners, losers with losers | two wins: in the final | two losses: out, seventh |
+| Last chance | the four with one of each | in the final | out, fifth |
+| Final | the four who are left, all at once | champion | second to fourth |
+
+- **A fight is one round.** Everything you can do in the arena you can do here, with your own moves and look; both can be changed between fights.
+- **The final:** each for themselves. Tap somebody to turn on them; an arrow at the edge shows who is attacking you from where you can't see. Bring one down and you take back a quarter of your health.
+- **The ring** closes after 55 s in a duel and 45 s in the final. Outside it you burn.
+- **Beaten twice** you can watch the rest, or enter again. How many you have played and won is kept on the phone.
+- **What it is worth** (D-057): coins for what you did, six cups with a medal each, your record against each of the fourteen. Coins buy looks, in *My look*, tried on first; the crown is won in the Masters' Cup. `data/purse.js` has every number, `training/Purse.js` keeps it, on this phone only.
+- **Code:** `net/Cup.js` the referee (no pictures, no clock of its own) · `training/Tourney.js` one fight of it, and the ring · `training/Board.js` the screens · `training/Faces.js` the portraits · `data/cup.js` who the computer sends, and every number.
+- **With friends:** *With friends* → make a room, send the link. Up to eight; the computer fills the rest, stands in for anyone who goes away, and gives the place back when they return. Whoever made the room picks the cup and begins. Friends are kept apart until the final where the draw allows it. It needs the server's next upload (`server/README.md`). What phones say to each other in a fight is `Wire.js`, for a duel and a tournament alike: each phone decides what hits its own player, and one phone, the bout's owner, speaks for the computer's fighters.
+
 ## Online duel
 
 Title → **Online Duel**, or the match → *A friend*. One makes a room and sends the link; the other opens it. Each picks a set and its elements, hidden until both are ready, then best of three. You can change all of it between rounds. A round is 150 seconds; after that, more health left wins.

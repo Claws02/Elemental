@@ -4,7 +4,7 @@
 // ============================================================
 //
 //   title        a live scene (ui/TitleScene.js) behind: Continue (the newest save) · Begin Journey (pick a slot) ·
-//                Load · Training Arena · Online Duel (nothing saved) · Controls (ui/Guide.js)
+//                Load · Tournament · Training Arena · Online Duel (nothing saved) · Controls (ui/Guide.js)
 //   play(scene)  fetch scenes/<id>.json and start it (src/Game.js)
 //   dying        back to the last checkpoint: the session drops what happened
 //                since, the scene starts again at the checkpoint's place and step
@@ -21,6 +21,7 @@
 import { startGame } from './Game.js';
 import { Session, readSlot, listSlots, deleteSlot, blankSave, newGamePlus } from './core/SaveGame.js';
 import { FIGHTER, USUAL, fighter, fighterLook } from './data/looks.js';
+import { Purse } from './training/Purse.js';
 import { NAMES } from './data/world.js';
 import { startTitle } from './ui/TitleScene.js';
 import { guide } from './ui/Guide.js';
@@ -55,7 +56,7 @@ const nextCanvas = () => { const c = used ? freshCanvas() : document.getElementB
 async function play(id, opts = {}) {
     const data = await loadScene(id);
     // The Training Arena brings its own controls on top of the game's (src/training/); no other scene loads them.
-    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose })) }; }
+    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose, cup: !!opts.cup })) }; }
     // A chapter with something to fight has the arena's moves in its fights (src/training/Field.js).
     else if (data.settings?.profile === 'story' && data.objects.some(o => o.type === 'creature')) { const { field } = await import('./training/Field.js'); opts = { ...opts, lab: field }; }
     if (game) { game.stop(); game = null; }
@@ -97,7 +98,7 @@ function fail(e) {
 
 let titled = false;            // this page began at the title
 /** Your fighter in the arena, if you have made one (training/MyLook.js). */
-const arenaLook = () => { try { return JSON.parse(localStorage.getItem('elemental.training'))?.look || null; } catch (e) { return null; } };
+const arenaSaved = () => { try { return JSON.parse(localStorage.getItem('elemental.training')); } catch (e) { return null; } }, arenaLook = () => arenaSaved()?.look || null;
 /** Who stands on the title: whoever you last played, or your fighter. */
 function lastLook() {
     const s = listSlots().filter(s => !s.empty).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''))[0];
@@ -128,7 +129,7 @@ function title() {
     const creator = slot => {
         t.classList.add('busy', 'making');
         const keys = Object.keys(FIGHTER), hex = c => '#' + c.toString(16).padStart(6, '0');
-        let now = fighter(arenaLook()) || USUAL.slice();
+        const purse = new Purse(arenaSaved()?.purse); let now = purse.mine(fighter(arenaLook())) || USUAL.slice();
         const show = () => backdrop?.dress(now), leave = () => { t.classList.remove('making'); backdrop?.making(false); };
         const name = Object.assign(document.createElement('input'), { id: 'creator-name', className: 'creator-name', value: 'Ash', maxLength: 16, placeholder: 'Your name' });
         name.setAttribute('aria-label', 'Your name');
@@ -139,6 +140,7 @@ function title() {
                 const F = FIGHTER[k], row = Object.assign(document.createElement('div'), { className: F.says ? 'tr-kinds' : 'swatches' });
                 row.setAttribute('role', 'radiogroup'); row.setAttribute('aria-label', F.name);
                 F.of.forEach((v, n) => {
+                    if (!purse.has(`${k}.${n}`)) return;          // bought or won in the tournament (data/purse.js)
                     const b = btn(F.says ? F.says[n] : '', '', () => { now = now.map((q, j) => j === i ? n : q); show(); draw(); });
                     b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(now[i] === n)); b.dataset.wear = `${k}.${n}`;
                     if (!F.says) { b.style.background = hex(v); b.setAttribute('aria-label', `${F.name} ${n + 1}`); }
@@ -149,7 +151,7 @@ function title() {
             list.scrollTop = top;
         };
         const foot = Object.assign(document.createElement('div'), { className: 'creator-foot' });
-        foot.append(btn('Back', '', () => { leave(); main(); }), btn('Surprise me', '', () => { now = keys.map(k => Math.floor(Math.random() * FIGHTER[k].of.length)); show(); draw(); }), btn('Begin', '', () => {
+        foot.append(btn('Back', '', () => { leave(); main(); }), btn('Surprise me', '', () => { now = keys.map(k => { const all = FIGHTER[k].of.map((_, n) => n).filter(n => purse.has(`${k}.${n}`)); return all[Math.floor(Math.random() * all.length)]; }); show(); draw(); }), btn('Begin', '', () => {
             const save = blankSave(slot);
             save.custom = { name: name.value.trim() || 'Ash', look: fighterLook(now), fighter: now };
             save.meta.name = save.custom.name;
@@ -177,7 +179,9 @@ function title() {
         if (saved.length) menu.append(btn('Continue', `${NAMES[saved[0].scene] || saved[0].scene || ''} · ${when(saved[0])}${saved[0].recovered ? ' · recovered from backup' : ''}`, () => resume(saved[0]), 'primary'));
         menu.append(btn('Begin Journey', saved.length ? 'A new story: choose a slot' : '', () => (saved.length ? slotsMenu('new') : begin(1)), saved.length ? '' : 'primary'));
         if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
-        menu.append(btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
+        const ways = document.createElement('div'); ways.className = 'ways'; menu.append(ways);
+        ways.append(btn('Tournament', 'Eight enter, four reach the final', () => { session = new Session(0, null, { persist: false }); play('training', { cup: true }).catch(fail); }),
+            btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
             btn('Online Duel', 'Somebody else, best of three', () => { session = new Session(0, null, { persist: false }); play('training', { online: true }).catch(fail); }),
             btn('Controls', '', () => { t.classList.add('busy'); menu.replaceChildren(btn('Back', '', main), guide()); }));
     };

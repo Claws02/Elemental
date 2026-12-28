@@ -609,6 +609,7 @@ export const SKILL = {
 /** What a computer Wielder casts, as motion.stance: close in, further off, and to protect itself. Between them, all twenty: your list is theirs. */
 export const BOT = {
     lead: 0.42,                 // s a bot leads what it threw, when it does
+    minds: 2.4, crowded: 5, grudge: 4,      // among several: s before they think again whom to go for · m further off each other bot at somebody makes them seem · m nearer, whoever struck them last
     range: [6, 10], leash: 21, partner: 9, regular: 0.25, speed: 4.4, dodgeSpeed: 8, hop: 6.8, rise: 0.3, careful: 0.12,
     near: ['tap.toward', 'side.toward', 'up.toward', 'circle.toward', 'down.toward', 'circle.still', 'circle.air', 'up.air', 'down.air', 'tap.still', 'side.still'],
     far: ['tap.still', 'up.still', 'side.still', 'circle.still', 'down.still', 'up.toward', 'side.toward', 'side.air', 'tap.air', 'circle.air', 'down.air'],

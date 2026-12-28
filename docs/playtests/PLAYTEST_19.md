@@ -1,24 +1,26 @@
-# Playtest 19: ELEMENTAL on Roblox (10 minutes, one phone, sound on)
+# Playtest 19: the tournament (10 minutes, one phone)
 
-`roblox/Elemental.rbxlx` in StudioR → Play; then saved to the private place and opened in the Roblox app. Say which of the two, where it matters.
+Title → Tournament → Begin. Play one to the end, whatever happens.
 
-**1. The first minute.**
-- Did you know what to do without reading twice? Where did you stop? ___
-- Did the game ever take a stroke for another one? Which? ___
+**1. The way to the final.**
+- Did you know, without being told, what you had to do to get there? ___
+- After a loss: did you want the next duel more, or less? ___
+- Were the first two opponents too easy, too hard, or right? Which setting? ___
 
-**2. The ring (two rounds).**
-- Do you see what hit you, and could you have done something about it? ___
-- Is the camera ever in the way? ___
-- How long does a life feel: too short, right, too long? ___
-- Are the bots too easy, right, too hard? ___
+**2. The final.**
+- Did you always know who was hitting you? ___
+- Did it feel fair, or were they all on you? ___
+- Did you ever turn on somebody because you wanted the health back? ___
+- The ring: did it press you, or annoy you? ___
 
-**3. One great move.** Hold the glowing sign, drag, let go.
-- Did it feel as big as it looks? ___
+**3. The others.**
+- Do you remember any of them by name, and how they fought? ___
+- When you were out, did you watch, or enter again? ___
 
-**4. In the Roblox app only.**
-- Are our two round buttons clear of Jump? ___
-- Which sounds are missing? ___
-- Does it stay smooth? ___
+**4. What it is worth.**
+- What did you want to buy first? Did you? ___
+- Which cup did you play second, and why? ___
+- Was there anything you did in a fight only because it pays? Did it make the fight better or worse? ___
 
 **5. The one question.**
-- Would you play a third round? What would make you? ___
+- Did you press *Again*? Why, or why not? ___
