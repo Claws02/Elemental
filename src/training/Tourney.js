@@ -96,6 +96,7 @@ export class Tourney extends Wire {
         if (m.k !== 'cup') return;
         const was = this.S; this.S = m; this.at = now() - m.age; this.board.line(null);
         if (was?.phase !== m.phase || was?.stage !== m.stage) this.ready = false;
+        if (!was && this.link && m.phase === 'lobby') this.pick(false);          // who we are, to whoever is here already
         const mine = m.phase === 'fight' ? m.bouts.find(b => b.live && b.seats.includes(m.you) && !m.seats[m.you].auto) || m.bouts.find(b => b.live && b.watch.includes(m.you)) : null;
         // The one we are in: who has gone down since, and whether it is over (then it may be among those done already).
         const same = this.fighting && [...m.bouts, ...m.done].find(b => b.id === this.id);
