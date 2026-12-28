@@ -248,7 +248,7 @@ export class Tourney extends Wire {
             if (this.in) this._duelled(mine, lost, S);
             const p = S.seats[S.you], through = p.wins >= 2 && !p.place;
             A.panel.say(this.in ? mine ? 'You win' : 'Beaten' : `${won?.name || 'They'} won`, null, !this.in ? '' : mine ? through ? 'you are in the final!' : 'one more, and you are in the final' : p.losses < 2 ? 'win the next one, and you are still in it' : 'you are out', PACE.after);
-            if (this.in && !mine && p.losses === 2) this._count();
+            if (this.in && !mine && p.losses === 2) { this._count(); this._prize(p.place, S); }
         }
         clearTimeout(this.T); this.T = setTimeout(() => this._after(), (final ? PACE.won : PACE.after) * 1000);
     }

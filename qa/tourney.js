@@ -85,7 +85,7 @@ function clock() {
     if (want('out')) {
         const P = await open('&scene=training&cup'); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await P.press('Begin'); await P.board();
         for (let i = 0; i < 2; i++) { await P.press('Fight '); await P.go(); await P.fall(); await P.board(); }
-        let v = await P.view(); check(v.losses === 2 && v.place > 4, `two lost: out, and told which place (${v.place})`); await P.shot('out');
+        let v = await P.view(); const took = await P.ev(() => [__EL.lab.purse.coins, document.querySelector('.tr-cup .tr-next').textContent]); check(v.losses === 2 && v.place > 4 && took[0] >= 10 && took[1].includes(`${took[0]} coins`), `two lost: out, told which place, and not with empty hands (${v.place}: ${took[1]})`); await P.shot('out');
         for (let i = 0; i < 3 && (v = await P.view()).stage < 4; i++) { await P.press('Watch').catch(() => {}); await P.board(); }
         await P.press('Watch the final'); await P.go();
         const seen = await P.ev(() => { const L = __EL.lab; return { n: L.fighters.filter(f => !f.hero && f.alive).length, out: L.hero.out, eye: !!L.eye }; }); await P.shot('watch');

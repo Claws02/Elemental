@@ -7,7 +7,7 @@
 // ============================================================
 
 /** Coins, before SKILLS: a duel won · reaching the final · each one you bring down in it · where you came · the first time you ever beat somebody. */
-export const COINS = { duel: 20, final: 30, down: 15, place: [0, 120, 60, 40, 25], first: 25 };
+export const COINS = { duel: 20, final: 30, down: 15, place: [0, 120, 60, 40, 25, 15, 15, 10, 10], first: 25 };
 /** How much harder pays. */
 export const PAYS = { easy: 0.6, normal: 1, hard: 1.8 };
 
