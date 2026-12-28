@@ -1,4 +1,1 @@
-[{"name":"friends","run":"SHOTS=1 node -r ./qa/thin.js qa/friends.js","pics":true},
-{"name":"fscreens","run":"sudo apt-get install -y ffmpeg >/dev/null 2>&1; node try/film.cjs screens","pics":true},
-{"name":"fduel","run":"sudo apt-get install -y ffmpeg >/dev/null 2>&1; node try/film.cjs duel","pics":true},
-{"name":"ffinal","run":"sudo apt-get install -y ffmpeg >/dev/null 2>&1; node try/film.cjs final","pics":true}]
+[{"name": "ff0", "run": "sudo apt-get install -y ffmpeg >/dev/null 2>&1; PART=0 FROM=0 TO=8 node try/film.cjs final", "pics": true}, {"name": "ff1", "run": "sudo apt-get install -y ffmpeg >/dev/null 2>&1; PART=1 FROM=8 TO=15 node try/film.cjs final", "pics": true}, {"name": "ff2", "run": "sudo apt-get install -y ffmpeg >/dev/null 2>&1; PART=2 FROM=15 TO=22 node try/film.cjs final", "pics": true}, {"name": "ff3", "run": "sudo apt-get install -y ffmpeg >/dev/null 2>&1; PART=3 FROM=22 TO=29 node try/film.cjs final", "pics": true}, {"name": "ff4", "run": "sudo apt-get install -y ffmpeg >/dev/null 2>&1; PART=4 FROM=29 TO=60 node try/film.cjs final", "pics": true}]

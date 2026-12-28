@@ -7,17 +7,19 @@ function clock() {
     window.requestAnimationFrame = f => { if (!on) return frame(f); frames.push(f); return ++id; };
     window.setTimeout = (f, ms = 0, ...a) => { if (!on) return later(f, ms, ...a); due.push({ at: now + ms, f: () => f(...a), id: ++id }); return id; };
     window.clearTimeout = i => { const k = due.findIndex(t => t.id === i); if (k >= 0) due.splice(k, 1); else forget(i); };
-    window.__hold = () => { now = real(); on = true; };
+    { let a = 20261227; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; window.__seed = () => { a = 77; }; }
+    window.__blind = false; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...x) { if (!window.__blind) return f.apply(this, x); }; }
+    window.__hold = () => { __seed(); now = real(); on = true; };
     window.__step = async n => { for (let i = 0; i < n; i++) { now += 1000 / 60; for (const t of due.filter(t => t.at <= now)) { due.splice(due.indexOf(t), 1); t.f(); } const run = frames; frames = []; for (const f of run) f(now); await null; } await new Promise(r => frame(() => r())); };
 }
 (async () => {
-    const what = process.argv[2], D = '/tmp/fr'; fs.mkdirSync(D, { recursive: true }); fs.mkdirSync('/tmp/out', { recursive: true });
+    const what = process.argv[2], FROM = +(process.env.FROM || 0) * 30, TO = +(process.env.TO || 999) * 30, D = '/tmp/fr'; fs.mkdirSync(D, { recursive: true }); fs.mkdirSync('/tmp/out', { recursive: true });
     const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1.25 })).newPage(); let n = 0;
     p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 400)));
     await p.addInitScript(clock); await p.goto('http://127.0.0.1:8140/index.html?mute&scene=training&cup', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => !!document.querySelector('.tr-cup.on'), null, { timeout: 90000 }); await p.waitForTimeout(500);
-    const shot = async () => p.screenshot({ path: `${D}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 92 });
-    const roll = async (secs, each) => { for (let i = 0; i < secs * 30; i++) { if (each && await each(i) === false) break; await p.evaluate(() => __step(2)); await shot(); } };
-    const still = async secs => { await shot(); const last = n - 1; for (let i = 1; i < secs * 30; i++) fs.copyFileSync(`${D}/${String(last).padStart(5, '0')}.jpg`, `${D}/${String(n++).padStart(5, '0')}.jpg`); };
+    let k = 0, blind = false; const over = () => k >= TO, shot = async () => p.screenshot({ path: `${D}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 92 });
+    const roll = async (secs, each) => { for (let i = 0; i < secs * 30; i++) { if (over()) return; if (each && await each(i) === false) break; const dark = k < FROM; if (dark !== blind) { blind = dark; await p.evaluate(d => { __blind = d; }, dark); } await p.evaluate(() => __step(2)); if (!dark) await shot(); k++; } };
+    const still = async secs => { if (over()) return; const m = Math.round(secs * 30); if (k + m <= FROM) { k += m; return; } k += m; await shot(); const last = n - 1; for (let i = 1; i < secs * 30; i++) fs.copyFileSync(`${D}/${String(last).padStart(5, '0')}.jpg`, `${D}/${String(n++).padStart(5, '0')}.jpg`); };
     const run = f => p.evaluate(f), press = t => p.click(`.tr-cup.on button:has-text("${t}")`);
     // Somebody at the thumbs: turns on whoever is nearest, moves about, casts what is in the set, and lets a great move go when it is full.
     await run(() => { window.pilot = (k, o = {}) => { const L = __EL.lab, h = L.hero, foes = L.fighters.filter(f => !f.hero && f.alive); if (!foes.length || h.out || L.cup.ended || L.cup.waiting) return; const P = __EL.player.body.position, d = f => Math.hypot(f.body.position.x - P.x, f.body.position.z - P.z); if (!L.target?.alive || (o.turn && k % o.turn === 0)) L.lock(foes.sort((a, b) => d(a) - d(b))[0]);
@@ -38,5 +40,5 @@ function clock() {
             if (!await run(() => __EL.lab.cup.ended)) await run(() => { const L = __EL.lab; for (const f of L.fighters) if (!f.hero && f.alive) f.hurt(9999, 'fire', L.hero); }); await roll(5); await run(() => __step(60)); await still(3.4);
         }
     }
-    console.log('frames', n); execSync(`ffmpeg -loglevel error -y -framerate 30 -i ${D}/%05d.jpg -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" /tmp/out/${what}.mp4`); await b.close();
+    console.log('frames', n); execSync(`ffmpeg -loglevel error -y -framerate 30 -i ${D}/%05d.jpg -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" /tmp/out/${what}${process.env.PART || ''}.mp4`); await b.close();
 })().catch(e => { console.log(e.stack); process.exit(1); });
