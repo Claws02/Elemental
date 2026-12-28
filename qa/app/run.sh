@@ -9,10 +9,11 @@ npx cap sync ios
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO -quiet build
 xcrun simctl boot "$PHONE" 2>/dev/null || true; xcrun simctl bootstatus "$PHONE" -b >/dev/null
 xcrun simctl uninstall "$PHONE" $ID 2>/dev/null || true; xcrun simctl install "$PHONE" build/ios/Build/Products/Debug-iphonesimulator/App.app
+xcrun simctl io "$PHONE" screenshot "$OUT/home.png" >/dev/null 2>&1 </dev/null || true          # the first picture takes half a minute; not while the app waits
 LOG="$OUT/log.txt"; : > "$LOG"; xcrun simctl launch --console-pty "$PHONE" $ID > "$LOG" 2>&1 & PID=$!
 seen=0
 for _ in $(seq 1 240); do
-  while read -r n; do seen=$((seen + 1)); xcrun simctl io "$PHONE" screenshot "$OUT/$n.png" >/dev/null 2>&1; done < <(grep -oE 'APPCHECK SHOT [a-z]+' "$LOG" | awk '{print $3}' | tail -n +$((seen + 1)))
+  while read -r n; do seen=$((seen + 1)); xcrun simctl io "$PHONE" screenshot "$OUT/$n.png" >/dev/null 2>&1 </dev/null; done < <(grep -oE 'APPCHECK SHOT [a-z]+' "$LOG" | awk '{print $3}' | tail -n +$((seen + 1)))
   grep -q 'APPCHECK END' "$LOG" && break; sleep 1
 done
 kill $PID 2>/dev/null || true; xcrun simctl terminate "$PHONE" $ID 2>/dev/null || true
