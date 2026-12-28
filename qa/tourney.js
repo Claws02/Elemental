@@ -8,9 +8,10 @@
 //   length   duels and finals fought by the computer: how long they last, and that nobody's place in the ring wins it
 //   purse    what it is worth: coins for what you did, a cup's medal, somebody beaten for the first time; tried on, bought, worn, kept (D-057)
 //   cups     each cup's one rule holds in a fight
+//   climb    one life, floor after floor: your health goes with you, two on one side, left and gone on with, and how far you got is kept (D-058)
 //   cost     what four of them take of a frame, on a processor four times slower
 //
-// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/tourney.js [solo out final length purse cups cost]   (none named: all; SHOTS=1: pictures in qa/shots)
+// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/tourney.js [solo out final length purse cups climb cost]   (none named: all; SHOTS=1: pictures in qa/shots)
 // ============================================================
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
@@ -178,6 +179,29 @@ function clock() {
         check(U.r === 99 && U.will.every(w => w < 0.5) && one.els.every(n => n === 1) && ['fire', 'earth', 'water', 'air'].includes(one.mix), `Single: one element each (${js([U.els, one.els, one.mix])})`);
         check(Math.abs(glass.hp / U.hp - 0.5) < 0.02 && Math.abs(glass.dmg / U.dmg - 2) < 0.02, `Glass: twice as much, both ways (${js([U.hp, glass.hp, U.dmg, glass.dmg])})`);
         check(great.will.every(w => w >= 1) && narrow.r < 23, `Great: everybody begins with one; Narrow: the ring is closing at once (${js([great.will, narrow.r])})`); await P.page.close();
+    }
+
+    if (want('climb')) {
+        const P = await open('&scene=training&cup'); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); const said = [];
+        const floor = () => P.ev(() => { const c = __EL.lab.cup, S = c.S; return { view: c.board.view, floor: S?.climb?.floor, hp: S?.climb?.hp, foes: S?.seats.slice(1).map((_, i) => c.entrant(i + 1).name), best: __EL.lab.cups.climb.best, small: [...document.querySelectorAll('.tr-cup.on button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.textContent), wide: document.documentElement.scrollWidth <= innerWidth }; }), hit = h => P.ev(h => { __EL.vitals.health = h; }, h);
+        const up = async () => { await P.press('Fight '); await P.go(); await P.beat(); await P.board(); };
+        await P.press('The Climb'); said.push(await P.text()); await P.shot('climb-home'); await P.press('Begin'); await P.board(); await P.page.waitForTimeout(700); let f = await floor(); said.push(await P.text());
+        const face = await P.until(() => !!document.querySelector('.tr-cup .tr-faces .pic').style.backgroundImage, null, 15000); check(face, 'whoever you meet has a face'); await P.shot('climb-1');
+        check(f.floor === 1 && f.hp === 100 && f.foes.length === 1 && !f.small.length && f.wide, `the climb begins on the first floor, whole, against one of them (${js(f)})`);
+        await P.press('Fight '); await P.go(); await P.page.waitForTimeout(400); await hit(41); await P.beat(); await P.page.waitForTimeout(700); await P.shot('climb-won'); await P.board(); const was = f.foes[0]; f = await floor(); said.push(await P.text());
+        check(f.floor === 2 && f.hp === 71 && f.foes[0] !== was, `a win goes up a floor, against somebody else, with what you had left and 30 more (${js(f)})`);
+        await P.press('Fight '); await P.go(); const mid = await P.ev(() => __EL.vitals.health); await P.ev(() => __EL.lab.cup.leave()); await P.page.waitForTimeout(200); await P.page.reload({ waitUntil: 'domcontentloaded' }); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000);
+        said.push(await P.text()); await P.shot('climb-back'); await P.press('Go on: floor 2'); await P.board(); const g = await floor(); check(Math.round(mid) === 71 && g.floor === 2 && g.hp === 71 && g.foes[0] === f.foes[0], `left in the middle of a floor, and the page closed: it goes on from there, against the same one (${js(g)})`);
+        while ((f = await floor()).floor < 5) await up(); said.push(await P.text()); await P.shot('climb-5'); await P.press('Fight them'); await P.go(); await hit(30);
+        const four = await P.ev(() => { const L = __EL.lab; return { n: L.fighters.length, sides: new Set(L.fighters.map(f => f.side)).size }; }); await P.beat(); await P.board(); f = await floor(); check(four.n === 4 && four.sides === 4 && f.floor === 6 && f.hp === 100, `the fifth is four, each for themselves, and leaves you whole (${js([four, f.hp])})`);
+        while ((f = await floor()).floor < 10) await up(); await P.press('Fight them'); await P.go(); const two = await P.ev(() => { const L = __EL.lab; return { n: L.fighters.length, sides: new Set(L.fighters.map(f => f.side)).size, hp: L.fighters.slice(1).map(f => Math.round(f.c.maxHp)) }; });
+        check(two.n === 3 && two.sides === 2, `the tenth is two, both after you (${js(two)})`); await P.shot('climb-10'); await P.fall(); await P.page.waitForTimeout(700); await P.board(); f = await floor(); said.push(await P.text()); await P.page.waitForTimeout(500); await P.shot('climb-over');
+        const kept = await P.ev(() => ({ ...JSON.parse(localStorage.getItem('elemental.training')).cups.climb, coins: __EL.lab.purse.coins, sum: __EL.lab.cup.gains.reduce((s, g) => s + g.coins, 0) }));
+        check(f.view === 'over' && f.best === 10 && kept.best === 10 && kept.run === null && kept.coins === kept.sum && kept.sum > 300 && /reached floor 10/.test(said.at(-1)), `lose once and it is over; how far you got is kept, and every coin is accounted for (${js(kept)})`);
+        check(said.every(plain), `every screen reads as words (${said.filter(t => !plain(t)).join(' | ').slice(0, 300)})`);
+        await P.press('Climb again'); await P.board(); f = await floor(); check(f.floor === 1 && f.hp === 100 && f.best === 10, 'again: from the first floor'); await P.press('Leave'); await P.page.close();
+        const Q = await open('&scene=training&cup', { width: 390, height: 844 }); await Q.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await Q.press('The Climb'); await Q.shot('tall-climb'); await Q.press('Begin'); await Q.board(); await Q.page.waitForTimeout(700); await Q.shot('tall-floor');
+        const fits = await Q.ev(() => ({ wide: document.documentElement.scrollWidth <= innerWidth, small: [...document.querySelectorAll('.tr-cup.on button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.textContent) })); check(fits.wide && !fits.small.length, `held upright it fits (${js(fits)})`); await Q.page.close();
     }
 
     if (want('cost')) {

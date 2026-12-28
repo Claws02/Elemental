@@ -180,7 +180,7 @@ function title() {
         menu.append(btn('Begin Journey', saved.length ? 'A new story: choose a slot' : '', () => (saved.length ? slotsMenu('new') : begin(1)), saved.length ? '' : 'primary'));
         if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
         const ways = document.createElement('div'); ways.className = 'ways'; menu.append(ways);
-        ways.append(btn('Tournament', 'Eight enter, four reach the final', () => { session = new Session(0, null, { persist: false }); play('training', { cup: true }).catch(fail); }),
+        ways.append(btn('Tournament', 'To a final of four, or as high as you can climb', () => { session = new Session(0, null, { persist: false }); play('training', { cup: true }).catch(fail); }),
             btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
             btn('Online Duel', 'Somebody else, best of three', () => { session = new Session(0, null, { persist: false }); play('training', { online: true }).catch(fail); }),
             btn('Controls', '', () => { t.classList.add('busy'); menu.replaceChildren(btn('Back', '', main), guide()); }));
