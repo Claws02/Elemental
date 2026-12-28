@@ -8,7 +8,7 @@ A small referee: it pairs two players by a room code, keeps the picks hidden, ke
 
 ## Tournaments with friends need the next upload
 
-What is live since Dec 23 knows duels only, and says so: `/status` there has no `cup`, and the game then tells people that tournaments with friends open soon. Uploading `src/` as it is now adds them: `cup.js`, and small changes to `worker.js` and `room.js`. Nothing else changes: the same Worker, the same two Durable Objects, no migration, no new settings, the same daily cap, the free plan. Duels already open go on, and games from before play duels as they did.
+What is live since Dec 23 knows duels only, and says so: `/status` there has no `cup`, and the game then tells people that tournaments with friends open soon. Uploading `src/` as it is now adds them: `cup.js`, and small changes to `worker.js` and `room.js`. Nothing else changes: the same Worker, the same two Durable Objects, no migration, no new settings, the same daily cap, the free plan. An upload breaks the line of any duel open at that moment; both phones take it up again by themselves (`net/Link.js`). Games from before play duels as they did.
 
 ## Put it on Cloudflare (works from a phone)
 

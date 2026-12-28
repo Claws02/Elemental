@@ -7,7 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-- **The tournament** (D-056): eight enter, win two duels and you are in a final of four at once. Against the computer. Built; waiting on `playtests/PLAYTEST_19.md`. Next, in its own PR: with friends, up to eight phones, which needs the server updated on Cloudflare.
+- **The tournament** (D-056): eight enter, win two duels and you are in a final of four at once. Against the computer. Built; waiting on `playtests/PLAYTEST_19.md`. With friends, up to eight phones, it is built too and played by two browsers, and **waits for the server's next upload** (`server/README.md`); until then the game says it opens soon.
 - **Coins, cups and rivals** (D-057): a reason to come back, with no battle pass. Built; waiting on `playtests/PLAYTEST_19.md`, question 4.
 - **The arena's moves in the story, music, faces, and you on the title** (D-052 to D-055): built. Waiting on `playtests/PLAYTEST_18.md`, and on somebody listening: the music has only been measured.
 - **The story made to follow** (D-040; PR #26, merged): waiting on a person. The reading behind it: `AUDIT_STORY_2026-12.md`. What comes after, ranked, with future moves: [`MASTER_PLAN.md`](MASTER_PLAN.md).

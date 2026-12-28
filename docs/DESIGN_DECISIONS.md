@@ -573,7 +573,7 @@ The others:  fourteen named fighters, each with a look, elements and one line th
 Beaten:      you may watch the rest, the final too, which the computer's four really fight; or enter again at once.
 Can't:       two duels at the same time on one phone, side by side, at 60 fps: each is a whole arena. Instead the others' duels are decided by how good each is, with luck, and shown on the board; only what you are in, or watch, is fought.
 Measured:    a duel between two of them about 40 s, the final about 66 s; no place in the ring wins more than the others; four fighters and the ring take 2.6 ms of a frame where two take 1.1, on a processor four times slower than the test machine's.
-Next:        up to eight friends in one tournament. The referee (`net/Cup.js`) is written for it and doesn't know where it runs; it waits for the server.
+With friends: up to eight in one tournament. The referee (`net/Cup.js`) doesn't know where it runs: alone on the phone, with friends on the server. Measured with two browsers in one final: at most 17 words a second from the busier phone, where the server takes 40.
 Flips:       three on one in the final feels unfair (then `BOT.crowded` up), or a tournament feels long (then `RING.from` down).
 Verify by:   `qa/tourney.js`, `qa/unit.mjs` · `playtests/PLAYTEST_19.md` [unverified]
 

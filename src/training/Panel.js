@@ -86,6 +86,7 @@ export class Panel {
         const s = this.$('.tr-say');
         s.style.setProperty('--rune', colour(el));
         s.querySelector('b').textContent = text; s.querySelector('span').textContent = sub;
+        if (secs > 2) this.$('.tr-combo').classList.remove('on');          // how it ended, and nothing over it
         s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
         clearTimeout(this.sayT);
         this.sayT = setTimeout(() => s.classList.remove('on'), secs * 1000);

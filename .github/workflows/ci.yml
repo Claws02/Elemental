@@ -15,8 +15,26 @@ jobs:
   static:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      tested: ${{ steps.same.outputs.tested }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # A pull request merged with nothing else in between is, file for file, what its own checks have just passed: the probes would
+      # only say so again, and keep the site from being published and the next pull request from starting for ten minutes.
+      - name: Is this exactly what a pull request's checks were run on?
+        id: same
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tested=false
+          if git rev-parse -q --verify HEAD^2 >/dev/null && [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse HEAD^2^{tree})" ]; then
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$(git rev-parse HEAD^2)&event=pull_request&status=success" --jq .total_count || echo 0)
+            [ "$ok" -gt 0 ] && tested=true
+          fi
+          echo "tested=$tested" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,52 +49,55 @@ jobs:
       - name: Web build for Capacitor
         run: node scripts/build-web.js
 
-  # Every browser probe, two at a time on each machine (four cores; the ones qa/run.sh calls ALONE by themselves), in groups that take about as long as each other: eighteen
-  # of them and `static`, since GitHub runs twenty jobs at once. One failing hides none of the others (qa/run.sh).
-  # A probe that has grown long: name its parts in two groups. qa/unit.mjs checks that none is left out. Here: `bash qa/all.sh`.
+  # Every browser probe, in eighteen groups that take as long as each other (GitHub runs twenty jobs at once), so that none waits for
+  # one long one. One at a time on each machine: two at once was tried, and slowed a few past what they measure (docs/LOG.md, 2026-12-27).
+  # One failing hides none of the others (qa/run.sh). A probe that has grown long: put its parts in different groups. qa/unit.mjs
+  # checks that no part is left out. Here: `bash qa/all.sh`.
   probes:
+    needs: static
+    if: needs.static.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
-          - group: 01-alone
-            probes: stories:fire stories:air
-          - group: 02-alone
-            probes: stories:earth swim particles
-          - group: 03-alone
-            probes: stories:water speed look terrain
-          - group: 04-stories
-            probes: stories:above arena training:1,2,3,4,5 you
-          - group: 05-steer
-            probes: steer moves control:take,draw core
+          - group: 01-training
+            probes: training:17 thornwick swim controls resume tourney:final
+          - group: 02-training
+            probes: training:15 training:14 tricks:tricks,stone,grow ruin stories:states creatures
+          - group: 03-stories
+            probes: stories:water training:16 tricks:rounds battle forge juice
+          - group: 04-saltmere
+            probes: saltmere tourney:length speed tricks:jumps terrain
+          - group: 05-buildings
+            probes: buildings moves tricks:aloft stories:time sets:mine
           - group: 06-training
-            probes: training:6,7 sets:ways,look,others tourney:final halcyra
-          - group: 07-yard
-            probes: yard thornwick controls glass
-          - group: 08-sets
-            probes: sets:moves field:boss tourney:solo ruin training:10,11 movement music:pieces
-          - group: 09-gate
-            probes: gate tourney:length training:18,19 stories:states sets:mine
-          - group: 10-prologue
-            probes: prologue subtypes:moves ending talk stories:time elementfx
-          - group: 11-online
-            probes: online friends stories:ride,power stories:clash,wall,hands cistern field:story creatures
-          - group: 12-training
-            probes: training:12 training:17 lesson music:live control:stone,bots ui
-          - group: 13-buildings
-            probes: buildings swing abilities stories:fall training:8,9 growth
-          - group: 14-training
-            probes: training:14 saltmere tricks:worth:2/2 tricks:jumps
-          - group: 15-great
-            probes: great:ways,bots,cost training:13 tourney:cost emberwall tricks:rounds resume
-          - group: 16-training
-            probes: training:15 training:16 tricks:worth:1/2 forge tricks:aloft juice
-          - group: 17-world
-            probes: world:1/2 tourney:out tourney:purse subtypes:spark,pairs battle tricks:tricks,stone,grow great:lead
-          - group: 18-world
-            probes: world:2/2 smoke tourney:cups subtypes:own field:fight,known bestiary skyreach
+            probes: training:13 great:ways,bots,cost control:take,draw look emberwall elementfx
+          - group: 07-training
+            probes: training:6,7 training:18,19 abilities training:10,11 control:stone,bots
+          - group: 08-steer
+            probes: steer stories:ride,power talk bestiary ui
+          - group: 09-sets
+            probes: sets:moves arena training:1,2,3,4,5 tourney:cost particles growth
+          - group: 10-stories
+            probes: stories:fire world:2/2 subtypes:spark,pairs tourney:solo glass music:pieces
+          - group: 11-training
+            probes: training:12 smoke ending cistern you
+          - group: 12-stories
+            probes: stories:above tourney:purse halcyra music:live
+          - group: 13-prologue
+            probes: prologue subtypes:moves tricks:worth:1/2 stories:fall field:story
+          - group: 14-online
+            probes: online world:1/2 stories:clash,wall,hands tourney:out great:lead
+          - group: 15-yard
+            probes: yard training:8,9
+          - group: 16-gate
+            probes: gate swing field:boss skyreach core
+          - group: 17-stories
+            probes: stories:air sets:ways,look,others subtypes:own field:fight,known movement
+          - group: 18-stories
+            probes: stories:earth friends tricks:worth:2/2 lesson tourney:cups
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,7 +109,7 @@ jobs:
         run: |
           npx --yes http-server -p 8140 -s -c-1 . &
           npx --yes wait-on -t 30000 http://127.0.0.1:8140/index.html
-          PROBE_TIMEOUT=900 LANES=2 bash qa/run.sh ${{ matrix.probes }}
+          PROBE_TIMEOUT=900 bash qa/run.sh ${{ matrix.probes }}
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -102,4 +123,4 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     steps:
-      - run: test "${{ needs.static.result }}" = success && test "${{ needs.probes.result }}" = success
+      - run: test "${{ needs.static.result }}" = success && { test "${{ needs.probes.result }}" = success || test "${{ needs.static.outputs.tested }}" = true; }
