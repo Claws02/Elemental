@@ -125,11 +125,13 @@ export class Board {
         return d;
     }
     _homeHead(past, ...more) { const h = el('div', 'tr-cuphead'); h.append(this._ways(), el('small', 'tr-past', past), ...more, this._coins()); return h; }
+    // Their pictures, all of them, one a frame: so whoever comes next has a face at once.
+    _all() { for (const c of CAST) face(c.look); }
     _climbHome() {
-        const T = this.T, C = T.a.cups.climb, at = T.left, five = floorAt(CLIMB.five * (Math.floor(Math.max(0, at - 1) / CLIMB.five) + 1));
+        this._all(); const T = this.T, C = T.a.cups.climb, at = T.left;
         const over = at > 1 && btn(this.sure ? 'Tap again to start over' : 'Start over', '', () => { if (this.sure) return T.climb(true); this.sure = true; this.draw(); });
         return [this._homeHead(C.best > 1 ? `Best so far: floor ${C.best}` : ''), el('p', 'tr-rule', 'One life. Win, and you go up a floor, where they are a little better. What you lose of your health stays lost, but every win gives some back. How far can you get?'),
-            el('p', 'tr-next', at > 1 ? `You are on floor ${at}, with ${Math.round(C.run.hp)} of your 100 health left.` : `Every fifth floor is more than one of them at once: first ${five.name.toLowerCase()}. Win it, and you are whole again.`),
+            el('p', 'tr-next', at > 1 ? `You are on floor ${at}, with ${Math.round(C.run.hp)} of your 100 health left.` : 'Every fifth floor has more than one of them. Win it, and you are whole again.'),
             this._yours(), this._foot(btn('Back', '', () => T.leave(), 'tr-quiet'), over, btn(at > 1 ? `Go on: floor ${at}` : 'Begin', '', () => T.climb(), 'primary'))];
     }
     _home() {
@@ -182,7 +184,7 @@ export class Board {
     }
     _bar(hp) { const d = el('div', 'tr-hp'), b = el('i'), f = el('b'); f.style.width = `${hp}%`; b.append(f); d.append(el('span', '', 'Your health'), b, el('span', '', String(Math.round(hp)))); return d; }
     _climbBoard(S, T) {
-        const n = S.climb.floor, F = floorAt(n), foes = S.seats.map((_, i) => i).filter(i => i), who = el('div', 'tr-faces'), first = T.entrant(foes[0]); who.append(...foes.map(i => this._face(i, true)));
+        const n = S.climb.floor, F = floorAt(n), foes = S.seats.map((_, i) => i).filter(i => i), who = el('div', 'tr-faces'), first = T.entrant(foes[0]); who.append(...foes.map(i => this._face(i, true))); this._all();
         const says = foes.length === 1 ? `${first.name}: ${first.cast.says}${this._past(first.name)}` : `${foes.map(i => T.entrant(i).name).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Win this one, and you are whole again.`;
         const leave = btn('Leave', '', () => T.leave(), 'tr-quiet'); leave.setAttribute('aria-label', 'Leave. The climb waits for you');
         return [this._head(`Floor ${n}`, this._five(n), this._coins()), this._group(F.name, F.says, who, 'final'), this._bar(S.climb.hp), el('p', 'tr-next', says), this._foot(leave, btn('My moves', '', () => this._go('moves'), 'tr-own'), btn(foes.length === 1 ? `Fight ${first.name}` : 'Fight them', '', () => T.pick(true), 'primary'))];
