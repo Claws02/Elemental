@@ -10,7 +10,7 @@ FULL=" look particles speed stories:fire,earth,water,air "
 bad=()
 for p in "$@"; do
   t=$SECONDS
-  thin=(-r ./qa/thin.js); [[ ${THIN:-1} = 0 || $FULL == *" $p "* || $p = stories ]] && thin=()
+  thin=(-r ./qa/thin.js); [[ ${THIN:-1} = 0 || $FULL == *" $p "* || $p = stories || $p =~ ^stories:(fire|earth|water|air) ]] && thin=()
   timeout "${PROBE_TIMEOUT:-600}" node "${thin[@]}" "qa/${p%%:*}.js" $([[ $p == *:* ]] && echo "${p#*:}" | tr , " "); rc=$?
   echo "== $p: $([ $rc = 0 ] && echo ok || echo "FAILED ($rc)") in $((SECONDS - t)) s"
   [ $rc = 0 ] || bad+=("$p")

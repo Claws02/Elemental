@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-056 | The arena is a tournament: duels that lead to a final of four | decided (built, unplayed) | 2026-12-27 |
 | D-055 | The title is you, with the four elements; and you see yourself while you make them | decided (built, unplayed) | 2026-12-27 |
 | D-054 | Faces: eyes, lids, brows and a mouth on the models we have | decided (built, unplayed) | 2026-12-27 |
 | D-053 | Music written as notes and played by instruments made in code | decided (built, never heard by a person) | 2026-12-27 |
@@ -543,6 +544,22 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-056 The arena is a tournament: duels that lead to a final of four            Status: decided 2026-12-27 ("let's make the arena into a tourney style game of duels. With the final being 4 people versing each other")
+
+Problem:     the arena was one fight and then another, with nothing to win. And a fight for four had to be fair and readable on a phone.
+Question:    how do you get from many to four, so that a tournament is worth ten minutes even to somebody who loses their first duel?
+Options:     (a) sixteen, straight knock-out: two duels and a final, but half of everybody is out after one minute · (b) everybody meets everybody, best four through: 28 duels · (c) eight; two wins and you are in the final, two losses and you are out
+Decision:    (c). Everybody fights at least twice, nobody more than three times before the final, exactly four come through every time, and a first loss makes the next duel matter more. Nobody meets twice before the final. Alone, your first opponents are the gentler ones.
+The final:   each for themselves, 12 m from the nearest. Bringing somebody down gives back a quarter of your health, so hanging back isn't best. Whoever won both duels starts with a third of a great move. The computer's fighters spread out: they weigh how near you are, who is on you already, and who hit them last.
+The end:     a ring of light comes in from the stones (a duel's from 55 s, the final's from 45 s) and at last to nothing, so no fight goes on for ever and nobody wins by staying away.
+The others:  fourteen named fighters, each with a look, elements and one line that is true of how they fight, in three grades.
+Beaten:      you may watch the rest, the final too, which the computer's four really fight; or enter again at once.
+Can't:       two duels at the same time on one phone, side by side, at 60 fps: each is a whole arena. Instead the others' duels are decided by how good each is, with luck, and shown on the board; only what you are in, or watch, is fought.
+Measured:    a duel between two of them about 40 s, the final about 66 s; no place in the ring wins more than the others; four fighters and the ring take 2.6 ms of a frame where two take 1.1, on a processor four times slower than the test machine's.
+Next:        up to eight friends in one tournament. The referee (`net/Cup.js`) is written for it and doesn't know where it runs; it waits for the server.
+Flips:       three on one in the final feels unfair (then `BOT.crowded` up), or a tournament feels long (then `RING.from` down).
+Verify by:   `qa/tourney.js`, `qa/unit.mjs` · `playtests/PLAYTEST_19.md` [unverified]
 
 ### D-055 The title is you, and you see who you are making            Status: decided 2026-12-27 ("Let's make it 100x better")
 
