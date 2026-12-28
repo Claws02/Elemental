@@ -42,13 +42,15 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         };
         // Cast `id` at whoever is `gap` m off. → what it did to them, and to you.
         window.does = async (id, { gap = 7, high = 0, secs = 2.6, run = null, hurt = 0 } = {}) => {
-            const [el, mo, key] = id.split('.'), m = L.moves, f = await fresh(gap, high), was = m.hit, tell = m.tell, out = { hit: 0, harm: 0, first: 0, last: 0, far: [], told: [], shots: 0, up: 0 };
+            const [el, mo, key] = id.split('.'), m = L.moves, f = await fresh(gap, high), was = m.hit, tell = m.tell, shot = m.shot, out = { hit: 0, harm: 0, first: 0, last: 0, far: [], told: [], shots: 0, up: 0 };
             m.hit = function (by, to, dmg, ...a) { if (by.hero && to === f) { out.hit++; out.harm += dmg; out.last = +(T() - t0).toFixed(2); out.first ||= out.last; } return was.call(this, by, to, dmg, ...a); };
+            // Counted as each is made: on a slow machine three can be made and land between two looks at them.
+            m.shot = function (...a) { const q = shot.apply(this, a); out.shots = Math.max(out.shots, this.shots.filter(s => s.by.hero && !s.dead).length); return q; };
             m.tell = function (mv, k, t) { out.told.push(t); return tell.call(this, mv, k, t); };
             if (hurt) L.hero.vitals.health -= hurt;
             const hp = L.hero.vitals.health, life = f.c.hp, h0 = L.hero.body.position.clone(), t0 = T(); m.cast(L.hero, __D.MOVES[el][mo][key], f, {});
             while (T() - t0 < secs) { run?.(f, T() - t0, m, L.hero, out); out.shots = Math.max(out.shots, m.shots.filter(s => s.by.hero).length); out.up = Math.max(out.up, +(f.body.velocity.y).toFixed(1)); out.hid ||= L.hero.hiddenT > 0; out.near = Math.min(out.near ?? 99, L.hero.body.position.distanceTo(f.body.position)); await new Promise(r => setTimeout(r, 4)); }
-            m.hit = was; m.tell = tell; clearInterval(window.__up);
+            m.hit = was; m.tell = tell; m.shot = shot; clearInterval(window.__up);
             const p = L.hero.body.position; out.harm = +out.harm.toFixed(1); out.lost = +(life - f.c.hp).toFixed(1); out.near = +out.near.toFixed(1); out.gap = +p.distanceTo(f.body.position).toFixed(1); out.moved = +Math.hypot(p.x - h0.x, p.z - h0.z).toFixed(1); out.healed = +(L.hero.vitals.health - hp).toFixed(1); out.state = { frozen: f.held?.kind || '', slow: f.slowT > 0 }; out.told = [...new Set(out.told)];
             return out;
         };
