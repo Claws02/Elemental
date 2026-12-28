@@ -12,6 +12,7 @@ local Bots = require(script.Parent.Bots)
 local Body = require(script.Parent.Body)
 local Save = require(script.Parent.Save)
 require(script.Parent.World)
+Save.keep()
 
 type Fighter = Fight.Fighter
 local RING, ROUND = Config.RING, Config.ROUND

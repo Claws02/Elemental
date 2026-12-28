@@ -81,19 +81,22 @@ function Save.drop(player: Player)
 	data[player], loaded[player], dirty[player] = nil, nil, nil
 end
 
-task.spawn(function()
-	while true do
-		task.wait(90)
+-- Main calls this once. Loading this script starts nothing, so a tool can open it to check it and be done.
+function Save.keep()
+	task.spawn(function()
+		while true do
+			task.wait(90)
+			for _, p in Players:GetPlayers() do
+				task.spawn(Save.write, p)
+			end
+		end
+	end)
+	game:BindToClose(function()
 		for _, p in Players:GetPlayers() do
 			task.spawn(Save.write, p)
 		end
-	end
-end)
-game:BindToClose(function()
-	for _, p in Players:GetPlayers() do
-		task.spawn(Save.write, p)
-	end
-	task.wait(2)
-end)
+		task.wait(2)
+	end)
+end
 
 return Save
