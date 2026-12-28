@@ -31,7 +31,7 @@ jobs:
       - name: Web build for Capacitor
         run: node scripts/build-web.js
 
-  # Every browser probe, two at a time on each machine (four cores), in groups that take about as long as each other: eighteen
+  # Every browser probe, two at a time on each machine (four cores; the ones qa/run.sh calls ALONE by themselves), in groups that take about as long as each other: eighteen
   # of them and `static`, since GitHub runs twenty jobs at once. One failing hides none of the others (qa/run.sh).
   # A probe that has grown long: name its parts in two groups. qa/unit.mjs checks that none is left out. Here: `bash qa/all.sh`.
   probes:
@@ -41,49 +41,49 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - group: 01-steer
-            probes: steer tourney:length sets:moves
-          - group: 02-yard
-            probes: yard moves field:story
-          - group: 03-great
-            probes: great:ways,bots,cost sets:ways,look,others battle forge great:lead
-          - group: 04-world
-            probes: world:1/2 arena sets:mine field:fight,known skyreach
-          - group: 05-world
-            probes: world:2/2 stories:states ending abilities particles
-          - group: 06-stories
-            probes: stories:above training:10,11 training:1,2,3,4,5 control:take,draw halcyra
-          - group: 07-training
-            probes: training:6,7 stories:ride,power swim tourney:solo core growth
-          - group: 08-swing
-            probes: swing tourney:out tourney:cups subtypes:spark,pairs subtypes:own tricks:rounds
-          - group: 09-training
-            probes: training:16 stories:time tourney:cost tricks:worth:1/2 you
-          - group: 10-training
-            probes: training:17 subtypes:moves field:boss emberwall glass
+          - group: 01-alone
+            probes: stories:fire stories:air
+          - group: 02-alone
+            probes: stories:earth swim particles
+          - group: 03-alone
+            probes: stories:water speed look terrain
+          - group: 04-stories
+            probes: stories:above arena training:1,2,3,4,5 you
+          - group: 05-steer
+            probes: steer moves control:take,draw core
+          - group: 06-training
+            probes: training:6,7 sets:ways,look,others tourney:final halcyra
+          - group: 07-yard
+            probes: yard thornwick controls glass
+          - group: 08-sets
+            probes: sets:moves field:boss tourney:solo ruin training:10,11 movement music:pieces
+          - group: 09-gate
+            probes: gate tourney:length training:18,19 stories:states sets:mine
+          - group: 10-prologue
+            probes: prologue subtypes:moves ending talk stories:time elementfx
           - group: 11-online
-            probes: online stories:air controls talk movement
-          - group: 12-buildings
-            probes: buildings smoke stories:clash,wall,hands tricks:tricks,stone,grow music:pieces
-          - group: 13-saltmere
-            probes: saltmere training:13 cistern stories:fall control:stone,bots
+            probes: online stories:ride,power stories:clash,wall,hands cistern field:story creatures
+          - group: 12-training
+            probes: training:12 training:17 lesson music:live control:stone,bots ui
+          - group: 13-buildings
+            probes: buildings swing abilities stories:fall training:8,9 growth
           - group: 14-training
-            probes: training:15 stories:water look lesson tricks:aloft elementfx
-          - group: 15-stories
-            probes: stories:earth thornwick ruin speed ui juice
+            probes: training:14 saltmere tricks:worth:2/2 tricks:jumps
+          - group: 15-great
+            probes: great:ways,bots,cost training:13 tourney:cost emberwall tricks:rounds resume
           - group: 16-training
-            probes: training:14 stories:fire tourney:final tricks:worth:2/2 resume terrain
-          - group: 17-training
-            probes: training:12 training:8,9 training:18,19 music:live creatures tricks:jumps
-          - group: 18-gate
-            probes: gate prologue bestiary tourney:purse
+            probes: training:15 training:16 tricks:worth:1/2 forge tricks:aloft juice
+          - group: 17-world
+            probes: world:1/2 tourney:out tourney:purse subtypes:spark,pairs battle tricks:tricks,stone,grow great:lead
+          - group: 18-world
+            probes: world:2/2 smoke tourney:cups subtypes:own field:fight,known bestiary skyreach
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install Playwright Chromium
-        run: npm install --no-save playwright@1.56 && npx playwright install --with-deps chromium
+        run: npm install --no-save playwright@1.56 && npx playwright install --with-deps --only-shell chromium
       - name: Probes (${{ matrix.probes }})
         run: |
           npx --yes http-server -p 8140 -s -c-1 . &
