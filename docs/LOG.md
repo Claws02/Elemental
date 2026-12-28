@@ -11,7 +11,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **What can't be done, and what was done in its place:** several duels at once on one phone (the others' are decided by how good each is, and shown on the board).
 - **The title on a phone held sideways:** the four ways to play stand two by two, so that all of them fit.
 - **Verified:** `tourney` (new: solo, out, final, length, cost), `unit` (300 tournaments refereed), the arena's probes, and `online`, since a duel's code moved.
-- **The checks, quicker** (asked for: "Prove how else you could do this testing in parallel and do it faster"): two at a time on each machine (`LANES=2`, `qa/run.sh`), and the long probes in parts, so that all groups take about as long as each other. Before: 117 minutes of work in 11.5.
+- **The checks, quicker** (asked for: "Prove how else you could do this testing in parallel and do it faster"). Before: 117 minutes of work in 11.5, because one group alone took 11. Tried: two probes at a time on each machine, 7.7 and then about 6 minutes, but every run a different two or three probes failed only because they were slowed, so no. Kept: the long probes in parts, and eighteen groups as long as each other, one probe at a time. The floor is the work divided by the machines, about 6 minutes.
 - **Not verified:** a phone, a thumb.
 - **Left:** `PLAYTEST_19.md`; friends; a reason to come back.
 
