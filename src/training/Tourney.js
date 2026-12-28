@@ -74,7 +74,7 @@ export class Tourney extends Wire {
     send(m) { if (this.local) this.local.message(0, m, Date.now()); else this.link?.send(m); }
     start(skill = this.skill) { this.skill = skill; this.send({ k: 'start', skill, rule: this.rule }); }
     /** What we fight with, and how we look; `ready`: go on. */
-    pick(ready) { const A = this.a; this.ready = ready; this.send({ k: 'pick', els: elementsOf(A.sets[A.slot].mix), look: A.look, name: A.cups.name || 'You', ready }); }
+    pick(ready) { const A = this.a; this.ready = ready; this.send({ k: 'pick', els: elementsOf(A.sets[A.slot].mix), look: A.look, name: A.cups.name, ready }); }
     /** Something of ours is another than it was: not ready, then. (Training.choosing, dress) */
     stir() { if (this.S && this.S.phase !== 'fight') { this.pick(false); this.board.draw(); } }
     again() { if (this.local) this.alone(this.skill); else this.send({ k: 'again' }); }
