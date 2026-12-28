@@ -496,6 +496,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
 {
     const { Cup, CUP, named } = await import('../src/net/Cup.js'), { CAST, GRADE, RING, ringAt } = await import('../src/data/cup.js'), { fighter } = await import('../src/data/looks.js'), { elementsOf } = await import('../src/training/Motions.js');
     check(CAST.length === CUP.cast.length && new Set(CAST.map(c => c.name)).size === CAST.length && CAST.every(c => fighter(c.look) && elementsOf(c.mix).length && c.says && named(c.name) === c.name) && [...CUP.cast].every(g => GRADE[+g]), `${CAST.length} of the computer's fighters, each with a name, a look, elements and a line`);
+    { const fs = await import('node:fs'), at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8'); check(at('../src/net/Cup.js') === at('../server/src/cup.js'), 'the server\u2019s referee is the phone\u2019s, letter for letter'); }
     let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bad = new Set(); let finals = 0, both = 0;
     for (let n = 0; n < 300; n++) {
         const people = 1 + n % 3; let S, t = 1000, g = 0; const c = new Cup((s, m) => { if (s === 0) S = m; }, null, rand);

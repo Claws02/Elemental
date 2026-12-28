@@ -70,7 +70,7 @@ function clock() {
         await P.press('Enter the final'); await P.go(); await P.page.waitForTimeout(600); await P.shot('final');
         await P.beat(); await P.page.waitForTimeout(1800); await P.shot('champion'); await P.board(); v = await P.view(); said.push(await P.text()); await P.shot('over');
         const kept = await P.ev(() => ({ ...__EL.lab.cups }));
-        check(v.view === 'over' && v.place === 1 && /champion/i.test(said.at(-1)) && kept.played === 1 && kept.won === 1 && kept.best === 1, `the last one standing is the champion, and it is kept (${js([v.place, kept])})`);
+        check(v.view === 'over' && v.place === 1 && /Open Cup is yours/.test(said.at(-1)) && kept.played === 1 && kept.won === 1 && kept.best === 1, `the last one standing is the champion, and it is kept (${js([v.place, kept])})`);
         check(said.every(plain), `every screen reads as words (${said.filter(t => !plain(t)).map(t => t.match(/.{0,30}(false|undefined|null|NaN|Player \d).{0,20}/)?.[0]).join(' | ')})`);
         await P.press('Again'); await P.until(() => __EL.lab.cup.S?.stage === 1); v = await P.view(); check(v.stage === 1 && v.wins === 0, 'again: a new draw, from nothing');
         await P.press('Leave'); await P.page.waitForTimeout(300); if (await P.ev(() => __EL.lab.cup.on)) await P.press('Leave');
@@ -85,7 +85,7 @@ function clock() {
     if (want('out')) {
         const P = await open('&scene=training&cup'); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await P.press('Begin'); await P.board();
         for (let i = 0; i < 2; i++) { await P.press('Fight '); await P.go(); await P.fall(); await P.board(); }
-        let v = await P.view(); check(v.losses === 2 && v.place > 4, `two lost: out, and told which place (${v.place})`); await P.shot('out');
+        let v = await P.view(); const took = await P.ev(() => [__EL.lab.purse.coins, document.querySelector('.tr-cup .tr-next').textContent]); check(v.losses === 2 && v.place > 4 && took[0] >= 10 && took[1].includes(`${took[0]} coins`), `two lost: out, told which place, and not with empty hands (${v.place}: ${took[1]})`); await P.shot('out');
         for (let i = 0; i < 3 && (v = await P.view()).stage < 4; i++) { await P.press('Watch').catch(() => {}); await P.board(); }
         await P.press('Watch the final'); await P.go();
         const seen = await P.ev(() => { const L = __EL.lab; return { n: L.fighters.filter(f => !f.hero && f.alive).length, out: L.hero.out, eye: !!L.eye }; }); await P.shot('watch');

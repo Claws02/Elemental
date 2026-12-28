@@ -573,3 +573,4 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 @media (orientation: portrait) { .tr-look .panel.trying { grid-template-rows: auto minmax(0, 36fr) minmax(0, 64fr) auto; } .tr-till { flex-wrap: wrap; } .tr-till p { flex: 1 1 100%; } .tr-till button { flex: 1; } }
 @media (max-height: 460px) { .tr-cup .tr-cupof { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 6px; min-height: 44px; } .tr-cupof .ico { width: 20px; height: 20px; } }
 @media (orientation: portrait) { .tr-look .panel { grid-template-columns: minmax(0, 1fr); } .tr-look .tr-sethead h3 { display: none; } .tr-look .tr-sethead .tr-coins { margin-left: auto; padding: 0 11px !important; } }
+@media (max-height: 460px) { .tr-stand .tr-who1.big .pic { width: 50px; height: 50px; } .tr-stand [data-n="1"].big .pic { width: 68px; height: 68px; } .tr-stand .mix { display: none; } .tr-worth .note { margin-top: 2px; } }

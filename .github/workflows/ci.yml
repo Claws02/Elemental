@@ -31,8 +31,9 @@ jobs:
       - name: Web build for Capacitor
         run: node scripts/build-web.js
 
-  # Every browser probe, in groups of about the same length side by side (GitHub runs 20 jobs at once); one failing hides
-  # none of the others (qa/run.sh). qa/unit.mjs checks that no probe, or part of one, is left out. Here: `bash qa/all.sh`.
+  # Every browser probe, two at a time on each machine (four cores), in groups that take about as long as each other: eighteen
+  # of them and `static`, since GitHub runs twenty jobs at once. One failing hides none of the others (qa/run.sh).
+  # A probe that has grown long: name its parts in two groups. qa/unit.mjs checks that none is left out. Here: `bash qa/all.sh`.
   probes:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -40,58 +41,42 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - group: yard
-            probes: yard
-          - group: world-1
-            probes: world:1/2
-          - group: world-2
-            probes: world:2/2
-          - group: prologue
-            probes: prologue
-          - group: arena-moves
-            probes: training:6,7,8,9,10,11
-          - group: arena-sets
-            probes: sets:moves,mine sets:ways,look,others
-          - group: arena-subtypes
-            probes: subtypes:moves subtypes:spark,pairs subtypes:own
-          - group: arena-great
-            probes: great:lead great:ways,bots,cost arena
-          - group: arena-control
-            probes: control:take,draw control:stone,bots
-          - group: arena-tricks
-            probes: tricks:tricks,stone,grow tricks:jumps tricks:aloft tricks:rounds tricks:worth:1/2 tricks:worth:2/2
-          - group: arena-lessons-1
-            probes: training:12,13,14 swing
-          - group: arena-lessons-2
-            probes: training:15,16,17 steer
-          - group: arena-tourney-1
-            probes: tourney:solo,cost tourney:out tourney:cups
-          - group: arena-tourney-2
-            probes: tourney:final,length tourney:purse
-          - group: matter-1
-            probes: stories:time,above,states stories:fall
-          - group: matter-2
-            probes: stories:clash,wall,hands stories:ride,power training:1,2,3,4,5
-          - group: matter-3
-            probes: stories:fire,earth,water,air training:18,19 online
-          - group: buildings
-            probes: buildings talk growth terrain
-          - group: saltmere
-            probes: saltmere halcyra skyreach
-          - group: thornwick
-            probes: thornwick swim ruin
-          - group: gate
-            probes: gate abilities moves
-          - group: field
-            probes: field:fight,known field:story,boss
-          - group: music
-            probes: music:pieces music:live you
-          - group: core-1
-            probes: smoke ending battle emberwall glass
-          - group: core-2
-            probes: look particles core lesson creatures ui controls
-          - group: core-3
-            probes: cistern forge bestiary movement juice elementfx resume speed
+          - group: 01-steer
+            probes: steer tourney:length sets:moves
+          - group: 02-yard
+            probes: yard moves field:story
+          - group: 03-great
+            probes: great:ways,bots,cost sets:ways,look,others battle forge great:lead
+          - group: 04-world
+            probes: world:1/2 arena sets:mine field:fight,known skyreach
+          - group: 05-world
+            probes: world:2/2 stories:states ending abilities particles
+          - group: 06-stories
+            probes: stories:above training:10,11 training:1,2,3,4,5 control:take,draw halcyra
+          - group: 07-training
+            probes: training:6,7 stories:ride,power swim tourney:solo core growth
+          - group: 08-swing
+            probes: swing tourney:out tourney:cups subtypes:spark,pairs subtypes:own tricks:rounds
+          - group: 09-training
+            probes: training:16 stories:time tourney:cost tricks:worth:1/2 you
+          - group: 10-training
+            probes: training:17 subtypes:moves field:boss emberwall glass
+          - group: 11-online
+            probes: online friends stories:air controls talk movement
+          - group: 12-buildings
+            probes: buildings smoke stories:clash,wall,hands tricks:tricks,stone,grow music:pieces
+          - group: 13-saltmere
+            probes: saltmere training:13 cistern stories:fall control:stone,bots
+          - group: 14-training
+            probes: training:15 stories:water look lesson tricks:aloft elementfx
+          - group: 15-stories
+            probes: stories:earth thornwick ruin speed ui juice
+          - group: 16-training
+            probes: training:14 stories:fire tourney:final tricks:worth:2/2 resume terrain
+          - group: 17-training
+            probes: training:12 training:8,9 training:18,19 music:live creatures tricks:jumps
+          - group: 18-gate
+            probes: gate prologue bestiary tourney:purse
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -103,7 +88,7 @@ jobs:
         run: |
           npx --yes http-server -p 8140 -s -c-1 . &
           npx --yes wait-on -t 30000 http://127.0.0.1:8140/index.html
-          PROBE_TIMEOUT=900 bash qa/run.sh ${{ matrix.probes }}
+          PROBE_TIMEOUT=900 LANES=2 bash qa/run.sh ${{ matrix.probes }}
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4

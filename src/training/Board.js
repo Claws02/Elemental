@@ -107,14 +107,19 @@ export class Board {
         const at = this.box.scrollTop, T = this.T, V = this[`_${this.view}`]; this.box.dataset.view = this.view;
         this.box.replaceChildren(...V.call(this, T.S, T).filter(Boolean)); this.box.scrollTop = at;
     }
-    _home() {
-        const T = this.T, C = T.a.cups, seg = el('div', 'seg'), back = btn('Back', '', () => T.leave(), 'tr-quiet');
-        for (const k of ['easy', 'normal', 'hard']) seg.append(press(btn(SKILL[k].name, '', () => { T.skill = k; this.draw(); }), T.skill === k));
-        const P = T.a.purse, cups = el('div', 'tr-cups'), was = CUPS[T.rule], shut = !P.open(T.rule); cups.setAttribute('role', 'group'); cups.setAttribute('aria-label', 'Cups');
+    /** Which cup: a touch chooses. */
+    _cups() {
+        const T = this.T, P = T.a.purse, cups = el('div', 'tr-cups'); cups.setAttribute('role', 'group'); cups.setAttribute('aria-label', 'Cups');
         for (const [k, c] of Object.entries(CUPS)) {
             const b = press(btn(c.name, '', () => { T.rule = k; this.draw(); }, `tr-cupof m${P.shelf[k]}`), T.rule === k); b.insertAdjacentHTML('afterbegin', icon(P.open(k) ? 'cup' : 'lock'));
             b.setAttribute('aria-label', `${c.name}${P.shelf[k] ? `, won: ${MEDAL[P.shelf[k]]}` : ''}`); cups.append(b);
         }
+        return cups;
+    }
+    _home() {
+        const T = this.T, C = T.a.cups, seg = el('div', 'seg'), back = btn('Back', '', () => T.leave(), 'tr-quiet');
+        for (const k of ['easy', 'normal', 'hard']) seg.append(press(btn(SKILL[k].name, '', () => { T.skill = k; this.draw(); }), T.skill === k));
+        const P = T.a.purse, was = CUPS[T.rule], shut = !P.open(T.rule), cups = this._cups();
         const how = el('p', 'tr-rule', shut ? `Opens when you have won ${was.after} other cups. You have ${P.cups}.` : was.says);
         const foes = btn(`Rivals ${P.beaten}/${CAST.length}`, '', () => this.show('foes'), 'tr-foesb');
         return [this._head('Tournament', el('small', 'tr-past', !C.played ? '' : C.won ? `Champion ${C.won === 1 ? 'once' : `${C.won} times`} in ${C.played}` : `Best so far: ${PLACES[C.best].toLowerCase()}`), foes, this._coins()), cups, how, this._yours(), this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), Object.assign(btn('Begin', '', () => T.alone(), 'primary'), { disabled: shut }))];
@@ -149,7 +154,8 @@ export class Board {
         const seg = el('div', 'seg'); for (const k of ['easy', 'normal', 'hard']) seg.append(press(btn(SKILL[k].name, '', () => { T.skill = k; this.draw(); }), T.skill === k));
         const send = btn('Send the link', '', async b => { try { if (navigator.share) await navigator.share({ title: 'Elemental: a tournament', url: link }); else { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = link; } });
         const top = el('div', 'tr-codeline'); top.append(el('span', 'big', T.code), send);
-        return [this._head('Your room'), top, this._group('Who is in', n > 1 ? `${n} of you` : 'waiting for the others', places), this._yours(), this._foot(this._leave(), host ? seg : note('Whoever made the room begins.'), host && btn('Begin', '', () => T.start(), 'primary'))];
+        const shut = !T.a.purse.open(T.rule);
+        return [this._head('Your room'), top, this._group('Who is in', n > 1 ? `${n} of you` : 'waiting for the others', places), host && this._cups(), host && el('p', 'tr-rule', shut ? 'You have to open that cup alone first.' : CUPS[T.rule].says), this._yours(), this._foot(this._leave(), host ? seg : note('Whoever made the room begins.'), host && Object.assign(btn('Begin', '', () => T.start(), 'primary'), { disabled: shut }))];
     }
     _board(S, T) {
         const mine = this._mine(), me = S.seats[S.you], final = S.stage === 4, first = b => b === mine ? 0 : 1, bouts = S.bouts.slice().sort((a, b) => first(a) - first(b)), G = [], at = (w, l) => bouts.filter(b => S.seats[b.seats[0]].wins === w && S.seats[b.seats[0]].losses === l);
@@ -162,7 +168,7 @@ export class Board {
         if (S.stage > 2) G.push(this._group('Out', '', list(i => S.seats[i].place > 0), 'gone'));
         // What comes next, for you.
         const foe = mine && !final ? T.entrant(mine.seats.find(i => i !== S.you)) : null;
-        const says = final ? mine ? me.losses ? 'Bring somebody down, and you take back a quarter of your health.' : 'You won both your duels: your great move starts a third full.' : `You came ${PLACES[me.place].toLowerCase()}. You can watch the final.` : foe ? foe.cast && foe.bot ? `${foe.name}: ${foe.cast.says}${this._past(foe.name)}` : `${foe.name} is a friend of yours.` : me.place ? `You came ${PLACES[me.place].toLowerCase()}.` : 'You are in the final. Rest, or watch the last duels.';
+        const says = final ? mine ? me.losses ? 'Bring somebody down, and you take back a quarter of your health.' : 'You won both your duels: your great move starts a third full.' : `You came ${PLACES[me.place].toLowerCase()}. You can watch the final.` : foe ? foe.cast && foe.bot ? `${foe.name}: ${foe.cast.says}${this._past(foe.name)}` : `${foe.name} is a friend of yours.` : me.place ? `You came ${PLACES[me.place].toLowerCase()}, and take ${T.gains.reduce((s, g) => s + g.coins, 0)} coins home.` : 'You are in the final. Rest, or watch the last duels.';
         const go = T.ready ? btn('Waiting for the others…', '', () => { T.pick(false); this.draw(); }, 'on') : btn(final ? mine ? 'Enter the final' : 'Watch the final' : foe ? `Fight ${foe.name}` : 'Watch', '', () => { T.pick(true); if (this.view === 'board') this.draw(); }, 'primary');
         const need = mine || (final && !S.seats.some((p, i) => p.here && S.bouts[0].seats.includes(i)));
         const own = mine ? btn('My moves', '', () => this._go('moves'), 'tr-own') : null;
@@ -179,8 +185,8 @@ export class Board {
         for (const n of [2, 1, 3, 4]) { const d = this._face(by(n), true); d.dataset.n = n; d.prepend(el('strong', '', PLACES[n])); stand.append(d); }
         const again = T.local || S.host === S.you ? btn(T.local ? 'Again' : 'Another one', '', () => T.again(), 'primary') : note('Whoever made the room can begin another.');
         const ladder = T.local && me.place === 1 && S.skill !== 'hard' ? btn(`Again, on ${SKILL[S.skill === 'easy' ? 'normal' : 'hard'].name.toLowerCase()}`, '', () => T.alone(S.skill === 'easy' ? 'normal' : 'hard')) : null;
-        const M = T.medal, cup = CUPS[S.rule] || CUPS.open, won = me.place === 1 ? M?.medal ? `The ${cup.name} is yours, in ${MEDAL[T.a.purse.shelf[S.rule]]}.${M.prize ? ' And the crown.' : ''}` : `You won the ${cup.name}.` : `You came ${PLACES[me.place].toLowerCase()} in the ${cup.name}.`;
-        return [this._head(me.place === 1 ? 'You are the champion' : `${T.entrant(by(1)).name} is the champion`, this._coins()), stand, el('p', 'tr-next', won), this._worth(), this._foot(this._leave(), ladder, again)];
+        const M = T.medal, cup = CUPS[S.rule] || CUPS.open, won = me.place === 1 ? M?.medal ? `The ${cup.name} is yours, in ${MEDAL[T.a.purse.shelf[S.rule]]}${M.prize ? ', and the crown' : ''}` : `You won the ${cup.name}` : `You came ${PLACES[me.place].toLowerCase()} in the ${cup.name}`;
+        return [this._head(won, this._coins()), stand, this._worth(), this._foot(this._leave(), ladder, again)];
     }
     // What it was worth, line by line, and what is within reach.
     _worth() {
