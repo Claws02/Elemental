@@ -79,6 +79,9 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
 | D-057 | A reason to come back: coins for how you fight, six cups, fourteen rivals | decided (built, unplayed) | 2026-12-27 |
 | D-058 | The Climb: one life, floor after floor, each a little harder | decided (built, unplayed) | 2026-12-27 |
+| D-059 | Your record: what you have won, where you begin | decided (built, unplayed) | 2026-12-28 |
+| D-060 | The iPhone app: the same game, in an app that keeps its saves | decided (built; simulator only) | 2026-12-28 |
+| D-061 | Roblox gets the arena, written again, and not the story | proposed (built, unplayed) | 2026-12-27 |
 | D-056 | The arena is a tournament: duels that lead to a final of four | decided (built, unplayed) | 2026-12-27 |
 | D-055 | The title is you, with the four elements; and you see yourself while you make them | decided (built, unplayed) | 2026-12-27 |
 | D-054 | Faces: eyes, lids, brows and a mouth on the models we have | decided (built, unplayed) | 2026-12-27 |
@@ -578,6 +581,19 @@ With friends: up to eight in one tournament. The referee (`net/Cup.js`) doesn't 
 Flips:       three on one in the final feels unfair (then `BOT.crowded` up), or a tournament feels long (then `RING.from` down).
 Verify by:   `qa/tourney.js`, `qa/unit.mjs` · `playtests/PLAYTEST_19.md` [unverified]
 
+### D-061 Roblox gets the arena, written again, and not the story            Status: proposed 2026-12-27 (asked for: "let's make the elemental game into a Roblox game"); built, unplayed by a person
+
+Question:    What of ELEMENTAL is worth having on Roblox first?
+Player fantasy served:   my hand is the element, and my friends are here
+Loop level:  moment → session
+Options:     (a) a thin copy of everything · (b) the story, as chapters · (c) the arena, small and whole, for six with bots
+Evidence:    `roblox/docs/PLAN.md`: phones and rows of buttons; Roblox counts a first visit under a minute against a game, and days played with friends for it. The arena's strokes are the one thing nobody there has
+Decision:    (c), in `roblox/`, sharing no file with the web game. The same strokes, tested against the web's own reader. Sixteen moves of about a hundred and forty; six reactions; four great moves; a taught first minute.
+Not sold:    strength. Ranks show, and do nothing.
+Tradeoffs:   two codes to keep. The arena's newer things (own moves, subtypes, rides, moves in the air) are left out until people know the sixteen.
+Flips:       nobody comes back after one evening (then what you keep comes before more moves), or six at once is a muddle on a phone (then duels first).
+Verify by:   `roblox/tests/` · `playtests/PLAYTEST_20.md` [unverified]
+
 ### D-055 The title is you, and you see who you are making            Status: decided 2026-12-27 ("Let's make it 100x better")
 
 Problem:     the title was a stone and a menu; the creator was four rows of colours beside a picture that didn't show them. The arena already had a far better one (D-049), and the story's hero could not wear it.
@@ -801,3 +817,18 @@ Leaving:     never loses it. A page closed, or a fight left, goes on from that f
 Pays:        coins by the floor (D-057), more the higher, twice on the fifth, and more again for each floor further than you have ever been.
 Would change it: he always stops at the same floor (the slope has a wall in it), or the first five bore him (start higher up, once you have been there).
 
+### D-059 Your record: what you have won, where you begin            Status: decided 2026-12-28 ("something to track wins and such? It should be displayed on our Home Screen or a tournament Home Screen")
+
+Question:    what do you want to see before you play again?
+Decision:    one line, twice: on the title under *Tournament*, and on the tournament's first screen, where a touch opens the page of it all: tournaments won, highest floor, wins over rivals, fights in a row, online duels, medals, the last eight, and friends by name.
+Not:         a table of everybody. It needs names and scores kept on the server, and anybody can send a score that isn't true, since each phone says what happened on it (D-031).
+Kept:        on this device, in this browser, like the coins. Another phone starts from nothing.
+Mended:      the count of tournaments. One that ended with the same fight as the one before it, which is every final, wasn't counted until the page was loaded again; and one you lost and watched to the end was counted twice.
+
+### D-060 The iPhone app: the same game, in an app that keeps its saves            Status: decided 2026-12-28 ("Build it")
+
+Question:    what does the game need to be an app, beyond a wrapper?
+Decision:    Capacitor 8, as configured since D-001, with the whole game inside. Three things a web page doesn't need: a second copy of every save in the phone's own store (iOS may empty localStorage), a way on when the graphics are taken or errors storm, and friends' links that lead to the website.
+Also:        iPhone only for now, any way round, no status bar, and the edges' gestures wait for a second swipe, since thumbs start there. App ID `com.clawengineering.elemental`, after CLAWGames'.
+Not:         Capacitor 9 (the project is on 8, and the haptics plugin with it). No analytics and no crash reports sent: what went wrong stays on the phone.
+Flips if:    the frame rate in the app is worse than in Safari on the same phone.

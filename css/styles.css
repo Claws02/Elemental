@@ -20,6 +20,7 @@ button { font-family: inherit; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outline-offset: 2px; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
+#fault { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; background: rgba(12,9,8,.88); color: #f4ecdc; text-align: center; font: 700 17px/1.4 'Nunito', system-ui, sans-serif; } #fault p { max-width: 34ch; margin: 0; } #fault button { min-height: 48px; padding: 10px 34px; border: 0; border-radius: 999px; background: var(--rune); color: #1b1712; font: inherit; font-weight: 900; }
 #boot-error { position: fixed; left: 16px; right: 16px; top: 40%; text-align: center; color: #ffb4a0; pointer-events: none; z-index: 60; }
 .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -562,6 +563,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-cupof .ico { width: 24px; height: 24px; color: rgba(255,240,215,.4); } .tr-cupof.m1 .ico { color: #d08a52; } .tr-cupof.m2 .ico { color: #d3dae2; } .tr-cupof.m3 .ico { color: #ffc93c; }
 .tr-cupof:not(.m0) .ico path { fill: currentColor; fill-opacity: .35; }
 .tr-cuphead .tr-past { flex: 1; color: var(--ink-dim); font-size: 14px; font-weight: 700; } .hud-menu .tr-foesb { width: auto; min-height: 44px; margin: 0; padding: 4px 16px; border-radius: 999px; font-size: 14px; white-space: nowrap; } .tr-cuphead .tr-foesb + .tr-coins { margin-left: 0; }
+.tr-mark { display: inline-flex; align-items: center; gap: 7px; } .hud-menu .tr-mark { width: auto; min-height: 44px; margin: 0 auto 0 0; padding: 4px 16px 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; white-space: nowrap; } .tr-mark .ico { width: 19px; height: 19px; color: #ffc93c; }
+.tr-sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; } .tr-sum { display: grid; justify-items: center; padding: 8px 8px 9px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(244,236,220,.05); text-align: center; }
+.tr-sum b { font-size: 30px; font-weight: 900; line-height: 1.1; color: #ffd98f; font-variant-numeric: tabular-nums; } .tr-sum span { font-size: 14px; font-weight: 800; } .tr-sum small, .tr-lastof small { font-size: 12px; color: var(--ink-dim); }
+.tr-cup div.tr-cupof { grid-template-columns: none; border-radius: 12px; background: rgba(244,236,220,.05); } .tr-cup div.tr-cupof small { font-size: 12px; color: var(--ink-dim); margin: 0; }
+.tr-last { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2px 26px; } .tr-lastof { display: flex; align-items: baseline; gap: 10px; min-height: 26px; font-size: 14px; } .tr-lastof b { min-width: 74px; } .tr-lastof span { flex: 1; color: var(--ink-dim); } .tr-lastof.won b { color: #ffd070; }
 .tr-foes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 8px; } .tr-foes .unmet .pic { filter: grayscale(1) brightness(.45); }
 .tr-gains { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 2px 22px; } .tr-gain { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; } .tr-gain b { color: #ffd98f; font-variant-numeric: tabular-nums; }
 .tr-worth h3 small { margin-left: 8px; }

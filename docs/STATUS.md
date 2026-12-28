@@ -7,12 +7,15 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-- **The tournament** (D-056): eight enter, win two duels and you are in a final of four at once. Against the computer. Built; waiting on `playtests/PLAYTEST_19.md`. With friends, up to eight phones, it is built too and played by two browsers, and **waits for the server's next upload** (`server/README.md`); until then the game says it opens soon.
+- **The tournament** (D-056): eight enter, win two duels and you are in a final of four at once. Against the computer. Built; waiting on `playtests/PLAYTEST_19.md`. With friends, up to eight phones, it is live too (server uploaded Dec 28, `server/README.md`) and played by two browsers on the real site; waiting on two real phones.
 - **Coins, cups and rivals** (D-057): a reason to come back, with no battle pass. Built; waiting on `playtests/PLAYTEST_19.md`, question 4.
+- **The iPhone app** (D-060, [`IPHONE_APP.md`](IPHONE_APP.md)): the Xcode project, saves iOS can't clear, a way on after a crash. Built and run in Apple's simulator; never on a phone.
+- **Your record** (D-059): what you have won, on the title, on the tournament's first screen and on a page of its own. Built; waiting on you.
 - **The Climb** (D-058): one life, floor after floor, each a little harder, for as long as you last; it waits for you if you leave. Built; waiting on `playtests/PLAYTEST_19.md`, question 5.
 - **The arena's moves in the story, music, faces, and you on the title** (D-052 to D-055): built. Waiting on `playtests/PLAYTEST_18.md`, and on somebody listening: the music has only been measured.
 - **The story made to follow** (D-040; PR #26, merged): waiting on a person. The reading behind it: `AUDIT_STORY_2026-12.md`. What comes after, ranked, with future moves: [`MASTER_PLAN.md`](MASTER_PLAN.md).
 - **Four phases on the fights, one PR each, the next only after the last is played** (asked for 2026-12-23): 1 what the playtest felt (D-033, built; waiting on `playtests/PLAYTEST_04.md`), 1b the four rides and what skill opens (D-034, built ahead of 2 because it was asked for; waiting on `playtests/PLAYTEST_05.md`), 2 the arena's controls in the Cistern flock, 3 bodies and weight, 4 balance by bots and three proposals to come back for.
+- **ELEMENTAL for Roblox, first version** (D-061, `roblox/`, its own code): a ring for six with bots, sixteen moves, reactions, great moves, a taught first minute. Tested on Roblox's own Luau; published in the private test place on 2026-12-27 (version 4 there), and nobody has said yet how it plays. The web arena's tournament stays on the web. Waiting on `playtests/PLAYTEST_20.md`. Its plan: [`../roblox/docs/PLAN.md`](../roblox/docs/PLAN.md).
 - **Lightning, ice, lava and crystal** (D-050, arena and duels only): twenty special moves, made by holding the thumb still until it sparks (D-051; there is no button), twelve more combinations, and six moves mended that did not go the way they were swiped. Built; waiting on `playtests/PLAYTEST_17.md`.
 - **Your sets and your own fighter, online too** (D-049, arena and duels only): sets and moves chosen and changed in the lobby; a look you make, which the other phone sees. Built; waiting on `playtests/PLAYTEST_15.md`, which needs two phones.
 - **Power that fits a round, and seven tricks** (D-046, D-047, arena and duels only): moves scaled by how long they take, rounds of 30 seconds to a minute with both sides growing in them, stones for earth only. Built; waiting on `playtests/PLAYTEST_14.md`.
@@ -53,6 +56,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
+- Play `playtests/PLAYTEST_20.md` (10 min): the Roblox version. Then say yes or no to uploading its own sounds, and choose its name and place there.
 - Play `playtests/PLAYTEST_18.md` (15 min, sound on): the new story. This one before the others.
 - Play `playtests/PLAYTEST_17.md` (5 min): the spark.
 - Play `playtests/PLAYTEST_11.md` (5 min): the great moves.

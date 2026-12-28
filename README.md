@@ -2,6 +2,8 @@
 
 A high-fantasy, physics-driven mobile action-adventure. You learn to move the elements, you believe you are becoming the world's hero, and the world remembers everything you break.
 
+A version for Roblox lives apart in [`roblox/`](roblox/README.md).
+
 Where things stand and what's next: [`docs/STATUS.md`](docs/STATUS.md). What was done: [`docs/LOG.md`](docs/LOG.md).
 
 > "The game never lied to me. I lied to myself."

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="g"><stop offset="0" stop-color="#4a3322"/><stop offset=".62" stop-color="#251b14"/><stop offset="1" stop-color="#15110d"/></radialGradient>
+    <linearGradient id="fire" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffd98f"/><stop offset=".5" stop-color="#ff8a3c"/><stop offset="1" stop-color="#d8332a"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c9f4ff"/><stop offset=".5" stop-color="#45b8ea"/><stop offset="1" stop-color="#1c5fb0"/></linearGradient>
+    <linearGradient id="earth" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f5d79a"/><stop offset=".5" stop-color="#b98a3e"/><stop offset="1" stop-color="#6d4a22"/></linearGradient>
+    <linearGradient id="air" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cfe6dc"/><stop offset="1" stop-color="#86ab9f"/></linearGradient>
+    <path id="b" d="M530 486C508 352 560 188 742 122C842 262 792 440 530 486Z"/>
+  </defs>
+  <rect id="ground" width="1024" height="1024" fill="url(#g)"/>
+  <g id="mark"><use href="#b" fill="url(#fire)"/><use href="#b" fill="url(#air)" transform="rotate(90 512 512)"/><use href="#b" fill="url(#water)" transform="rotate(180 512 512)"/><use href="#b" fill="url(#earth)" transform="rotate(270 512 512)"/></g>
+</svg>
