@@ -62,7 +62,7 @@ jobs:
           - group: 10-training
             probes: training:17 subtypes:moves field:boss emberwall glass
           - group: 11-online
-            probes: online stories:air controls talk movement
+            probes: online friends stories:air controls talk movement
           - group: 12-buildings
             probes: buildings smoke stories:clash,wall,hands tricks:tricks,stone,grow music:pieces
           - group: 13-saltmere
