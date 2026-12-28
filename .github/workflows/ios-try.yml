@@ -5,15 +5,18 @@ permissions: { contents: write }
 concurrency: { group: ios-try-b, cancel-in-progress: true }
 jobs:
   app:
-    runs-on: macos-latest
-    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { mac: [macos-26-intel, macos-15-intel, macos-26, macos-15] } }
+    name: ${{ matrix.mac }}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
-      - run: xcrun simctl list devices available | grep -i iphone | head; bash qa/app/run.sh "iPhone 17"
+      - run: sw_vers -productVersion; uname -m; xcodebuild -version; ls -d /Applications/Xcode*; xcrun simctl list devices available | grep -E "^--|iPhone" | head -20
+      - run: bash qa/app/run.sh "$(xcrun simctl list devices available | grep -oE 'iPhone 1[67]e? ?(Pro)?' | head -1 | sed 's/ *$//')"
       - if: always()
         run: |
           mkdir -p qa/shots/app; cd qa/shots/app; git init -q -b out; git add -A; git -c user.name=try -c user.email=try@users.noreply.github.com commit -qm pictures
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/ios-try-app-b
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/ios-try-app-${{ matrix.mac }}
