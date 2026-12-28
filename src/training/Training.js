@@ -651,7 +651,7 @@ export class Training {
     }
     /** Crystals broke in somebody. */
     onCrack(by, to, n) { if (by.hero) { this.panel.combo(n > 1 ? `${GEMS.name} \u00d7${n}` : GEMS.name, ['crystal']); this.coach?.did('combo', GEMS.name); } }
-    onCombo(name, by, to, els) { this.combo = name; if (by.hero) { this.cup?.feat('joined'); this.panel.combo(name, els); this.coach?.did('combo', name); } }
+    onCombo(name, by, to, els) { this.combo = name; if (by.hero) { this.cup?.feat('joined'); if (!this.cup?.ended || !this.cup.fighting) this.panel.combo(name, els); this.coach?.did('combo', name); } }
     /** What `what` was coming down on, or at, `f` was stopped by `name`. */
     onBlock(f, name, what, above) { this.onRead(f); if (this.open(f, 'block')) f.counterT = MASTERY.block.secs; if (f.hero) this.deed('block'); if (f.hero) { this.blocked = { name, what: what?.name, above }; if (above) { this.panel.say('Blocked!', what?.el, what?.name); this.coach?.did('block', name); } } }
     onMeet(f, mv, done) { this.onRead(f); this._answered(f); if (f.hero) { this.panel.say(done ? 'Stopped in the air!' : 'Weakened', mv.el, mv.name); this.coach?.did('meet'); } }
