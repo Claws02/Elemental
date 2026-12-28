@@ -1,1 +1,1 @@
-[{"name":"purse","run":"SHOTS=1 node qa/tourney.js purse","pics":true},{"name":"you","run":"bash qa/run.sh sets:look,ways"}]
+[{"name":"friends","run":"SHOTS=1 node -r ./qa/thin.js qa/friends.js","pics":true},{"name":"out","run":"node qa/tourney.js out"}]
