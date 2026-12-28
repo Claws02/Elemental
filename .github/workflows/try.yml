@@ -19,7 +19,7 @@ jobs:
   try:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 9
     strategy:
       fail-fast: false
       matrix:
@@ -34,7 +34,7 @@ jobs:
         run: |
           npx --yes http-server -p 8140 -s -c-1 . &
           npx --yes wait-on -t 30000 http://127.0.0.1:8140/index.html
-          mkdir -p /tmp/out; echo "=====GO"; (${{ matrix.run }}) 2>&1 | grep -v toNonIndexed || true; echo "=====END"
+          mkdir -p /tmp/out; echo "=====GO"; (${{ matrix.run }}) 2>&1 | grep --line-buffered -v toNonIndexed || true; echo "=====END"
       - name: Pictures
         if: always() && matrix.pics
         run: |
