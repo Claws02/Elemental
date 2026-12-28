@@ -15,8 +15,26 @@ jobs:
   static:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      tested: ${{ steps.same.outputs.tested }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # A pull request merged with nothing else in between is, file for file, what its own checks have just passed: the probes would
+      # only say so again, and keep the site from being published and the next pull request from starting for ten minutes.
+      - name: Is this exactly what a pull request's checks were run on?
+        id: same
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tested=false
+          if git rev-parse -q --verify HEAD^2 >/dev/null && [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse HEAD^2^{tree})" ]; then
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$(git rev-parse HEAD^2)&event=pull_request&status=success" --jq .total_count || echo 0)
+            [ "$ok" -gt 0 ] && tested=true
+          fi
+          echo "tested=$tested" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,48 +54,50 @@ jobs:
   # One failing hides none of the others (qa/run.sh). A probe that has grown long: put its parts in different groups. qa/unit.mjs
   # checks that no part is left out. Here: `bash qa/all.sh`.
   probes:
+    needs: static
+    if: needs.static.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
-          - group: 01-gate
-            probes: gate tourney:length tourney:final great:lead terrain
+          - group: 01-training
+            probes: training:17 thornwick swim controls resume tourney:final
           - group: 02-training
-            probes: training:15 training:13 training:18,19 skyreach juice sets:mine
-          - group: 03-training
-            probes: training:14 field:boss speed training:8,9 elementfx
-          - group: 04-prologue
-            probes: prologue smoke field:fight,known tricks:worth:1/2 core growth
-          - group: 05-stories
-            probes: stories:earth thornwick tourney:solo field:story tricks:jumps music:pieces
-          - group: 06-online
-            probes: online subtypes:moves control:take,draw forge stories:time
+            probes: training:15 training:14 tricks:tricks,stone,grow ruin stories:states creatures
+          - group: 03-stories
+            probes: stories:water training:16 tricks:rounds battle forge juice
+          - group: 04-saltmere
+            probes: saltmere tourney:length speed tricks:jumps terrain
+          - group: 05-buildings
+            probes: buildings moves tricks:aloft stories:time sets:mine
+          - group: 06-training
+            probes: training:13 great:ways,bots,cost control:take,draw look emberwall elementfx
           - group: 07-training
-            probes: training:12 swing ending tricks:worth:2/2 stories:states
-          - group: 08-buildings
-            probes: buildings arena ruin music:live particles
-          - group: 09-stories
-            probes: stories:water sets:ways,look,others stories:clash,wall,hands tricks:tricks,stone,grow resume
-          - group: 10-steer
-            probes: steer subtypes:spark,pairs cistern glass
+            probes: training:6,7 training:18,19 abilities training:10,11 control:stone,bots
+          - group: 08-steer
+            probes: steer stories:ride,power talk bestiary ui
+          - group: 09-sets
+            probes: sets:moves arena training:1,2,3,4,5 tourney:cost particles growth
+          - group: 10-stories
+            probes: stories:fire world:2/2 subtypes:spark,pairs tourney:solo glass music:pieces
           - group: 11-training
-            probes: training:6,7 tourney:out look halcyra
-          - group: 12-yard
-            probes: yard stories:ride,power lesson movement
-          - group: 13-great
-            probes: great:ways,bots,cost world:2/2 battle controls you
-          - group: 14-training
-            probes: training:17 sets:moves subtypes:own talk control:stone,bots
-          - group: 15-stories
-            probes: stories:fire stories:air training:1,2,3,4,5 tricks:rounds creatures
-          - group: 16-stories
-            probes: stories:above swim bestiary tricks:aloft
-          - group: 17-training
-            probes: training:16 world:1/2 abilities emberwall training:10,11
-          - group: 18-saltmere
-            probes: saltmere moves tourney:cost stories:fall ui
+            probes: training:12 smoke ending cistern you
+          - group: 12-stories
+            probes: stories:above tourney:purse halcyra music:live
+          - group: 13-prologue
+            probes: prologue subtypes:moves tricks:worth:1/2 stories:fall field:story
+          - group: 14-online
+            probes: online world:1/2 stories:clash,wall,hands tourney:out great:lead
+          - group: 15-yard
+            probes: yard training:8,9
+          - group: 16-gate
+            probes: gate swing field:boss skyreach core
+          - group: 17-stories
+            probes: stories:air sets:ways,look,others subtypes:own field:fight,known movement
+          - group: 18-stories
+            probes: stories:earth friends tricks:worth:2/2 lesson tourney:cups
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -103,4 +123,4 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     steps:
-      - run: test "${{ needs.static.result }}" = success && test "${{ needs.probes.result }}" = success
+      - run: test "${{ needs.static.result }}" = success && { test "${{ needs.probes.result }}" = success || test "${{ needs.static.outputs.tested }}" = true; }

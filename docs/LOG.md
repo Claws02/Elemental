@@ -3,6 +3,22 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-27 · A tournament with friends
+
+- **Did:** up to eight phones in one tournament, through the server that duels use (`server/src/cup.js`, the phone's own referee letter for letter).
+- **Verified:** `friends` (new): two browsers and a real server, from the room to a final with both in it; both screens agree on who stands where and on every hit; a page loaded anew comes back to its seat; the phone that ran the computer's fighters leaves, and the other carries them on.
+- **Mended on the way:** a page loaded anew in the middle of a tournament stopped at its next win.
+- **Not verified:** more than two phones at once, mobile data, and Cloudflare itself with this code.
+- **Left:** the upload (`server/README.md`); two real phones.
+
+## 2026-12-27 · Coins, cups and rivals
+
+- **Asked:** "make it so I want to play these tourneys, add a coin system or something, look at what the best system would be for this. I don't want a battle pass system."
+- **Did:** coins for how you fight, that buy looks and never strength; six cups, each with one rule of its own and a medal to win; a record against each of the fourteen (D-057, with what other games learned).
+- **Verified:** `tourney:purse`, `tourney:cups` (new), `unit`, `sets:look`, `you`.
+- **Not verified:** whether you want to press *Again*. Only playing says.
+- **Left:** `PLAYTEST_19.md`, question 4. Ideas after it: colours for your fire, water, stone and wind; a cup of the week that is the same for everybody.
+
 ## 2026-12-27 · A tournament in the arena
 
 - **Asked:** "let's make the arena into a tourney style game of duels. With the final being 4 people versing each other. I want to develop that side of it more." Then: alone on one phone first, to play it soon.
@@ -11,7 +27,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **What can't be done, and what was done in its place:** several duels at once on one phone (the others' are decided by how good each is, and shown on the board).
 - **The title on a phone held sideways:** the four ways to play stand two by two, so that all of them fit.
 - **Verified:** `tourney` (new: solo, out, final, length, cost), `unit` (300 tournaments refereed), the arena's probes, and `online`, since a duel's code moved.
-- **The checks, quicker** (asked for: "Prove how else you could do this testing in parallel and do it faster"). Before: 117 minutes of work in 11.5, because one group alone took 11. Tried: two probes at a time on each machine, 7.7 and then about 6 minutes, but every run a different two or three probes failed only because they were slowed, so no. Kept: the long probes in parts, and eighteen groups as long as each other, one probe at a time. The floor is the work divided by the machines, about 6 minutes.
+- **The checks, quicker** (asked for: "Prove how else you could do this testing in parallel and do it faster"). Before: 117 minutes of work in 11.5, because one group alone took 11. Tried: two probes at a time on each machine, 7.7 and then about 6 minutes, but every run a different two or three probes failed only because they were slowed, so no. Kept: the long probes in parts, and eighteen groups about as long as each other, one probe at a time: 10.2 the first time, with `yard` taking twice as long as usual (it throws stones until one hits). The floor is the work divided by the machines, about 6 and a half minutes. And a merge that is, file for file, what its pull request passed isn't checked again: that was 117 minutes of machines each time, with the site waiting behind them to be published. Quickest of all while working: only the probes a change touches, each on its own machine, 2 to 4 minutes.
 - **Not verified:** a phone, a thumb.
 - **Left:** `PLAYTEST_19.md`; friends; a reason to come back.
 

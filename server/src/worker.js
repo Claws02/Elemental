@@ -2,14 +2,15 @@
 // The online duel on Cloudflare: a Worker, one Durable Object a room, and one that counts
 // ============================================================
 //
-//   GET  /status       { open, used }         is there room today, and how much of the day's cap is used (0..1)
-//   POST /new          { code } | 503 full    a room, if the cap allows
-//   GET  /room/CODE    a WebSocket            ?v=1, and ?t=TOKEN to come back to a seat
+//   GET  /status       { open, used, cup }    is there room today, how much of the day's cap is used (0..1), and that there are tournaments here
+//   POST /new          { code } | 503 full    a room, if the cap allows: a duel's (room.js), or with ?cup=1 a tournament's (cup.js)
+//   GET  /room/CODE    a WebSocket            ?v=1, ?cup=1 for a tournament's, and ?t=TOKEN to come back to a seat
 //
 // The cap (rules.js CAP) is ours, and lower than Cloudflare's: at the end of it
 // no new rooms open until 00:00 UTC. The same rooms run on any computer: ../node.mjs.
 // ============================================================
 import { DurableObject } from 'cloudflare:workers';
+import { Cup } from './cup.js';
 import { Meter, Room } from './room.js';
 import { LIMIT, RULES, cost, isCode, newCode, over, share } from './rules.js';
 
@@ -22,10 +23,10 @@ export default {
         if (!origin) return json({ error: 'not from here' }, 403);
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST', vary: 'Origin' } });
         const count = env.COUNT.get(env.COUNT.idFromName('count'));
-        if (url.pathname === '/status') return json(await count.status(), 200, origin);
+        if (url.pathname === '/status') return json({ ...await count.status(), cup: true }, 200, origin);
         if (url.pathname === '/new' && req.method === 'POST') {
             if (!await count.open()) return json({ full: true }, 503, origin);
-            for (let i = 0; i < 5; i++) { const code = newCode(); if (await env.ROOM.get(env.ROOM.idFromName(code)).open()) return json({ code }, 200, origin); }
+            for (let i = 0; i < 5; i++) { const code = newCode(); if (await env.ROOM.get(env.ROOM.idFromName(code)).open(url.searchParams.has('cup') ? 'cup' : 'duel')) return json({ code }, 200, origin); }
             return json({ error: 'try again' }, 500, origin);
         }
         const code = url.pathname.match(/^\/room\/([A-Z0-9]+)$/)?.[1];
@@ -38,12 +39,14 @@ export class DuelRoom extends DurableObject {
     constructor(ctx, env) {
         super(ctx, env);
         this.meters = new Map(); this.msgs = 0; this.woke = Date.now();
-        ctx.blockConcurrencyWhile(async () => { this.opened = await ctx.storage.get('opened') || 0; this.room = new Room((s, m) => this.send(s, m), await ctx.storage.get('room')); });
+        ctx.blockConcurrencyWhile(async () => { this.opened = await ctx.storage.get('opened') || 0; this.kind = await ctx.storage.get('kind') || 'duel'; this.room = this.make(await ctx.storage.get('room')); });
     }
-    async open() {
+    make(was) { return new (this.kind === 'cup' ? Cup : Room)((s, m) => this.send(s, m), was); }
+    async open(kind = 'duel') {
         if (this.opened) return false;
         this.opened = Date.now();
-        await this.ctx.storage.put('opened', this.opened);
+        this.kind = kind; this.room = this.make();
+        await this.ctx.storage.put({ opened: this.opened, kind });
         await this.ctx.storage.setAlarm(this.opened + RULES.life * 1000);
         return true;
     }
@@ -51,7 +54,7 @@ export class DuelRoom extends DurableObject {
     async alarm() {
         await this.report();
         for (const ws of this.ctx.getWebSockets()) try { ws.close(4001, 'time is up'); } catch (e) { /* gone already */ }
-        this.opened = 0; this.room = new Room((s, m) => this.send(s, m));
+        this.opened = 0; this.kind = 'duel'; this.room = this.make();
         await this.ctx.storage.deleteAll();
     }
     send(seat, m) { const s = JSON.stringify(m); for (const ws of this.ctx.getWebSockets(String(seat))) try { ws.send(s); } catch (e) { /* closing */ } }
@@ -63,7 +66,9 @@ export class DuelRoom extends DurableObject {
         const no = (code, why) => { ws.accept(); ws.close(code, why); return new Response(null, { status: 101, webSocket: client }); };
         if (!this.opened) return no(4004, 'no such room');
         if (Number(url.searchParams.get('v')) !== RULES.v) return no(4010, 'another version');
-        const token = url.searchParams.get('t'), back = token ? this.room.seats.findIndex(q => q?.token === token) : -1, seat = back >= 0 ? back : this.room.seats.findIndex(q => !q);
+        // A game from before there were tournaments doesn't say `cup`: it is told to load again. One that does is told which of the two the code is.
+        const cup = url.searchParams.has('cup'); if (cup !== (this.kind === 'cup')) return cup ? no(4011, 'a duel') : no(4010, 'a tournament');
+        const token = url.searchParams.get('t'), seat = this.room.place(token);
         if (seat < 0) return no(4009, 'full');
         for (const old of this.ctx.getWebSockets(String(seat))) { old.serializeAttachment({ seat, old: true }); old.close(4002, 'came back elsewhere'); }
         this.ctx.acceptWebSocket(ws, [String(seat)]);
@@ -85,6 +90,7 @@ export class DuelRoom extends DurableObject {
         if (m?.k === 'bye') ws.close(1000, 'bye');
     }
     async webSocketClose(ws) {
+        try { ws.close(1000); } catch (e) { /* closed both ways already */ }          // unless it is answered, a phone that hangs up waits for the other end
         const { seat, old } = ws.deserializeAttachment() || {};
         if (old || seat === undefined || this.ctx.getWebSockets(String(seat)).some(q => q !== ws && q.readyState === 1)) return;
         this.room.leave(seat, Date.now());

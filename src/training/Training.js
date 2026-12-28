@@ -37,6 +37,7 @@ import { Coach } from './Coach.js';
 import { named } from '../net/Cup.js';
 import { Versus } from './Versus.js';
 import { Tourney } from './Tourney.js';
+import { Purse } from './Purse.js';
 import { Mastery } from './Mastery.js';
 import { readSwing, swung, told, usual } from './Swing.js';
 import { blank, homeOf, moveAt, NOTHING, shuffled, tidy } from './Sets.js';
@@ -55,10 +56,11 @@ export class Training {
         const saved = _read();
         this.set = Object.fromEntries(Object.entries(CHOICES).map(([k, all]) => [k, all.includes(saved.set?.[k]) ? saved.set[k] : all[0]]));
         this.results = saved.results || {}; this.cups = { played: +saved.cups?.played || 0, won: +saved.cups?.won || 0, best: +saved.cups?.best || 0, name: named(saved.cups?.name) };       // tournaments (Tourney.js)
+        this.purse = new Purse(saved.purse, () => this.keep());
         this.mastery = new Mastery(saved.mastery);
         this.sets = Array.from({ length: SETS.n }, (_, i) => tidy(saved.sets?.[i] || (i ? blank() : { mix: this.set.element })));
         this.slot = this.sets[saved.slot] ? saved.slot : 0;
-        this.look = fighter(saved.look);                      // your fighter (MyLook.js), or null: as the story has them
+        this.look = this.purse.mine(fighter(saved.look));                      // your fighter (MyLook.js), or null: as the story has them
         this.mine = usual(saved.mine);                        // how fast this thumb usually is (Swing.js)
         this.centre = { x: 0, z: 0 };
         if (this.look) redress(g.player.rig, npcModel(fighterLook(this.look)));
@@ -559,7 +561,7 @@ export class Training {
         if (this.live && !by.net) { this.versus.bent({ x: 0, y: 0, on: false }, by); if (how !== 'done') this.versus.greatEnd(null, by); }
         if (!by.hero) return;
         this.thumb = null;
-        if (how === 'done') { if (G.spent.size) this.tally.landed++; this.coach?.did('great'); } else { this.panel.say(how === 'met' ? 'They met, and yours is gone' : 'Lost hold of it', G.el, G.D.name); }
+        if (how === 'done') { if (G.spent.size) { this.tally.landed++; this.cup?.feat('great'); } this.coach?.did('great'); } else { this.panel.say(how === 'met' ? 'They met, and yours is gone' : 'Lost hold of it', G.el, G.D.name); }
     }
     // ---- carried by it (Ride.js) ------------------------------------------------------------------------------
 
@@ -649,7 +651,7 @@ export class Training {
     }
     /** Crystals broke in somebody. */
     onCrack(by, to, n) { if (by.hero) { this.panel.combo(n > 1 ? `${GEMS.name} \u00d7${n}` : GEMS.name, ['crystal']); this.coach?.did('combo', GEMS.name); } }
-    onCombo(name, by, to, els) { this.combo = name; if (by.hero) { this.panel.combo(name, els); this.coach?.did('combo', name); } }
+    onCombo(name, by, to, els) { this.combo = name; if (by.hero) { this.cup?.feat('joined'); if (!this.cup?.ended || !this.cup.fighting) this.panel.combo(name, els); this.coach?.did('combo', name); } }
     /** What `what` was coming down on, or at, `f` was stopped by `name`. */
     onBlock(f, name, what, above) { this.onRead(f); if (this.open(f, 'block')) f.counterT = MASTERY.block.secs; if (f.hero) this.deed('block'); if (f.hero) { this.blocked = { name, what: what?.name, above }; if (above) { this.panel.say('Blocked!', what?.el, what?.name); this.coach?.did('block', name); } } }
     onMeet(f, mv, done) { this.onRead(f); this._answered(f); if (f.hero) { this.panel.say(done ? 'Stopped in the air!' : 'Weakened', mv.el, mv.name); this.coach?.did('meet'); } }
@@ -663,7 +665,7 @@ export class Training {
         if (f.hero) { this.panel.read(); if (how === 'broke') this.sound('chime'); }
     }
     onLost(f, mv) { if (this.live && !f.net) this.versus.lost(f); this.panel[f.hero ? 'say' : 'lost']?.(f.hero ? 'Knocked out of it' : f, mv.el, mv.name); }
-    onTurn(f, s) { if (this.live && !f.net) this.versus.turned(s, f); if (f.hero) this.panel.say('Sent back!', 'air'); }
+    onTurn(f, s) { if (this.live && !f.net) this.versus.turned(s, f); if (f.hero) { this.panel.say('Sent back!', 'air'); this.cup?.feat('turned'); } }
     /** An enemy's shot answered: `how` in words. */
     _answered(f) { if (this.open(f, 'answer')) f.quickT = MASTERY.answer.secs; if (f.hero) this.deed('answer'); }
     onAnswer(f, how, el) { this.onRead(f); this._answered(f); if (f.hero) { this.coach?.did('answer', how); this.panel.say(how[0].toUpperCase() + how.slice(1) + '!', el); this.sound('chime'); } }
@@ -814,4 +816,4 @@ const _side = pts => pts.at(-1).x < pts[0].x ? -1 : 1;
 const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !mv.hides && !mv.away && !(mv.kind === 'leap' && !mv.then && !mv.under);
 
 export function _read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ cups: t.cups, set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list, element: t.sets[t.slot].mix } : t.set, results: t.results, sets: t.sets, slot: t.slot, mastery: t.mastery.n, mine: t.mine, look: t.look })); } catch (e) { /* private mode: this visit only */ } }
+function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ cups: t.cups, purse: t.purse.save(), set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list, element: t.sets[t.slot].mix } : t.set, results: t.results, sets: t.sets, slot: t.slot, mastery: t.mastery.n, mine: t.mine, look: t.look })); } catch (e) { /* private mode: this visit only */ } }

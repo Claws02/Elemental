@@ -142,7 +142,7 @@ const W = 852, H = 393;
         await setup({}); await ev(() => __EL.lab.next());
         await names();
         const four = [];
-        for (const m of ['tap', 'up', 'side', 'down', 'circle', 'down']) { await idle(); await draw(m); await ev(() => __W(350)); four.push(...await names()); }
+        for (const m of ['tap', 'up', 'side', 'down', 'circle', 'down']) { await idle(); await draw(m, { quick: true }); await ev(() => __W(350)); four.push(...await names()); }
         check(four.join() === 'Fireball,Boulder,Water Whip,Waterfall,Whirlwind,Downburst', `tap, swipe up, swipe sideways, circle: fire, earth, water, air; and down is whichever you used last (${four})`);
         const holds = {};
         // (Up is a ride with all four: part 19. Earth's own hold is asked for with Earth alone.)

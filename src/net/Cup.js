@@ -9,8 +9,8 @@
 //   stage 3   the last chance: the four with one of each, two duels for the last two places
 //   stage 4   the final: all four at once, until one is left
 //
-// Alone, it runs on your own phone (training/Tourney.js). With friends it is to run on the server, with this very
-// file (not there yet: data/cup.js FRIENDS), and it knows nothing of either: messages in,
+// Alone, it runs on your own phone (training/Tourney.js). With friends it runs on the server, which has this very
+// file (server/src/cup.js; qa/unit.mjs checks that they are the same), and it knows nothing of either: messages in,
 // messages out, like Room (server/src/room.js). Places nobody took are the computer's (data/cup.js CAST), and so is
 // the place of anyone who goes away, until they come back.
 //
@@ -18,7 +18,7 @@
 // phone, the bout's `owner`, which speaks for it the same way. Two of the computer's against each other in a duel
 // are not fought anywhere: how good each is decides it, with some luck. A final always is, if anybody is here to see.
 //
-//   from a player   { k: 'pick', els, look, name, ready } · { k: 'start', skill } · { k: 'down', bout, seat, by } · { k: 'claim' }
+//   from a player   { k: 'pick', els, look, name, ready } · { k: 'start', skill, rule } · { k: 'down', bout, seat, by } · { k: 'claim' }
 //                   { k: 'again' } · { k: 'bye' } · { k: 'here' } · { m: [[seat, target, …], …] }
 //   to a player     { k: 'cup', you, … } all of it, whenever any of it changes · { s: from, m: … } what somebody in the bout, or running it, does
 // ============================================================
@@ -32,7 +32,7 @@ export const CUP = {
     odds: 0.2,                  // how much one step better is worth, of two that are not fought
     name: 14,                   // letters
 };
-const ELEMENTS = ['fire', 'earth', 'water', 'air'], SKILLS = ['easy', 'normal', 'hard'];
+const ELEMENTS = ['fire', 'earth', 'water', 'air'], SKILLS = ['easy', 'normal', 'hard'], RULES = ['open', 'single', 'narrow', 'glass', 'great', 'masters'];      // (data/purse.js CUPS)
 
 /** What somebody calls themselves, made safe to show: letters, figures, a space, a dash. */
 export const named = s => typeof s === 'string' ? s.replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, CUP.name) : '';
@@ -41,10 +41,10 @@ export class Cup {
     /** `out(seat, message)` sends; `was`: what `keep()` gave; `rand`: for the tests. */
     constructor(out, was = null, rand = Math.random) {
         this.out = out; this.rand = rand;
-        Object.assign(this, { phase: 'lobby', stage: 0, skill: 'normal', since: 0, seats: Array(CUP.seats).fill(null), bouts: [], done: [], n: 0 }, was || {});
+        Object.assign(this, { phase: 'lobby', stage: 0, skill: 'normal', rule: 'open', since: 0, seats: Array(CUP.seats).fill(null), bouts: [], done: [], n: 0 }, was || {});
         this.heard = Array(CUP.seats).fill(0);
     }
-    keep() { const { phase, stage, skill, since, seats, bouts, done, n } = this; return { phase, stage, skill, since, seats, bouts, done, n }; }
+    keep() { const { phase, stage, skill, rule, since, seats, bouts, done, n } = this; return { phase, stage, skill, rule, since, seats, bouts, done, n }; }
 
     // ---- who is here -----------------------------------------------------------------------------------------
 
@@ -86,7 +86,7 @@ export class Cup {
                 p.ready = !!q.ready;
                 this._begun(now); this.tell(); return true;
             }
-            case 'start': if (this.phase !== 'lobby' || s !== this.host) return false; this._start(SKILLS.includes(q.skill) ? q.skill : 'normal', now); this.tell(); return true;
+            case 'start': if (this.phase !== 'lobby' || s !== this.host) return false; this._start(SKILLS.includes(q.skill) ? q.skill : 'normal', now, RULES.includes(q.rule) ? q.rule : 'open'); this.tell(); return true;
             case 'down': return this._down(s, q, now);
             case 'claim': return this._claim(now);
             case 'again': if (this.phase !== 'over') return false; this._again(); this.tell(); return true;
@@ -100,18 +100,18 @@ export class Cup {
     /** All of it, to everybody: small, and nothing can be missed. */
     tell() {
         // (`age`: s since this began; no two phones' clocks agree)
-        const all = { k: 'cup', age: Math.max(0, Math.round((this.at - this.since) / 100) / 10), phase: this.phase, stage: this.stage, skill: this.skill, host: this.host, bouts: this.bouts, done: this.done,
+        const all = { k: 'cup', age: Math.max(0, Math.round((this.at - this.since) / 100) / 10), phase: this.phase, stage: this.stage, skill: this.skill, rule: this.rule, host: this.host, bouts: this.bouts, done: this.done,
             seats: this.seats.map((p, i) => p && { name: p.name, els: p.els, look: p.look, ready: p.ready, here: this.here(i), bot: !p.token, auto: !!p.auto, wins: p.wins, losses: p.losses, place: p.place, who: p.who }) };
         for (const s of this.people) this.out(s, { ...all, you: s, token: this.seats[s].token });
     }
 
     // ---- how it goes ------------------------------------------------------------------------------------------------
 
-    _start(skill, now) {
-        this.skill = skill; this.stage = 0; this.done = []; this.n = 0;
+    _start(skill, now, rule = 'open') {
+        this.skill = skill; this.rule = rule; this.stage = 0; this.done = []; this.n = 0;
         // Who fills the empty places: some of each, and never the same one twice.
         const free = [...CUP.cast].map((g, i) => i), take = g => { const all = free.filter(i => +CUP.cast[i] === g), pick = (all.length ? all : free)[Math.floor(this.rand() * (all.length || free.length))]; free.splice(free.indexOf(pick), 1); return pick; };
-        let k = 0; const wants = [0, 1, 2, 1, 0, 1, 2, 1];
+        let k = 0; const wants = rule === 'masters' ? [2, 2, 2, 2, 1, 1, 1, 1] : [0, 1, 2, 1, 0, 1, 2, 1];
         for (let i = 0; i < CUP.seats; i++) {
             this.seats[i] ||= { token: '', name: '', els: [...ELEMENTS], look: null, gone: 0, left: false };
             Object.assign(this.seats[i], { ready: false, wins: 0, losses: 0, place: 0, auto: false }); this.seats[i].who = take(this.seats[i].token ? 1 : wants[k++]);

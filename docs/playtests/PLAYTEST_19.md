@@ -17,5 +17,10 @@ Title → Tournament → Begin. Play one to the end, whatever happens.
 - Do you remember any of them by name, and how they fought? ___
 - When you were out, did you watch, or enter again? ___
 
-**4. The one question.**
+**4. What it is worth.**
+- What did you want to buy first? Did you? ___
+- Which cup did you play second, and why? ___
+- Was there anything you did in a fight only because it pays? Did it make the fight better or worse? ___
+
+**5. The one question.**
 - Did you press *Again*? Why, or why not? ___

@@ -6,9 +6,11 @@
 //   out      lose twice and you are out, and may watch: a final really fought by the computer's four, with nothing done here
 //   final    four at once: each for themselves, a prize for whoever brings one down, the ring that closes, and what it does outside it
 //   length   duels and finals fought by the computer: how long they last, and that nobody's place in the ring wins it
+//   purse    what it is worth: coins for what you did, a cup's medal, somebody beaten for the first time; tried on, bought, worn, kept (D-057)
+//   cups     each cup's one rule holds in a fight
 //   cost     what four of them take of a frame, on a processor four times slower
 //
-// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/tourney.js [solo out final length cost]   (none named: all; SHOTS=1: pictures in qa/shots)
+// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/tourney.js [solo out final length purse cups cost]   (none named: all; SHOTS=1: pictures in qa/shots)
 // ============================================================
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
@@ -68,7 +70,7 @@ function clock() {
         await P.press('Enter the final'); await P.go(); await P.page.waitForTimeout(600); await P.shot('final');
         await P.beat(); await P.page.waitForTimeout(1800); await P.shot('champion'); await P.board(); v = await P.view(); said.push(await P.text()); await P.shot('over');
         const kept = await P.ev(() => ({ ...__EL.lab.cups }));
-        check(v.view === 'over' && v.place === 1 && /champion/i.test(said.at(-1)) && kept.played === 1 && kept.won === 1 && kept.best === 1, `the last one standing is the champion, and it is kept (${js([v.place, kept])})`);
+        check(v.view === 'over' && v.place === 1 && /Open Cup is yours/.test(said.at(-1)) && kept.played === 1 && kept.won === 1 && kept.best === 1, `the last one standing is the champion, and it is kept (${js([v.place, kept])})`);
         check(said.every(plain), `every screen reads as words (${said.filter(t => !plain(t)).map(t => t.match(/.{0,30}(false|undefined|null|NaN|Player \d).{0,20}/)?.[0]).join(' | ')})`);
         await P.press('Again'); await P.until(() => __EL.lab.cup.S?.stage === 1); v = await P.view(); check(v.stage === 1 && v.wins === 0, 'again: a new draw, from nothing');
         await P.press('Leave'); await P.page.waitForTimeout(300); if (await P.ev(() => __EL.lab.cup.on)) await P.press('Leave');
@@ -83,7 +85,7 @@ function clock() {
     if (want('out')) {
         const P = await open('&scene=training&cup'); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await P.press('Begin'); await P.board();
         for (let i = 0; i < 2; i++) { await P.press('Fight '); await P.go(); await P.fall(); await P.board(); }
-        let v = await P.view(); check(v.losses === 2 && v.place > 4, `two lost: out, and told which place (${v.place})`); await P.shot('out');
+        let v = await P.view(); const took = await P.ev(() => [__EL.lab.purse.coins, document.querySelector('.tr-cup .tr-next').textContent]); check(v.losses === 2 && v.place > 4 && took[0] >= 10 && took[1].includes(`${took[0]} coins`), `two lost: out, told which place, and not with empty hands (${v.place}: ${took[1]})`); await P.shot('out');
         for (let i = 0; i < 3 && (v = await P.view()).stage < 4; i++) { await P.press('Watch').catch(() => {}); await P.board(); }
         await P.press('Watch the final'); await P.go();
         const seen = await P.ev(() => { const L = __EL.lab; return { n: L.fighters.filter(f => !f.hero && f.alive).length, out: L.hero.out, eye: !!L.eye }; }); await P.shot('watch');
@@ -141,6 +143,41 @@ function clock() {
         check(mid(D) >= 20 && mid(D) <= 75, `a duel takes about ${mid(D)} s (${js(D.map(q => q[0]))})`);
         check(mid(F) >= 40 && mid(F) <= 100 && F.every(q => q[0] < 115), `the final about ${mid(F)} s (${js(F.map(q => q[0]))})`);
         await P.page.close();
+    }
+
+    if (want('purse')) {
+        const P = await open('&scene=training&cup'); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await P.shot('cups');
+        const home = await P.ev(() => ({ cups: [...document.querySelectorAll('.tr-cupof')].map(b => b.textContent), coins: document.querySelector('.tr-coins').textContent, high: document.querySelector('.tr-cup .panel').scrollHeight }));
+        await P.press('Masters'); const shut = await P.ev(() => [...document.querySelectorAll('.tr-cup .tr-foot button')].at(-1).disabled); await P.press('Glass Cup');
+        check(home.cups.length === 6 && home.coins === '0' && shut, `six cups, no coins yet, and the last cup shut until three are won (${js(home)})`);
+        await P.press('Begin'); await P.board(); const foe = await P.ev(() => { const c = __EL.lab.cup, S = c.S, b = S.bouts.find(b => b.seats.includes(S.you)); return c.entrant(b.seats.find(i => i !== S.you)).name; });
+        await P.press('Fight '); await P.go(); await P.ev(() => __EL.lab.onTurn(__EL.lab.hero, {})); await P.beat(); await P.board();
+        const one = await P.ev(() => ({ coins: __EL.lab.purse.coins, gains: __EL.lab.cup.gains.map(g => `${g.what} ${g.coins}`), foes: __EL.lab.purse.foes, kept: JSON.parse(localStorage.getItem('elemental.training')).purse.coins }));
+        check(one.gains.includes('Duels won 20') && one.gains.includes(`First win over ${foe} 25`) && one.gains.includes('Sent one back 10') && one.gains.some(g => /scratch/.test(g)) && one.coins === one.kept && one.foes[foe][0] === 1, `a duel won pays at once, for what you did in it, and is kept (${js(one)})`);
+        await P.press('Fight '); await P.go(); await P.beat(); await P.board(); while ((await P.view()).stage < 4) { await P.press('Watch').catch(() => {}); await P.board(); await P.page.waitForTimeout(200); }
+        await P.press('Enter the final'); await P.go(); await P.beat(); await P.board(); await P.page.waitForTimeout(700); await P.shot('worth');
+        const over = await P.ev(() => ({ text: document.querySelector('.tr-cup').textContent, sum: __EL.lab.cup.gains.reduce((s, g) => s + g.coins, 0), coins: __EL.lab.purse.coins, shelf: __EL.lab.purse.shelf.glass }));
+        check(over.shelf === 2 && over.coins === over.sum && over.sum >= 200 && over.sum <= 450 && plain(over.text) && /Glass Cup is yours, in silver/.test(over.text) && over.text.includes(String(over.sum)), `the cup is yours, in silver, and every coin is accounted for (${over.sum}: ${over.text.slice(over.text.indexOf('Coins'), over.text.indexOf('Coins') + 260)})`);
+        // Tried on, bought, worn.
+        await P.page.click('.tr-cup .tr-coins'); await P.until(() => !!document.querySelector('.tr-look.on')); const tap = s => P.page.tap(`.tr-look.on ${s}`, { timeout: 20000 });
+        await tap('[data-wear="head.9"]'); await P.page.waitForTimeout(500); const dear = await P.ev(() => ({ till: document.querySelector('.tr-till').textContent, off: document.querySelector('.tr-till .primary').disabled, worn: __EL.lab.look })); await P.shot('try');
+        await tap('[data-wear="head.10"]'); const crown = await P.ev(() => document.querySelector('.tr-till').textContent); await tap('.tr-till button'); await tap('[data-wear="head.6"]'); await tap('.tr-till .primary');
+        const got = await P.ev(() => ({ coins: __EL.lab.purse.coins, head: __EL.lab.look?.[4], till: !!document.querySelector('.tr-till'), kept: JSON.parse(localStorage.getItem('elemental.training')).purse.had })); await P.shot('bought');
+        check(dear.off && !dear.worn && /450/.test(dear.till) && /Masters/.test(crown) && got.coins === over.coins - 120 && got.head === 6 && !got.till && got.kept.includes('head.6'), `what isn't yours is tried on, not worn; bought, it is (${js([dear, got])})`);
+        await tap('.tr-back'); await P.press('Leave'); await P.until(() => !__EL.lab.cup.on); await P.ev(() => __EL.lab.tourney()); await P.press('Rivals'); await P.page.waitForTimeout(1500); await P.shot('foes'); const foes = await P.ev(() => ({ n: document.querySelectorAll('.tr-foes .tr-who1').length, met: document.querySelectorAll('.tr-foes .tr-who1:not(.unmet)').length }));
+        check(foes.n === 14 && foes.met >= 2, `fourteen rivals, and who you have beaten (${js(foes)})`); await P.page.close();
+        const Q = await open('&scene=training&cup', { width: 390, height: 844 }); await Q.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await Q.shot('tall-cups'); await Q.page.tap('.tr-cup .tr-coins'); await Q.page.waitForTimeout(700); await Q.page.tap('[data-wear="face.6"]'); await Q.page.waitForTimeout(400); await Q.shot('tall-try'); await Q.page.tap('.tr-look .tr-back'); check(await Q.ev(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.tr-cup.on button')].every(b => !b.offsetParent || b.getBoundingClientRect().height >= 43.5)), 'held upright it fits'); await Q.page.close();
+    }
+
+    if (want('cups')) {
+        const P = await bouts(), rule = r => P.ev(async r => {
+            const L = __EL.lab, c = L.cup, hear = c._hear; bout([0, 11, 13, 4], true); const S = { ...c.S, rule: r, bouts: [{ ...c.S.bouts[0], id: 7 }] }; c._reset(); clearTimeout(c.T); c.local = { message() {} }; c.send = () => {}; c._hear(S); await begin();
+            const b = L.fighters.find(f => !f.hero), out = { mix: L.set.element, els: L.fighters.filter(f => !f.hero).map(f => c.seatOf(f.seat).els.length), will: L.fighters.map(f => +(f.will || 0).toFixed(2)), hp: b.c.maxHp, dmg: b.dmgK }; for (let i = 0; i < 90; i++) await tick(); out.r = +Math.min(99, c.wall.r).toFixed(0); return out;
+        }, r);
+        const U = await rule('open'), one = await rule('single'), glass = await rule('glass'), great = await rule('great'), narrow = await rule('narrow');
+        check(U.r === 99 && U.will.every(w => w < 0.5) && one.els.every(n => n === 1) && ['fire', 'earth', 'water', 'air'].includes(one.mix), `Single: one element each (${js([U.els, one.els, one.mix])})`);
+        check(Math.abs(glass.hp / U.hp - 0.5) < 0.02 && Math.abs(glass.dmg / U.dmg - 2) < 0.02, `Glass: twice as much, both ways (${js([U.hp, glass.hp, U.dmg, glass.dmg])})`);
+        check(great.will.every(w => w >= 1) && narrow.r < 23, `Great: everybody begins with one; Narrow: the ring is closing at once (${js([great.will, narrow.r])})`); await P.page.close();
     }
 
     if (want('cost')) {
