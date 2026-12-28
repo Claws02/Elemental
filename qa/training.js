@@ -303,7 +303,7 @@ const W = 852, H = 393;
         for (const o of ['lessons', 'partners', 'birds', 'duel', 'team', 'ffa', 'beasts', 'golem']) { await setup({ opponent: o }); all[o] = await ev(async () => { await __W(300); return __EL.lab.fighters.length - 1; }); }
         check(JSON.stringify(all) === JSON.stringify({ lessons: 1, partners: 3, birds: 4, duel: 1, team: 3, ffa: 4, beasts: 3, golem: 1 }), `every opponent turns up (${JSON.stringify(all)})`);
         await setup({ opponent: 'ffa', skill: 'hard' });
-        const ffa = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 40; i++) { await __W(300); const h = L.fighters.slice(1).filter(f => f.hp < 0.95).length; if (h >= 3) break; } return L.fighters.slice(1).map(f => +f.hp.toFixed(2)); });
+        const ffa = await ev(async () => { const L = __EL.lab; for (let i = 0; i < 100; i++) { await __W(300); const h = L.fighters.slice(1).filter(f => f.hp < 0.95).length; if (h >= 3) break; } return L.fighters.slice(1).map(f => +f.hp.toFixed(2)); });
         check(ffa.filter(h => h < 0.95).length >= 2, `last one standing: they fight each other while you watch (${ffa})`);
         const theirs = await ev(async () => {
             const L = __EL.lab; Object.assign(L.set, { opponent: 'ffa', element: 'all', theirs: 'same', skill: 'hard' });

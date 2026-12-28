@@ -147,12 +147,12 @@ export class Board {
         return [this._homeHead(), cups, how, this._yours(), this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), Object.assign(btn('Begin', '', () => T.alone(), 'primary'), { disabled: shut }))];
     }
     _record(S, T) {
-        const A = T.a, C = A.cups, R = A.record, P = A.purse, tiles = el('div', 'tr-tiles'), cups = el('div', 'tr-cups'), fought = Object.values(P.foes).reduce(([w, l], [a, b]) => [w + a, l + b], [0, 0]), of = (w, l) => w + l ? `${Math.round(w / (w + l) * 100)}% of ${w + l}` : 'none yet';
-        const tile = (n, what, sub) => { const d = el('div', 'tr-tile'); d.append(el('b', '', String(n)), el('span', '', what), el('small', '', sub)); tiles.append(d); };
+        const A = T.a, C = A.cups, R = A.record, P = A.purse, tiles = el('div', 'tr-sums'), cups = el('div', 'tr-cups'), fought = Object.values(P.foes).reduce(([w, l], [a, b]) => [w + a, l + b], [0, 0]), of = (w, l) => w + l ? `${Math.round(w / (w + l) * 100)}% of ${w + l}` : 'none yet';
+        const tile = (n, what, sub) => { const d = el('div', 'tr-sum'); d.append(el('b', '', String(n)), el('span', '', what), el('small', '', sub)); tiles.append(d); };
         tile(C.won, C.won === 1 ? 'tournament won' : 'tournaments won', C.played ? `of ${C.played}, ${R.finals} in the final` : 'none played yet');
         tile(C.climb.best, 'highest floor', C.climb.runs ? `${C.climb.runs} ${C.climb.runs === 1 ? 'climb' : 'climbs'}` : 'not climbed yet');
         tile(fought[0], 'wins over rivals', of(...fought)); tile(R.streak, 'fights won in a row', R.run ? `${R.run} now` : 'at best');
-        if (R.online[0] + R.online[1]) tile(R.online[0], 'online duels won', of(...R.online));
+        if (R.online[0] + R.online[1]) tile(R.online[0], R.online[0] === 1 ? 'online duel won' : 'online duels won', of(...R.online));
         for (const [k, c] of Object.entries(CUPS)) { const m = P.shelf[k], d = el('div', `tr-cupof m${m}`); d.innerHTML = icon('cup'); d.append(el('span', '', c.name.replace(' Cup', '')), el('small', '', R.by[k] > 1 ? `${MEDAL[m] || 'won'} \u00d7${R.by[k]}` : m ? MEDAL[m] : 'not yet')); cups.append(d); }
         const last = el('div', 'tr-last'); for (const q of R.last.slice(0, 8)) { const d = el('div', `tr-lastof${q.place === 1 ? ' won' : ''}`); d.append(el('b', '', q.floor ? `Floor ${q.floor}` : PLACES[q.place]), el('span', '', q.floor ? 'The Climb' : `${CUPS[q.cup].name}, ${q.friends ? 'with friends' : (SKILL[q.skill] || SKILL.normal).name.toLowerCase()}`), el('small', '', when(q.day))); last.append(d); }
         const friends = Object.entries(R.friends).sort((a, b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]), them = el('div', 'tr-last'); for (const [name, [w, l]] of friends) { const d = el('div', 'tr-lastof'); d.append(el('b', '', name), el('span', '', `${w} won, ${l} lost`)); them.append(d); }
