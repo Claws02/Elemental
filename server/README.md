@@ -28,7 +28,11 @@ If you publish the game from another address, add it to `ORIGINS` in `wrangler.t
 
 ## The cap
 
-`CAP` in `src/rules.js` counts what each day has used and stops **new** rooms at 70% of the free plan's daily limits (100,000 requests, 13,000 GB-s; midnight UTC resets it). Duels under way finish. Players see "That's all the online duels for today", and the bots still work. By our estimate that is around 15 hours of duels a day. `/status` shows today's use.
+`CAP` in `src/rules.js` counts what each day has used and stops **new** rooms at 70% of the free plan's daily limits (100,000 requests, 13,000 GB-s; midnight UTC resets it). Duels under way finish. Players see "That's all the online duels for today", and the bots still work. What runs out first is time with a room open: 9,000 GB-s is 19.5 hours of it a day, all rooms added up. That is about 115 tournaments of ten minutes, with up to eight people in each, or about 230 duels of five. How many play at once doesn't matter, only the day's total. `/status` shows today's use.
+
+It is a careful count. Cloudflare doesn't charge for a room that waits between messages, and ours does: on Dec 28 a whole tournament and a long duel between two browsers came to 0.9 GB-s by Cloudflare's own measure, and 1,800 messages.
+
+The day's allowance is the whole account's: CLAWGames' relay, StudioR and anything else there use the same 100,000 requests. Past it, on the free plan, things fail until midnight UTC; nothing is billed. The game itself is on GitHub Pages, free for a public repository, with a soft limit of 100 GB a month: about 90,000 first visits, at 1.1 MB each. Playing alone uses no server at all.
 
 If you ever move to a paid plan, the cap still holds until you raise those numbers.
 

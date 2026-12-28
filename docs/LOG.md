@@ -3,6 +3,15 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-28 · Your record
+
+- **Asked:** "something to track wins and such? It should be displayed on our Home Screen or a tournament Home Screen."
+- **Did:** a line on the title and on the tournament's first screen, and a page behind it (D-059).
+- **Mended:** two tournaments in a row counted as one; one lost and watched to the end counted as two.
+- **Verified:** `unit`, `tourney:record` (new): two won in a row, one lost and watched, closed and opened again.
+- **Asked too:** what it costs to host, and for how many. `server/README.md`, The cap.
+- **Not verified:** a real phone.
+
 ## 2026-12-28 · The server knows tournaments
 
 - **Did:** Caleb said yes to the upload; `server/src` went to the Worker `elemental-online`, checked letter for letter before and after.

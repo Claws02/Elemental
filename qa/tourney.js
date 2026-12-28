@@ -8,10 +8,11 @@
 //   length   duels and finals fought by the computer: how long they last, and that nobody's place in the ring wins it
 //   purse    what it is worth: coins for what you did, a cup's medal, somebody beaten for the first time; tried on, bought, worn, kept (D-057)
 //   cups     each cup's one rule holds in a fight
+//   record   what you have won: every tournament counted once, however many in a row, and shown on the title and the first screen (D-059)
 //   climb    one life, floor after floor: your health goes with you, two on one side, left and gone on with, and how far you got is kept (D-058)
 //   cost     what four of them take of a frame, on a processor four times slower
 //
-// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/tourney.js [solo out final length purse cups climb cost]   (none named: all; SHOTS=1: pictures in qa/shots)
+// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/tourney.js [solo out final length purse cups record climb cost]   (none named: all; SHOTS=1: pictures in qa/shots)
 // ============================================================
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
@@ -165,7 +166,7 @@ function clock() {
         await tap('[data-wear="head.10"]'); const crown = await P.ev(() => document.querySelector('.tr-till').textContent); await tap('.tr-till button'); await tap('[data-wear="head.6"]'); await tap('.tr-till .primary');
         const got = await P.ev(() => ({ coins: __EL.lab.purse.coins, head: __EL.lab.look?.[4], till: !!document.querySelector('.tr-till'), kept: JSON.parse(localStorage.getItem('elemental.training')).purse.had })); await P.shot('bought');
         check(dear.off && !dear.worn && /450/.test(dear.till) && /Masters/.test(crown) && got.coins === over.coins - 120 && got.head === 6 && !got.till && got.kept.includes('head.6'), `what isn't yours is tried on, not worn; bought, it is (${js([dear, got])})`);
-        await tap('.tr-back'); await P.press('Leave'); await P.until(() => !__EL.lab.cup.on); await P.ev(() => __EL.lab.tourney()); await P.press('Rivals'); await P.page.waitForTimeout(1500); await P.shot('foes'); const foes = await P.ev(() => ({ n: document.querySelectorAll('.tr-foes .tr-who1').length, met: document.querySelectorAll('.tr-foes .tr-who1:not(.unmet)').length }));
+        await tap('.tr-back'); await P.press('Leave'); await P.until(() => !__EL.lab.cup.on); await P.ev(() => __EL.lab.tourney()); await P.page.click('.tr-cup .tr-mark'); await P.press('Rivals'); await P.page.waitForTimeout(1500); await P.shot('foes'); const foes = await P.ev(() => ({ n: document.querySelectorAll('.tr-foes .tr-who1').length, met: document.querySelectorAll('.tr-foes .tr-who1:not(.unmet)').length }));
         check(foes.n === 14 && foes.met >= 2, `fourteen rivals, and who you have beaten (${js(foes)})`); await P.page.close();
         const Q = await open('&scene=training&cup', { width: 390, height: 844 }); await Q.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await Q.shot('tall-cups'); await Q.page.tap('.tr-cup .tr-coins'); await Q.page.waitForTimeout(700); await Q.page.tap('[data-wear="face.6"]'); await Q.page.waitForTimeout(400); await Q.shot('tall-try'); await Q.page.tap('.tr-look .tr-back'); check(await Q.ev(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.tr-cup.on button')].every(b => !b.offsetParent || b.getBoundingClientRect().height >= 43.5)), 'held upright it fits'); await Q.page.close();
     }
@@ -179,6 +180,26 @@ function clock() {
         check(U.r === 99 && U.will.every(w => w < 0.5) && one.els.every(n => n === 1) && ['fire', 'earth', 'water', 'air'].includes(one.mix), `Single: one element each (${js([U.els, one.els, one.mix])})`);
         check(Math.abs(glass.hp / U.hp - 0.5) < 0.02 && Math.abs(glass.dmg / U.dmg - 2) < 0.02, `Glass: twice as much, both ways (${js([U.hp, glass.hp, U.dmg, glass.dmg])})`);
         check(great.will.every(w => w >= 1) && narrow.r < 23, `Great: everybody begins with one; Narrow: the ring is closing at once (${js([great.will, narrow.r])})`); await P.page.close();
+    }
+
+    if (want('record')) {
+        const P = await open('&scene=training&cup'); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); const none = await P.page.textContent('.tr-mark');
+        const fight = async (go, how) => { await P.press(go); await P.go(); await how(); await P.board(); }, on = async () => { for (let i = 0; i < 5 && (await P.view()).stage < 4; i++) { await P.press('Watch').catch(() => {}); await P.board(); await P.page.waitForTimeout(150); } };
+        const win = async () => { for (let i = 0; i < 2; i++) await fight('Fight ', P.beat); await on(); await fight('Enter the final', P.beat); };
+        await P.press('Begin'); await P.board(); await win(); await P.press('Again'); await P.until(() => __EL.lab.cup.S?.stage === 1); await win();
+        const two = await P.ev(() => { const L = __EL.lab; return { played: L.cups.played, won: L.cups.won, by: L.record.by.open, streak: L.record.streak, finals: L.record.finals, last: L.record.last.length }; });
+        check(none === 'Your record' && two.played === 2 && two.won === 2 && two.by === 2 && two.streak === 6 && two.finals === 2 && two.last === 2, `two tournaments won, one after the other, are two, and six fights in a row (${js(two)})`);
+        await P.press('Again'); await P.until(() => __EL.lab.cup.S?.stage === 1); for (let i = 0; i < 2; i++) await fight('Fight ', P.fall); await on(); await P.press('Watch the final'); await P.go(); await P.beat(); await P.until(() => __EL.lab.cup.board.view === 'over', null, 30000);
+        const three = await P.ev(() => { const L = __EL.lab; return { played: L.cups.played, won: L.cups.won, run: L.record.run, streak: L.record.streak, last: L.record.last[0] }; }); check(three.played === 3 && three.won === 2 && three.run === 0 && three.streak === 6 && three.last.place > 4, `one lost, and its final watched, is one more (${js(three)})`);
+        // Something against friends, a duel online, a climb: as they would have been kept.
+        await P.ev(() => { const L = __EL.lab, R = L.record; for (const w of [1, 1, 0]) R.fight(!!w, 'Jamie'); R.fight(false, 'Sam'); R.duel(true); R.climb(9); L.cups.climb.best = 9; L.cups.climb.runs = 2; L.keep(); }); await P.press('Leave'); await P.page.waitForTimeout(200); if (await P.ev(() => __EL.lab.cup.on)) await P.press('Leave');
+        await P.page.reload({ waitUntil: 'domcontentloaded' }); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); const mark = await P.page.textContent('.tr-mark'); await P.shot('record-home'); await P.page.click('.tr-mark'); await P.shot('record'); const text = await P.text(), size = () => P.ev(() => ({ wide: document.documentElement.scrollWidth <= innerWidth, small: [...document.querySelectorAll('.tr-cup.on button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).length, cut: [...document.querySelectorAll('.tr-cup.on *')].filter(e => !e.children.length && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent).slice(0, 3) })), land = await size();
+        await P.ev(() => { document.querySelector('.tr-cup .panel').scrollTop = 9999; }); await P.shot('record-2');
+        check(/2 of 3 won.*floor 9/.test(mark) && ['2tournaments won', '9highest floor', '6fights won in a row', '1online duel won', 'Jamie2 won, 1 lost', 'ChampionOpen Cup, normaltoday', 'Floor 9The Climbtoday'].every(s => text.includes(s)) && plain(text) && land.wide && !land.small && !land.cut.length, `the page of it all, after the game was closed and opened (${mark}; ${js(land)}; ${text.slice(0, 420)})`);
+        const saved = await P.ev(() => localStorage.getItem('elemental.training')); await P.page.close();
+        const Q = await open('', { width: 390, height: 844 }); await Q.ev(s => localStorage.setItem('elemental.training', s), saved); await Q.page.reload({ waitUntil: 'domcontentloaded' }); await Q.until(() => !!document.querySelector('#title-menu .ways button')); const title = await Q.page.textContent('#title-menu .ways button'); await Q.shot('tall-title');
+        await Q.page.click('#title-menu button:has-text("Tournament")'); await Q.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await Q.shot('tall-record-home'); await Q.page.click('.tr-mark'); await Q.shot('tall-record'); const fits = await Q.ev(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.tr-cup.on button')].every(b => !b.offsetParent || b.getBoundingClientRect().height >= 43.5));
+        check(/2 of 3 won.*floor 9/.test(title) && fits, `the title says it too, and held upright it fits (${title})`); await Q.page.close();
     }
 
     if (want('climb')) {
