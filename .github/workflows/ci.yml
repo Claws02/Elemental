@@ -91,7 +91,7 @@ jobs:
           - group: 14-online
             probes: online world:1/2 stories:clash,wall,hands tourney:out great:lead
           - group: 15-yard
-            probes: yard training:8,9
+            probes: yard training:8,9 faults
           - group: 16-gate
             probes: gate swing field:boss skyreach core
           - group: 17-stories
