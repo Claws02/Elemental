@@ -15,8 +15,26 @@ jobs:
   static:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      tested: ${{ steps.same.outputs.tested }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # A pull request merged with nothing else in between is, file for file, what its own checks have just passed: the probes would
+      # only say so again, and keep the site from being published and the next pull request from starting for ten minutes.
+      - name: Is this exactly what a pull request's checks were run on?
+        id: same
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tested=false
+          if git rev-parse -q --verify HEAD^2 >/dev/null && [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse HEAD^2^{tree})" ]; then
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$(git rev-parse HEAD^2)&event=pull_request&status=success" --jq .total_count || echo 0)
+            [ "$ok" -gt 0 ] && tested=true
+          fi
+          echo "tested=$tested" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,6 +54,8 @@ jobs:
   # One failing hides none of the others (qa/run.sh). A probe that has grown long: put its parts in different groups. qa/unit.mjs
   # checks that no part is left out. Here: `bash qa/all.sh`.
   probes:
+    needs: static
+    if: needs.static.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -103,4 +123,4 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     steps:
-      - run: test "${{ needs.static.result }}" = success && test "${{ needs.probes.result }}" = success
+      - run: test "${{ needs.static.result }}" = success && { test "${{ needs.probes.result }}" = success || test "${{ needs.static.outputs.tested }}" = true; }
