@@ -55,7 +55,7 @@ export class Training {
         addDuelists();
         const saved = _read();
         this.set = Object.fromEntries(Object.entries(CHOICES).map(([k, all]) => [k, all.includes(saved.set?.[k]) ? saved.set[k] : all[0]]));
-        this.results = saved.results || {}; this.cups = { played: +saved.cups?.played || 0, won: +saved.cups?.won || 0, best: +saved.cups?.best || 0, name: named(saved.cups?.name) };       // tournaments (Tourney.js)
+        this.results = saved.results || {}; this.cups = { played: +saved.cups?.played || 0, won: +saved.cups?.won || 0, best: +saved.cups?.best || 0, name: named(saved.cups?.name), climb: { best: +saved.cups?.climb?.best || 0, runs: +saved.cups?.climb?.runs || 0, run: saved.cups?.climb?.run || null } };       // tournaments (Tourney.js)
         this.purse = new Purse(saved.purse, () => this.keep());
         this.mastery = new Mastery(saved.mastery);
         this.sets = Array.from({ length: SETS.n }, (_, i) => tidy(saved.sets?.[i] || (i ? blank() : { mix: this.set.element })));
