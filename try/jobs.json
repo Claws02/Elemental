@@ -1,1 +1,4 @@
-[{"name":"friends","run":"SHOTS=1 node -r ./qa/thin.js qa/friends.js","pics":true},{"name":"out","run":"node qa/tourney.js out"}]
+[{"name":"friends","run":"SHOTS=1 node -r ./qa/thin.js qa/friends.js","pics":true},
+{"name":"fscreens","run":"sudo apt-get install -y ffmpeg >/dev/null 2>&1; node try/film.cjs screens","pics":true},
+{"name":"fduel","run":"sudo apt-get install -y ffmpeg >/dev/null 2>&1; node try/film.cjs duel","pics":true},
+{"name":"ffinal","run":"sudo apt-get install -y ffmpeg >/dev/null 2>&1; node try/film.cjs final","pics":true}]
