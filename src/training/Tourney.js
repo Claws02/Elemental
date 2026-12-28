@@ -292,13 +292,13 @@ export class Tourney extends Wire {
     // A floor of the climb: what it pays, and how much of your bar comes back.
     _climbed(b, mine, at) {
         const A = this.a, P = A.purse, S = this.S, n = this.climbing.floor, left = A.g.vitals.health; A._last(at);
-        b.out.forEach((i, k) => { if (i && b.by[k] === 0 && P.met(this.seatOf(i).name, true)) this._gain(`First win over ${this.seatOf(i).name}`, COINS.first); });
+        b.out.forEach((i, k) => { if (i && b.by[k] === 0 && P.met(this.seatOf(i).name, true)) this._gain('First win over a rival', COINS.first); });
         if (!mine) { if (b.won > 0) P.met(this.seatOf(b.won).name, false); A.panel.say('Beaten', null, `you reached floor ${n}`, PACE.after); this._keepClimb(S); return; }
         this.ended = false;                                       // (feats count while it lasts)
         if (this.began - left <= (1 - FEATS.whole.share) * 100) this.feat('whole'); if (left > 0 && left <= FEATS.hair.share * 100) this.feat('hair'); if (this.t < FEATS.quick.secs) this.feat('quick'); if (b.seats.some(i => i && +CUP.cast[S.seats[i].who] === 2)) this.feat('upset');
         this.ended = true;
         this._gain('Floors won', coinsAt(n, this.was)); this._keepClimb(S);
-        A.panel.say(`Floor ${n} won`, null, S.climb.hp >= 100 ? 'and you are whole again' : 'and you get some health back', PACE.after); A.sound('chime');
+        A.panel.say(`Floor ${n} won`, null, n % CLIMB.five === 0 ? 'and you are whole again' : S.climb.hp > Math.round(left) ? `${S.climb.hp - Math.round(left)} health back` : '', PACE.after); A.sound('chime');
     }
     _prize(place, S) { if (!place) return; this._gain(place === 1 ? 'Champion' : `Came ${PLACES[place].toLowerCase()}`, COINS.place[place]); this.medal = place === 1 && this.local ? this.a.purse.won(S.rule, S.skill) : null; }
     // Kept on this phone: how many, and the best of them.
