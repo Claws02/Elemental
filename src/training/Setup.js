@@ -113,7 +113,7 @@ export class Setup {
     _options() {
         const t = this.t, S = t.set, live = t.live, cup = !!t.cup?.S, hud = t.g.hud, box = this.menuEl.firstElementChild, items = box.lastElementChild, at = box.scrollTop;
         const flip = (key, name, sub) => { const b = btn(name, sub, () => { t.choose(key, S[key] === 'on' ? 'off' : 'on'); this._options(); }, 'tr-switch'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(S[key] === 'on')); return b; };
-        box.firstElementChild.textContent = this.page === 'moves' ? 'Moves' : cup ? 'Tournament' : live ? 'Online duel' : 'Paused';
+        box.firstElementChild.textContent = this.page === 'moves' ? 'Moves' : cup ? t.cup.climbing ? 'The Climb' : 'Tournament' : live ? 'Online duel' : 'Paused';
         if (this.page === 'moves') items.replaceChildren(btn('Back', '', () => { this.page = ''; this._options(); box.scrollTop = 0; }), ...(live || cup ? [] : [btn('Change my moves', '', () => this.moves(), 'primary')]), this._moves(), label('What you have learned'), this._learned(), note(this._tally()));
         else {
             const power = el('div', 'seg four');
@@ -130,7 +130,7 @@ export class Setup {
                 ...(live || cup ? [] : [flip('hurt', 'I can be hurt', ''), flip('lock', 'Lock on to enemies', 'off: the story\u2019s own controls'), label('How strong moves get'), power]),
                 label('The rest'),
                 ...(live ? [] : [btn('Sound and graphics', '', () => { this.close(); hud.menuOpen(); })]),
-                ...(cup ? [btn('Leave the tournament', live ? 'the computer takes your place' : 'and start another whenever you like', () => { this.close(); t.cup.leave(); })] : live ? [btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); })] : hud.quit ? [btn('Leave the arena', 'back to the title', () => { this.close(); hud.quit(); })] : []));
+                ...(cup ? [btn(t.cup.climbing ? 'Leave the climb' : 'Leave the tournament', live ? 'the computer takes your place' : t.cup.climbing ? 'it waits for you on this floor' : 'and start another whenever you like', () => { this.close(); t.cup.leave(); })] : live ? [btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); })] : hud.quit ? [btn('Leave the arena', 'back to the title', () => { this.close(); hud.quit(); })] : []));
         }
         box.scrollTop = at;
     }
