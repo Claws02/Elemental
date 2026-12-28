@@ -57,10 +57,12 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     for (const p of [a, b]) await p.ev(() => { const L = __EL.lab, S = L.cup.bout.seats, q = S.indexOf(L.cup.you) / S.length * 6.283; L.moves.clear(); __EL.vitals.health = 100; __EL.player.body.position.x = Math.sin(q) * 4.2; __EL.player.body.position.z = Math.cos(q) * 4.2; });
     for (let i = 0; i < 40; i++) { const [p, q] = await Promise.all([where(a), where(b)]); if (Object.keys(p).every(k => q[k] && Math.hypot(p[k][0] - q[k][0], p[k][1] - q[k][1]) < 0.6)) break; await a.page.waitForTimeout(200); }
     const strike = (p, seat) => p.ev(seat => { const L = __EL.lab, t = L.fighters.find(f => f.seat === seat); L.cast(L.hero, 'fire', 'tap', 'still', t); }, seat), hp = (p, seat) => p.ev(seat => { const f = __EL.lab.fighters.find(f => f.seat === seat); return f.hero ? __EL.vitals.health : f.hp * 100; }, seat);
-    const agrees = async seat => { let q; for (let i = 0; i < 40; i++) { q = await Promise.all([hp(a, seat), hp(b, seat)]); if (q[0] < 99 && Math.abs(q[0] - q[1]) < 3) return q; await a.page.waitForTimeout(200); } return [...q, 'never']; };
-    await strike(own, seats.other); let r = await agrees(seats.other); check(r.length === 2, `a fireball from one phone hurts the other, and both agree (${js(r)})`);
+    const agrees = async (seat, tries = 40) => { let q; for (let i = 0; i < tries; i++) { q = await Promise.all([hp(a, seat), hp(b, seat)]); if (q[0] < 99 && Math.abs(q[0] - q[1]) < 3) return q; await a.page.waitForTimeout(200); } return [...q, 'never']; };
+    // One throw may be lost: whoever was just hit can't throw for a moment, and a stone may lie between. Never four.
+    const lands = async (p, seat) => { let r; for (let i = 0; i < 4; i++) { await strike(p, seat); r = await agrees(seat, 15); if (r.length === 2) break; } return r; };
+    let r = await lands(own, seats.other); check(r.length === 2, `a fireball from one phone hurts the other, and both agree (${js(r)})`);
     const bot = await own.ev(() => __EL.lab.fighters.find(f => !f.hero && !f.net).seat);
-    await strike(other, bot); r = await agrees(bot); check(r.length === 2, `and hurts the computer's fighter, whoever runs it, the same on both (${js(r)})`);
+    r = await lands(other, bot); check(r.length === 2, `and hurts the computer's fighter, whoever runs it, the same on both (${js(r)})`);
     // Set going again: twelve seconds of a real fight, and how much is said.
     await own.ev(() => { for (const f of __EL.lab.fighters) if (f.was) f.c.mind = f.was; __said.length = 0; }); await other.ev(() => { __said.length = 0; }); await a.page.waitForTimeout(12000);
     const talk = await Promise.all([a, b].map(p => p.ev(() => { let most = 0; for (let i = 0; i < __said.length; i++) { let n = 0; for (let j = i; j < __said.length && __said[j][0] - __said[i][0] < 1000; j++) n++; most = Math.max(most, n); } return { most, big: Math.max(0, ...__said.map(q => q[1])), n: __said.length }; })));
