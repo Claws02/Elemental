@@ -9,6 +9,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 - **The tournament** (D-056): eight enter, win two duels and you are in a final of four at once. Against the computer. Built; waiting on `playtests/PLAYTEST_19.md`. With friends, up to eight phones, it is live too (server uploaded Dec 28, `server/README.md`) and played by two browsers on the real site; waiting on two real phones.
 - **Coins, cups and rivals** (D-057): a reason to come back, with no battle pass. Built; waiting on `playtests/PLAYTEST_19.md`, question 4.
+- **The iPhone app** (D-060, [`IPHONE_APP.md`](IPHONE_APP.md)): the Xcode project, saves iOS can't clear, a way on after a crash. Built and run in Apple's simulator; never on a phone.
 - **Your record** (D-059): what you have won, on the title, on the tournament's first screen and on a page of its own. Built; waiting on you.
 - **The Climb** (D-058): one life, floor after floor, each a little harder, for as long as you last; it waits for you if you leave. Built; waiting on `playtests/PLAYTEST_19.md`, question 5.
 - **The arena's moves in the story, music, faces, and you on the title** (D-052 to D-055): built. Waiting on `playtests/PLAYTEST_18.md`, and on somebody listening: the music has only been measured.
