@@ -7,7 +7,7 @@ Per task (brief §73): name the subsystem → dependencies → update this list 
 ## Phase 1: technical prototype — "Can manipulating the world actually feel fun?"
 
 - [x] **Create the project.** Web stack, not Unity (see `TECH_ARCHITECTURE.md` §1). *Repo boots in Chromium with no page errors (`qa/smoke.js`).*
-- [ ] **Configure iOS/Android build targets.** `capacitor.config.json` and `scripts/build-web.js` exist and the web build runs; the native projects (`npx cap add ios|android`) are not generated yet, and the app ID `com.claws.elemental` is a placeholder to confirm.
+- [ ] **Configure iOS/Android build targets.** iOS is there (`IPHONE_APP.md`), built and run in the simulator by the *iPhone app* workflow. *Still to do: a real iPhone; Android (`npx cap add android`).*
 - [x] **Configure the input system.** Pointer Events: touch, mouse and pen through one path; WASD at a desk. *Smoke: W moves the hero.*
 - [x] **Create the folder architecture.** `TECH_ARCHITECTURE.md` §3.
 - [x] **Create the Git repository.** `Claws02/Elemental`.

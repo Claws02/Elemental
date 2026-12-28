@@ -46,6 +46,7 @@
     "online": "node qa/online.js",
     "tourney": "node qa/tourney.js",
     "friends": "node qa/friends.js",
+    "faults": "node qa/faults.js",
     "look": "node qa/look.js",
     "bench": "node qa/bench.js",
     "unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON qa/unit.mjs",
@@ -61,6 +62,7 @@
   "dependencies": {
     "@capacitor/core": "^8.5.2",
     "@capacitor/haptics": "^8.0.2",
+    "@capacitor/preferences": "^8.0.0",
     "@capacitor/android": "^8.5.2",
     "@capacitor/ios": "^8.5.2"
   },

@@ -11,7 +11,7 @@
 // Versus.js does the work; this draws where it is and says what was touched.
 // ============================================================
 import { DUEL, NET } from '../data/net.js';
-import { address, newRoom, seat, status } from '../net/Link.js';
+import { address, invite, newRoom, seat, status } from '../net/Link.js';
 import { btn as key, elementPicker, press } from './Setup.js';
 import { setsRow } from './MySet.js';
 import { elementsOf } from './Motions.js';
@@ -89,7 +89,7 @@ export class Lobby {
             },
             joining: () => [note('Going in…'), close],
             lobby: () => {
-                const link = `${location.origin}${location.pathname}?scene=training&join=${V.code}`;
+                const link = invite('join', V.code);
                 return [...(this.why === 'left' ? [note('They left. The room is still open.')] : []), label('Your room'), big(V.code), btn('Send the link', 'they open it, and they\u2019re in', async b => {
                     try { if (navigator.share) await navigator.share({ title: 'Elemental: a duel', url: link }); else { await navigator.clipboard.writeText(link); b.firstChild.textContent = 'Copied'; } } catch (e) { if (e.name !== 'AbortError') b.firstChild.textContent = link; }
                 }, 'primary'), note('Waiting for the other one… Meanwhile:'), mine(), close];

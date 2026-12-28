@@ -1,1 +1,1 @@
-[{"name": "fix", "run": "for i in 1 2 3; do node -r ./qa/thin.js qa/training.js 10 11 2>&1 | grep -E 'FAIL|PASS|last one standing|small phone' | cut -c1-200; done"}, {"name": "record", "run": "SHOTS=1 node qa/tourney.js record | cut -c1-200", "pics": true}, {"name": "sets", "run": "bash qa/run.sh sets:ways,look tourney:solo | grep -v ' ok '"}]
+[{"name": "faults", "run": "node -r ./qa/thin.js qa/faults.js"}, {"name": "basics", "run": "bash qa/run.sh smoke core resume | grep -v ' ok '"}, {"name": "net", "run": "bash qa/run.sh online friends ui | grep -v ' ok '"}]
