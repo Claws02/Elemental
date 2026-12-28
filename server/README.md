@@ -1,10 +1,14 @@
-# The online duel's server
+# The online server: duels, and tournaments with friends
 
 A small referee: it pairs two players by a room code, keeps the picks hidden, keeps the score, and passes messages between the two phones. Each phone runs the fight. It runs on Cloudflare's free plan, or on any machine with Node 22.
 
 ## Live (Dec 23, 2026)
 
 `https://elemental-online.calebtlawson.workers.dev`, in Caleb's Cloudflare account (the same account as the CLAWGames relay). It was uploaded through the Cloudflare connector from this folder on branch `claude/elemental-game-design-os46tu`, not linked to GitHub, so a change here needs a new upload: ask Claude, or `cd server && npx wrangler@4 deploy`. `src/data/net.js` points at it. CLAWGames' daily `live` CI job checks that `/status` answers open.
+
+## Tournaments with friends need the next upload
+
+What is live since Dec 23 knows duels only, and says so: `/status` there has no `cup`, and the game then tells people that tournaments with friends open soon. Uploading `src/` as it is now adds them: `cup.js`, and small changes to `worker.js` and `room.js`. Nothing else changes: the same Worker, the same two Durable Objects, no migration, no new settings, the same daily cap, the free plan. Duels already open go on, and games from before play duels as they did.
 
 ## Put it on Cloudflare (works from a phone)
 
@@ -37,8 +41,9 @@ Nothing here needs Cloudflare. On any machine with Node 22: `PORT=8150 ORIGINS=h
 | File | What |
 |---|---|
 | `src/rules.js` | the match's rules, limits per player, the daily cap |
-| `src/room.js` | the referee; knows nothing of sockets or Cloudflare |
+| `src/room.js` | a duel's referee; knows nothing of sockets or Cloudflare |
+| `src/cup.js` | a tournament's referee (D-056): the same file as `src/net/Cup.js`, letter for letter (`qa/unit.mjs` checks). Change that one, and copy it here |
 | `src/worker.js`, `wrangler.toml` | the Cloudflare host: a Durable Object for each room, and one that counts |
-| `node.mjs` | the plain Node host; also what `qa/online.js` plays against |
+| `node.mjs` | the plain Node host; also what `qa/online.js` and `qa/friends.js` play against |
 
 It doesn't stop cheating: each phone reports its own defeat. That is fine between friends. Playing strangers needs more (D-031).
