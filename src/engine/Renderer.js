@@ -15,6 +15,7 @@ import { wind, sky as air } from './Kit.js';
 import * as Lights from './Lights.js';
 import { Post } from './Post.js';
 import { Pace } from './Pace.js';
+import { watch } from '../core/Faults.js';
 
 let renderer, scene, camera, sun, sunTarget, hemi, sky, post;
 let mood = null;              // { from, to, t, dur } while a change of light is under way
@@ -41,6 +42,7 @@ export function init(canvas) {
     _pace.set(_limits());
 
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    unwatch = watch(canvas);
     renderer.setPixelRatio(quality.pixelRatio);
     renderer.setSize(innerWidth, innerHeight);
     renderer.shadowMap.enabled = true;
@@ -254,12 +256,13 @@ export function dispose() {
     removeEventListener('resize', resize);
     scene?.traverse(o => { o.geometry?.dispose(); });
     post?.dispose();
+    unwatch?.(); unwatch = null;                     // on purpose: not a fault
     renderer?.dispose();
     renderer?.forceContextLoss();
     renderer = scene = camera = post = null;
 }
 
-let _frameNo = 0;
+let _frameNo = 0, unwatch = null;
 /** Draw. `dt`: how far the wind (foliage, clouds, cloth) moves on. */
 export function render(dt = 0) {
     wind.time.value += dt;

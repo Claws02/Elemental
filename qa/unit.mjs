@@ -540,6 +540,21 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(four && CAST.length === 14, 'the best four are always in the Masters\u2019 Cup');
 }
 
+// ---- the app's second copy of the saves (core/Keep.js, D-060)
+{
+    const G = globalThis, was = { ls: Object.getOwnPropertyDescriptor(G, 'localStorage'), doc: G.document, cap: G.Capacitor, every: G.setInterval }, box = new Map(), phone = new Map([['elemental.save.1', 'one'], ['other', 'x']]); let sets = 0;
+    const ls = { get length() { return box.size; }, key: i => [...box.keys()][i] ?? null, getItem: k => box.has(k) ? box.get(k) : null, setItem: (k, v) => void box.set(k, String(v)), removeItem: k => void box.delete(k) };
+    Object.defineProperty(G, 'localStorage', { value: ls, configurable: true, writable: true }); G.document = { addEventListener() {}, hidden: false }; G.setInterval = () => 0;
+    const { restore, mirror } = await import('../src/core/Keep.js');
+    G.Capacitor = undefined; check(await restore() === 0 && !box.size, 'in a browser there is no second copy');
+    G.Capacitor = { isNativePlatform: () => true, Plugins: { Preferences: { keys: async () => ({ keys: [...phone.keys()] }), get: async ({ key }) => ({ value: phone.get(key) ?? null }), set: async ({ key, value }) => { sets++; phone.set(key, value); }, remove: async ({ key }) => void phone.delete(key) } } };
+    box.set('elemental.settings', 's'); const back = await restore(); check(back === 1 && box.get('elemental.save.1') === 'one' && !box.has('other') && phone.get('elemental.settings') === 's' && sets === 1, `in the app, what has gone comes back, what is new is copied, and nothing else is touched (${back}, ${sets})`);
+    box.set('elemental.save.1', 'two'); box.set('elemental.save.2', 'x'); await Promise.all([mirror(), mirror()]); check(phone.get('elemental.save.1') === 'two' && sets === 3, 'a change is copied, once');
+    box.delete('elemental.save.2'); await mirror(); check(!phone.has('elemental.save.2') && phone.get('other') === 'x', 'a save somebody deletes is gone from both');
+    box.clear(); await mirror(); check(box.get('elemental.save.1') === 'two' && box.get('elemental.settings') === 's' && phone.size === 3, 'everything gone at once is the phone, not somebody: it is put back');
+    G.Capacitor = was.cap; G.document = was.doc; G.setInterval = was.every; if (was.ls) Object.defineProperty(G, 'localStorage', was.ls); else delete G.localStorage;
+}
+
 // ---- what you have won (D-059)
 {
     const { Record, summary, when } = await import('../src/training/Record.js'); let puts = 0; const cups = { played: 4, won: 1, climb: { best: 7 } }, r = new Record(null, cups, () => puts++);

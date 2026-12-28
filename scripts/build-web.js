@@ -9,7 +9,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'www');
 const SHIP = ['index.html', 'css', 'src', 'vendor', 'assets', 'scenes'];
-const SKIP = [/\/\./, /\.md$/];
+const SKIP = [/\/\./, /\.md$/, /icon\.svg$/];
 
 fs.rmSync(OUT, { recursive: true, force: true });
 let files = 0, bytes = 0;

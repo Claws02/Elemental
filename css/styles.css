@@ -20,6 +20,7 @@ button { font-family: inherit; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outline-offset: 2px; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
+#fault { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; background: rgba(12,9,8,.88); color: #f4ecdc; text-align: center; font: 700 17px/1.4 'Nunito', system-ui, sans-serif; } #fault p { max-width: 34ch; margin: 0; } #fault button { min-height: 48px; padding: 10px 34px; border: 0; border-radius: 999px; background: var(--rune); color: #1b1712; font: inherit; font-weight: 900; }
 #boot-error { position: fixed; left: 16px; right: 16px; top: 40%; text-align: center; color: #ffb4a0; pointer-events: none; z-index: 60; }
 .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 

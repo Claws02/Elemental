@@ -353,9 +353,10 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     const ease = (k, v) => { perf[k] += (v - perf[k]) * 0.1; };
     function frame(now) {
         if (!running) return;
+        raf = requestAnimationFrame(frame);              // first: one that goes wrong is not the last (core/Faults.js)
         audio.update(Math.max(0, Math.min(0.1, (now - last) / 1000)));
         // Paused (the settings menu): the world holds still and the last frame stays on screen.
-        if (paused) { last = now; raf = requestAnimationFrame(frame); return; }
+        if (paused) { last = now; return; }
         const t0 = performance.now();
         // Capped at 0.1 s: Physics sub-steps cover that without slow motion, and
         // a longer hitch is treated as a pause rather than a teleport. Never
@@ -457,7 +458,6 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
             lowPowerSaid = true;
             hud.hint?.('Running at 30 fps: if Low Power Mode is on, turning it off lets the game run at 60.');
         } else if (perf.frame < 30) lowPowerT = 0;
-        raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
 
