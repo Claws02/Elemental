@@ -540,6 +540,18 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(four && CAST.length === 14, 'the best four are always in the Masters\u2019 Cup');
 }
 
+// ---- what you have won (D-059)
+{
+    const { Record, summary, when } = await import('../src/training/Record.js'); let puts = 0; const cups = { played: 4, won: 1, climb: { best: 7 } }, r = new Record(null, cups, () => puts++);
+    check(r.finals === 1 && summary(cups) === '1 of 4 won \u00b7 floor 7' && summary(null) === '' && summary({ played: 0, climb: { best: 1 } }) === '', 'what was won before there was a record is in it, in a line');
+    for (const w of [1, 1, 1, 0, 1]) r.fight(!!w); r.fight(true, '<b>Ann</b>'); r.fight(false, 'Ann'); r.tournament({ cup: 'glass', skill: 'hard', place: 1 }); r.tournament({ cup: 'open', skill: 'easy', place: 7, friends: true }); r.climb(12); r.duel(true); r.duel(false);
+    const s = new Record(JSON.parse(JSON.stringify(r.save())), cups);
+    check(s.streak === 3 && s.run === 0 && s.finals === 2 && s.by.glass === 1 && s.online.join() === '1,1' && Object.keys(s.friends).join() === 'bAnnb,Ann' && s.last.map(q => q.floor || q.place).join() === '12,7,1' && s.last[1].friends && puts === 12, `counted, put away and taken out again (${JSON.stringify(s.save()).slice(0, 200)})`);
+    for (let i = 0; i < 40; i++) { r.climb(i + 2); r.fight(true, `P${i}`); } check(r.last.length === 12 && Object.keys(r.friends).length === 24 && r.last[0].floor === 41, 'the list of late ones and of friends stays short');
+    const junk = new Record({ finals: 'x', streak: -3, online: 7, by: { open: 'a', nope: 4 }, friends: { '<i>': [1, 2], Bo: 'x', ['__proto__x']: [1, 1] }, last: [null, { floor: 3 }, { cup: 'nope', place: 1, day: '2026-12-28' }, { floor: 4, day: '2026-12-28' }] }, { won: 0 }); check(junk.finals === 0 && junk.streak === 0 && junk.online.join() === '0,0' && !junk.friends['<i>'] && junk.last.length === 1 && !('nope' in junk.by), 'what makes no sense in it is left out');
+    const now = new Date(2026, 0, 1, 9); check(when('2026-01-01', now) === 'today' && when('2025-12-31', now) === 'yesterday' && /30/.test(when('2025-12-30', now)), 'and when it was, in a word');
+}
+
 // ---- the climb (D-058): every floor harder than the last, and nothing lost by closing the page
 {
     const { CLIMB, coinsAt, floorAt, skillAt } = await import('../src/data/climb.js'), { Climb, left } = await import('../src/training/Climb.js'), { SKILL } = await import('../src/data/training.js'), { CAST } = await import('../src/data/cup.js'), { CUP } = await import('../src/net/Cup.js'), { CUPS } = await import('../src/data/purse.js');

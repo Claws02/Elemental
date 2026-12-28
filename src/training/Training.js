@@ -38,6 +38,7 @@ import { named } from '../net/Cup.js';
 import { Versus } from './Versus.js';
 import { Tourney } from './Tourney.js';
 import { Purse } from './Purse.js';
+import { Record } from './Record.js';
 import { Mastery } from './Mastery.js';
 import { readSwing, swung, told, usual } from './Swing.js';
 import { blank, homeOf, moveAt, NOTHING, shuffled, tidy } from './Sets.js';
@@ -57,6 +58,7 @@ export class Training {
         this.set = Object.fromEntries(Object.entries(CHOICES).map(([k, all]) => [k, all.includes(saved.set?.[k]) ? saved.set[k] : all[0]]));
         this.results = saved.results || {}; this.cups = { played: +saved.cups?.played || 0, won: +saved.cups?.won || 0, best: +saved.cups?.best || 0, name: named(saved.cups?.name), climb: { best: +saved.cups?.climb?.best || 0, runs: +saved.cups?.climb?.runs || 0, run: saved.cups?.climb?.run || null } };       // tournaments (Tourney.js)
         this.purse = new Purse(saved.purse, () => this.keep());
+        this.record = new Record(saved.record, this.cups, () => this.keep());
         this.mastery = new Mastery(saved.mastery);
         this.sets = Array.from({ length: SETS.n }, (_, i) => tidy(saved.sets?.[i] || (i ? blank() : { mix: this.set.element })));
         this.slot = this.sets[saved.slot] ? saved.slot : 0;
@@ -816,4 +818,4 @@ const _side = pts => pts.at(-1).x < pts[0].x ? -1 : 1;
 const _hurts = mv => !['guard', 'wall', 'heal'].includes(mv.kind) && !mv.hide && !mv.hides && !mv.away && !(mv.kind === 'leap' && !mv.then && !mv.under);
 
 export function _read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ cups: t.cups, purse: t.purse.save(), set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list, element: t.sets[t.slot].mix } : t.set, results: t.results, sets: t.sets, slot: t.slot, mastery: t.mastery.n, mine: t.mine, look: t.look })); } catch (e) { /* private mode: this visit only */ } }
+function _write(t) { try { localStorage.setItem(KEY, JSON.stringify({ cups: t.cups, purse: t.purse.save(), record: t.record.save(), set: t.versus?.kept ? { ...t.versus.kept, movement: t.set.movement, swing: t.set.swing, list: t.set.list, element: t.sets[t.slot].mix } : t.set, results: t.results, sets: t.sets, slot: t.slot, mastery: t.mastery.n, mine: t.mine, look: t.look })); } catch (e) { /* private mode: this visit only */ } }
