@@ -147,8 +147,8 @@ export class Board {
         return [this._homeHead(), cups, how, this._yours(), this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), Object.assign(btn('Begin', '', () => T.alone(), 'primary'), { disabled: shut }))];
     }
     _record(S, T) {
-        const A = T.a, C = A.cups, R = A.record, P = A.purse, tiles = el('div', 'tr-tiles'), cups = el('div', 'tr-cups'), fought = Object.values(P.foes).reduce(([w, l], [a, b]) => [w + a, l + b], [0, 0]), of = (w, l) => w + l ? `${Math.round(w / (w + l) * 100)}% of ${w + l}` : 'none yet';
-        const tile = (n, what, sub) => { const d = el('div', 'tr-tile'); d.append(el('b', '', String(n)), el('span', '', what), el('small', '', sub)); tiles.append(d); };
+        const A = T.a, C = A.cups, R = A.record, P = A.purse, tiles = el('div', 'tr-sums'), cups = el('div', 'tr-cups'), fought = Object.values(P.foes).reduce(([w, l], [a, b]) => [w + a, l + b], [0, 0]), of = (w, l) => w + l ? `${Math.round(w / (w + l) * 100)}% of ${w + l}` : 'none yet';
+        const tile = (n, what, sub) => { const d = el('div', 'tr-sum'); d.append(el('b', '', String(n)), el('span', '', what), el('small', '', sub)); tiles.append(d); };
         tile(C.won, C.won === 1 ? 'tournament won' : 'tournaments won', C.played ? `of ${C.played}, ${R.finals} in the final` : 'none played yet');
         tile(C.climb.best, 'highest floor', C.climb.runs ? `${C.climb.runs} ${C.climb.runs === 1 ? 'climb' : 'climbs'}` : 'not climbed yet');
         tile(fought[0], 'wins over rivals', of(...fought)); tile(R.streak, 'fights won in a row', R.run ? `${R.run} now` : 'at best');
