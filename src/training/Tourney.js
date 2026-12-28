@@ -143,6 +143,7 @@ export class Tourney extends Wire {
         const A = this.a, S = this.S;
         this.kept ||= { ...A.set };
         this.bout = bout; this.id = bout.id; this.fighting = true; this.ended = false; this.told = new Set(); this.felled = new Set(); this.words = []; this.t = 0; this.t0 = null;
+        this.unhook(); this.watch(A.hero);                       // (whoever was beaten before is let go of)
         this._company();
         Object.assign(A.set, { element: mixOf(this._els(S.seats[S.you].els)), lock: 'on', hurt: 'on', power: 'rising' });
         this.board.hide(); A.panel.setup.close();
