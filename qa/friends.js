@@ -2,6 +2,7 @@
 // FRIENDS — a tournament for two browsers through a real server (server/node.mjs, started here), D-056
 //
 //   a room, its link, and both in it; a name is only text; whoever made it chooses the cup and begins
+//   a page loaded anew is back in its seat
 //   each their own duel, and the final together: the same four, in the same places, on both screens
 //   what one casts hurts the other, and what the computer's fighters do is the same on both
 //   whoever is down watches; whoever runs the computer's fighters goes away, and the other carries them on
@@ -38,6 +39,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     await a.press('Open Cup'); await a.press('Begin'); const both = async f => (await Promise.all([a, b].map(f))).every(Boolean);
     for (let n = 0; n < 2; n++) {
         await both(p => p.until(n => __EL.lab.cup.board.view === 'board' && __EL.lab.cup.S.stage === n, n + 1)); if (!n) await a.shot('board');
+        if (n) { const seat = await b.ev(() => __EL.lab.cup.you); await b.page.reload({ waitUntil: 'domcontentloaded' }); const back = await b.until(() => window.__EL?.lab?.cup?.S?.phase === 'board' && __EL.lab.cup.board.view === 'board', null, 90000), s = await b.ev(() => { const c = __EL.lab.cup; return [c.you, c.S.seats[c.you].wins]; }); check(back && s[0] === seat && s[1] === 1, `a page loaded anew is back in its seat, with its win (${js(s)})`); }
         await a.press('Fight '); await b.press('Fight '); const on = await both(p => p.go()), foes = await Promise.all([a, b].map(p => p.ev(() => __EL.lab.fighters[1].net || false)));
         if (!n) check(on && !foes[0] && !foes[1], 'each has their own duel, at the same time, kept apart'); await a.beat(); await b.beat();
     }
