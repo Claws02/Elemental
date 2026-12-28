@@ -81,6 +81,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-058 | The Climb: one life, floor after floor, each a little harder | decided (built, unplayed) | 2026-12-27 |
 | D-059 | Your record: what you have won, where you begin | decided (built, unplayed) | 2026-12-28 |
 | D-060 | The iPhone app: the same game, in an app that keeps its saves | decided (built; simulator only) | 2026-12-28 |
+| D-061 | Roblox gets the arena, written again, and not the story | proposed (built, unplayed) | 2026-12-27 |
 | D-056 | The arena is a tournament: duels that lead to a final of four | decided (built, unplayed) | 2026-12-27 |
 | D-055 | The title is you, with the four elements; and you see yourself while you make them | decided (built, unplayed) | 2026-12-27 |
 | D-054 | Faces: eyes, lids, brows and a mouth on the models we have | decided (built, unplayed) | 2026-12-27 |
@@ -579,6 +580,19 @@ Measured:    a duel between two of them about 40 s, the final about 66 s; no pla
 With friends: up to eight in one tournament. The referee (`net/Cup.js`) doesn't know where it runs: alone on the phone, with friends on the server. Measured with two browsers in one final: at most 17 words a second from the busier phone, where the server takes 40.
 Flips:       three on one in the final feels unfair (then `BOT.crowded` up), or a tournament feels long (then `RING.from` down).
 Verify by:   `qa/tourney.js`, `qa/unit.mjs` · `playtests/PLAYTEST_19.md` [unverified]
+
+### D-061 Roblox gets the arena, written again, and not the story            Status: proposed 2026-12-27 (asked for: "let's make the elemental game into a Roblox game"); built, unplayed by a person
+
+Question:    What of ELEMENTAL is worth having on Roblox first?
+Player fantasy served:   my hand is the element, and my friends are here
+Loop level:  moment → session
+Options:     (a) a thin copy of everything · (b) the story, as chapters · (c) the arena, small and whole, for six with bots
+Evidence:    `roblox/docs/PLAN.md`: phones and rows of buttons; Roblox counts a first visit under a minute against a game, and days played with friends for it. The arena's strokes are the one thing nobody there has
+Decision:    (c), in `roblox/`, sharing no file with the web game. The same strokes, tested against the web's own reader. Sixteen moves of about a hundred and forty; six reactions; four great moves; a taught first minute.
+Not sold:    strength. Ranks show, and do nothing.
+Tradeoffs:   two codes to keep. The arena's newer things (own moves, subtypes, rides, moves in the air) are left out until people know the sixteen.
+Flips:       nobody comes back after one evening (then what you keep comes before more moves), or six at once is a muddle on a phone (then duels first).
+Verify by:   `roblox/tests/` · `playtests/PLAYTEST_20.md` [unverified]
 
 ### D-055 The title is you, and you see who you are making            Status: decided 2026-12-27 ("Let's make it 100x better")
 

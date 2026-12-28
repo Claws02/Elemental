@@ -26,7 +26,7 @@ const press = async (sel, text) => { let b; const ok = await until(() => (b = [.
     }
     await until(() => document.querySelector('#title-menu .ways button'));
     say(localStorage.getItem(KEY) === SAVE && /3 of 5 won/.test(document.querySelector('#title-menu').textContent), `cleared, and back before the title read it (${document.querySelector('#title-menu .ways')?.textContent.slice(0, 60)})`);
-    const { invite, status } = await import('./src/net/Link.js'), s = await status(true).catch(e => e.message); say(s && typeof s === 'object', `the server lets the app in (${JSON.stringify(s)})`);
+    const { invite, status } = await import('./src/net/Link.js'), s = await status(true).catch(e => e.message); say(s === 'open', `the server lets the app in (${s})`);
     say(/^https:\/\/[^/]+\.github\.io\/Elemental\/\?scene=training&cup=BCDFG$/.test(invite('cup', 'BCDFG')), `a friend's link is the website's (${invite('cup', 'BCDFG')}); sharing: ${!!navigator.share}, copying: ${!!navigator.clipboard}`);
     await press('#title-menu button', 'Tournament'); say(await until(() => document.querySelector('.tr-cup.on')), 'the tournament opens'); await wait(1500); console.log('APPCHECK SHOT cups'); await wait(5000);
     await press('.tr-cup.on button', 'Begin'); await wait(1500); await press('.tr-cup.on button', 'Fight'); const E = () => window.__EL; await until(() => E()?.lab?.cup && !document.querySelector('.tr-cup.on')); await wait(5000);

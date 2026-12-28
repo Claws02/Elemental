@@ -1,1 +1,1 @@
-[{"name": "faults", "run": "node -r ./qa/thin.js qa/faults.js"}, {"name": "basics", "run": "bash qa/run.sh smoke core resume | grep -v ' ok '"}, {"name": "net", "run": "bash qa/run.sh online friends ui | grep -v ' ok '"}]
+[{"name": "old", "run": "bash try/slow.sh qa/sets-old.js"}, {"name": "new", "run": "bash try/slow.sh qa/sets.js"}, {"name": "sets", "run": "node -r ./qa/thin.js qa/sets.js ways look others moves | grep -E \"FAIL|PASS|Split\" | cut -c1-200"}]

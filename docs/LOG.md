@@ -8,6 +8,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Asked:** how much is left before the App Store, then "Build it".
 - **Did:** the Xcode project, an icon and a launch mark, a second copy of the saves, a way on after a crash, links that work from the app, and a workflow that builds it and plays it in Apple's simulator (D-060, `IPHONE_APP.md`).
 - **Mended:** one error in a frame used to stop the picture for good, on the website too. The next frame is now asked for first.
+- **Checks:** the workflow first failed without starting: GitHub gave up after 15 minutes with no Apple-silicon Mac free. It runs on an Intel one now, where the same test passed.
 - **Verified:** `unit`, `faults` (new), the *iPhone app* workflow.
 - **Not verified:** a real iPhone: frame rate, heat, haptics, sound after a call.
 - **Next:** `IPHONE_APP.md`, Before the App Store.
@@ -62,6 +63,17 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **The checks, quicker** (asked for: "Prove how else you could do this testing in parallel and do it faster"). Before: 117 minutes of work in 11.5, because one group alone took 11. Tried: two probes at a time on each machine, 7.7 and then about 6 minutes, but every run a different two or three probes failed only because they were slowed, so no. Kept: the long probes in parts, and eighteen groups about as long as each other, one probe at a time: 10.2 the first time, with `yard` taking twice as long as usual (it throws stones until one hits). The floor is the work divided by the machines, about 6 and a half minutes. And a merge that is, file for file, what its pull request passed isn't checked again: that was 117 minutes of machines each time, with the site waiting behind them to be published. Quickest of all while working: only the probes a change touches, each on its own machine, 2 to 4 minutes.
 - **Not verified:** a phone, a thumb.
 - **Left:** `PLAYTEST_19.md`; friends; a reason to come back.
+
+## 2026-12-27 · ELEMENTAL for Roblox, the first version
+
+- **Asked:** "Let's work on making really good Roblox games now, like let's make the elemental game into a Roblox game."
+- **Did:** `roblox/`, apart from the web game: a ring for six with bots in the empty places, sixteen moves by the same strokes, six reactions with finishes, walls to throw through, four great moves, ranks that never make you stronger, and a first minute that teaches it (D-061). One file to open in StudioR, `roblox/Elemental.rbxlx`.
+- **What can't move over, proved, and what was done in its place:** `roblox/docs/LIMITS.md` (the code, the shaders, sound made in code, models made in code).
+- **Found by drawing pictures of it and by real physics, and mended:** boulders that flew over whoever was near; bots stuck on one move after a reaction; names never shown over bots; dashes that stuck to the floor; a player left behind when the lessons ended; a screen too wide for a phone held upright; stones between the camera and you.
+- **Verified:** Roblox's own type checker on every script, every class and property against Roblox's list; 64 checks of moves, reactions, a player's first two minutes and what a changed game could send, on a flat floor and again with StudioR's real physics; strokes against the web game's; bots' matches with no error. In CI (`roblox` job).
+- **Not verified:** Roblox itself, a phone, a thumb, ears, two real players. The pictures were drawn by a small program of our own and not by Roblox.
+- **Sent to Roblox** the same day, to the private test place, through StudioR. Its check in Roblox's own engine ran out of its 120 s twice. Not explained: the first guess, a loop that `Save` began as it loaded, was wrong (it begins from `Main` now, and the check still ran out).
+- **Left:** `PLAYTEST_20.md`; `roblox/docs/PLAN.md`.
 
 ## 2026-12-27 · The whole game: fights, music, faces, and you on the title
 
