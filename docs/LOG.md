@@ -8,6 +8,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Asked:** how much is left before the App Store, then "Build it".
 - **Did:** the Xcode project, an icon and a launch mark, a second copy of the saves, a way on after a crash, links that work from the app, and a workflow that builds it and plays it in Apple's simulator (D-060, `IPHONE_APP.md`).
 - **Mended:** one error in a frame used to stop the picture for good, on the website too. The next frame is now asked for first.
+- **Checks:** the workflow first failed without starting: GitHub gave up after 15 minutes with no Apple-silicon Mac free. It runs on an Intel one now, where the same test passed.
 - **Verified:** `unit`, `faults` (new), the *iPhone app* workflow.
 - **Not verified:** a real iPhone: frame rate, heat, haptics, sound after a call.
 - **Next:** `IPHONE_APP.md`, Before the App Store.

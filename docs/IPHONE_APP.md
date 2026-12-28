@@ -14,6 +14,8 @@ The same game as the website, inside a native app (Capacitor 8). Nothing is load
 | Icon and launch mark | `assets/icon.svg`; `node scripts/icon.js` draws both |
 | The check | `bash qa/app/run.sh` on a Mac, or the **iPhone app** workflow: builds it, runs it in the simulator, plays into a tournament |
 
+If the workflow ends in *cancelled* with no steps, GitHub had no Mac free for 15 minutes and the app was never tried: press **Re-run jobs**.
+
 ## On your own iPhone
 
 Needs a Mac with Xcode 26 or later, and Node 22. A free Apple account is enough; the app then works for 7 days before it has to be put on again.
