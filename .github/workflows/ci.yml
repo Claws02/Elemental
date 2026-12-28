@@ -83,7 +83,7 @@ jobs:
           - group: 10-stories
             probes: stories:fire world:2/2 subtypes:spark,pairs tourney:solo glass music:pieces
           - group: 11-training
-            probes: training:12 smoke ending cistern you
+            probes: training:12 smoke ending cistern you tourney:record
           - group: 12-stories
             probes: stories:above tourney:purse halcyra music:live tourney:climb
           - group: 13-prologue

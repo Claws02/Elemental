@@ -129,6 +129,7 @@ export class Versus extends Wire {
         const A = this.a, won = m.won === this.seat;
         this.score = m.score; this.last = { won: m.won === null ? null : won, why: m.why, over: m.over };
         this.phase = m.over ? 'over' : 'pick'; this.theirs = false; this.ready = false; this.since = now();
+        if (m.over) A.record.duel(this.score[this.seat] > this.score[1 - this.seat]);
         if (this.fighting) {
             A.letGo(); A.over ||= { won, t: 0 };
             if (m.won !== null && m.why === 'beaten') A._last(won ? this.rival : A.hero);
