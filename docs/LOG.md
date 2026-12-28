@@ -3,6 +3,15 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-28 · The iPhone app
+
+- **Asked:** how much is left before the App Store, then "Build it".
+- **Did:** the Xcode project, an icon and a launch mark, a second copy of the saves, a way on after a crash, links that work from the app, and a workflow that builds it and plays it in Apple's simulator (D-060, `IPHONE_APP.md`).
+- **Mended:** one error in a frame used to stop the picture for good, on the website too. The next frame is now asked for first.
+- **Verified:** `unit`, `faults` (new), the *iPhone app* workflow.
+- **Not verified:** a real iPhone: frame rate, heat, haptics, sound after a call.
+- **Next:** `IPHONE_APP.md`, Before the App Store.
+
 ## 2026-12-28 · Your record
 
 - **Asked:** "something to track wins and such? It should be displayed on our Home Screen or a tournament Home Screen."

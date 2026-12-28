@@ -63,6 +63,7 @@ about 10. Something that moves should pass at both. A gameplay change gets a pro
 | How each element is bent (proposed, on hold) | `docs/ELEMENT_CONTROLS.md` |
 | Scenes, editor format | `docs/SCENES.md` |
 | Story, progression, abilities | `docs/STORY.md`, `docs/PROGRESSION.md`, `docs/ABILITIES.md` |
+| The iPhone app: building it, what is left before the App Store | `docs/IPHONE_APP.md`; saves `src/core/Keep.js`, crashes `src/core/Faults.js` |
 | Architecture / where things go | `docs/TECH_ARCHITECTURE.md` |
 | What's next | `docs/ROADMAP.md`, `docs/CHECKLIST.md` |
 | Any design change (controls, feel, story, UX) | `docs/DESIGN_DECISIONS.md`: write the D-### entry first; *Decided* items change only through a new entry |
