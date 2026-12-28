@@ -4,16 +4,6 @@ on: { push: { branches: [claude/ios-try] } }
 permissions: { contents: write }
 concurrency: { group: ios-try, cancel-in-progress: true }
 jobs:
-  icon:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm install --no-save playwright@1.56 && npx playwright install --with-deps chromium && node scripts/icon.js
-      - run: |
-          mkdir /tmp/out; cp ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png ios/App/App/Assets.xcassets/Splash.imageset/*.png /tmp/out; cd /tmp/out; git init -q -b out; git add -A; git -c user.name=try -c user.email=try@users.noreply.github.com commit -qm pictures
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/ios-try-icon
   app:
     runs-on: macos-26
     timeout-minutes: 20
