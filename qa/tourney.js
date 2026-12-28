@@ -70,7 +70,7 @@ function clock() {
         await P.press('Enter the final'); await P.go(); await P.page.waitForTimeout(600); await P.shot('final');
         await P.beat(); await P.page.waitForTimeout(1800); await P.shot('champion'); await P.board(); v = await P.view(); said.push(await P.text()); await P.shot('over');
         const kept = await P.ev(() => ({ ...__EL.lab.cups }));
-        check(v.view === 'over' && v.place === 1 && /champion/i.test(said.at(-1)) && kept.played === 1 && kept.won === 1 && kept.best === 1, `the last one standing is the champion, and it is kept (${js([v.place, kept])})`);
+        check(v.view === 'over' && v.place === 1 && /Open Cup is yours/.test(said.at(-1)) && kept.played === 1 && kept.won === 1 && kept.best === 1, `the last one standing is the champion, and it is kept (${js([v.place, kept])})`);
         check(said.every(plain), `every screen reads as words (${said.filter(t => !plain(t)).map(t => t.match(/.{0,30}(false|undefined|null|NaN|Player \d).{0,20}/)?.[0]).join(' | ')})`);
         await P.press('Again'); await P.until(() => __EL.lab.cup.S?.stage === 1); v = await P.view(); check(v.stage === 1 && v.wins === 0, 'again: a new draw, from nothing');
         await P.press('Leave'); await P.page.waitForTimeout(300); if (await P.ev(() => __EL.lab.cup.on)) await P.press('Leave');

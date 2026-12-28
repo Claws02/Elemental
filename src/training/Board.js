@@ -179,8 +179,8 @@ export class Board {
         for (const n of [2, 1, 3, 4]) { const d = this._face(by(n), true); d.dataset.n = n; d.prepend(el('strong', '', PLACES[n])); stand.append(d); }
         const again = T.local || S.host === S.you ? btn(T.local ? 'Again' : 'Another one', '', () => T.again(), 'primary') : note('Whoever made the room can begin another.');
         const ladder = T.local && me.place === 1 && S.skill !== 'hard' ? btn(`Again, on ${SKILL[S.skill === 'easy' ? 'normal' : 'hard'].name.toLowerCase()}`, '', () => T.alone(S.skill === 'easy' ? 'normal' : 'hard')) : null;
-        const M = T.medal, cup = CUPS[S.rule] || CUPS.open, won = me.place === 1 ? M?.medal ? `The ${cup.name} is yours, in ${MEDAL[T.a.purse.shelf[S.rule]]}.${M.prize ? ' And the crown.' : ''}` : `You won the ${cup.name}.` : `You came ${PLACES[me.place].toLowerCase()} in the ${cup.name}.`;
-        return [this._head(me.place === 1 ? 'You are the champion' : `${T.entrant(by(1)).name} is the champion`, this._coins()), stand, el('p', 'tr-next', won), this._worth(), this._foot(this._leave(), ladder, again)];
+        const M = T.medal, cup = CUPS[S.rule] || CUPS.open, won = me.place === 1 ? M?.medal ? `The ${cup.name} is yours, in ${MEDAL[T.a.purse.shelf[S.rule]]}${M.prize ? ', and the crown' : ''}` : `You won the ${cup.name}` : `You came ${PLACES[me.place].toLowerCase()} in the ${cup.name}`;
+        return [this._head(won, this._coins()), stand, this._worth(), this._foot(this._leave(), ladder, again)];
     }
     // What it was worth, line by line, and what is within reach.
     _worth() {
