@@ -1,1 +1,1 @@
-[{"name": "leak", "run": "node try/leak.cjs 14"}, {"name": "leakfast", "run": "node try/leak.cjs 9 fast"}]
+[{"name": "climb", "run": "SHOTS=1 node -r ./qa/thin.js qa/tourney.js climb", "pics": true}, {"name": "solo2", "run": "node -r ./qa/thin.js qa/tourney.js solo final | grep -v ' ok '"}, {"name": "fr", "run": "bash qa/run.sh friends 2>&1 | grep -v ' ok '"}]
