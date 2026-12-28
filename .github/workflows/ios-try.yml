@@ -1,11 +1,11 @@
 # Scratch. Not for merging.
 name: iOS try
-on: { push: { branches: [claude/ios-try] } }
+on: { push: { branches: [claude/ios-try-b] } }
 permissions: { contents: write }
-concurrency: { group: ios-try, cancel-in-progress: true }
+concurrency: { group: ios-try-b, cancel-in-progress: true }
 jobs:
   app:
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -16,4 +16,4 @@ jobs:
       - if: always()
         run: |
           mkdir -p qa/shots/app; cd qa/shots/app; git init -q -b out; git add -A; git -c user.name=try -c user.email=try@users.noreply.github.com commit -qm pictures
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/ios-try-app
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/ios-try-app-b
