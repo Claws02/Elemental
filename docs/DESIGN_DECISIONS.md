@@ -78,6 +78,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
 | D-057 | A reason to come back: coins for how you fight, six cups, fourteen rivals | decided (built, unplayed) | 2026-12-27 |
+| D-058 | The Climb: one life, floor after floor, each a little harder | decided (built, unplayed) | 2026-12-27 |
 | D-056 | The arena is a tournament: duels that lead to a final of four | decided (built, unplayed) | 2026-12-27 |
 | D-055 | The title is you, with the four elements; and you see yourself while you make them | decided (built, unplayed) | 2026-12-27 |
 | D-054 | Faces: eyes, lids, brows and a mouth on the models we have | decided (built, unplayed) | 2026-12-27 |
@@ -789,3 +790,14 @@ Tradeoffs:   more variants of lines to keep true; `scripts/story-graph.mjs` keep
 Mobile fit:  no new gestures; one more short task in Saltmere, Cindrel and Skyreach.
 Flips:       players who feel led by the hand, or a place that drags with the extra task
 Verify by:   `scripts/story-graph.mjs`, the story's probes, `qa/playthrough.js`; then a person [unverified]
+
+### D-058 The Climb: one life, floor after floor, each a little harder            Status: decided 2026-12-27 ("a mode where winning lets me continue and such and I want to get as far as possible with the challenges slightly getting harder as it goes on")
+
+Question:    what makes "one more floor" worth it, when every floor is a duel you know?
+Options:     (a) more health for them, floor by floor: out alone, a longer fight is not a harder one · (b) a new difficulty every few floors: out, that is a wall and not a slope · (c) every number a little, every floor, and the fight itself changed now and then · (d) gifts to choose between floors, that make you stronger: not now; the slope has to be right without them first
+Decision:    (c). How they fight runs smoothly from Easy through Normal to Hard over twenty-one floors, and past that they hit harder, take more and wait less, for ever. Every third floor of five has a cup's one rule; every fifth is four in the ring or two against you.
+Health:      it goes with you. A win gives 30 of 100 back, a fifth floor all of it. So a floor won badly costs you the next one, and the fifth is something to reach.
+Leaving:     never loses it. A page closed, or a fight left, goes on from that floor, with the same one waiting and the health you came with. You can so try a floor again by leaving it: alone, that hurts nobody.
+Pays:        coins by the floor (D-057), more the higher, twice on the fifth, and more again for each floor further than you have ever been.
+Would change it: he always stops at the same floor (the slope has a wall in it), or the first five bore him (start higher up, once you have been there).
+

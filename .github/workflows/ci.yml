@@ -85,7 +85,7 @@ jobs:
           - group: 11-training
             probes: training:12 smoke ending cistern you
           - group: 12-stories
-            probes: stories:above tourney:purse halcyra music:live
+            probes: stories:above tourney:purse halcyra music:live tourney:climb
           - group: 13-prologue
             probes: prologue subtypes:moves tricks:worth:1/2 stories:fall field:story
           - group: 14-online
