@@ -1,0 +1,119 @@
+2026-12-28 16:52:02.963 App[9356:37303] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2/data/Containers/Data/Application/A561A489-7AFA-4031-B05E-9125A79AFDB7/Library/Cookies/com.clawengineering.elemental.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  WebView loaded
+⚡️  To Native ->  Preferences keys 114694966
+⚡️  To Native ->  Preferences get 114694967
+⚡️  TO JS {"keys":[]}
+⚡️  TO JS {"value":null}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [log] - APPCHECK ok   it is an app (capacitor://localhost, 402×874 at 3)
+⚡️  To Native ->  ⚡️  [log] - APPCHECK ok   the phone answers: Preferences and Haptics
+Haptics impact 114694968
+⚡️  TO JS undefined
+⚡️  [error] - {}
+
+⚡️  ------ STARTUP JS ERROR ------
+
+⚡️  TypeError: Argument 1 ('shader') to WebGL2RenderingContext.shaderSource must be an instance of WebGLShader
+⚡️  URL: capacitor://localhost/vendor/three.module.min.js
+⚡️  three.module.min.js:4118:9927
+
+⚡️  See above for help with debugging blank-screen issues
+⚡️  [log] - APPCHECK ok   a tap can be felt (the call goes through; the simulator has nothing to shake)
+⚡️  [log] - APPCHECK ok   the title is up
+⚡️  [log] - THREE.WebGLRenderer: Context Lost.
+⚡️  To Native ->  Preferences set 114694969
+⚡️  TO JS undefined
+⚡️  [log] - THREE.WebGLRenderer: Context Restored.
+⚡️  [log] - APPCHECK SHOT title
+⚡️  To Native ->  Preferences get 114694970
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences get 114694971
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences get 114694972
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences get 114694973
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences get 114694974
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences get 114694975
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences get 114694976
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences get 114694977
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences get 114694978
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences get 114694979
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences set 114694980
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences get 114694981
+⚡️  TO JS {"value":"{\"cups\":{\"played\":5,\"won\":3,\"best\":1,\"name\":\"App\"}}"}
+⚡️  To Native ->  Preferences set 114694982
+⚡️  [log] - APPCHECK ok   a save gets its second copy
+⚡️  TO JS undefined
+⚡️  WebView loaded
+⚡️  To Native ->  Preferences keys 132617275
+⚡️  TO JS {"keys":["elemental.training","elemental.faults","check.phase"]}
+⚡️  To Native ->  Preferences get 132617276
+⚡️  TO JS {"value":"cleared"}
+⚡️  To Native ->  Preferences get 132617277
+⚡️  TO JS {"value":"{\"cups\":{\"played\":5,\"won\":3,\"best\":1,\"name\":\"App\"}}"}
+⚡️  To Native ->  Preferences get 132617278
+⚡️  TO JS {"value":"[{\"at\":\"2026-12-28T16:52:46.454Z\",\"text\":\"the graphics were taken away\",\"where\":\"webgl\",\"scene\":\"\"},{\"at\":\"2026-12-28T16:52:46.236Z\",\"text\":\"Argument 1 ('shader') to WebGL2RenderingContext.shaderSource must be an instance o
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [log] - APPCHECK ok   cleared, and back before the title read it (Tournament3 of 5 wonTraining ArenaLearn the moves, or fightO)
+⚡️  [log] - APPCHECK ok   the server lets the app in (open)
+⚡️  [log] - APPCHECK ok   a friend's link is the website's (https://claws02.github.io/Elemental/?scene=training&cup=BCDFG); sharing: true, copying: true
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [log] - APPCHECK ok   the tournament opens
+⚡️  [log] - APPCHECK SHOT cups
+⚡️  [log] - APPCHECK SHOT fight
+⚡️  [log] - APPCHECK ok   a fight runs (12 pictures a second here; a simulator is no measure of a phone)
+⚡️  [log] - APPCHECK ok   no errors ()
+⚡️  [log] - APPCHECK END
+⚡️  To Native ->  Haptics impact 132617279
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617280
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617281
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617282
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617283
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617284
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617285
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617286
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617287
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617288
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617289
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617290
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617291
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617292
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617293
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617294
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617295
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 132617296
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 132617297
+⚡️  TO JS undefined
+com.clawengineering.elemental: 9356
