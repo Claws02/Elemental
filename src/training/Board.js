@@ -3,6 +3,7 @@
 // ============================================================
 //
 //   home      which cup, and its rule; your elements, moves and look; how good they are; begin. Or with friends
+//             or the climb: how far you have been, and go on or begin (D-058)
 //   foes      the fourteen, and how you stand with each
 //   friends   a name, a room of your own, or somebody's code
 //   lobby     the code and a link to it, and who has come; whoever made it begins
@@ -15,6 +16,7 @@
 // ============================================================
 import { SKILL } from '../data/training.js';
 import { CAST, FRIENDS, PLACES } from '../data/cup.js';
+import { CLIMB, floorAt } from '../data/climb.js';
 import { FIGHTER, USUAL } from '../data/looks.js';
 import { CUPS, MEDAL, WARES } from '../data/purse.js';
 import { NET } from '../data/net.js';
@@ -116,13 +118,30 @@ export class Board {
         }
         return cups;
     }
+    /** The tournament, or the climb. */
+    _ways() {
+        const T = this.T, d = el('div', 'tr-ways'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'What to play');
+        for (const [k, name] of [['cup', 'Tournament'], ['climb', 'The Climb']]) d.append(press(btn(name, '', () => { T.way = k; this.sure = false; this.draw(); }), T.way === k));
+        return d;
+    }
+    _homeHead(past, ...more) { const h = el('div', 'tr-cuphead'); h.append(this._ways(), el('small', 'tr-past', past), ...more, this._coins()); return h; }
+    // Their pictures, all of them, one a frame: so whoever comes next has a face at once.
+    _all() { for (const c of CAST) face(c.look); }
+    _climbHome() {
+        this._all(); const T = this.T, C = T.a.cups.climb, at = T.left;
+        const over = at > 1 && btn(this.sure ? 'Tap again to start over' : 'Start over', '', () => { if (this.sure) return T.climb(true); this.sure = true; this.draw(); });
+        return [this._homeHead(C.best > 1 ? `Best so far: floor ${C.best}` : ''), el('p', 'tr-rule', 'One life. Win, and you go up a floor, where they are a little better. What you lose of your health stays lost, but every win gives some back. How far can you get?'),
+            el('p', 'tr-next', at > 1 ? `You are on floor ${at}, with ${Math.round(C.run.hp)} of your 100 health left.` : 'Every fifth floor has more than one of them. Win it, and you are whole again.'),
+            this._yours(), this._foot(btn('Back', '', () => T.leave(), 'tr-quiet'), over, btn(at > 1 ? `Go on: floor ${at}` : 'Begin', '', () => T.climb(), 'primary'))];
+    }
     _home() {
+        if (this.T.way === 'climb') return this._climbHome();
         const T = this.T, C = T.a.cups, seg = el('div', 'seg'), back = btn('Back', '', () => T.leave(), 'tr-quiet');
         for (const k of ['easy', 'normal', 'hard']) seg.append(press(btn(SKILL[k].name, '', () => { T.skill = k; this.draw(); }), T.skill === k));
         const P = T.a.purse, was = CUPS[T.rule], shut = !P.open(T.rule), cups = this._cups();
         const how = el('p', 'tr-rule', shut ? `Opens when you have won ${was.after} other cups. You have ${P.cups}.` : was.says);
         const foes = btn(`Rivals ${P.beaten}/${CAST.length}`, '', () => this.show('foes'), 'tr-foesb');
-        return [this._head('Tournament', el('small', 'tr-past', !C.played ? '' : C.won ? `Champion ${C.won === 1 ? 'once' : `${C.won} times`} in ${C.played}` : `Best so far: ${PLACES[C.best].toLowerCase()}`), foes, this._coins()), cups, how, this._yours(), this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), Object.assign(btn('Begin', '', () => T.alone(), 'primary'), { disabled: shut }))];
+        return [this._homeHead(!C.played ? '' : C.won ? `Champion ${C.won === 1 ? 'once' : `${C.won} times`} in ${C.played}` : `Best so far: ${PLACES[C.best].toLowerCase()}`, foes), cups, how, this._yours(), this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), Object.assign(btn('Begin', '', () => T.alone(), 'primary'), { disabled: shut }))];
     }
     _foes(S, T) {
         const P = T.a.purse, grid = el('div', 'tr-foes');
@@ -157,7 +176,25 @@ export class Board {
         const shut = !T.a.purse.open(T.rule);
         return [this._head('Your room'), top, this._group('Who is in', n > 1 ? `${n} of you` : 'waiting for the others', places), host && this._cups(), host && el('p', 'tr-rule', shut ? 'You have to open that cup alone first.' : CUPS[T.rule].says), this._yours(), this._foot(this._leave(), host ? seg : note('Whoever made the room begins.'), host && Object.assign(btn('Begin', '', () => T.start(), 'primary'), { disabled: shut }))];
     }
+    // ---- between two floors ----
+    _five(n) {
+        const d = el('div', 'tr-steps'), from = n - (n - 1) % CLIMB.five;
+        for (let i = from; i < from + CLIMB.five; i++) { const F = floorAt(i); d.append(el('span', i === n ? 'on' : i < n ? 'past' : '', F.kind === 'duel' ? String(i) : `${i} \u00b7 ${F.kind === 'rule' ? F.name.split(' ')[0] : F.name}`)); }
+        return d;
+    }
+    _bar(hp) { const d = el('div', 'tr-hp'), b = el('i'), f = el('b'); f.style.width = `${hp}%`; b.append(f); d.append(el('span', '', 'Your health'), b, el('span', '', String(Math.round(hp)))); return d; }
+    _climbBoard(S, T) {
+        const n = S.climb.floor, F = floorAt(n), foes = S.seats.map((_, i) => i).filter(i => i), who = el('div', 'tr-faces'), first = T.entrant(foes[0]); who.append(...foes.map(i => this._face(i, true))); this._all();
+        const says = foes.length === 1 ? `${first.name}: ${first.cast.says}${this._past(first.name)}` : `${foes.map(i => T.entrant(i).name).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Win this one, and you are whole again.`;
+        const leave = btn('Leave', '', () => T.leave(), 'tr-quiet'); leave.setAttribute('aria-label', 'Leave. The climb waits for you');
+        return [this._head(`Floor ${n}`, this._five(n), this._coins()), this._group(F.name, F.says, who, 'final'), this._bar(S.climb.hp), el('p', 'tr-next', says), this._foot(leave, btn('My moves', '', () => this._go('moves'), 'tr-own'), btn(foes.length === 1 ? `Fight ${first.name}` : 'Fight them', '', () => T.pick(true), 'primary'))];
+    }
+    _climbOver(S, T) {
+        const n = S.climb.floor, by = S.bouts[0].won, was = T.was, who = el('div', 'tr-faces'), foe = T.entrant(by) || T.entrant(1); who.append(this._face(by > 0 ? by : 1, true));
+        return [this._head(`You reached floor ${n}`, el('small', 'tr-past', n > was ? was > 1 ? `The furthest yet. Before: floor ${was}` : 'The furthest yet' : `Best so far: floor ${T.a.cups.climb.best}`), this._coins()), this._group(`${foe.name} stopped you`, foe.cast.says, who, 'final'), this._worth(), this._foot(this._leave(), btn('My moves', '', () => this._go('moves'), 'tr-own'), btn('Climb again', '', () => T.again(), 'primary'))];
+    }
     _board(S, T) {
+        if (S.climb) return this._climbBoard(S, T);
         const mine = this._mine(), me = S.seats[S.you], final = S.stage === 4, first = b => b === mine ? 0 : 1, bouts = S.bouts.slice().sort((a, b) => first(a) - first(b)), G = [], at = (w, l) => bouts.filter(b => S.seats[b.seats[0]].wins === w && S.seats[b.seats[0]].losses === l);
         const rows = list => this._row(...list.map(b => this._bout(b)));
         if (S.stage === 1) G.push(this._group('The first duels', 'everybody needs two wins', rows(bouts)));
@@ -181,6 +218,7 @@ export class Board {
         return [this._head('Tournament', this._steps()), this._group('Still fighting', 'the next duels are drawn when they are done', this._row(...live.map(b => this._bout(b)))), this._foot(this._leave())];
     }
     _over(S, T) {
+        if (S.climb) return this._climbOver(S, T);
         const by = n => S.seats.findIndex(p => p.place === n), me = S.seats[S.you], stand = el('div', 'tr-stand');
         for (const n of [2, 1, 3, 4]) { const d = this._face(by(n), true); d.dataset.n = n; d.prepend(el('strong', '', PLACES[n])); stand.append(d); }
         const again = T.local || S.host === S.you ? btn(T.local ? 'Again' : 'Another one', '', () => T.again(), 'primary') : note('Whoever made the room can begin another.');

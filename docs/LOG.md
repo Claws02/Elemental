@@ -3,6 +3,14 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-27 · The Climb
+
+- **Asked:** "a mode where winning lets me continue and such and I want to get as far as possible with the challenges slightly getting harder as it goes on."
+- **Did:** The Climb (D-058), beside the tournament: one life, floor after floor, a rule on the third of every five and more than one of them on the fifth; health that goes with you; left, it waits.
+- **Verified:** `unit` (the slope, sixty floors, what is kept), `tourney:climb` (new). The slope, fought by a bot as good as Normal, each floor from full health: it won 6 of 6 on floors 1 and 3, 5 of 6 on 7, 3 of 6 on 9 and 12, 1 of 6 on 18, none on 20; one as good as Hard won 2 of 6 on 21. Fourteen floors in a row: no more memory, no more work a frame.
+- **Not verified:** whether the slope is right for a person.
+- **Left:** `PLAYTEST_19.md`, question 5. An idea after it: choose one of three gifts between floors.
+
 ## 2026-12-27 · A tournament with friends
 
 - **Did:** up to eight phones in one tournament, through the server that duels use (`server/src/cup.js`, the phone's own referee letter for letter).

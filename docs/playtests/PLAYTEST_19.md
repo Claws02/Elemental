@@ -22,5 +22,11 @@ Title → Tournament → Begin. Play one to the end, whatever happens.
 - Which cup did you play second, and why? ___
 - Was there anything you did in a fight only because it pays? Did it make the fight better or worse? ___
 
-**5. The one question.**
+**5. The Climb.** (Title → Tournament → The Climb)
+- How far did you get, and what stopped you? ___
+- Which floor was the first that made you careful? Were there too many easy ones before it? ___
+- Your health goes with you, and a win gives 30 back: too much, too little? ___
+- Four in the ring (floor 5), two at once (floor 10): good, or a wall? ___
+
+**6. The one question.**
 - Did you press *Again*? Why, or why not? ___

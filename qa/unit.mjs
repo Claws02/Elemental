@@ -540,6 +540,25 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(four && CAST.length === 14, 'the best four are always in the Masters\u2019 Cup');
 }
 
+// ---- the climb (D-058): every floor harder than the last, and nothing lost by closing the page
+{
+    const { CLIMB, coinsAt, floorAt, skillAt } = await import('../src/data/climb.js'), { Climb, left } = await import('../src/training/Climb.js'), { SKILL } = await import('../src/data/training.js'), { CAST } = await import('../src/data/cup.js'), { CUP } = await import('../src/net/Cup.js'), { CUPS } = await import('../src/data/purse.js');
+    const S = Array.from({ length: 80 }, (_, i) => skillAt(i + 1)), up = k => S.every((s, i) => !i || s[k] >= S[i - 1][k] - 1e-9), step = Math.max(...S.slice(1).flatMap((s, i) => [s.hp / S[i].hp, s.dmg / S[i].dmg, S[i].every / s.every]));
+    check(['hp', 'dmg', 'dodge', 'guard', 'chain', 'special', 'take'].every(up) && S.every((s, i) => !i || s.every <= S[i - 1].every) && step < 1.12 && S[79].hp > S[40].hp * 1.3 && S[0].hp === SKILL.easy.hp && S[20].hp === SKILL.hard.hp, `each floor is a little harder than the last, for ever, and by no more than ${((step - 1) * 100).toFixed(0)}% in anything`);
+    const kinds = Array.from({ length: 40 }, (_, i) => floorAt(i + 1)), pays = Array.from({ length: 40 }, (_, i) => coinsAt(i + 1));
+    check(kinds.every(k => CUPS[k.rule] && k.name && k.foes <= 3) && new Set(kinds.map(k => k.rule)).size === 5 && kinds[4].kind === 'four' && kinds[9].kind === 'pair' && pays.every(c => c >= 10 && c <= 100) && coinsAt(4, 4) === coinsAt(4) + CLIMB.coins.best, 'every third floor has a rule, every fifth is more than one of them, and further than ever pays more');
+    let M, near = 9, strong = true; const c = new Climb((_, m) => { M = m; }), met = []; c.message(0, { k: 'pick', ready: false });
+    for (let n = 1; n <= 60; n++) {
+        const who = M.seats.slice(1).map(p => p.who); if (n < 4) strong &&= who.every(w => CUP.cast[w] === '0'); if (n < 13) strong &&= who.every(w => CUP.cast[w] < 2); if (who.length === 1 && n > 13) { const k = met.flat().reverse().indexOf(who[0]); if (k >= 0) near = Math.min(near, k); } met.push(who);
+        if (M.climb.floor !== n || M.phase !== 'board' || new Set(who).size !== who.length) strong = false;
+        c.message(0, { k: 'pick', ready: true }); who.forEach((_, k) => c.message(0, { k: 'down', bout: M.bouts[0].id, seat: k + 1, by: 0, left: 20 })); if (M.climb.hp !== (n % 5 ? 50 : 100)) strong = false; c.message(0, { k: 'next' });
+    }
+    check(strong && near >= 5, `sixty floors: the gentlest first, the best only later, nobody again before five others (${near}), and health as it should be`);
+    const was = JSON.parse(JSON.stringify(c.keep())), foe = M.seats[1].who; let N; const d = new Climb((_, m) => { N = m; }, was); d.message(0, { k: 'pick', ready: true }); const same = N.climb.floor === 61 && N.seats[1].who === foe && left(was) === 61;
+    d.message(0, { k: 'down', bout: 99, seat: 0, by: 1 }); const deaf = N.phase === 'fight'; d.message(0, { k: 'down', bout: N.bouts[0].id, seat: 0, by: 1 }); check(same && deaf && N.phase === 'over' && N.bouts[0].won === 1 && d.keep() === null, 'left, it goes on against the same one; lost, it is over, and nothing is kept to go on with');
+    const junk = [null, 5, {}, { floor: -1, hp: 5, seen: [] }, { floor: 3, hp: 400, seen: [] }, { floor: 3, hp: 50, seen: [99] }].every(w => { const q = new Climb(() => {}, w); return q.floor === 1 && left(w) === 0; }); check(junk && CAST.length === 14, 'what was kept badly starts a new one');
+}
+
 // ---- nothing left out of CI: every browser probe is in a group (.github/workflows/ci.yml), and of a split one, every part
 {
     const fs = await import('node:fs'), at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
