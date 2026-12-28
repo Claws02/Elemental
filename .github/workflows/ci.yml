@@ -65,7 +65,7 @@ jobs:
           - group: 11-training
             probes: training:6,7 tourney:out look halcyra
           - group: 12-yard
-            probes: yard stories:ride,power lesson movement
+            probes: yard stories:ride,power lesson movement friends
           - group: 13-great
             probes: great:ways,bots,cost world:2/2 battle controls you
           - group: 14-training

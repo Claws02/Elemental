@@ -3,6 +3,14 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-27 · A tournament with friends
+
+- **Did:** up to eight phones in one tournament, through the server that duels use (`server/src/cup.js`, the phone's own referee letter for letter).
+- **Verified:** `friends` (new): two browsers and a real server, from the room to a final with both in it; both screens agree on who stands where and on every hit; a page loaded anew comes back to its seat; the phone that ran the computer's fighters leaves, and the other carries them on.
+- **Mended on the way:** a page loaded anew in the middle of a tournament stopped at its next win.
+- **Not verified:** more than two phones at once, mobile data, and Cloudflare itself with this code.
+- **Left:** the upload (`server/README.md`); two real phones.
+
 ## 2026-12-27 · Coins, cups and rivals
 
 - **Asked:** "make it so I want to play these tourneys, add a coin system or something, look at what the best system would be for this. I don't want a battle pass system."

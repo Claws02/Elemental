@@ -29,6 +29,8 @@ export class Room {
     keep() { const { phase, round, score, since, seats } = this; return { phase, round, score, since, seats }; }
     both(m) { this.out(0, m); this.out(1, m); }
 
+    /** The seat somebody would get, or -1: full. */
+    place(token) { const back = token ? this.seats.findIndex(q => q?.token === token) : -1; return back >= 0 ? back : this.seats.findIndex(q => !q); }
     /** Someone comes in, or comes back with their `token`. → their seat, or -1: full. */
     join(token, now, fresh) {
         let s = token ? this.seats.findIndex(q => q?.token === token) : -1;

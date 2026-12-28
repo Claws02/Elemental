@@ -9,8 +9,8 @@
 //   stage 3   the last chance: the four with one of each, two duels for the last two places
 //   stage 4   the final: all four at once, until one is left
 //
-// Alone, it runs on your own phone (training/Tourney.js). With friends it is to run on the server, with this very
-// file (not there yet: data/cup.js FRIENDS), and it knows nothing of either: messages in,
+// Alone, it runs on your own phone (training/Tourney.js). With friends it runs on the server, which has this very
+// file (server/src/cup.js; qa/unit.mjs checks that they are the same), and it knows nothing of either: messages in,
 // messages out, like Room (server/src/room.js). Places nobody took are the computer's (data/cup.js CAST), and so is
 // the place of anyone who goes away, until they come back.
 //

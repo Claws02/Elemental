@@ -107,14 +107,19 @@ export class Board {
         const at = this.box.scrollTop, T = this.T, V = this[`_${this.view}`]; this.box.dataset.view = this.view;
         this.box.replaceChildren(...V.call(this, T.S, T).filter(Boolean)); this.box.scrollTop = at;
     }
-    _home() {
-        const T = this.T, C = T.a.cups, seg = el('div', 'seg'), back = btn('Back', '', () => T.leave(), 'tr-quiet');
-        for (const k of ['easy', 'normal', 'hard']) seg.append(press(btn(SKILL[k].name, '', () => { T.skill = k; this.draw(); }), T.skill === k));
-        const P = T.a.purse, cups = el('div', 'tr-cups'), was = CUPS[T.rule], shut = !P.open(T.rule); cups.setAttribute('role', 'group'); cups.setAttribute('aria-label', 'Cups');
+    /** Which cup: a touch chooses. */
+    _cups() {
+        const T = this.T, P = T.a.purse, cups = el('div', 'tr-cups'); cups.setAttribute('role', 'group'); cups.setAttribute('aria-label', 'Cups');
         for (const [k, c] of Object.entries(CUPS)) {
             const b = press(btn(c.name, '', () => { T.rule = k; this.draw(); }, `tr-cupof m${P.shelf[k]}`), T.rule === k); b.insertAdjacentHTML('afterbegin', icon(P.open(k) ? 'cup' : 'lock'));
             b.setAttribute('aria-label', `${c.name}${P.shelf[k] ? `, won: ${MEDAL[P.shelf[k]]}` : ''}`); cups.append(b);
         }
+        return cups;
+    }
+    _home() {
+        const T = this.T, C = T.a.cups, seg = el('div', 'seg'), back = btn('Back', '', () => T.leave(), 'tr-quiet');
+        for (const k of ['easy', 'normal', 'hard']) seg.append(press(btn(SKILL[k].name, '', () => { T.skill = k; this.draw(); }), T.skill === k));
+        const P = T.a.purse, was = CUPS[T.rule], shut = !P.open(T.rule), cups = this._cups();
         const how = el('p', 'tr-rule', shut ? `Opens when you have won ${was.after} other cups. You have ${P.cups}.` : was.says);
         const foes = btn(`Rivals ${P.beaten}/${CAST.length}`, '', () => this.show('foes'), 'tr-foesb');
         return [this._head('Tournament', el('small', 'tr-past', !C.played ? '' : C.won ? `Champion ${C.won === 1 ? 'once' : `${C.won} times`} in ${C.played}` : `Best so far: ${PLACES[C.best].toLowerCase()}`), foes, this._coins()), cups, how, this._yours(), this._foot(back, seg, FRIENDS && btn('With friends', '', () => this.show('friends')), Object.assign(btn('Begin', '', () => T.alone(), 'primary'), { disabled: shut }))];
@@ -145,11 +150,12 @@ export class Board {
     _gone() { return [this._head('With friends'), el('p', 'tr-rule', GONE[this.why] || GONE.down), this._foot(btn('Back', '', () => this.show('home'), 'tr-quiet'), btn('Try again', '', () => { this.state = null; this.show('friends'); }, 'primary'))]; }
     _lobby(S, T) {
         const link = `${location.origin}${location.pathname}?scene=training&cup=${T.code}`, places = el('div', 'tr-places'), host = S.host === S.you, n = S.seats.filter(Boolean).length;
-        for (const [i, p] of S.seats.entries()) { const d = el('div', `tr-place${p ? '' : ' free'}${i === S.you ? ' you' : ''}`); d.append(el('b', '', p ? i === S.you ? `${named(p.name) || 'You'} (you)` : named(p.name) || `Player ${i + 1}` : 'the computer')); places.append(d); }
+        for (const [i, p] of S.seats.entries()) { const d = el('div', `tr-place${p ? '' : ' free'}${i === S.you ? ' you' : ''}`); d.append(el('b', '', p ? i === S.you ? named(p.name) ? `${named(p.name)} (you)` : 'You' : named(p.name) || `Player ${i + 1}` : 'the computer')); places.append(d); }
         const seg = el('div', 'seg'); for (const k of ['easy', 'normal', 'hard']) seg.append(press(btn(SKILL[k].name, '', () => { T.skill = k; this.draw(); }), T.skill === k));
         const send = btn('Send the link', '', async b => { try { if (navigator.share) await navigator.share({ title: 'Elemental: a tournament', url: link }); else { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = link; } });
         const top = el('div', 'tr-codeline'); top.append(el('span', 'big', T.code), send);
-        return [this._head('Your room'), top, this._group('Who is in', n > 1 ? `${n} of you` : 'waiting for the others', places), this._yours(), this._foot(this._leave(), host ? seg : note('Whoever made the room begins.'), host && btn('Begin', '', () => T.start(), 'primary'))];
+        const shut = !T.a.purse.open(T.rule);
+        return [this._head('Your room'), top, this._group('Who is in', n > 1 ? `${n} of you` : 'waiting for the others', places), host && this._cups(), host && el('p', 'tr-rule', shut ? 'You have to open that cup alone first.' : CUPS[T.rule].says), this._yours(), this._foot(this._leave(), host ? seg : note('Whoever made the room begins.'), host && Object.assign(btn('Begin', '', () => T.start(), 'primary'), { disabled: shut }))];
     }
     _board(S, T) {
         const mine = this._mine(), me = S.seats[S.you], final = S.stage === 4, first = b => b === mine ? 0 : 1, bouts = S.bouts.slice().sort((a, b) => first(a) - first(b)), G = [], at = (w, l) => bouts.filter(b => S.seats[b.seats[0]].wins === w && S.seats[b.seats[0]].losses === l);

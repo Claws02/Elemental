@@ -5,8 +5,8 @@
 // The rules everybody plays by (who meets whom, who is out) are in net/Cup.js, which the server has too.
 // ============================================================
 
-/** Tournaments with friends, through the server: it has to know them first (server/). Until it does, nothing offers them. */
-export const FRIENDS = false;
+/** Tournaments with friends, through the server (server/). false: nothing offers them. A server that doesn't know them yet says so (net/Link.js status). */
+export const FRIENDS = true;
 
 /**
  * The computer's fighters. Seven of them, or fewer, fill the empty places. Their order is CUP.cast's (net/Cup.js), which says how good each is.

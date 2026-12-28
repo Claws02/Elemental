@@ -74,7 +74,7 @@ export class Tourney extends Wire {
     send(m) { if (this.local) this.local.message(0, m, Date.now()); else this.link?.send(m); }
     start(skill = this.skill) { this.skill = skill; this.send({ k: 'start', skill, rule: this.rule }); }
     /** What we fight with, and how we look; `ready`: go on. */
-    pick(ready) { const A = this.a; this.ready = ready; this.send({ k: 'pick', els: elementsOf(A.sets[A.slot].mix), look: A.look, name: A.cups.name || 'You', ready }); }
+    pick(ready) { const A = this.a; this.ready = ready; this.send({ k: 'pick', els: elementsOf(A.sets[A.slot].mix), look: A.look, name: A.cups.name, ready }); }
     /** Something of ours is another than it was: not ready, then. (Training.choosing, dress) */
     stir() { if (this.S && this.S.phase !== 'fight') { this.pick(false); this.board.draw(); } }
     again() { if (this.local) this.alone(this.skill); else this.send({ k: 'again' }); }
@@ -96,6 +96,7 @@ export class Tourney extends Wire {
         if (m.k !== 'cup') return;
         const was = this.S; this.S = m; this.at = now() - m.age; this.board.line(null);
         if (was?.phase !== m.phase || was?.stage !== m.stage) this.ready = false;
+        if (!was && this.link && m.phase === 'lobby') this.pick(false);          // who we are, to whoever is here already
         const mine = m.phase === 'fight' ? m.bouts.find(b => b.live && b.seats.includes(m.you) && !m.seats[m.you].auto) || m.bouts.find(b => b.live && b.watch.includes(m.you)) : null;
         // The one we are in: who has gone down since, and whether it is over (then it may be among those done already).
         const same = this.fighting && [...m.bouts, ...m.done].find(b => b.id === this.id);
