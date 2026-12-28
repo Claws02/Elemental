@@ -43,6 +43,7 @@ about 10. Something that moves should pass at both. A gameplay change gets a pro
 | `src/training/` | the Training Arena; `Field.js` brings its moves into the story's fights (D-052) |
 | `src/net/`, `server/` | the line to an online duel; its server, for Cloudflare or plain Node (`server/README.md`) |
 | `scenes/` | every place, as JSON (`docs/SCENES.md`) |
+| `roblox/` | the Roblox version: its own code (Luau), tests and docs. Shares ideas with the web game, no files. Start at `roblox/README.md` |
 
 ## Rules
 
@@ -67,6 +68,7 @@ about 10. Something that moves should pass at both. A gameplay change gets a pro
 | Architecture / where things go | `docs/TECH_ARCHITECTURE.md` |
 | What's next | `docs/ROADMAP.md`, `docs/CHECKLIST.md` |
 | Any design change (controls, feel, story, UX) | `docs/DESIGN_DECISIONS.md`: write the D-### entry first; *Decided* items change only through a new entry |
+| The Roblox version | `roblox/README.md`, `roblox/docs/PLAN.md` (what next), `roblox/docs/LIMITS.md` (what can't move over) |
 | Vision (rarely) | `docs/DESIGN_BRIEF.md` (36 KB, written for Unity) |
 
 `archive/AUDIT_2026-10.md` is history; `AUDIT_2026-12.md` is the current audit, `AUDIT_BATTLE_2026-12.md` the fights', `AUDIT_STORY_2026-12.md` the story's; `MASTER_PLAN.md` is what comes next, ranked; and `playtests/` holds device playtest cards. `GROWTH_AND_COMBAT.md` is a proposal, not a decision.
