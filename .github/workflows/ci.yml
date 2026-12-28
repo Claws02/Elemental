@@ -61,7 +61,7 @@ jobs:
           - group: 09-stories
             probes: stories:water sets:ways,look,others stories:clash,wall,hands tricks:tricks,stone,grow resume
           - group: 10-steer
-            probes: steer subtypes:spark,pairs cistern glass
+            probes: steer subtypes:spark,pairs cistern glass tourney:cups
           - group: 11-training
             probes: training:6,7 tourney:out look halcyra
           - group: 12-yard
@@ -77,7 +77,7 @@ jobs:
           - group: 17-training
             probes: training:16 world:1/2 abilities emberwall training:10,11
           - group: 18-saltmere
-            probes: saltmere moves tourney:cost stories:fall ui
+            probes: saltmere moves tourney:cost stories:fall ui tourney:purse
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

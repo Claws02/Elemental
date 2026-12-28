@@ -397,6 +397,7 @@ Title → *Tournament*, or the arena's match screen → *Tournament*. Eight ente
 - **The final:** each for themselves. Tap somebody to turn on them; an arrow at the edge shows who is attacking you from where you can't see. Bring one down and you take back a quarter of your health.
 - **The ring** closes after 55 s in a duel and 45 s in the final. Outside it you burn.
 - **Beaten twice** you can watch the rest, or enter again. How many you have played and won is kept on the phone.
+- **What it is worth** (D-057): coins for what you did, six cups with a medal each, your record against each of the fourteen. Coins buy looks, in *My look*, tried on first; the crown is won in the Masters' Cup. `data/purse.js` has every number, `training/Purse.js` keeps it, on this phone only.
 - **Code:** `net/Cup.js` the referee (no pictures, no clock of its own) · `training/Tourney.js` one fight of it, and the ring · `training/Board.js` the screens · `training/Faces.js` the portraits · `data/cup.js` who the computer sends, and every number.
 - **With friends** is written and turned off (`FRIENDS` in `data/cup.js`) until the server knows tournaments. What two phones say to each other in a fight moved from `Versus.js` to `Wire.js`, which both use; a duel says the same as before.
 

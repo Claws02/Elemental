@@ -3,6 +3,14 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-27 · Coins, cups and rivals
+
+- **Asked:** "make it so I want to play these tourneys, add a coin system or something, look at what the best system would be for this. I don't want a battle pass system."
+- **Did:** coins for how you fight, that buy looks and never strength; six cups, each with one rule of its own and a medal to win; a record against each of the fourteen (D-057, with what other games learned).
+- **Verified:** `tourney:purse`, `tourney:cups` (new), `unit`, `sets:look`, `you`.
+- **Not verified:** whether you want to press *Again*. Only playing says.
+- **Left:** `PLAYTEST_19.md`, question 4. Ideas after it: colours for your fire, water, stone and wind; a cup of the week that is the same for everybody.
+
 ## 2026-12-27 · A tournament in the arena
 
 - **Asked:** "let's make the arena into a tourney style game of duels. With the final being 4 people versing each other. I want to develop that side of it more." Then: alone on one phone first, to play it soon.

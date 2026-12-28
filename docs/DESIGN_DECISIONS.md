@@ -77,6 +77,7 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-036 | In the arena: the way your thumb goes is the way the element goes; swipe down; the thumb that stays down leads it; nine more combinations | decided | 2026-12-23 |
 | D-037 | In the arena: only air lets you float; earth, fire and water fall at your own weight | decided | 2026-12-24 |
 | D-038 | In the arena: how you swing is how the move is made: hard or quick, big or tight, and from which side | proposed (built, unplayed) | 2026-12-24 |
+| D-057 | A reason to come back: coins for how you fight, six cups, fourteen rivals | decided (built, unplayed) | 2026-12-27 |
 | D-056 | The arena is a tournament: duels that lead to a final of four | decided (built, unplayed) | 2026-12-27 |
 | D-055 | The title is you, with the four elements; and you see yourself while you make them | decided (built, unplayed) | 2026-12-27 |
 | D-054 | Faces: eyes, lids, brows and a mouth on the models we have | decided (built, unplayed) | 2026-12-27 |
@@ -544,6 +545,21 @@ Mobile fit:  one thumb, the same strokes; timed by the touch's own clock, so a s
 Online:      three more numbers with each move; a phone without them casts the ordinary one. Kept in bounds on arrival.
 Flips:       strokes read as hard or leaned when nobody meant it (widen `SWING.pace`, `lean`); or everybody only ever playing hard, or only quick (`SWING.hard`, `quick`)
 Verify by:   `qa/swing.js`, `qa/unit.mjs`, `qa/online.js` · `playtests/PLAYTEST_09.md` [unverified]
+
+### D-057 A reason to come back: coins for how you fight, six cups, fourteen rivals            Status: decided 2026-12-27 ("make it so I want to play these tourneys, add a coin system or something, look at what the best system would be for this. I don't want a battle pass system")
+
+Question:    what makes somebody press *Again*, a week from now?
+Evidence:    · rewards that only loosely follow how you played wear out the wish to play; ones that follow it closely do less harm (Game Developer, "Reward fatigue") · in a study of 59 players more rewards made a game more enjoyable up to a point: too few was worse, plenty was no better than some (Johnson and others, 2018) · Mortal Kombat 11 was faulted for boxes with chance in them, too many currencies, and grinding for clothes (Push Square, 2019) · Brawl Stars dropped its boxes because players couldn't aim for what they wanted (Deconstructor of Fun) · Hades gives people who have finished it difficulty they choose themselves, and pays for it
+Options:     (a) a battle pass: out, by request · (b) levels that make you stronger: out, since a fight between friends must not be decided by hours played (D-042) · (c) daily tasks and streaks: out, it is work, and punishes being away · (d) boxes with chance: out · (e) coins that buy looks · (f) cups with a rule of their own, and medals · (g) rivals who are somebody
+Decision:    (e), (f) and (g) together. Coins alone run dry when the shop is empty; cups are something to be good at; rivals make the seven others matter.
+Coins:       paid at once for what you did: a duel won, somebody brought down in the final, your place, and seven things done well (sent one back, hardly a scratch, by a hair, …), once each. Harder pays more. Losing twice isn't empty-handed. One currency, no real money anywhere.
+Buys:        eighteen things to wear, prices in the open, each tried on before you buy. Looks only. Everything that was free before stays free.
+Cups:        six, each the same tournament with one rule changed: Open, Single (one element each), Narrow (the ring closes at once), Glass (blows do twice as much), Great (a great move ready at the start), Masters' (the best four, after winning three others). A medal each: bronze, silver, gold, for how hard you had it. The crown is only for whoever wins the Masters' Cup.
+Rivals:      your record against each of the fourteen, shown before you fight them.
+In a fight:  nothing of it is on the screen.
+Tradeoffs:   kept on the device only, so another phone starts from nothing.
+Flips:       players hoard and never buy (prices too high, or nothing worth wanting: then colours for your elements), or play one cup only.
+Verify by:   `qa/tourney.js purse cups`, `qa/unit.mjs` · `playtests/PLAYTEST_19.md` question 4 [unverified]
 
 ### D-056 The arena is a tournament: duels that lead to a final of four            Status: decided 2026-12-27 ("let's make the arena into a tourney style game of duels. With the final being 4 people versing each other")
 

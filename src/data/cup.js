@@ -38,7 +38,8 @@ export const GRADE = [{ every: 1.18, wits: 0.75, harm: 0.92, hp: 0.92 }, { every
  * on to nothing, over `end` s.
  */
 export const RING = { from: [55, 45], secs: 45, r: 25, to: 5, harm: 3, more: 0.12, last: 8, end: 8, inside: 3 };
-export function ringAt(t, many) { const s = t - RING.from[many ? 1 : 0]; if (s <= 0) return Infinity; const k = Math.min(1, s / RING.secs), r = RING.r + (RING.to - RING.r) * k; return s < RING.secs + RING.last ? r : r * Math.max(0, 1 - (s - RING.secs - RING.last) / RING.end); }
+/** How far out it stands at `t`. `R`: another one than usual (data/purse.js CUPS). */
+export function ringAt(t, many, R = RING) { const s = t - R.from[many ? 1 : 0]; if (s <= 0) return Infinity; const k = Math.min(1, s / R.secs), r = R.r + (R.to - R.r) * k; return s < R.secs + R.last ? r : r * Math.max(0, 1 - (s - R.secs - R.last) / R.end); }
 
 /** The final: four at once. `apart` m from the middle; `prize`: of a full bar, for whoever brings one down; `head`: what whoever won both their duels has of a great move already. `far`: how much further off the camera stands. */
 export const FINAL = { apart: 8.5, prize: 0.25, head: 1 / 3, far: 1.16 };
