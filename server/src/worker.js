@@ -90,6 +90,7 @@ export class DuelRoom extends DurableObject {
         if (m?.k === 'bye') ws.close(1000, 'bye');
     }
     async webSocketClose(ws) {
+        try { ws.close(1000); } catch (e) { /* closed both ways already */ }          // unless it is answered, a phone that hangs up waits for the other end
         const { seat, old } = ws.deserializeAttachment() || {};
         if (old || seat === undefined || this.ctx.getWebSockets(String(seat)).some(q => q !== ws && q.readyState === 1)) return;
         this.room.leave(seat, Date.now());
