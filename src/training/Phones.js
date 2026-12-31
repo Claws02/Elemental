@@ -59,7 +59,7 @@ export class Phones {
     }
     // Once a frame: what has come since. A button pressed and let go in one frame is still seen, in this one and the next.
     _read(L, dt) {
-        const h = L.hand, P = L.peer; h.here = !!P && (P.up ? P.quiet < PHONE.quiet : false); h.stick = h.here ? h.at : { x: 0, y: 0 }; h.lead = h.here ? h.led : { x: 0, y: 0 }; h.rtt = P?.rtt;
+        const h = L.hand, P = L.peer; h.here = !!P && P.quiet < (P.up ? PHONE.quiet : PHONE.dead); const up = h.here && P.up; h.stick = up ? h.at : { x: 0, y: 0 }; h.lead = up ? h.led : { x: 0, y: 0 }; h.rtt = P?.rtt;
         const now = new Set(h.down), had = new Set(); while (h.queue.length && !had.has(h.queue[0][0])) { const [b, on] = h.queue.shift(); had.add(b); if (on) now.add(b); else now.delete(b); } if (!h.here) now.clear(); turn(h, now); if (h.acts.length && h.here) h.pressed.act = h.acts.shift(); if (!h.here) h.hold = null;
         // The room is getting old: into a new one before the server closes it. On a line of their own that would not be noticed.
         if (P && L.state === 'on' && performance.now() / 1000 - L.since > PHONE.life && !L.moving) { L.moving = true; this._room(L).then(() => { L.moving = false; }); }

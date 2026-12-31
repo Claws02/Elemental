@@ -59,6 +59,6 @@ export const TWIST = { open: 'Nothing changed.', glass: 'Every blow does twice a
 /**
  * A phone as a controller (net/Peer.js, pad/Pad.js). It goes by the duel's server, which passes its words on, and straight from the phone to the
  * screen as soon as the two have found each other. `stick`: s between words on where the thumbs are, straight · by the server, which takes 40 a second.
- * `state`: s between words on how you are doing. `quiet`: s without a word before it counts as gone; `dead`: before a straight line is given up for the server. `life`: s a room is used before the next one (the server closes one at 40 min).
+ * `state`: s between words on how you are doing. `quiet`: s without a word before it counts as gone; `dead`: before a straight line is given up for the server, and how long somebody may be between two lines without the fight stopping for it. `life`: s a room is used before the next one (the server closes one at 40 min).
  */
 export const PHONE = { stick: [1 / 60, 1 / 18], state: 0.12, beat: 0.8, quiet: 5, dead: 2.6, ping: 1, life: 36 * 60, piece: 900, again: 6, ice: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] };

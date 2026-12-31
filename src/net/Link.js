@@ -43,6 +43,8 @@ export class Link {
     /** `keep`: the name its seat is kept under in this tab; null: not kept (a screen has two of these at once: Peer.js). */
     constructor(code, { on, lost, cup = false, keep = cup ? 'cup' : 'duel' }) { const kind = cup ? 'cup' : 'duel', was = keep && seat(keep); Object.assign(this, { code, on, lost, kind, keep, token: was?.code === code ? was.token : '', tries: 0, done: false }); this._open(); }
     get up() { return this.ws?.readyState === 1; }
+    // (only our own: somebody may be in the next room already)
+    _forget() { if (this.keep && seat(this.keep)?.code === this.code) _keep(null, this.keep); }
     _open() {
         const ws = this.ws = new WebSocket(`${address().replace(/^http/, 'ws')}/room/${this.code}?v=${NET.v}${this.kind === 'cup' ? '&cup=1' : ''}${this.token ? `&t=${encodeURIComponent(this.token)}` : ''}`);
         ws.onmessage = e => {
@@ -55,11 +57,11 @@ export class Link {
             if (ws !== this.ws || this.done) return;
             const why = FINAL[e.code];
             // Never been in, or tried enough: that's that.
-            if (why || !this.token && this.tries >= 2 || this.tries >= NET.again.length) { this.done = true; if (why && this.keep) _keep(null, this.keep); this.lost('gone', why || 'down'); return; }
+            if (why || !this.token && this.tries >= 2 || this.tries >= NET.again.length) { this.done = true; if (why) this._forget(); this.lost('gone', why || 'down'); return; }
             this.lost('trying');
             this.t = setTimeout(() => this._open(), NET.again[this.tries++] * 1000);
         };
     }
     send(m) { if (this.up) this.ws.send(JSON.stringify(m)); }
-    close() { if (this.done) return; if (this.keep) _keep(null, this.keep); this.send({ k: 'bye' }); this.done = true; clearTimeout(this.t); this.ws.close(1000); }
+    close() { if (this.done) return; this._forget(); this.send({ k: 'bye' }); this.done = true; clearTimeout(this.t); this.ws.close(1000); }
 }
