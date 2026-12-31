@@ -49,7 +49,11 @@ export class Peer {
         if (k[0] === '$') return this._hand(w);
         this.on(w);
     }
-    _beat() { if (this.closed) return; if (this.up) this.toss(['$p', Math.round(now() * 10000) / 10]); if (this.host && this.ready && !this.straight && now() - (this.tried || 0) > PHONE.again) this._offer(); }
+    // (a line that has gone dead says so only after half a minute: with nothing on it for a while, back to the server)
+    _beat() {
+        if (this.closed) return; if (this.straight && this.quiet > PHONE.dead && this.ready && this.link.up) { this._unline(); this.times = []; this.tried = now(); }
+        if (this.up) this.toss(['$p', Math.round(now() * 10000) / 10]); if (this.host && this.ready && !this.straight && now() - (this.tried || 0) > PHONE.again) this._offer();
+    }
     /** s since the last word. */
     get quiet() { return now() - this.heard; }
 
@@ -60,7 +64,7 @@ export class Peer {
         pc.onconnectionstatechange = () => { if (pc !== this.pc) return; if (['failed', 'closed'].includes(pc.connectionState)) { this._unline(); this.times = []; if (!this.ready) this.state('trying'); } };
         return pc;
     }
-    _channel(c) { const which = c.label === 'fast' ? 'fast' : 'sure'; this[which] = c; c.onmessage = e => { try { const w = JSON.parse(e.data); if (Array.isArray(w)) this._word(w); } catch (x) { /* not a word */ } }; c.onopen = () => { if (which === 'sure') { this.times = []; this.state('on'); } }; c.onclose = () => { if (this[which] === c) { this[which] = null; this.times = []; } }; }
+    _channel(c) { const which = c.label === 'fast' ? 'fast' : 'sure'; this[which] = c; c.onmessage = e => { try { const w = JSON.parse(e.data); if (Array.isArray(w)) this._word(w); } catch (x) { /* not a word */ } }; c.onopen = () => { if (which === 'sure') { this.offers = 0; this.times = []; this.state('on'); } }; c.onclose = () => { if (this[which] === c) { this[which] = null; this.times = []; } }; }
     async _offer() {
         this.tried = now(); if ((this.offers = (this.offers || 0) + 1) > 5) return; const pc = this._line(); if (!pc) return;
         try { this._channel(pc.createDataChannel('sure')); this._channel(pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 })); await pc.setLocalDescription(await pc.createOffer()); if (pc === this.pc) this._part('o', pc.localDescription.sdp); } catch (e) { this._unline(); }

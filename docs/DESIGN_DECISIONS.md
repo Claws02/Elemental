@@ -840,7 +840,7 @@ Flips if:    one of them is always the right choice (then its number, not the id
 ### D-063 A tournament ends in the next match, not in a lesson            Status: decided 2026-12-31 ("clean up how tournaments end and where the player gets spit back out")
 
 Question:    where do you go when it is over? Before: into the arena behind the board, at lesson 1 of 58.
-Decision:    three steps, one button each. What happened, and your medal. What it was worth, and what it opened. Then one next match, by name, with the reason for it: whoever knocked you out, first (*Take on Petra*); a cup you haven't won; the same one harder; the climb. *Done* is the tournament's first screen, and from there Back is where you came from.
+Decision:    one screen, read from the top: what happened, and your medal; what it was worth, and the boost that opens, with a touch; and one next match, by name, with the reason for it: whoever knocked you out, first (*Take on Petra*); a cup you haven't won; the same one harder; the climb. *Done* is the tournament's first screen, and from there Back is where you came from.
 Why one:     a list of things to do is a menu. One name is a reason.
 Flips if:    people press Done more than the button.
 

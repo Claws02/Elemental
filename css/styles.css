@@ -289,6 +289,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-combo i { font-style: normal; }
 .tr-coach { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); width: max-content; max-width: min(470px, 56vw); display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: center; padding: 7px 9px 9px 16px; border-radius: 14px; background: rgba(14,12,18,.78); border: 1px solid rgba(255,224,138,.35); opacity: 0; transition: opacity .3s, border-color .15s, background .15s; }
 .tr-coach.on { opacity: 1; }
+#hud:has(.tr-cup.on) .tr-coach { opacity: 0; pointer-events: none; }                 /* no lesson behind the tournament */
 .tr-coach.done { border-color: #8ff0b0; background: rgba(24,70,44,.85); }
 .tr-coach small { display: block; font-size: 12px; font-weight: 700; color: var(--ink-dim); }
 .tr-coach b { display: block; font-size: 18px; font-weight: 900; color: #ffe08a; }
