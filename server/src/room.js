@@ -10,9 +10,10 @@
 // Each phone decides what hits its own player, so a player reports their own
 // defeat. That is fair between friends; it does not stop a cheater.
 //
-//   from a player   { k: 'pick', els, ready } · { k: 'down', round } · { k: 'time', round, hp } · { k: 'claim' } · { k: 'again' } · { k: 'bye' } · { x: … }
-//   to a player     { k: 'seat', … } · { k: 'other', here } · { k: 'ready', seat, ready } · { k: 'round', … } · { k: 'score', … } · { k: 'pick' } · { x: … }
+//   from a player   { k: 'pick', els, ready } · { k: 'down', round } · { k: 'time', round, hp } · { k: 'claim' } · { k: 'again' } · { k: 'pass', pass } · { k: 'bye' } · { x: … }
+//   to a player     { k: 'seat', … } · { k: 'other', here } · { k: 'ready', seat, ready } · { k: 'round', … } · { k: 'score', … } · { k: 'pick' } · { k: 'pass', pass } · { x: … }
 // ============================================================
+import { passed } from './cup.js';
 import { RULES } from './rules.js';
 
 const ELEMENTS = ['fire', 'earth', 'water', 'air'];
@@ -22,11 +23,11 @@ export class Room {
     /** `was`: what `keep()` gave, to go on from. `out(seat, message)` sends. */
     constructor(out, was = null) {
         this.out = out;
-        Object.assign(this, { phase: 'lobby', round: 0, score: [0, 0], since: 0, seats: [null, null] }, was || {});
+        Object.assign(this, { phase: 'lobby', round: 0, score: [0, 0], since: 0, seats: [null, null], pass: null }, was || {});
         // When each was last heard, in ms. Not kept: after a sleep, the silence starts again.
         this.heard = [0, 0];
     }
-    keep() { const { phase, round, score, since, seats } = this; return { phase, round, score, since, seats }; }
+    keep() { const { phase, round, score, since, seats, pass } = this; return { phase, round, score, since, seats, pass }; }
     both(m) { this.out(0, m); this.out(1, m); }
 
     /** The seat somebody would get, or -1: full. */
@@ -39,6 +40,7 @@ export class Room {
         me.gone = 0; this.heard[s] = now;
         const o = this.seats[other(s)];
         this.out(s, { k: 'seat', v: RULES.v, seat: s, token: me.token, other: !!o && !o.gone, phase: this.phase, round: this.round, score: this.score, els: this.phase === 'fight' ? this.seats.map(q => q.els) : null });
+        if (this.pass) this.out(s, { k: 'pass', pass: this.pass });
         this.out(other(s), { k: 'other', here: true });
         if (this.phase === 'lobby' && o) this._pick(now);
         else if (this.phase === 'pick' && o?.ready) this.out(s, { k: 'ready', seat: other(s), ready: true });
@@ -72,6 +74,7 @@ export class Room {
                 return true;
             }
             case 'claim': return this._claim(s, now);
+            case 'pass': if (s !== 0) return false; this.pass = passed(m.pass); this.both({ k: 'pass', pass: this.pass }); return true;      // whoever made the room
             case 'again': if (this.phase !== 'over') return false; this.score = [0, 0]; this.round = 0; this._pick(now); return true;
             case 'bye': { if (this.phase !== 'over' && this.phase !== 'lobby') this._over(other(s), 'left'); this.seats[s] = null; this.out(other(s), { k: 'other', here: false, left: true }); return true; }
         }

@@ -16,10 +16,11 @@ import { btn as key, elementPicker, press } from './Setup.js';
 import { setsRow } from './MySet.js';
 import { elementsOf } from './Motions.js';
 import { changed, homeOf } from './Sets.js';
+import * as Biz from '../ui/Biz.js';
 
 const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 const OFF = {
-    off: 'Online duels aren\u2019t set up in this version yet. Bots don\u2019t mind.', full: 'That\u2019s all the online duels for today. More open at midnight UTC; the bots are always in.',
+    off: 'Online duels aren\u2019t set up in this version yet. Bots don\u2019t mind.', full: 'That\u2019s all the online duels for today. More open at midnight UTC; the bots are always in.', busy: 'So many are playing today that the servers are full. They open again at midnight UTC; the bots are always in.',
     down: 'Can\u2019t reach the duel server. Check the connection and try again.',
 };
 const GONE = {
@@ -60,7 +61,7 @@ export class Lobby {
     line(text, low = false) { this.said.textContent = text || ''; this.said.classList.toggle('on', !!text); this.said.classList.toggle('low', low); }
     // A link with a code goes straight in: its room is there already, and a phone still busy loading may be slow to ask. Otherwise: is it open today?
     async _look() {
-        if (this.asked && address()) { const c = this.asked; this.asked = ''; return this.v.join(c); }
+        if (this.asked && address()) { const c = this.asked; this.asked = ''; Biz.mark('join'); return this.v.join(c); }
         this.state = this.state === 'open' ? 'open' : null;
         const s = await status();
         if (this.view !== 'home') return;
@@ -81,11 +82,11 @@ export class Lobby {
                 if (this.state !== 'open') return [note(OFF[this.state]), ...(this.state === 'down' ? [btn('Try again', '', () => this.show('home'))] : []), close];
                 const code = Object.assign(el('input', 'code'), { maxLength: 5, placeholder: 'CODE', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false });
                 code.setAttribute('aria-label', 'Your friend\u2019s code');
-                const go = btn('Join', '', () => { if (NET.code.test(code.value)) V.join(code.value); else why.textContent = 'Five letters and numbers, without vowels, 0, 1 or L.'; }), why = note('');
+                const go = btn('Join', '', () => { if (NET.code.test(code.value)) { Biz.mark('join'); V.join(code.value); } else why.textContent = 'Five letters and numbers, without vowels, 0, 1 or L.'; }), why = note('');
                 code.oninput = () => { code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
                 code.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go.click(); };
                 const was = seat();
-                return [...(was ? [btn(`Back into ${was.code}`, 'the room you were in', () => V.join(was.code), 'primary')] : []), btn('Make a room', 'and send a friend the code', async b => { b.disabled = true; try { const c = await newRoom(); if (this.view === 'home') V.join(c); } catch (e) { this.state = e.message; this.draw(); } }, 'primary'), label('Or a friend\u2019s code'), code, go, why, close];
+                return [...(was ? [btn(`Back into ${was.code}`, 'the room you were in', () => V.join(was.code), 'primary')] : []), btn('Make a room', 'and send a friend the code', async b => { b.disabled = true; try { const c = await newRoom(); Biz.mark('room'); if (this.view === 'home') V.join(c); } catch (e) { this.state = e.message; this.draw(); } }, 'primary'), label('Or a friend\u2019s code'), code, go, why, close];
             },
             joining: () => [note('Going in…'), close],
             lobby: () => {
@@ -102,10 +103,11 @@ export class Lobby {
                     note(!V.other ? 'They have lost the line. Waiting for them…' : V.theirs ? 'They are ready.' : 'They are choosing. You see each other\u2019s choices when the round begins.'), btn('Leave', '', () => V.leave())];
             },
             over: () => [big(score), label(V.score[V.seat] > V.score[1 - V.seat] ? 'You win the duel' : 'They win the duel'), ...(WHY[V.last?.why] ? [note(WHY[V.last.why])] : []),
-                ...(V.other ? [btn('Again', 'another best of three', () => V.again(), 'primary')] : [note('They have gone.')]), btn('Leave', '', () => V.leave())],
+                ...(V.other ? [btn('Again', 'another best of three', () => V.again(), 'primary')] : [note('They have gone.')]), Biz.shareBtn({ title: 'ELEMENTAL \u00b7 Online duel', big: V.score[V.seat] > V.score[1 - V.seat] ? `I won ${score}` : `Beaten, ${score}`, line: 'Fight me next?', play: 'duel' }), btn('Leave', '', () => V.leave())],
             gone: () => [note(GONE[this.why] || GONE.down), btn('Try again', '', () => this.show('home'), 'primary'), close],
         };
-        this.items.replaceChildren(...views[this.view]());
+        this.items.replaceChildren(...views[this.view]().filter(Boolean));
+        Biz.dressRoom({ box: this.root.querySelector('.panel'), at: ['lobby', 'pick'].includes(this.view) ? this.items : null, room: V.code, host: V.seat === 0, pass: V.link ? V.pass : null, send: p => V.link?.send({ k: 'pass', pass: p }) });
     }
     dispose() { this.root.remove(); this.said.remove(); }
 }

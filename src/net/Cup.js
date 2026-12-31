@@ -19,6 +19,7 @@
 // are not fought anywhere: how good each is decides it, with some luck. A final always is, if anybody is here to see.
 //
 //   from a player   { k: 'pick', els, look, name, ready } · { k: 'start', skill, rule } · { k: 'down', bout, seat, by } · { k: 'claim' }
+//                   { k: 'pass', pass } the host's look for the room ·
 //                   { k: 'again' } · { k: 'bye' } · { k: 'here' } · { m: [[seat, target, …], …] }
 //   to a player     { k: 'cup', you, … } all of it, whenever any of it changes · { s: from, m: … } what somebody in the bout, or running it, does
 // ============================================================
@@ -37,14 +38,17 @@ const ELEMENTS = ['fire', 'earth', 'water', 'air'], SKILLS = ['easy', 'normal', 
 /** What somebody calls themselves, made safe to show: letters, figures, a space, a dash. */
 export const named = s => typeof s === 'string' ? s.replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, CUP.name) : '';
 
+/** A host's look for the room (the Host Pass: a name, a colour, something to wear). Only carried: each phone checks the note itself. */
+export const passed = p => { if (!p || typeof p.note !== 'string' || p.note.length > 600) return null; const { name = '', theme = '', wear = '' } = p.look || {}, s = v => typeof v === 'string' ? v.slice(0, 40) : ''; return { note: p.note, look: { name: s(name), theme: s(theme), wear: s(wear) } }; };
+
 export class Cup {
     /** `out(seat, message)` sends; `was`: what `keep()` gave; `rand`: for the tests. */
     constructor(out, was = null, rand = Math.random) {
         this.out = out; this.rand = rand;
-        Object.assign(this, { phase: 'lobby', stage: 0, skill: 'normal', rule: 'open', since: 0, seats: Array(CUP.seats).fill(null), bouts: [], done: [], n: 0 }, was || {});
+        Object.assign(this, { phase: 'lobby', stage: 0, skill: 'normal', rule: 'open', since: 0, seats: Array(CUP.seats).fill(null), bouts: [], done: [], n: 0, pass: null }, was || {});
         this.heard = Array(CUP.seats).fill(0);
     }
-    keep() { const { phase, stage, skill, rule, since, seats, bouts, done, n } = this; return { phase, stage, skill, rule, since, seats, bouts, done, n }; }
+    keep() { const { phase, stage, skill, rule, since, seats, bouts, done, n, pass } = this; return { phase, stage, skill, rule, since, seats, bouts, done, n, pass }; }
 
     // ---- who is here -----------------------------------------------------------------------------------------
 
@@ -87,6 +91,7 @@ export class Cup {
                 this._begun(now); this.tell(); return true;
             }
             case 'start': if (this.phase !== 'lobby' || s !== this.host) return false; this._start(SKILLS.includes(q.skill) ? q.skill : 'normal', now, RULES.includes(q.rule) ? q.rule : 'open'); this.tell(); return true;
+            case 'pass': if (s !== this.host) return false; this.pass = passed(q.pass); this.tell(); return true;
             case 'down': return this._down(s, q, now);
             case 'claim': return this._claim(now);
             case 'again': if (this.phase !== 'over') return false; this._again(); this.tell(); return true;
@@ -100,7 +105,7 @@ export class Cup {
     /** All of it, to everybody: small, and nothing can be missed. */
     tell() {
         // (`age`: s since this began; no two phones' clocks agree)
-        const all = { k: 'cup', age: Math.max(0, Math.round((this.at - this.since) / 100) / 10), phase: this.phase, stage: this.stage, skill: this.skill, rule: this.rule, host: this.host, bouts: this.bouts, done: this.done,
+        const all = { k: 'cup', age: Math.max(0, Math.round((this.at - this.since) / 100) / 10), phase: this.phase, stage: this.stage, skill: this.skill, rule: this.rule, host: this.host, ...(this.pass ? { pass: this.pass } : {}), bouts: this.bouts, done: this.done,
             seats: this.seats.map((p, i) => p && { name: p.name, els: p.els, look: p.look, ready: p.ready, here: this.here(i), bot: !p.token, auto: !!p.auto, wins: p.wins, losses: p.losses, place: p.place, who: p.who }) };
         for (const s of this.people) this.out(s, { ...all, you: s, token: this.seats[s].token });
     }

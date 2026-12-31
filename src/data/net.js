@@ -1,11 +1,12 @@
 // Online duels: where the server is, and how often the two phones talk. The server's own numbers: server/src/rules.js.
+import { SITE } from '../site.js';
 export const NET = {
     /**
      * The server's address, without a slash at the end: 'https://elemental-online.NAME.workers.dev'. Empty: online is not set up.
      * To move off Cloudflare, run server/node.mjs somewhere and put that address here.
      */
     url: 'https://elemental-online.calebtlawson.workers.dev',   // live on Caleb's Cloudflare since Dec 23 (server/README.md)
-    web: 'https://claws02.github.io/Elemental/',                // where a friend's link goes when the room was made in the app
+    web: SITE.home,                                             // where a friend's link goes when the room was made in the app
     v: 1,                       // the protocol; the server refuses another
     code: /^[BCDFGHJKMNPQRSTVWXYZ2-9]{5}$/,
     send: 1 / 12, idle: 1 / 3,  // s between words on where you are: moving · standing still

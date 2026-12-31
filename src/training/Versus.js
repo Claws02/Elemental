@@ -10,6 +10,7 @@
 //
 // Lobby.js is what is on screen round about it; net/Link.js the line.
 // ============================================================
+import * as Biz from '../ui/Biz.js';
 import { DUEL } from '../data/net.js';
 import { Link } from '../net/Link.js';
 import { Lobby } from './Lobby.js';
@@ -37,7 +38,7 @@ export class Versus extends Wire {
     open() { this.lobby.show(this.link ? this.view : 'home'); }
     join(code) {
         this.link?.close();
-        this.other = false; this.score = [0, 0];
+        this.other = false; this.score = [0, 0]; this.pass = null;
         this.lobby.show('joining');
         this.code = code;
         this.link = new Link(code, { on: m => this._hear(m), lost: (how, why) => this._lost(how, why) });
@@ -85,6 +86,7 @@ export class Versus extends Wire {
                 else if (m.left) { this.worn = null; this.phase = this.phase === 'over' ? 'over' : 'lobby'; this.lobby.show(this.phase, 'left'); } else this.lobby.draw();
                 break;
             case 'ready': if (m.seat !== this.seat) { this.theirs = m.ready; this.heardAt = now(); this.lobby.draw(); } break;
+            case 'pass': this.pass = m.pass; this.lobby.draw(); break;
             case 'pick': this.score = m.score; this.theirs = false; this.ready = false; this.since = now(); this.busy = this.heardAt = 0; this.phase = 'pick'; this.lobby.show('pick'); break;
             case 'round': this.score = m.score; this._fight(m.round, m.els); break;
             case 'score': this._scored(m); break;
@@ -129,6 +131,7 @@ export class Versus extends Wire {
         const A = this.a, won = m.won === this.seat;
         this.score = m.score; this.last = { won: m.won === null ? null : won, why: m.why, over: m.over };
         this.phase = m.over ? 'over' : 'pick'; this.theirs = false; this.ready = false; this.since = now();
+        if (m.over) Biz.mark('finish');
         if (m.over) A.record.duel(this.score[this.seat] > this.score[1 - this.seat]);
         if (this.fighting) {
             A.letGo(); A.over ||= { won, t: 0 };

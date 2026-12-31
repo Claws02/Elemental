@@ -34,11 +34,12 @@ import { setsRow } from './MySet.js';
 import { changed, homeOf } from './Sets.js';
 import { elementsOf } from './Motions.js';
 import { summary, when } from './Record.js';
+import * as Biz from '../ui/Biz.js';
 
 const note = s => el('div', 'note', s);
 const OFF = {
     off: 'Playing with friends isn\u2019t set up in this version yet. Alone, it always works.', old: 'Tournaments with friends open soon. Alone, it always works.',
-    full: 'That\u2019s all the online play for today. More opens at midnight UTC; alone, it always works.', down: 'Can\u2019t reach the server. Check the connection and try again.',
+    full: 'That\u2019s all the online play for today. More opens at midnight UTC; alone, it always works.', busy: 'So many are playing today that the servers are full. They open again at midnight UTC; alone, it always works.', down: 'Can\u2019t reach the server. Check the connection and try again.',
 };
 const GONE = {
     down: OFF.down, none: 'There is no room with that code. Rooms close after 40 minutes.', full: 'That tournament is full, or has begun already.', version: 'One of you has an older version of the game: reload the page.',
@@ -61,8 +62,8 @@ export class Board {
     show(view, why = '') {
         const was = this.view; this.view = view; this.why = why; if (!view) return this.hide();
         if (this.away && was !== view) { this.away = false; const S = this.T.a.panel.setup; S.after = null; S.close(); }
-        if (was !== view) this.sure = false;
-        if (view === 'home' && this.asked && address()) { const c = this.asked; this.asked = ''; return this.T.join(c); }
+        if (was !== view) this.sure = false; if (was !== view && view === 'over') Biz.mark('finish');
+        if (view === 'home' && this.asked && address()) { const c = this.asked; this.asked = ''; Biz.mark('join'); return this.T.join(c); }
         if (this.away) return;
         this.root.classList.add('on'); this._still(); if (was !== view) { this.fresh = null; this.box.classList.remove('again'); } this.draw(); if (was !== view) this.box.scrollTop = 0; setTimeout(() => { if (this.view === view) this.box.classList.add('again'); }, 1700);
     }
@@ -117,8 +118,10 @@ export class Board {
     draw() {
         if (!this.view || this.away) return;
         const at = this.box.scrollTop, T = this.T, V = this[`_${this.view}`]; this.box.dataset.view = this.view;
-        this.box.replaceChildren(...V.call(this, T.S, T).filter(Boolean)); this.box.scrollTop = at;
+        this.box.replaceChildren(...V.call(this, T.S, T).filter(Boolean)); if (T.link) this._dress(T); else if (this.dressed) { this.dressed = false; Biz.dressRoom({ box: this.box, at: null }); } this.box.scrollTop = at;
     }
+    /** The room in its host's look (ui/PassRoom.js; nothing while the Host Pass is off). */
+    _dress(T) { this.dressed = true; Biz.dressRoom({ box: this.box, at: this.view === 'lobby' ? this.box : null, room: T.code, host: !!T.S && T.S.host === T.S.you, pass: T.S?.pass || null, send: p => T.send({ k: 'pass', pass: p }) }); }
     /** Which cup: a touch chooses. */
     _cups() {
         const T = this.T, P = T.a.purse, cups = el('div', 'tr-cups'); cups.setAttribute('role', 'group'); cups.setAttribute('aria-label', 'Cups');
@@ -185,9 +188,9 @@ export class Board {
         const name = Object.assign(el('input', 'code tr-name'), { maxLength: CUP.name, placeholder: 'Your name', value: C.name, autocomplete: 'off', spellcheck: false }); name.setAttribute('aria-label', 'Your name'); name.onkeydown = e => e.stopPropagation();
         name.oninput = () => { C.name = named(name.value); T.a.keep(); };
         const code = Object.assign(el('input', 'code'), { maxLength: 5, placeholder: 'CODE', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }), why = note(''); code.setAttribute('aria-label', 'Your friend\u2019s code');
-        const go = btn('Join', '', () => { if (NET.code.test(code.value)) T.join(code.value); else why.textContent = 'Five letters and numbers, without vowels, 0, 1 or L.'; });
+        const go = btn('Join', '', () => { if (NET.code.test(code.value)) { Biz.mark('join'); T.join(code.value); } else why.textContent = 'Five letters and numbers, without vowels, 0, 1 or L.'; });
         code.oninput = () => { code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); }; code.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go.click(); };
-        const was = seat('cup'), make = btn('Make a room', '', async () => { make.disabled = true; try { const c = await newRoom('cup'); if (this.view === 'friends') T.join(c); } catch (e) { this.state = e.message; this.draw(); } }, 'primary');
+        const was = seat('cup'), make = btn('Make a room', '', async () => { make.disabled = true; try { const c = await newRoom('cup'); Biz.mark('room'); if (this.view === 'friends') T.join(c); } catch (e) { this.state = e.message; this.draw(); } }, 'primary');
         const left = el('section', 'tr-group'), right = el('section', 'tr-group'); left.append(el('h3', '', 'You'), name, make); right.append(el('h3', '', 'A friend\u2019s code'), code, go, why);
         const two = el('div', 'tr-two'); two.append(left, right);
         return [head, el('p', 'tr-rule', `Up to ${CUP.seats} of you. The computer fills the places nobody takes, and friends are kept apart while the draw allows it.`), was && btn(`Back into ${was.code}`, 'the room you were in', () => T.join(was.code), 'primary'), two, this._foot(back)];
@@ -254,7 +257,7 @@ export class Board {
         const head = me.place === 1 ? 'Champion' : done ? `${PLACES[me.place]} place` : 'You are out';
         const says = me.place === 1 ? `${M?.medal ? `The ${cup.name} is yours, in ${MEDAL[T.a.purse.shelf[S.rule]]}${M.prize ? ', and the crown' : ''}` : `You won the ${cup.name}`}${run > 1 && T.local ? `. ${run} tournaments in a row` : ''}` : `You came ${PLACES[me.place].toLowerCase()} of eight in the ${cup.name}`;
         if (!T.local) {          // with friends, whoever made the room begins the next
-            const mine = S.host === S.you; return [this._ended(head, says), stand, this._worth(), this._foot(this._leave('Done'), mine ? btn('Another one', '', () => T.again(), 'primary') : note('Whoever made the room can begin another.'))];
+            const mine = S.host === S.you; return [this._ended(head, says), stand, this._worth(), this._foot(this._leave('Done'), this._share(S, T), mine ? btn('Another one', '', () => T.again(), 'primary') : note('Whoever made the room can begin another.'))];
         }
         const n = T.next, watch = !done && btn(S.stage === 4 ? 'Watch the final' : 'Watch the rest', '', () => { T.watching = true; T.pick(true); if (this.view === 'over') this.show(T._view()); }, 'tr-quiet2');
         return this._end(head, says, stand, n, () => T.go(n), watch || (n.kind !== 'again' && btn('Same again', '', () => T.again(), 'tr-quiet2')));
@@ -264,7 +267,11 @@ export class Board {
     _end(head, says, who, next, go, also) {
         const box = el('section', 'tr-nextup'), t = el('div'); t.append(el('small', '', 'Next'), el('b', '', next.title), el('span', '', next.says));
         const c = next.rival && CAST.find(c => c.name === next.rival); if (c) this._pic(c.look, box); box.append(t, btn(next.button, '', go, 'primary'));
-        return [this._ended(head, says), who, this._worth(), box, this._foot(btn('Done', '', () => this.T.leave(), 'tr-quiet'), also)];
+        return [this._ended(head, says), who, this._worth(), box, this._foot(btn('Done', '', () => this.T.leave(), 'tr-quiet'), this._share(this.T.S, this.T), also)];
+    }
+    _share(S, T) {
+        if (S.climb) return Biz.shareBtn({ title: 'ELEMENTAL \u00b7 The Climb', big: `Floor ${S.climb.floor}`, line: 'How far can you get?', play: 'tournament' }, 'tr-quiet2');
+        const p = S.seats[S.you].place, cup = (CUPS[S.rule] || CUPS.open).name; return Biz.shareBtn({ title: `ELEMENTAL \u00b7 ${cup}`, big: p === 1 ? 'Champion' : `${PLACES[p]} of eight`, line: 'Think you can win it?', play: 'tournament' }, 'tr-quiet2');
     }
     // What it was worth, in one line, and the boost it opens or is on the way to.
     _worth() {

@@ -14,6 +14,7 @@
 
 import { NAMES } from '../data/world.js';
 import { REGIONS } from '../core/Ledger.js';
+import * as Biz from './Biz.js';
 import { audio } from '../audio/AudioSystem.js';
 
 const PLACE = { verdant: 'The Verdant Reach', saltmere: 'Saltmere', emberwall: 'The Emberwall', skyreach: 'Skyreach', glass: 'The Glass Expanse', capital: 'Halcyra' };
@@ -93,6 +94,7 @@ export function showEnding({ save, onTitle, onNewGamePlus, onFreeRoam }) {
     if (onTitle) go('Return to Title', onTitle);
     go('New Game+', onNewGamePlus);
     go('Free Roam', onFreeRoam);
+    Biz.mark('finish'); const share = Biz.shareBtn({ title: 'ELEMENTAL', big: `\u201c${E.title}\u201d`, line: 'I finished the story. The world remembers everything you break.' }); if (share) ends.append(share);
     root.append(roll, ends);
     document.body.append(root);
     let y = 0, last = performance.now(), fast = false, raf = 0, on = true;
