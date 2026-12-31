@@ -10,7 +10,9 @@ const at = f => path.join(__dirname, '..', f), BASE = process.env.QA_BASE || 'ht
     const cast = (el, m, s, foe) => a.evaluate(([el, m, s, foe]) => { const L = window.__EL.lab, F = L.fighters.find(f => !f.hero); foe ? L.cast(F, el, m, s, L.hero) : L.cast(L.hero, el, m, s, F); }, [el, m, s, foe]);
     for (const [k, [el, m, s, foe]] of Object.entries({ fire: ['fire', 'side', 'still'], lob: ['fire', 'up', 'back'], water: ['water', 'up', 'still'], earth: ['earth', 'up', 'still'], air: ['air', 'side', 'still'], both: ['fire', 'up', 'still', true] })) { await cast(el, m, s, foe).catch(e => console.log(`  (${k}) ${e.message.split('\n')[0]}`)); for (const ms of [350, 500]) { await a.waitForTimeout(ms); await shoot(a, `${k}${ms}`); } await a.waitForTimeout(1500); }
     if (process.env.QA_LOG_PICS === '1') for (const [k, s] of Object.entries(shots)) console.log(`PIC share-${k} ${s.toString('base64')}`);
+    // No two duels go the same way, so the arena's picture is a moment picked by eye from an earlier run; ARENA_SHOT=lob350 (or any name above) takes a new one.
+    shots.kept = require('fs').readFileSync(at('scripts/arena-shot.jpg'));
     const look = { font: at('assets/fonts/Nunito-Variable.woff2'), ink: '#fff2dc', accent: '#ffb347', dark: '#17110d', focus: '0% 50%' }, make = async (f, shot, title, line, size) => console.log(`ok   ${f} ${Math.round(await card(b, { ...look, file: at(f), picture: shots[shot], title, line, size }) / 1024)} KB`);
-    await make('assets/share/home.jpg', process.env.HOME_SHOT || 'title', ['ELEMENTAL'], 'Move fire, water, earth and air with your thumbs.', 104); await make('assets/share/arena.jpg', process.env.ARENA_SHOT || 'lob500', ['ELEMENTAL', 'The Arena'], 'Alone, with a friend, or eight in a tournament.', 100);
+    await make('assets/share/home.jpg', process.env.HOME_SHOT || 'title', ['ELEMENTAL'], 'Move fire, water, earth and air with your thumbs.', 104); await make('assets/share/arena.jpg', process.env.ARENA_SHOT || 'kept', ['ELEMENTAL', 'The Arena'], 'Alone, with a friend, or eight in a tournament.', 100);
     await b.close();
 })();
