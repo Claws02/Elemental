@@ -1,0 +1,44 @@
+@font-face { font-family: 'Nunito'; font-weight: 200 1000; font-display: swap; src: url('../assets/fonts/Nunito-Variable.woff2') format('woff2'); }
+:root { --ink: #f4ecdc; --dim: rgba(244,236,220,.7); --seat: #ffb84a; --edge: rgba(255,255,255,.16); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; color: var(--ink); font-family: 'Nunito', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; touch-action: none; }
+button, input { font: inherit; color: inherit; } button { cursor: pointer; touch-action: manipulation; }
+#pad { position: fixed; inset: 0; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); display: grid; grid-template-rows: auto 1fr; gap: 8px; background: radial-gradient(120% 90% at 50% 0, color-mix(in srgb, var(--seat) 15%, #14110f), #14110f 62%); }
+.ico { width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The strip along the top: how you are doing, and two buttons. */
+.p-top { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+.p-who { font-weight: 900; font-size: 17px; color: var(--seat); white-space: nowrap; } .p-who small { display: block; font-size: 12px; font-weight: 700; color: var(--dim); }
+.p-bars { flex: 1; min-width: 0; display: grid; gap: 5px; visibility: hidden; } .p-bars i { display: block; height: 11px; border-radius: 6px; background: rgba(255,255,255,.13); overflow: hidden; } .p-bars i + i { height: 5px; width: 62%; } .p-bars b { display: block; height: 100%; width: 100%; background: var(--seat); border-radius: inherit; transform-origin: 0 50%; transition: transform .15s linear; } .p-bars i + i b { background: #cfe9ff; }
+.p-top button { min-width: 48px; height: 46px; padding: 0 12px; border-radius: 13px; border: 1px solid var(--edge); background: rgba(255,255,255,.07); font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; } .p-top button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+
+/* The fight: a stick under the left thumb, strokes under the right. */
+.p-play { position: relative; display: none; min-height: 0; } #pad[data-view=play] .p-play { display: block; } #pad[data-view=play] .p-bars { visibility: visible; } #pad[data-view=play] .p-page { display: none; }
+.p-stick, .p-strokes { position: absolute; border-radius: 22px; border: 1.5px solid var(--edge); background: rgba(255,255,255,.035); overflow: hidden; touch-action: none; }
+.p-stick { left: 0; top: 0; bottom: 0; width: 38%; } .p-strokes { right: 104px; top: 0; bottom: 0; left: calc(38% + 10px); }
+.p-stick.on { border-color: color-mix(in srgb, var(--seat) 60%, transparent); }
+.p-base { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; border: 2px solid rgba(255,255,255,.22); left: 50%; top: 55%; pointer-events: none; } .p-knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; background: color-mix(in srgb, var(--seat) 62%, #14110f); box-shadow: 0 0 22px color-mix(in srgb, var(--seat) 40%, transparent); }
+.p-list { position: absolute; inset: 12px auto auto 14px; display: grid; gap: 4px; font-size: 14px; font-weight: 700; pointer-events: none; opacity: .92; } .p-list div { display: flex; gap: 9px; align-items: center; } .p-list .ico { width: 20px; height: 20px; color: var(--rune); } .p-strokes.busy .p-list { opacity: .22; transition: opacity .12s; }
+.p-strokes canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.p-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 13px; font-weight: 700; color: var(--dim); pointer-events: none; }
+.p-side { position: absolute; right: 0; top: 0; bottom: 0; width: 94px; display: grid; grid-template-rows: 1fr 1fr 1.25fr; gap: 8px; }
+.p-side button { touch-action: none; border-radius: 20px; border: 1.5px solid var(--edge); background: rgba(255,255,255,.06); font-weight: 900; font-size: 15px; display: grid; place-content: center; justify-items: center; gap: 3px; min-height: 0; padding: 2px; } .p-side svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .p-side small { font-size: 12px; font-weight: 700; color: var(--dim); }
+.p-side button:not(.lit):not(.p-jump) { color: rgba(244,236,220,.62); } .p-side button.lit { border-color: #ffe08a; background: rgba(255,208,112,.24); color: #fff3d0; box-shadow: 0 0 20px rgba(255,208,112,.3); } .p-side button.down { background: color-mix(in srgb, var(--seat) 45%, transparent); }
+.p-great { position: relative; overflow: hidden; } .p-great i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: rgba(255,208,112,.2); transform-origin: 50% 100%; transform: scaleY(0); pointer-events: none; } .p-great > :not(i) { position: relative; }
+
+/* Everything that is chosen. */
+.p-page { overflow: auto; touch-action: pan-y; display: grid; align-content: safe center; justify-items: center; gap: 12px; text-align: center; padding: 4px 2px; }
+.p-page h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 900; } .p-page p { margin: 0; font-size: 17px; font-weight: 600; color: var(--dim); max-width: 30em; }
+.p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; max-width: 640px; }
+.p-btn { min-height: 56px; padding: 8px 22px; border-radius: 16px; border: 1.5px solid var(--edge); background: rgba(255,255,255,.07); font-weight: 800; font-size: 18px; } .p-btn.main { background: var(--seat); color: #1a1206; border-color: transparent; min-width: 200px; } .p-btn.main.on { background: none; color: var(--seat); border-color: var(--seat); } .p-btn:active { transform: scale(.97); }
+.p-els { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 460px; } .p-els button { min-height: 72px; border-radius: 16px; border: 2px solid var(--edge); background: rgba(255,255,255,.04); font-weight: 800; font-size: 15px; display: grid; place-content: center; justify-items: center; gap: 3px; color: rgba(244,236,220,.62); } .p-els button .ico { width: 28px; height: 28px; } .p-els button.on { border-color: var(--rune); color: var(--ink); background: color-mix(in srgb, var(--rune) 20%, transparent); } .p-els button.on .ico { color: var(--rune); }
+.p-who2 { display: flex; align-items: center; gap: 14px; } .p-who2 button { width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--edge); background: rgba(255,255,255,.07); padding: 0; } .p-who2 svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; } .p-who2 > div { min-width: 9.5em; }
+.p-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 720px; } .p-cards button { border-radius: 18px; border: 1.5px solid color-mix(in srgb, var(--seat) 50%, transparent); background: rgba(255,255,255,.06); padding: 14px 10px; display: grid; justify-items: center; align-content: start; gap: 6px; font-size: 17px; font-weight: 900; } .p-cards .ico { width: 34px; height: 34px; color: var(--seat); } .p-cards span { font-size: 15px; font-weight: 600; color: var(--dim); }
+.p-code { width: 7.2em; text-align: center; font-size: 30px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; padding: 10px 6px; border-radius: 16px; border: 2px solid var(--edge); background: rgba(0,0,0,.3); user-select: text; -webkit-user-select: text; } .p-code:focus { outline: none; border-color: var(--seat); }
+@media (orientation: portrait) {
+    .p-cards { grid-template-columns: 1fr; } .p-cards button { grid-template-columns: 40px 1fr; justify-items: start; text-align: left; } .p-cards span { grid-column: 2; }
+    .p-strokes { left: 0; right: 0; top: 0; bottom: 42%; } .p-stick { top: calc(58% + 10px); width: calc(100% - 114px); }
+    .p-side { top: calc(58% + 10px); width: 104px; }
+}
+@media (max-height: 420px) and (orientation: landscape) { .p-page { gap: 8px; } .p-page h1 { font-size: 24px; } .p-els button { min-height: 58px; } .p-btn { min-height: 50px; } .p-cards button { padding: 10px 8px; gap: 3px; } .p-list { font-size: 13px; gap: 2px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

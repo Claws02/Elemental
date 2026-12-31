@@ -26,8 +26,8 @@ export const LENS = [
     { at: 0.65, dist: 9.2, pitch: 0.26, side: 0.2, fov: 56, reach: 6 },
     { at: 0.9, dist: 7.8, pitch: 0.21, side: 0.2, fov: 54, reach: 6 },
     { at: 1.6, dist: 6.6, pitch: 0.15, side: 0.2, fov: 50, reach: 6 },
-    { at: 2.7, dist: 5.6, pitch: 0.13, side: 0.26, fov: 40, reach: 6 },
-    { at: 3.6, dist: 5.6, pitch: 0.12, side: 0.3, fov: 38, reach: 6 },
+    { at: 2.7, dist: 6.5, pitch: 0.15, side: 0.26, fov: 41, reach: 6 },
+    { at: 3.6, dist: 6.5, pitch: 0.14, side: 0.3, fov: 39, reach: 6 },
 ];
 
 /**
@@ -55,3 +55,10 @@ export const RUMBLE = { hit: [0.12, 0.5], hard: [0.22, 0.9], great: [0.45, 1], f
 /** What the loser of a match may choose for the next one: a cup's one rule (data/purse.js CUPS). */
 export const TWISTS = ['open', 'glass', 'great', 'narrow', 'single'];
 export const TWIST = { open: 'Nothing changed.', glass: 'Every blow does twice as much.', great: 'Both begin with a great move ready.', narrow: 'The ring closes from the first second.', single: 'One element each.' };
+
+/**
+ * A phone as a controller (net/Peer.js, pad/Pad.js). It goes by the duel's server, which passes its words on, and straight from the phone to the
+ * screen as soon as the two have found each other. `stick`: s between words on where the thumbs are, straight · by the server, which takes 40 a second.
+ * `state`: s between words on how you are doing. `quiet`: s without a word before it counts as gone. `life`: s a room is used before the next one (the server closes one at 40 min).
+ */
+export const PHONE = { stick: [1 / 60, 1 / 18], state: 0.12, beat: 0.8, quiet: 5, ping: 1, life: 36 * 60, piece: 900, again: 6, ice: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] };

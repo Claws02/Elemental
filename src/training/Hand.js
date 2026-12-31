@@ -67,8 +67,11 @@ export class Hand {
         this._lead(h, dt);
         for (const b of h.pressed) {
             if (b === PAD.jump) { if (f.ride) M.rides.boost(f); else this.jumpT = 0.12; } else if (b === PAD.special) this._take(); else if (b === PAD.great) this._great(h);
-            else if (PAD.motions[b]) { const m = PAD.motions[b]; this.since[m] = 0; if (f.held) { M.states.struggle(f); M.states.escape(f, this.el(m)); } else if (!f.ride && !f.leads) this.want = { m, stance: this.stance, sub: this.special, t: CAST.buffer * 0.6 }; }
+            else if (PAD.motions[b]) { this.since[PAD.motions[b]] = 0; this._ask(PAD.motions[b], { sub: this.special }); }
         }
+        // A phone's strokes come made (pad/Strokes.js), and what is kept up is said.
+        for (const s of h.strokes?.splice(0) || []) this._ask(s.m, s);
+        if (h.kind === 'phone' && !h.hold) { if (this.held) this._letHold(); if (this.rode) { this.rode = null; if (f.ride) M.rides.off(f, 'let'); } }
         for (const b of h.released) {
             const m = PAD.motions[b]; if (m) { delete this.since[m]; if (this.held?.m === m) this._letHold(); if (this.rode === m) { this.rode = null; if (f.ride) M.rides.off(f, 'let'); } }
             if (b === PAD.special && this.grab) { const G = M.take.of(f); this.grab = null; if (G) M.take.let(G); }
@@ -78,7 +81,7 @@ export class Hand {
         if (this.want && (this.want.t -= dt) <= 0) this.want = null; else if (this.want && f.ready && !this.grab) { const w = this.want; this.want = null; this._cast(w); }
         for (const m of Object.keys(this.since)) this.since[m] += dt;
         // Kept down: kept up.
-        const keep = !this.want && !this.held && !this.rode && !this.grab && !f.ride && f.ready && !f.winded && Object.keys(this.since).find(m => this.since[m] > PAD.hold && m !== 'down' && h.down.has(+Object.keys(PAD.motions).find(b => PAD.motions[b] === m)));
+        const keep = !this.want && !this.held && !this.rode && !this.grab && !f.ride && f.ready && !f.winded && (h.hold || Object.keys(this.since).find(m => this.since[m] > PAD.hold && m !== 'down' && h.down.has(+Object.keys(PAD.motions).find(b => PAD.motions[b] === m))));
         if (keep) { if (keep === 'up') { const foe = this.foe, el = this._ridden(); if (foe && M.rides.start(f, el, foe)) { this.rode = 'up'; this.couch.said(f, null, el, 'ride'); } } else this._hold(keep); }
         if (this.held) { const o = this.held.o; breathe(f, (TEMPO.hold.cost + TEMPO.back) * dt); if (!o.target.alive || f.held) this._letHold(); else { M.holding(o, dt); if (f.breath <= 0) { this._letHold(); this.since = {}; this.couch.said(f, 'Out of breath'); } } }
         if (f.ride) this._steer(h);
@@ -92,17 +95,18 @@ export class Hand {
         if (!on || !B.path) return;
         const p = B.path.at(-1) || { x: 0, y: 0 }; B.path.push({ x: p.x + q.x * PAD.lead * dt, y: p.y + q.y * PAD.lead * dt }); if (B.path.length > 600) B.path.shift();
     }
+    _ask(m, { sub = false, way = 0, swing = null }) { const f = this.f, M = this.a.moves; if (f.held) { M.states.struggle(f); M.states.escape(f, this.el(m)); } else if (!f.ride && !f.leads) this.want = { m, stance: this.stance, sub, way, swing, t: CAST.buffer * 0.6 }; }
     _new() { if (this.bend) { this.bend.on = false; this.bend.x = this.bend.y = 0; } return this.bend = { x: 0, y: 0, on: false, path: [] }; }
-    _cast({ m, stance, sub }) {
+    _cast({ m, stance, sub, way: said = 0, swing = null }) {
         const f = this.f, foe = this.foe, el = this.el(m); if (!foe) return;
         if (sub && (f.winded || f.breath < SPECIAL.least)) { this.couch.said(f, 'Catch your breath first'); return; }
         if (sub) stance = SUB_OF[el];
         const mv = moveAt(f.moves, el, m, stance), x = this.hand.stick.x || this.hand.lead.x;
-        const way = Math.abs(x) > 0.3 ? Math.sign(x) : (this.side = -this.side), B = this._new(); if (!draws(mv)) delete B.path;
+        const way = said || (Math.abs(x) > 0.3 ? Math.sign(x) : (this.side = -this.side)), B = this._new(); if (!draws(mv)) delete B.path;
         // A dash goes where they are running.
         let dir = null; if (mv.kind === 'rush' && !mv.skates && long(this.hand.stick) > 0.5 && stance !== 'toward') { const v = f.body.velocity; if (Math.hypot(v.x, v.z) > 1) dir = _w.set(v.x, 0, v.z).normalize().clone(); }
         this.tally.casts++; this.tally.used.set(mv.name, (this.tally.used.get(mv.name) || 0) + 1);
-        this.a.cast(f, el, m, stance, foe, { bend: B, way, dir }); this.couch.said(f, mv.name, mv.sub || el);
+        this.a.cast(f, el, m, stance, foe, { bend: B, way, dir, swing: this.a.set.swing === 'on' ? swing : null }); this.couch.said(f, mv.name, mv.sub || el);
     }
     _hold(m) { const f = this.f, el = this.el(m), foe = this.foe; if (!foe) return; const B = this._new(); delete B.path; this.held = { m, o: this.a.moves.hold(f, HOLDS[el], el, foe, B) }; this.held.o.tag = this.a.onCast(f, HOLDS[el]); this.couch.said(f, HOLDS[el].name, el); }
     _letHold() { if (!this.held) return; this.a.moves.letGo(this.held.o); this.held = null; this.f.restT = Math.max(this.f.restT, TEMPO.hold.rest); }

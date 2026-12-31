@@ -25,6 +25,7 @@ import { CUPS } from '../data/purse.js';
 import { BLOW, BOT, ROUND, SKILL } from '../data/training.js';
 import { Pads } from '../input/Pads.js';
 import { icon } from '../ui/Icons.js';
+import { qrSvg } from '../ui/Qr.js';
 import { anew, offer } from './Boosts.js';
 import { colour, el, nameOf } from './Draw.js';
 import { CreatureFighter, think } from './Fighters.js';
@@ -32,6 +33,7 @@ import { wear } from './Flask.js';
 import { Halves } from './Halves.js';
 import { Hand } from './Hand.js';
 import { mixOf } from './Motions.js';
+import { padAddress, Phones } from './Phones.js';
 import { blank, homeOf } from './Sets.js';
 import { Wall } from './Tourney.js';
 
@@ -68,7 +70,7 @@ export class Couch {
         this._words(); A.panel.setup?.close(); A.panel.root.style.display = 'none'; document.getElementById('hud').classList.add('couch');
         this.hero = { rig: g.player.rig.root.visible, hit: g.player.body.collisionResponse, juice: g.juice.hero }; g.player.rig.root.visible = false; g.player.body.collisionResponse = false;
         g.juice.hero = { position: this.heart, anim: g.player.anim, rig: g.player.rig }; this.halves.show(true);
-        for (const S of this.seats) { S.ready = false; S.wins = 0; S.has = []; } this.show('join'); A.start(); this._awake(true);
+        for (const S of this.seats) { S.ready = false; S.wins = 0; S.has = []; } this.show('join'); A.start(); this._awake(true); this.phones = new Phones(this); this.phones.open();
     }
     leave() {
         const A = this.a, g = A.g; if (!this.on) return; this.unpause(); this.on = false; this.view = null; clearTimeout(this.next_); this._awake(false); this.phones?.close();
@@ -183,8 +185,9 @@ export class Couch {
         const all = this.pads.poll(dt), fight = !this.paused && ['count', 'fight', 'after'].includes(this.view); let stale = false;
         for (const S of this.seats) if (S.hand && !S.hand.here && !S.gone) { S.gone = true; stale = true; if (fight) this.pause(`${S.hand.name} lost`, `Wake it up, or press ${CALLED.pad.menu} on another.`); } else if (S.hand?.here && S.gone) { S.gone = false; stale = true; }
         for (const h of all) {
-            if (!h.pressed.length && !h.nudge) continue;
-            const S = this.seats.find(S => S.hand === h); if (h.pressed.length) this.padded = true;
+            const S = this.seats.find(S => S.hand === h); if (h.pressed.act) { this._act(S, h.pressed.act); if (!this.on) return; }
+            if (!h.pressed.length && !h.nudge) continue; if (h.kind === 'phone' && !fight && !h.pressed.includes(PAD.split) && !h.pressed.includes(PAD.menu)) continue;
+            if (h.pressed.length) this.padded = h.kind !== 'phone';
             if (h.pressed.includes(PAD.split)) { this.split(); continue; }
             if (this.paused) { this._pauseKeys(h, S); continue; }
             if (!S) { if (h.pressed.length) this._sit(h, fight); continue; }
@@ -197,6 +200,25 @@ export class Couch {
     split(k) { if (k) this.halves.set(k); else this.halves.next(); this.a.sound('menu'); this.banner(SPLITS[this.halves.split].name, '', null, 0.9); this.draw(); }
     // A new hand takes a free seat, or one whose controller has gone.
     _sit(h, fight) { const S = this.seats.find(S => S.gone) || (this.view === 'join' || fight ? this.seats.find(S => !S.hand && !S.bot) || (this.view === 'join' && this.seats.find(S => S.bot)) : null); if (!S) return; S.hand = h; S.gone = false; S.bot = false; if (this.view === 'join') S.ready = false; this.a.sound('chime'); this.pads.shake(h, 'full'); if (S.f) S.f.c.mind = (c, dt) => S.brain.mind(c, dt); this.halves.names(); this.draw(); h.pressed = []; }
+    /** A phone comes in on the code of seat `i`: that seat, if it is free. */
+    sit(h, i) { const S = this.seats[i]; if (!S.hand && this.view === 'join') { S.bot = false; S.hand = h; S.ready = false; S.gone = false; this.a.sound('chime'); this.halves.names(); this.draw(); } else this._sit(h, true); }
+    // Something chosen on a phone (Phones.js): what its buttons are called in told_.
+    _act(S, a) {
+        const [k, v] = a.split(':'); if (a === 'split') return this.split(); if (!S) return;
+        if (this.paused) { const R = this.rows, i = +v; if (k === 'row' && R[i]) R[i][1](); return; } if (a === 'menu') return this.pause();
+        if (this.view === 'join') { if (k === 'el' && ELS.includes(v) && !S.ready) this.wield(S, v); else if (k === 'who' && !S.ready) this.turn(S, +v < 0 ? -1 : 1); else if (a === 'go') this.ready(S); else if (a === 'bot') this.bot(this.seats[1 - S.i]); }
+        else if (this.view === 'boost' && k === 'boost' && S.i === this.lost) this.take(v);
+        else if (this.view === 'over') { if (a === 'go') this.ready(S); else if (a === 'new') this.again(); else if (k === 'twist' && S.i === this.lost && !S.ready) this.twist(+v < 0 ? -1 : 1); }
+    }
+    /** What the phone in that seat shows: { n, tint, name, view, title, says, rows: [[what, words, sign, on]] }. */
+    told_(S) {
+        if (!S) return { view: 'full', title: 'Both places are taken', says: 'Wait for the next match.', rows: [] }; const O = this.seats[1 - S.i], b = { n: S.i + 1, tint: S.colour, name: S.name, view: this.paused ? 'menu' : this.view, split: this.halves.split }, there = O.hand || O.bot;
+        if (this.paused) return { ...b, title: this.why[0] || 'Paused', says: this.why[1], rows: this.rows.map(([t], i) => [`row:${i}`, t, '', i === 0]) };
+        if (this.view === 'join') return { ...b, title: S.name, says: S.ready ? `Waiting for ${there ? O.name : SEATS[O.i].name}` : 'Choose what you wield', els: S.els, ready: S.ready, rows: [['go', S.ready ? 'Ready' : 'Ready?', '', true], ...(there ? [] : [['bot', 'Play against the computer']])] };
+        if (this.view === 'boost') return S.i === this.lost ? { ...b, title: 'Take a boost', rows: this.three.map(k => [`boost:${k}`, BOOSTS[k].name, BOOSTS[k].icon, true, BOOSTS[k].says]) } : { ...b, title: `${S.wins} : ${O.wins}`, says: `${O.name} takes a boost`, rows: [] };
+        if (this.view === 'over') return { ...b, title: this.won === S.i ? 'You win' : 'So close', says: `${S.wins} : ${O.wins}`, twist: this.won === S.i ? null : [this.rule === 'open' ? 'The same again' : CUPS[this.rule].name.replace(' Cup', ''), TWIST[this.rule]], rows: [['go', S.ready ? 'Ready' : 'Rematch', '', true], ['new', 'New fighters'], ['menu', 'Menu']] };
+        return { ...b, title: '', rows: [] };
+    }
     show(view) { this.view = view; this.t = 0; this.draw(); }
     _dress(S) { if (S.f) { dress(S.f.c, fighterLook(this.looks[S.pick].look)); wear(S.f.rig); S.f.name = S.name; } this.draw(); }
     turn(S, d) { const n = this.looks.length, o = this.seats[1 - S.i].pick; do S.pick = (S.pick + d + n) % n; while (S.pick === o); this.a.sound('menu'); this._dress(S); }
@@ -215,9 +237,9 @@ export class Couch {
     // Three cards, left, middle, right: as X, Y and B lie on a controller.
     _boostKeys(S, h) { if (S.i !== this.lost || this.t < 0.35) return; const at = { side: 0, up: 1, tap: 2 }; for (const b of h.pressed) { const i = at[PAD.motions[b]]; if (i !== undefined && this.three[i]) return this.take(this.three[i]); } }
     _overKeys(S, h) {
-        if (this.t < 0.8) return; const m = h.pressed.map(b => PAD.motions[b]);
-        if (h.pressed.includes(PAD.menu) || m.includes('circle')) return this.ready(S);
-        if (m.includes('side')) return this.again('join'); if (m.includes('tap')) return this.leave();
+        // (a moment first, or the last blow of a match answers for you; and leaving is behind Menu, never under a thumb that was throwing fire)
+        if (this.t < 1.3) return; const m = h.pressed.map(b => PAD.motions[b]);
+        if (h.pressed.includes(PAD.menu)) return this.pause(); if (m.includes('circle')) return this.ready(S); if (m.includes('side')) return this.again();
         if (S.i === this.lost && !S.ready && (h.nudge === 'left' || h.nudge === 'right')) this.twist(h.nudge === 'left' ? -1 : 1);
     }
     twist(d) { this.rule = TWISTS[(TWISTS.indexOf(this.rule) + d + TWISTS.length) % TWISTS.length]; this.a.sound('menu'); this.draw(); }
@@ -226,7 +248,7 @@ export class Couch {
 
     pause(why = '', what = '') { if (this.paused) return; this.paused = true; this.why = [why, what]; this.at = 0; for (const S of this.seats) if (S.f && !S.bot) S.brain.drop(); this.a.g.pause(true); this.a.sound('menu'); this.draw(); }
     unpause() { if (!this.paused) return; this.paused = false; this.a.g.pause(false); this.draw(); }
-    get rows() { return [['Go on', () => this.unpause()], [`Split: ${SPLITS[this.halves.split].name.toLowerCase()}`, () => this.split()], [`Buttons on screen: ${this.lists ? 'on' : 'off'}`, () => { this.lists = !this.lists; for (const h of this.halves.all) h.key = null; if (!this.lists) for (const h of this.halves.all) h.$('.c2-moves').innerHTML = ''; this.draw(); }], ['Start the match again', () => { this.unpause(); this.match(); }], ['New fighters', () => this.again()], ['Leave', () => this.leave()]]; }
+    get rows() { return [['Go on', () => this.unpause()], [`Split: ${SPLITS[this.halves.split].name.toLowerCase()}`, () => this.split()], [`Buttons on screen: ${this.lists ? 'on' : 'off'}`, () => { this.lists = !this.lists; for (const h of this.halves.all) h.key = null; if (!this.lists) for (const h of this.halves.all) h.$('.c2-moves').innerHTML = ''; this.draw(); }], ...(this.view === 'over' ? [] : [['Start the match again', () => { this.unpause(); this.match(); }]]), ['New fighters', () => this.again()], ['Leave', () => this.leave()]]; }
     _pauseKeys(h, S) {
         if (h.pressed.includes(PAD.menu)) { if (!S) { this._sit(h, true); if (this.seats.some(S => S.gone)) return; } return this.unpause(); }
         if (!S) return; const R = this.rows; if (h.nudge === 'up' || h.nudge === 'down') { this.at = (this.at + (h.nudge === 'up' ? -1 : 1) + R.length) % R.length; this.draw(); }
@@ -239,7 +261,7 @@ export class Couch {
         for (const S of this.seats) { const p = this.half(S).panel; p.replaceChildren(...(V === 'join' ? this._join(S) : V === 'boost' ? this._boost(S) : V === 'over' ? this._over(S) : [])); p.classList.toggle('on', !!p.children.length); }
         if (V === 'pause') { const box = el('div', 'c2-pause'); box.append(el('h2', '', this.why[0] || 'Paused')); if (this.why[1]) box.append(el('p', '', this.why[1])); this.rows.forEach(([t, fn], i) => { const b = this._btn(t, fn); b.classList.toggle('at', !!this.padded && i === this.at); box.append(b); }); this.menu.append(box); }
         else if (V === 'join') this.menu.append(this._bar(this._btn('Back', () => this.leave(), 'quiet'), this._btn(SPLITS[this.halves.split].name, () => this.split(), 'split', 'split'), document.fullscreenEnabled && !document.fullscreenElement && this._btn('Full screen', () => document.documentElement.requestFullscreen?.().then(() => this.draw(), () => {}), 'quiet')));
-        else if (V === 'over') this.menu.append(this._bar(el('div', 'c2-tonight', `Tonight  ${this.wins[0]} : ${this.wins[1]}`)));
+        else if (V === 'over') this.menu.append(this._bar(el('div', 'c2-tonight', `Tonight ${this.wins[0]} : ${this.wins[1]}`)));
         this.phones?.draw();
     }
     _bar(...kids) { const d = el('div', 'c2-bar'); d.append(...kids.filter(Boolean)); return d; }
@@ -247,12 +269,17 @@ export class Couch {
     _keys(S) { return CALLED[S.hand?.kind || 'pad']; }
     _join(S) {
         const K = this._keys(S), out = [], other = this.seats[1 - S.i];
-        if (!S.hand && !S.bot) { const d = el('div', 'c2-free'); d.append(el('h2', '', SEATS[S.i].name), el('p', '', 'Press any button on a controller')); d.append(el('p', 'dim', 'or Enter, for the keyboard')); if (other.hand) d.append(this._btn('Play against the computer', () => this.bot(S), 'quiet', '')); out.push(d); return out; }
+        if (!S.hand && !S.bot) { const d = el('div', 'c2-free'); d.append(el('h2', '', SEATS[S.i].name), el('p', '', 'Press any button on a controller')); d.append(el('p', 'dim', 'or Enter, for the keyboard')); d.append(...this._phone(S)); if (other.hand) d.append(this._btn('Play against the computer', () => this.bot(S), 'quiet', '')); out.push(d); return out; }
         const who = el('div', 'c2-pick'), left = this._btn('', () => this.turn(S, -1), 'turn'), right = this._btn('', () => this.turn(S, 1), 'turn'); left.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'; right.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'; left.setAttribute('aria-label', 'Another fighter'); right.setAttribute('aria-label', 'Another fighter');
         who.append(left, el('h2', '', S.name), right); out.push(who); if (S.bot) { out.push(el('p', '', 'The computer plays'), this._btn('Take it back', () => this.bot(S), 'quiet')); return out; }
         const row = el('div', 'c2-els'); for (const [m, e] of Object.entries(OF)) { const b = this._btn('', () => this.wield(S, e), `el ${S.els.includes(e) ? 'on' : ''}`); b.style.setProperty('--rune', colour(e)); b.innerHTML = `${icon(e)}<span>${nameOf(e)}</span>`; b.setAttribute('aria-pressed', S.els.includes(e)); const k = kbd(K[m]); k.dataset.b = m; if (S.hand.kind !== 'phone') b.append(k); row.append(b); }
         const go = this._btn(S.ready ? 'Ready' : 'Ready?', () => this.ready(S), `go ${S.ready ? 'on' : ''}`, ''); if (S.hand.kind !== 'phone') go.append(kbd(K.menu)); out.push(row, go);
-        out.push(el('p', 'dim', S.gone ? `${S.hand.name} lost. Wake it up, or press a button on another.` : S.ready ? `Waiting for ${other.hand || other.bot ? other.name : SEATS[other.i].name}` : S.hand.kind === 'phone' ? 'Choose on your phone' : `${K.jump} and ${K.down} change who you are`)); return out;
+        out.push(el('p', 'dim', S.gone ? `${S.hand.name} lost. Wake it up, or press a button on another.` : S.ready ? `Waiting for ${other.hand || other.bot ? other.name : SEATS[other.i].name}` : S.hand.kind === 'phone' ? `Choose on your phone${S.hand.rtt ? ` (${Math.max(1, Math.round(S.hand.rtt))} ms)` : ''}` : `${K.jump} and ${K.down} change who you are`)); return out;
+    }
+    // …or a phone: its camera on the square, or the five letters at the address under it.
+    _phone(S) {
+        const P = this.phones, L = P?.lines[S.i]; if (!P || P.state === 'closed') return []; const no = { down: 'Phones: can\u2019t reach the server from here', full: 'Phones: no more rooms today', off: '' }[P.state] ?? { down: 'Phones: can\u2019t reach the server from here', full: 'Phones: no more rooms today' }[L.state]; if (no !== undefined) return no ? [el('p', 'dim', no)] : [];
+        if (!L.code) return [el('p', 'dim', 'or your phone: one moment\u2026')]; const url = padAddress(L.code), d = el('div', 'c2-qr'), t = el('div'); if (L.qr !== url) { L.qr = url; L.svg = qrSvg(url); } d.innerHTML = L.svg; t.append(el('p', '', 'or point your phone at this'), el('b', 'code', L.code), el('p', 'dim', new URL(url).host + new URL(url).pathname)); d.append(t); return [d];
     }
     _boost(S) {
         const mine = S.i === this.lost, L = this.seats[this.lost], K = this._keys(S), out = [];
@@ -265,7 +292,7 @@ export class Couch {
         const L = el('dl', 'c2-sum'), row = (k, v) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); L.append(d); }; if (U.casts) { row('Landed', `${U.landed} of ${U.casts}`); if (U.bestOf) row('Hardest blow', U.bestOf); if (fav) row('Favourite', `${fav[0]} \u00d7${fav[1]}`); row('Different moves', String(U.used.size)); } out.push(L);
         if (!W && !S.bot) { const T = el('div', 'c2-twist'), l = this._btn('', () => this.twist(-1), 'turn'), r = this._btn('', () => this.twist(1), 'turn'), t = el('div'); l.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'; r.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'; l.setAttribute('aria-label', 'Another rule'); r.setAttribute('aria-label', 'Another rule'); t.append(el('small', '', 'You choose the next match'), el('b', '', this.rule === 'open' ? 'The same again' : CUPS[this.rule].name.replace(' Cup', '')), el('span', '', TWIST[this.rule])); T.append(l, t, r); out.push(T); }
         const go = this._btn(S.ready ? 'Ready' : 'Rematch', () => this.ready(S), `go ${S.ready ? 'on' : ''}`); if (S.hand && S.hand.kind !== 'phone') { const q = kbd(K.circle); q.dataset.b = 'circle'; go.append(q); } if (!S.bot) out.push(go);
-        const ways = this._bar(this._btn('New fighters', () => this.again(), 'quiet'), this._btn('Leave', () => this.leave(), 'quiet')); if (S.hand && S.hand.kind !== 'phone') { const a = kbd(K.side), b = kbd(K.tap); a.dataset.b = 'side'; b.dataset.b = 'tap'; ways.children[0].append(a); ways.children[1].append(b); } if (!S.bot) out.push(ways); return out;
+        const ways = this._bar(this._btn('New fighters', () => this.again(), 'quiet'), this._btn('Leave', () => this.leave(), 'quiet')); if (S.hand && S.hand.kind !== 'phone') { const a = kbd(K.side), b = kbd(K.menu); a.dataset.b = 'side'; ways.children[0].append(a); ways.children[1].append(b); } if (!S.bot) out.push(ways); return out;
     }
     dispose() { if (this.on) { clearTimeout(this.next_); this._awake(false); for (const k of Object.keys(this.words)) delete this.a[k]; } this.on = false; clearTimeout(this.midT); this.phones?.close(); this.pads.dispose(); this.halves.dispose(); this.wall.dispose(); for (const r of this.rings) { r.parent?.remove(r); r.material.dispose(); } this.rings[0].geometry.dispose(); document.getElementById('hud').classList.remove('couch'); }
 }
