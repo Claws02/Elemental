@@ -109,7 +109,7 @@ export class PlayerController {
         const mag = Math.hypot(ix, iz);
         // Channelling slows the hero: you cannot sprint and hold a boulder.
         const top = this.swimming ? SWIM.speed * (channel ? 0.6 : 1)
-            : (move.run > 0.85 ? RUN : WALK + (RUN - WALK) * Math.max(0, (move.run - 0.3) / 0.55)) * (channel ? channel.carry ?? 0.45 : 1) * (this.mired > 0 ? MUD.slow : 1) * (this.gliding ? GLIDE.speed : 1) * (this.wading && this.stance !== 'slide' ? WADE.slow : 1) * this.pace;
+            : (move.run > 0.85 ? RUN : WALK + (RUN - WALK) * Math.max(0, (move.run - 0.3) / 0.55)) * (channel ? channel.carry ?? 0.45 : 1) * (this.mired > 0 ? MUD.slow : 1) * (this.gliding ? GLIDE.speed : 1) * (this.wading && this.stance !== 'slide' ? WADE.slow : 1) * this.pace * (this.light?.pace || 1);
         let tx = mag > 0.05 ? (ix / mag) * top * Math.min(1, mag) : 0;
         let tz = mag > 0.05 ? (iz / mag) * top * Math.min(1, mag) : 0;
         if (this.held) tx = tz = 0;
@@ -132,7 +132,7 @@ export class PlayerController {
         if (this.jumpWant > 0) {
             this.jumpWant -= dt;
             if (this.sinceGround < JUMP.coyote && b.velocity.y < 2 && !this.wading) {
-                b.velocity.y = Math.sqrt(2 * GRAVITY * JUMP.height);
+                b.velocity.y = Math.sqrt(2 * GRAVITY * JUMP.height) * (this.light?.hop || 1);
                 this.jumpWant = 0; this.sinceGround = JUMP.coyote;
                 this.anim.jump?.();
             }

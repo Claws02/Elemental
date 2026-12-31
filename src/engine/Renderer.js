@@ -263,16 +263,34 @@ export function dispose() {
 }
 
 let _frameNo = 0, unwatch = null;
-/** Draw. `dt`: how far the wind (foliage, clouds, cloth) moves on. */
-export function render(dt = 0) {
+/**
+ * Draw. `dt`: how far the wind (foliage, clouds, cloth) moves on. `views`: several pictures side by side instead of one: [{ camera, x, y, w, h }],
+ * each one's share of the screen from the top left, 0..1 (training/Halves.js). The shadows are the same for all of them, and drawn once.
+ */
+export function render(dt = 0, views = null) {
     wind.time.value += dt;
     if (_frameNo++ % LEVELS[quality.level].shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     renderer.info.reset();
     const finish = quality.post && quality.level < LEVELS.length - 1;
-    renderer.setRenderTarget(finish ? post.target() : null);
-    renderer.render(scene, camera);
-    if (finish) post.render(camera, air.dir.value, air.sun.value);
+    if (views) _views(views, finish);
+    else {
+        renderer.setRenderTarget(finish ? post.target() : null);
+        renderer.render(scene, camera);
+        if (finish) post.render(camera, air.dir.value, air.sun.value);
+    }
     Post.tick(dt);
+}
+
+function _views(views, finish) {
+    const W = innerWidth, H = innerHeight, r = renderer.getPixelRatio();
+    for (const v of views) {
+        const x = Math.round(v.x * W), y = Math.round(v.y * H), w = Math.round((v.x + v.w) * W) - x, h = Math.round((v.y + v.h) * H) - y;
+        renderer.setViewport(x, H - y - h, w, h); renderer.setScissor(x, H - y - h, w, h); renderer.setScissorTest(true);
+        renderer.setRenderTarget(finish ? post.target(Math.floor(w * r), Math.floor(h * r)) : null);
+        renderer.render(scene, v.camera);
+        if (finish) post.render(v.camera, air.dir.value, air.sun.value);
+    }
+    renderer.setRenderTarget(null); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
 }
 
 function _setLevel(n) {

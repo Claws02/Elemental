@@ -17,12 +17,12 @@ export class Record {
     /** `was`: what `save()` gave, or anything at all; `cups`: { played, won, … }; `keep()`: put it away. */
     constructor(was, cups, keep = () => {}) {
         const w = was && typeof was === 'object' ? was : {}; this.put = keep; this.cups = cups;
-        this.finals = Math.max(whole(w.finals), cups.won); this.run = whole(w.run); this.streak = Math.max(whole(w.streak), this.run); this.online = pair(w.online);
+        this.finals = Math.max(whole(w.finals), cups.won); this.cupRun = whole(w.cupRun); this.run = whole(w.run); this.streak = Math.max(whole(w.streak), this.run); this.online = pair(w.online);
         this.by = Object.fromEntries(Object.keys(CUPS).map(k => [k, whole(w.by?.[k])]));
         this.friends = Object.fromEntries(Object.entries(w.friends && typeof w.friends === 'object' ? w.friends : {}).filter(([k, v]) => named(k) === k && k && Array.isArray(v)).slice(0, FRIENDS).map(([k, v]) => [k, pair(v)]));
         this.last = (Array.isArray(w.last) ? w.last : []).filter(q => q && typeof q === 'object' && /^\d{4}-\d\d-\d\d$/.test(q.day) && (q.floor > 0 || (CUPS[q.cup] && q.place > 0 && q.place < 9))).slice(0, LAST);
     }
-    save() { const { finals, run, streak, online, by, friends, last } = this; return { finals, run, streak, online, by, friends, last }; }
+    save() { const { finals, run, streak, cupRun, online, by, friends, last } = this; return { finals, run, streak, cupRun, online, by, friends, last }; }
 
     /** A fight over: a duel, a floor, a final. `friend`: their name, if it was between the two of you. */
     fight(won, friend = '') {
@@ -31,7 +31,7 @@ export class Record {
         this.put();
     }
     /** A tournament over, for you. */
-    tournament({ cup, skill, place, friends = false }) { if (place < 5) this.finals++; if (place === 1) this.by[cup] = (this.by[cup] || 0) + 1; this._add({ cup, skill, place, ...(friends && { friends }) }); }
+    tournament({ cup, skill, place, friends = false }) { if (place < 5) this.finals++; this.cupRun = place === 1 ? this.cupRun + 1 : 0; if (place === 1) this.by[cup] = (this.by[cup] || 0) + 1; this._add({ cup, skill, place, ...(friends && { friends }) }); }
     /** A climb over. */
     climb(floor) { this._add({ floor }); }
     /** An online duel over, best of three. */

@@ -10,6 +10,7 @@
 // ============================================================
 import { THREE } from '../engine/lib.js';
 import { ELEMENTS, GREAT, OPPONENTS, WARN } from '../data/training.js';
+import { BOOSTS } from '../data/boosts.js';
 import { SUB_OF } from '../data/subtypes.js';
 import { icon } from '../ui/Icons.js';
 import { wayOut } from './Coach.js';
@@ -43,6 +44,7 @@ export class Panel {
             <div class="tr-say" role="status"><b></b><span></span></div>
             <button class="tr-side tr-you" type="button"></button>
             <button class="tr-side tr-them" type="button"></button>
+            <div class="tr-mineboosts"></div>
             <button class="tr-gear" type="button" aria-label="Pause and options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
             <button class="tr-great" type="button"><svg class="full" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/><path d="M30 0v5M55.98 45l-4.33-2.5M4.02 45l4.33-2.5"/></svg><span></span></button>
             <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>`;
@@ -161,6 +163,7 @@ export class Panel {
         you.innerHTML = `<b>You</b>${row(mine)}`; you.setAttribute('aria-label', `You: ${says(mine)}. Change the match`);
         them.innerHTML = `<b></b>${theirs ? row(theirs) : ''}`; them.firstChild.textContent = theirs ? 'Them' : O.name; them.setAttribute('aria-label', `Against: ${O.name}${theirs ? `, ${says(theirs)}` : ''}. Change the match`);
         // In a tournament: whom you have in front of you, or how many are left.
+        { const has = t.hero.boost?.keys || [], d = this.$('.tr-mineboosts'); d.innerHTML = has.map(k => icon(BOOSTS[k].icon)).join(''); d.setAttribute('aria-label', has.length ? `Your boosts: ${has.map(k => BOOSTS[k].name).join(', ')}` : ''); }
         const C = O.cup && t.cup.side; if (C) { them.innerHTML = `<b></b>${C.mix ? row(C.mix) : ''}`; them.firstChild.textContent = C.name; them.setAttribute('aria-label', `Against: ${C.name}. Options`); you.setAttribute('aria-label', `You: ${says(mine)}. Options`); }
     }
     refresh() {

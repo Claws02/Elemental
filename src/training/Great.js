@@ -133,7 +133,7 @@ export class Great {
         G.at.set(f, G.t); G.caught.push({ f, t: 0, u: 0.05, tick: 0, a: Math.atan2(f.body.position.z - G.P.z, f.body.position.x - G.P.x) });
         if (!f.net) { if (f.ride) this.m.rides.off(f, 'knocked'); this.m.states.hold(f, 'tumble', GREAT.hold, { by: G.by }); }
         this.m.tell(G.mv, 'impact', { water: 'swallows them, and they go along inside it', air: 'takes them up, round and round', earth: 'takes hold of them, and lifts' }[G.el]);
-        this.m.sound(G.el === 'water' ? 'splash' : 'gust', 1, f.body.position); if (f.hero || G.by.hero) this.m.g.juice.shake(0.35, f.body.position);
+        this.m.sound(G.el === 'water' ? 'splash' : 'gust', 1, f.body.position); if (f.hero || G.by.hero || f.human) this.m.g.juice.shake(0.35, f.body.position);
         return true;
     }
     _drop(G, c, thrown = true) {
@@ -190,7 +190,7 @@ export class Great {
         } else G.ft += dt;
         G.P.y = this._floor(G.P);
         for (const c of G.caught.slice()) { c.t += dt; if (c.t > GREAT.hold || !c.f.alive || (!c.f.net && !c.f.held)) { this._drop(G, c); if (G.el === 'earth') this._hit(G, c.f, G.D.touch.dash, { up: 0, push: 8, fells: 1, dir: _c.copy(G.V).addScaledVector(G.f, 0.5).setY(0).normalize().clone() }); G.caught.splice(G.caught.indexOf(c), 1); } }
-        if (by.hero || G.target === this.m.arena.hero || G.phase === 'fall') this.m.g.juice.shake(G.phase === 'rise' ? 0.22 : 0.1);
+        if (by.hero || by.human || G.target === this.m.arena.hero || G.phase === 'fall') this.m.g.juice.shake(G.phase === 'rise' ? 0.22 : 0.1);
         by.posing = { t: 0.3, el: G.el, mode: { earth: 'pull', water: 'stream', fire: 'jet', air: 'gust' }[G.el] };
         if (G.phase === 'led' && !G.fed && (G.sniff = (G.sniff || 0) - dt) <= 0) { G.sniff = 0.12; this._feed(G); }
         this[`_${G.el}`](G, dt);
@@ -262,8 +262,8 @@ export class Great {
                 m.tell(G.mv, 'travel', 'sweeps across the ring, shedding stone');
                 // The first it meets it takes hold of; the rest it knocks flying.
                 for (const f of this.foes(G)) { const p = f.body.position, d = Math.hypot(p.x - G.P.x, p.z - G.P.z); if (d < T.r + f.radius && f.height < 3 && (G.at.get(f) ?? -9) < G.t - 0.9) {
-                    if (!G.caught.length && this._catch(G, f)) { this._hit(G, f, T.dmg * 0.5, { quiet: true }); m.sound('slam', 0.9, p); if (G.by.hero || f.hero) m.g.juice.stop('heavy', p); continue; }
-                    G.at.set(f, G.t); this._hit(G, f, T.dmg, { push: T.push, up: T.up, lifts: 1, dir: _c.set(G.V.x, 0, G.V.z).normalize().clone() }); m.tell(G.mv, 'impact', 'knocks them flying'); m.sound('slam', 0.9, p); if (G.by.hero || f.hero) m.g.juice.stop('heavy', p); } }
+                    if (!G.caught.length && this._catch(G, f)) { this._hit(G, f, T.dmg * 0.5, { quiet: true }); m.sound('slam', 0.9, p); if (G.by.hero || f.hero || f.human) m.g.juice.stop('heavy', p); continue; }
+                    G.at.set(f, G.t); this._hit(G, f, T.dmg, { push: T.push, up: T.up, lifts: 1, dir: _c.set(G.V.x, 0, G.V.z).normalize().clone() }); m.tell(G.mv, 'impact', 'knocks them flying'); m.sound('slam', 0.9, p); if (G.by.hero || f.hero || f.human) m.g.juice.stop('heavy', p); } }
                 if (Math.random() < dt * 30) m.story._dust(_a.set(G.P.x + rnd(1.5), G.P.y, G.P.z + rnd(1.5)), 2, 2);
                 if ((G.tick -= dt) <= 0) { G.tick = 0.2; m._area(G.by, { el: 'earth', dmg: 14, push: 9, up: 3, name: D.name }, q => Math.hypot(q.x - G.P.x, q.z - G.P.z) < T.r && q.y - G.P.y < 3, G.P.clone(), _c.set(G.V.x, 0, G.V.z).normalize().clone()); }
             }
@@ -454,7 +454,8 @@ export class Great {
     }
 
     /** Where the camera should look, how far and how steep, while one stands: { at, D } or null. */
-    view() { const G = this.of(this.m.arena.hero) || this.against(this.m.arena.hero) || this.all[0]; if (!G) return null; const h = this._heart(G); return { G, at: _b.set(G.P.x, G.P.y + G.D.cam.up, G.P.z).lerp(h.setY(Math.min(h.y, G.P.y + 6)), 0.4), cam: G.D.cam }; }
+    /** `me`: through whose eyes. */
+    view(me = this.m.arena.hero) { const G = this.of(me) || this.against(me) || this.all[0]; if (!G) return null; const h = this._heart(G); return { G, at: _b.set(G.P.x, G.P.y + G.D.cam.up, G.P.z).lerp(h.setY(Math.min(h.y, G.P.y + 6)), 0.4), cam: G.D.cam }; }
 
     clear() {
         if (this.all.length) { for (const G of this.all) G.phase = 'done'; this.all = []; Renderer.setMood(this.was || 'day', 0); }

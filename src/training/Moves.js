@@ -30,6 +30,8 @@ import { Clash } from './Clash.js';
 import { rankOf, scale } from './Power.js';
 import { curve, curving, leans, swung } from './Swing.js';
 import { breathe, made, takes } from './Tempo.js';
+import { boosted, harm, hastened } from './Boosts.js';
+import { BOOST } from '../data/boosts.js';
 import { Above } from './Above.js';
 import { States } from './States.js';
 import { lens } from '../engine/Post.js';
@@ -109,10 +111,10 @@ export class Moves {
         if (to.lengthSq() < 1e-4) to.set(Math.sin(by.facing), 0, Math.cos(by.facing));
         to.normalize();
         const src = this.story.near(by, mv.el), once = mv.row || mv.ring ? new Set() : null;
-        mv = { ...this._swing(swung(scale(mv, this.power(by, mv.el, src)), swing), swing), id: mv.id, bend, way: way || (Math.random() < 0.5 ? 1 : -1), once, tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.sub || mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
+        mv = { ...boosted(by.boost, this._swing(swung(scale(mv, this.power(by, mv.el, src)), swing), swing)), id: mv.id, bend, way: way || (Math.random() < 0.5 ? 1 : -1), once, tag: this.arena.onCast?.(by, mv) || null, chain: by.charged(mv.sub || mv.el), tale: { name: mv.name, el: mv.el, kind: mv.kind, by: by.id, t0: this.M.t } };
         this.tales.push(mv.tale); if (this.tales.length > 40) this.tales.shift();
         mv.spike = wayOf(mv)[0] === 'down' && this.chains.up(by, target);              // they are in the air: quick, before they are down
-        const T = takes(mv, by, this.M.t), w = wind ?? (by.quickT > 0 ? 0 : mv.spike ? Math.min(T.wind, CHAIN.spike.wind) : T.wind);
+        const T = hastened(by.boost, takes(mv, by, this.M.t), mv), w = wind ?? (by.quickT > 0 ? 0 : mv.spike ? Math.min(T.wind, CHAIN.spike.wind) : T.wind);
         if (mv.spike) target.tossed.caught = this.M.t + w + 0.1;
         if (by.quickT > 0) { by.quickT = 0; this.arena.onEdge?.(by, 'answer'); }
         if (by.counterT > 0 && mv.dmg) { by.counterT = 0; mv.dmg *= MASTERY.block.worth; mv.power = (mv.power || 1) * MASTERY.block.worth; this.arena.onEdge?.(by, 'block'); }
@@ -151,6 +153,8 @@ export class Moves {
         if (this.chains.go(by, mv, target)) return;
         if (this._through(by, mv, target, dirTo)) return;
         this['_' + mv.kind](by, mv, target, dirTo, dir);
+        // Every so many moves, one goes again by itself (data/boosts.js echo).
+        if (by.boost?.echo && BOOST.echo.includes(mv.kind) && (by.echoes = (by.echoes || 0) + 1) % by.boost.echo === 0) this.after(BOOST.after, () => { if (by.alive && !by.held && target.alive) this['_' + mv.kind](by, { ...mv, bend: null, chain: null, tag: null, once: mv.once && new Set() }, target, target.at(new THREE.Vector3()).sub(by.at(_b)).setY(0).normalize(), null); });
     }
     /** Struck before it was made: it falls apart in the hand. */
     lose(by) {
@@ -520,7 +524,7 @@ export class Moves {
         // Low and away, and a stone comes down where they stood.
         if (mv.leaves) { const q = by.body.position.clone(), spot = { alive: true, height: 0, radius: 0.4, body: { position: q, velocity: { x: 0, y: 0, z: 0 } }, at: (o = new THREE.Vector3()) => o.copy(q) }; this._rain(by, { ...mv.leaves, kind: 'rain', el: mv.el, name: mv.name, n: 1, over: 0, dmg: mv.leaves.dmg * (mv.power || 1), tag: mv.tag, chain: mv.chain, tale: null, power: mv.power }, spot); }
         this.sound({ fire: 'whoosh', water: 'wave', earth: 'slam', air: 'gust' }[mv.el], 0.6, by.body.position);
-        if (by.hero) this.g.cam.kick(5);
+        if (by.hero) this.g.cam.kick(5); else by.eye?.kick(5);
     }
     _rushing(by, dt) {
         const r = by.rush, b = by.body, mv = r.mv;
@@ -1208,6 +1212,7 @@ export class Moves {
             this._combine(by, to, combo, el, from, is, o.power || 1);
         }
         if (!by.hero) dmg *= by.dmgK ?? 1;
+        if (by.boost || to.boost) dmg = harm(by, to, dmg);
         // Struck while making a move, or on the way down: it is lost.
         if (!to.net && !o.quiet && !to.guard && dmg >= TEMPO.breaks && to.casting && !['guard', 'wall'].includes(to.casting.mv.kind)) { this.lose(to); this.arena.onRead?.(by, 'broke'); }
         if (to.ride && !to.net && !o.quiet && dmg >= RIDE.falls) { this.rides.off(to, 'knocked'); this.arena.onRead?.(by, 'broke'); }
@@ -1223,6 +1228,8 @@ export class Moves {
         if (!o.great) { if (this.great.fill(by, dmg / GREAT.full.dealt)) this.arena.onWill?.(by); if (this.great.fill(to, dmg / GREAT.full.taken)) this.arena.onWill?.(to); }
         if (!to.net) { this._grow(by, el, dmg); this._grow(to, el, dmg, true); }
         if (o.drain && !by.net && dmg > 0) { by.heal(dmg * o.drain); this._drunk(to, by); }
+        if (by.boost?.drain && dmg > 0) by.heal(dmg * by.boost.drain);
+        if (to.boost?.back && !o.thorn && !o.quiet && by.alive && by.at(_a).distanceTo(to.at(_b)) < BOOST.close) this.hit(to, by, dmg * to.boost.back, to.used || el, { thorn: true });
         if (o.up >= 5 && !to.guard) to.tossed = { by, t: this.M.t };
         if (o.dir && (o.push || o.up)) { if (o.push && !to.guard) to.shove = { x: o.dir.x * o.push * Math.min(1, 90 / to.body.mass), z: o.dir.z * o.push * Math.min(1, 90 / to.body.mass), t: 0.18 }; if (o.up) to.push(o.dir, 0, o.up); }
         if ((o.sticks || o.leash) && !to.guard) this.tricks.onto(by, to, o);
@@ -1248,7 +1255,7 @@ export class Moves {
         const p = to.at(new THREE.Vector3()), foot = { x: p.x, y: Ground.height(p.x, p.z), z: p.z };
         to.paired = { by, name: c.name, els: [from, is], t: this.M.t };
         this.arena.onCombo?.(c.name, by, to, [from, is]);
-        to.hurt(c.dmg * (by.hero ? 1 : by.dmgK ?? 1), el, by);
+        to.hurt(c.dmg * (by.hero ? 1 : by.dmgK ?? 1) * (by.boost?.pair || 1), el, by);
         // Held once, they can't be held again at once: two elements in turn would never let go.
         const S_ = this.states;
         if (c.freeze && S_.hold(to, 'frozen', c.freeze, { by })) this.g.juice.crystals(p, 18);
@@ -1266,7 +1273,7 @@ export class Moves {
         if (c.name === 'Steam') { S.steam(p, 18); M.crown(foot, 1.6, 1.3); lens(p, 2.6, 0.03, { secs: 0.8, ring: true }); this.sound('hiss', 1, p); }
         if (c.name === 'Mud') { S.clash('mud', 'earth', 'water', p, 2); M.pool(p.x, p.z, 1.7, { kind: 'mud', secs: 6 }); }
         if (c.name === 'Sandstorm') { S.column('sand', foot.x, foot.y, foot.z, 2.4, 4.5, 1.3); M.shatter(p, 8, 0.22, 4); M.gust(p, 3.4, 7, null, this.arena.fighters); lens(p, 3, 0.05, { secs: 0.45, ring: true }); }
-        if (by.hero || to.hero) { this.g.juice.shake(0.5, p); this.g.juice.stop('heavy', p); }
+        if (by.hero || to.hero || by.human || to.human) { this.g.juice.shake(0.5, p); this.g.juice.stop('heavy', p); }
         Lights.flash({ x: p.x, y: p.y + 1, z: p.z }, SUBS[is]?.glow ?? LIT[el], 45, 12, 0.5);
         this.g.juice.flare(p, SUBS[is]?.glow ?? LIT[el], 1.4);
     }

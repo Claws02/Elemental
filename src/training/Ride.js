@@ -52,7 +52,7 @@ export class Rides {
         const r = by.ride = { el, mv, target, t: 0, v: { x: by.body.velocity.x, z: by.body.velocity.z }, vy: R.pop, h: Math.max(R.low, by.height), steer: { x: 0, z: 0 }, lift: 0, boost: 0, far: 0, real: 0, was: null, hit: new Map(), ramp: [], base: new THREE.Vector3(p.x, 0, p.z), roll: 0, step: 0, up: 0 };
         m.splash(el, { x: p.x, y: p.y - by.radius + 0.1, z: p.z }, 1, 0.6, mv);
         m.sound({ fire: 'whoosh', water: 'wave', earth: 'slam', air: 'gust' }[el], 0.8, p);
-        if (by.hero) m.g.cam.kick(5);
+        if (by.hero) m.g.cam.kick(5); else by.eye?.kick(5);
         m.arena.onRide?.(by, r);
         return r;
     }
@@ -67,7 +67,7 @@ export class Rides {
         r.boost = RIDE.boost.secs; r.v.x = x / l * R.speed * RIDE.boost.k; r.v.z = z / l * R.speed * RIDE.boost.k;
         const p = by.body.position;
         this.m.splash(r.el, { x: p.x, y: p.y - 0.4, z: p.z }, 0.8, 0.6, r.mv);
-        if (by.hero) this.m.g.cam.kick(8);
+        if (by.hero) this.m.g.cam.kick(8); else by.eye?.kick(8);
         return true;
     }
     /** Off it. `how`: 'let' (by choice: with its ending, if that is open to them) · 'spent' · 'knocked' · 'lost' */

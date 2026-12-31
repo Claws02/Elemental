@@ -96,7 +96,7 @@ export class Chains {
         m.tell(mv, 'travel', F.name); m.tell(mv, 'clash', F.name);
         // Everybody within r of where they stand.
         const all = (dmg, r, more = {}) => { for (const f of m.foes(by)) { const q = f.at(new THREE.Vector3()), d = q.distanceTo(p); if (f === to || d < r + f.radius) m.hit(by, f, dmg * k * (f === to ? 1 : 0.6), el, { ...o, ...more, dir: _b.copy(q).sub(p).setY(0).normalize().clone() }); } };
-        const end = () => { m.tell(mv, 'impact', 'ends it'); m.tell(mv, 'aftermath', 'what is left lies there'); m.g.juice.shake(0.5, p); if (by.hero || to.hero) m.g.juice.stop('heavy', p); };
+        const end = () => { m.tell(mv, 'impact', 'ends it'); m.tell(mv, 'aftermath', 'what is left lies there'); m.g.juice.shake(0.5, p); if (by.hero || to.hero || to.human) m.g.juice.stop('heavy', p); };
         if (pair === 'Freeze') {
             if (to.held?.kind === 'frozen') S.free(to, 'shattered', null, !!to.net);
             all(F.dmg, F.r, { push: F.push });

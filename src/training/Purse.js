@@ -5,7 +5,9 @@
 // Kept on this device with the rest of the arena (Training.js `keep`). Every number and price is in data/purse.js.
 // ============================================================
 import { FIGHTER, USUAL } from '../data/looks.js';
+import { BOOSTS } from '../data/boosts.js';
 import { CUPS, MEDALS, PRIZES, WARES } from '../data/purse.js';
+import { opened, shut } from './Boosts.js';
 
 const KEYS = Object.keys(FIGHTER), whole = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0;
 /** Of a look, what has to be bought or won. */
@@ -16,10 +18,22 @@ export class Purse {
     constructor(was, keep = () => {}) {
         const w = was && typeof was === 'object' ? was : {}; this.put = keep;
         this.coins = whole(w.coins); this.had = new Set((Array.isArray(w.had) ? w.had : []).filter(k => k in WARES || k in PRIZES));
+        this.boosts = new Set((Array.isArray(w.boosts) ? w.boosts : []).filter(k => BOOSTS[k]?.cost));          // those you have opened (data/boosts.js)
+        this.even = typeof w.even === 'string' ? w.even.slice(0, 20) : '';                                      // whoever knocked you out last, till you beat them
         this.shelf = Object.fromEntries(Object.keys(CUPS).map(k => [k, Math.min(3, whole(w.shelf?.[k]))]));
         this.foes = Object.fromEntries(Object.entries(w.foes && typeof w.foes === 'object' ? w.foes : {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, [whole(v[0]), whole(v[1])]]));
     }
-    save() { return { coins: this.coins, had: [...this.had], shelf: this.shelf, foes: this.foes }; }
+    save() { return { coins: this.coins, had: [...this.had], boosts: [...this.boosts], even: this.even, shelf: this.shelf, foes: this.foes }; }
+
+    // ---- boosts (D-062) ----
+    /** What can turn up for you between fights. */
+    get deck() { return opened(this.boosts); }
+    /** Those still to be opened, cheapest first. */
+    get shut() { return shut(this.boosts); }
+    /** Open one: from now on it can turn up. → done */
+    openBoost(k) { const c = BOOSTS[k]?.cost; if (!c || this.boosts.has(k) || c > this.coins) return false; this.coins -= c; this.boosts.add(k); this.put(); return true; }
+    /** `name` knocked you out. */
+    owe(name) { this.even = name || ''; this.put(); }
 
     has(k) { return this.had.has(k) || !(k in WARES || k in PRIZES); }
     /** What is missing for that look: { coins, prizes: [cup, …], names } */
@@ -31,8 +45,8 @@ export class Purse {
     get next() { return Object.keys(WARES).filter(k => !this.has(k)).sort((a, b) => WARES[a] - WARES[b])[0] || null; }
 
     pay(n) { this.coins += n; this.put(); }
-    /** One more against somebody. → true: the first time you beat them */
-    met(name, won) { const f = this.foes[name] ||= [0, 0]; f[won ? 0 : 1]++; this.put(); return won && f[0] === 1; }
+    /** One more against somebody. → true: the first time you beat them. (Whoever it was that knocked you out last: `even` says so before, and is empty after.) */
+    met(name, won) { const f = this.foes[name] ||= [0, 0]; f[won ? 0 : 1]++; if (won && name === this.even) this.even = ''; this.put(); return won && f[0] === 1; }
     get beaten() { return Object.values(this.foes).filter(f => f[0]).length; }
     /** A cup won. → what came with it: { medal: better than before, prize: 'key.n' } */
     won(cup, skill) {

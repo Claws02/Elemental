@@ -21,6 +21,7 @@ import { draws } from './Drawn.js';
 import { RING } from './Great.js';
 import { moveAt, places } from './Sets.js';
 import { breathe, takes } from './Tempo.js';
+import { saved } from './Boosts.js';
 import { swung } from './Swing.js';
 import { mouth, palm, wear } from './Flask.js';
 import { SPECIAL, SUB_OF } from '../data/subtypes.js';
@@ -54,7 +55,7 @@ class Fighter {
         if (!this.held) this.heldT = Math.max(0, this.heldT - dt);
         this.restT = Math.max(0, this.restT - dt);
         this.counterT = Math.max(0, (this.counterT || 0) - dt); this.quickT = Math.max(0, (this.quickT || 0) - dt);
-        breathe(this, -TEMPO.back * dt);
+        breathe(this, -TEMPO.back * dt * (this.boost?.breath || 1));
         if (this.charge && (this.charge.t -= dt) <= 0) this.charge = null;
         if (this.posing && (this.posing.t -= dt) <= 0) this.posing = null;
         if (this.guard && (this.guard.t -= dt) <= 0) this.guard = null;
@@ -88,7 +89,7 @@ export class HeroFighter extends Fighter {
     act(big) { this.player.anim[big ? 'lift' : 'throw'](); }
     hurt(amount, el, by) { this.vitals.hurt(amount, el, by?.id); }
     heal(k) { this.vitals.heal(k * ROUND.toll); }
-    tick(dt) { super.tick(dt); if (this.slowT > 0) this.player.mired = Math.max(this.player.mired || 0, 0.1); }
+    tick(dt) { super.tick(dt); this.player.light = this.boost; if (this.slowT > 0) this.player.mired = Math.max(this.player.mired || 0, 0.1); }
 }
 
 export class CreatureFighter extends Fighter {
@@ -154,6 +155,7 @@ export function addDuelists() {
             c.engaged = true;
             if (cause === 'player') { c.hitBy = 'player'; EventBus.emit(EV.CREATURE_HIT, { id: c.id, kind, dmg: amount }); }
             if (amount > 6) c.model.anim.flinch();
+            if (c.hp <= 0 && c.fighter) { const k = saved(c.fighter); if (k) c.hp = c.maxHp * k; }
             if (c.hp <= 0) { c.hp = 0; c.frozen = 0; if (c.ice) c.ice.visible = false; c._to('yield'); EventBus.emit(EV.CREATURE, { id: c.id, species: 'duelist', to: 'yielded', cause }); }
             return null;
         },

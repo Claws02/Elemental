@@ -105,8 +105,8 @@ export class Post {
     }
     _pass(mat, to) { this.quad.material = mat; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
 
-    /** Where to draw the scene, so that render() can finish it. */
-    target() { this.r.getDrawingBufferSize(_size); if (_size.x !== this.w || _size.y !== this.h) this._resize(_size.x, _size.y); return this.whole; }
+    /** Where to draw the scene, so that render() can finish it: as big as the screen, or `w` by `h` pixels of it. */
+    target(w = 0, h = 0) { if (w) _size.set(w, h); else this.r.getDrawingBufferSize(_size); if (_size.x !== this.w || _size.y !== this.h) this._resize(_size.x, _size.y); return this.whole; }
     /** After the scene has been drawn to target(). `sun`: where it stands from here (a direction), and its colour on screen. */
     render(camera, sunDir, sunCol) {
         const r = this.r, clear = r.autoClear;
