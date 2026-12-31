@@ -3,6 +3,16 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-31 · Two players on one screen, and a tournament that leads on
+
+- **Asked:** "make it so that elemental is a two player game as well … laptop to my projector and playing with two Xbox controllers, or … the phones just being controllers", "Split the screen", "change how the screen is split as well easily"; "clean up how tournaments end and where the player gets spit back out"; "Coins don't really matter right now"; "more repeated play".
+- **Did:** *Two Players* on the title: two halves, either way round, for controllers, a keyboard or phones (D-064, D-065). Nineteen boosts, one of three before every fight, ten of them opened with coins (D-062). An end in three steps that offers one next match by name (D-063).
+- **Mended on the way:** leaving a tournament put you into lesson 1 of 58.
+- **Server:** nothing new on it. A phone uses a duel's room, as the server has it since Dec 23.
+- **Verified:** `unit`; `couch` and `pad` (new): a whole match by two made-up controllers, every button, a controller unplugged; a whole match by two phones through a real server, straight and by the server, one reloaded in the middle, one gone, a room that gets old; `tourney:boosts` (new) and the rest of `tourney`. The square was read back at 57 lengths with another reader.
+- **Not verified:** real Xbox controllers, real phones, the projector, a real home network, two pictures on a real graphics chip, and whether it is fun.
+- **Next:** `PLAYTEST_21.md`.
+
 ## 2026-12-28 · The iPhone app
 
 - **Asked:** how much is left before the App Store, then "Build it".

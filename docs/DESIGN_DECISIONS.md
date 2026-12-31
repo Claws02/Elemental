@@ -81,6 +81,10 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-058 | The Climb: one life, floor after floor, each a little harder | decided (built, unplayed) | 2026-12-27 |
 | D-059 | Your record: what you have won, where you begin | decided (built, unplayed) | 2026-12-28 |
 | D-060 | The iPhone app: the same game, in an app that keeps its saves | decided (built; simulator only) | 2026-12-28 |
+| D-065 | Phones as controllers: a page of their own, and a straight line to the screen | decided (built, unplayed) | 2026-12-31 |
+| D-064 | Two players on one screen, each with their own half | decided (built, unplayed) | 2026-12-31 |
+| D-063 | A tournament ends in the next match, not in a lesson | decided (built, unplayed) | 2026-12-31 |
+| D-062 | Boosts: one of three before every fight, and coins open more of them | decided (built, unplayed) | 2026-12-31 |
 | D-061 | Roblox gets the arena, written again, and not the story | proposed (built, unplayed) | 2026-12-27 |
 | D-056 | The arena is a tournament: duels that lead to a final of four | decided (built, unplayed) | 2026-12-27 |
 | D-055 | The title is you, with the four elements; and you see yourself while you make them | decided (built, unplayed) | 2026-12-27 |
@@ -824,6 +828,39 @@ Decision:    one line, twice: on the title under *Tournament*, and on the tourna
 Not:         a table of everybody. It needs names and scores kept on the server, and anybody can send a score that isn't true, since each phone says what happened on it (D-031).
 Kept:        on this device, in this browser, like the coins. Another phone starts from nothing.
 Mended:      the count of tournaments. One that ended with the same fight as the one before it, which is every final, wasn't counted until the page was loaded again; and one you lost and watched to the end was counted twice.
+
+### D-062 Boosts: one of three before every fight, and coins open more of them            Status: decided 2026-12-31 ("Let's look into ways of making this game more repeated play"); built, unplayed by a person
+
+Question:    why play the same tournament again, and what are coins for? ("once I get out of a fight, they just kinda sit in the top corner")
+Decision:    before every fight after the first you take one of three boosts, and it stays with you to the end of that tournament or climb. No two runs are fought the same way. Nineteen of them (`data/boosts.js`): nine from the start, ten that coins open, for good. Rivals get them too, and you see which. After a tournament the coins are counted beside the next one they open.
+Changes:     D-057's "coins never buy strength". They buy more to choose from, not a stronger fighter: everybody in the ring has as many as you. Online with friends there are none.
+Not:         a battle pass, a daily reward, anything that runs out while you are away.
+Flips if:    one of them is always the right choice (then its number, not the idea).
+
+### D-063 A tournament ends in the next match, not in a lesson            Status: decided 2026-12-31 ("clean up how tournaments end and where the player gets spit back out")
+
+Question:    where do you go when it is over? Before: into the arena behind the board, at lesson 1 of 58.
+Decision:    three steps, one button each. What happened, and your medal. What it was worth, and what it opened. Then one next match, by name, with the reason for it: whoever knocked you out, first (*Take on Petra*); a cup you haven't won; the same one harder; the climb. *Done* is the tournament's first screen, and from there Back is where you came from.
+Why one:     a list of things to do is a menu. One name is a reason.
+Flips if:    people press Done more than the button.
+
+### D-064 Two players on one screen, each with their own half            Status: decided 2026-12-31 ("Split the screen", "Make it so I'm able to change how the screen is split as well easily")
+
+Question:    how do two people fight on a laptop and a projector?
+Decision:    title → *Two Players*. Two Xbox controllers (or one and the keyboard, or phones, D-065), a half each, side by side or top and bottom. One button changes it at any moment, for both, and it is remembered. First to three rounds. Whoever loses a round takes a boost; whoever loses the match chooses the next one's rule; a tally of the evening stays up.
+Buttons:     B fire's stroke, Y earth's, X water's, A air's, by the colours they have; RB the strike down; LB jump; LT takes what comes at you, or with a stroke is its special; RT the great move; the right stick leads what you sent; View splits; Menu pauses. Kept down, a stroke is kept up.
+Side by side first: seen at 4:3, 16:10 and 16:9 both work. Side by side shows you head to foot; top and bottom shows more to either side and cuts the ground close to you.
+Cost:        one simulation, two pictures of half the size each. 129 or 147 things to draw for 114, and 0.6 to 0.7 ms more of a frame on the processor. The shadows are drawn once.
+Not:         one shared picture that zooms out: what a move does is read from behind whoever made it.
+Flips if:    a laptop doesn't hold 60 with two: then the particles halve before the picture does.
+
+### D-065 Phones as controllers: a page of their own, and a straight line to the screen            Status: decided 2026-12-31 ("with the phones just being controllers")
+
+Question:    how does a phone join in seconds, and is it quick enough to fight with?
+Decision:    each free half shows a square for the phone's camera, and five letters for whoever would rather type. It opens `pad.html`, which has no arena in it and is there at once: a stick, a place to draw the same strokes as on a phone of your own, and Jump, Catch and Great. Everything that is chosen (fighter, elements, boosts, rematch, split) is on the phone, for thumbs.
+The line:    they meet through the duel's server as it stands (a room for each phone; no new upload), and then shake hands for a line of their own (WebRTC). On one Wi-Fi it doesn't leave the house. Where that can't be had, the server passes it on. The phone shows which, and how many ms.
+Not:         an app to install, an account, or the fight on the phone as well.
+Flips if:    the number under the name is over about 60 ms at home.
 
 ### D-060 The iPhone app: the same game, in an app that keeps its saves            Status: decided 2026-12-28 ("Build it")
 
