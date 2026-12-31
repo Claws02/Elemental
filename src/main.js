@@ -25,7 +25,7 @@ import { FIGHTER, USUAL, fighter, fighterLook } from './data/looks.js';
 import { Purse } from './training/Purse.js';
 import { summary } from './training/Record.js';
 import { NAMES } from './data/world.js';
-import { native, restore } from './core/Keep.js';
+import { restore } from './core/Keep.js';
 import { listen } from './core/Faults.js';
 import { startTitle } from './ui/TitleScene.js';
 import { guide } from './ui/Guide.js';
@@ -121,7 +121,6 @@ function title() {
     if (!backdrop) try { backdrop = startTitle(nextCanvas(), lastLook()); } catch (e) { console.warn('[title] no scene behind the menu', e); }
     const t = document.getElementById('title'), menu = document.getElementById('title-menu');
     t.classList.add('on');
-    if (native()) document.getElementById('terms-link')?.remove();          // the drafts are the website's: not in the app
     document.querySelector('.title-dev').hidden = !/[?&](dev|debug)\b/.test(location.search);          // (for whoever builds it)
     const slots = listSlots();
     const saved = slots.filter(s => !s.empty).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
