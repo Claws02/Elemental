@@ -40,7 +40,7 @@ jobs:
         run: node scripts/build-web.js && node --no-warnings qa/biz.mjs
 
   looks:
-    if: "!contains(github.event.head_commit.message, '[pictures')"
+    if: "!contains(github.event.head_commit.message, '[pictures') || contains(github.event.head_commit.message, '[looks]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -56,7 +56,7 @@ jobs:
         run: |
           npx --yes http-server -p 8140 -c-1 . > /tmp/http.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8140/index.html > /dev/null && break; sleep 1; done
-      - run: node qa/bizlooks.cjs
+      - run: node -r ./qa/thin.js qa/bizlooks.cjs
         env:
           QA_LOG_PICS: '1'
 
@@ -79,7 +79,7 @@ jobs:
         run: |
           npx --yes http-server -p 8140 -c-1 . > /tmp/http.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8140/index.html > /dev/null && break; sleep 1; done
-      - run: node scripts/share-picture.cjs
+      - run: THIN_MS=400 node -r ./qa/thin.js scripts/share-picture.cjs
         env:
           QA_LOG_PICS: '1'
       - name: Commit it to this branch
