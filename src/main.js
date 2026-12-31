@@ -12,6 +12,7 @@
 //
 //   ?bench=arena  a minute in the Training Arena: frame times, then what each part of the picture costs (src/debug/BenchArena.js)
 //   ?bench       the benchmark: a fixed run through Thornwick, fps measured (src/debug/Bench.js)
+//   ?play=<id>   one of the arena's games, straight from a link (WAYS below; play/<id>/ is the page that gets shared); anything else: the title
 //   ?scene=<id>  straight into a scene on a save that is never written
 //                (development and the QA tests; lesson → lesson1; courtyard has every element and something of everything)
 //
@@ -29,6 +30,8 @@ import { listen } from './core/Faults.js';
 import { startTitle } from './ui/TitleScene.js';
 import { guide } from './ui/Guide.js';
 import { showEnding } from './ui/Ending.js';
+import * as Biz from './ui/Biz.js';
+import { SITE } from './site.js';
 
 const ALIAS = { lesson: 'lesson1' };
 const NEW_GAME_SCENE = 'veyra';          // the prologue: the night of the fire
@@ -84,6 +87,7 @@ async function play(id, opts = {}) {
     // QA handle: the tests drive the game through this, never through private state.
     window.__EL = { ...game.api, mode: id, restart: backToCheckpoint };
     document.body.classList.add('ready');
+    Biz.mark('first');
 }
 
 function backToCheckpoint() {
@@ -108,6 +112,8 @@ function lastLook() {
     const c = s && readSlot(s.slot)?.save?.custom?.look;
     return c?.tunic !== undefined ? c : fighter(arenaLook());
 }
+
+const phone = () => matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600;
 
 function title() {
     titled = true;
@@ -184,8 +190,7 @@ function title() {
         if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
         const ways = document.createElement('div'); ways.className = 'ways'; menu.append(ways);
         // On a phone there is no room for two: there it is the controller, for whoever has it open on a bigger screen (pad.html).
-        const phone = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600;
-        const couch = phone ? btn('Two Players', 'This phone as a controller', () => { location.href = 'pad.html'; }) : btn('Two Players', 'One screen, controllers or phones', () => { session = new Session(0, null, { persist: false }); play('training', { couch: true }).catch(fail); });
+        const couch = phone() ? btn('Two Players', 'This phone as a controller', () => { location.href = 'pad.html'; }) : btn('Two Players', 'One screen, controllers or phones', () => { session = new Session(0, null, { persist: false }); play('training', { couch: true }).catch(fail); });
         ways.append(btn('Tournament', summary(arenaSaved()?.cups) || 'To a final of four, or as high as you can climb', () => { session = new Session(0, null, { persist: false }); play('training', { cup: true }).catch(fail); }),
             couch, btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
             btn('Online Duel', 'Somebody else, best of three', () => { session = new Session(0, null, { persist: false }); play('training', { online: true }).catch(fail); }),
@@ -212,9 +217,12 @@ function title() {
 }
 
 listen();
+await Biz.arrived();                      // saves brought from the game's old address
 await restore();                          // in the app: saves the phone has cleared come back before anything reads them
 
-const query = new URLSearchParams(location.search);
+const search0 = location.search, query = new URLSearchParams(search0);
+/** What a link can open: play/<id>/ (scripts/site.pages.mjs). */
+const WAYS = { arena: { choose: true }, tournament: { cup: true }, duel: { online: true }, two: { couch: true } };
 const param = query.get('scene');
 if (query.get('bench') === 'arena') {
     // The Training Arena's own (src/debug/BenchArena.js): what a duel costs this device, and which part of it.
@@ -227,6 +235,11 @@ if (query.get('bench') === 'arena') {
 } else if (param && /^[\w-]+$/.test(param)) {
     session = new Session(0, null, { persist: false });
     play(ALIAS[param] || param).catch(fail);
+} else if (SITE.on.links && Object.hasOwn(WAYS, query.get('play') || '')) {
+    const id = query.get('play'), clean = new URL(location.href); clean.searchParams.delete('play'); clean.searchParams.delete('from'); history.replaceState(null, '', clean);      // (loaded again, or left: the title)
+    if (id === 'two' && phone()) location.replace('pad.html');
+    else { titled = true; session = new Session(0, null, { persist: false }); play('training', WAYS[id]).catch(fail); }
 } else {
     title();
 }
+Biz.boot(search0);

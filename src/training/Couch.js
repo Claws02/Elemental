@@ -14,6 +14,7 @@
 //
 // What the arena tells the hero, it tells each of the two here: while this is on, those of its words are these (`_words`).
 // ============================================================
+import * as Biz from '../ui/Biz.js';
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { dress } from '../creatures/Creatures.js';
@@ -124,7 +125,7 @@ export class Couch {
     _match() {
         this.wins[this.won]++; this.coins = this.seats.reduce((s, S) => s + S.wins, 0) * 10; this.a.purse.pay(this.coins);
         for (const S of this.seats) S.most = Object.entries(S.sum.els).sort((a, b) => b[1] - a[1])[0]?.[0] || S.els[0];
-        this.rule = 'open'; for (const S of this.seats) S.ready = S.bot; this._stand(); this.show('over'); this.a.sound('chime');
+        Biz.mark('finish'); this.rule = 'open'; for (const S of this.seats) S.ready = S.bot; this._stand(); this.show('over'); this.a.sound('chime');
     }
 
     // ---- every frame ----------------------------------------------------------------------------------------------------
@@ -261,7 +262,7 @@ export class Couch {
         for (const S of this.seats) { const p = this.half(S).panel; p.replaceChildren(...(V === 'join' ? this._join(S) : V === 'boost' ? this._boost(S) : V === 'over' ? this._over(S) : [])); p.classList.toggle('on', !!p.children.length); }
         if (V === 'pause') { const box = el('div', 'c2-pause'); box.append(el('h2', '', this.why[0] || 'Paused')); if (this.why[1]) box.append(el('p', '', this.why[1])); this.rows.forEach(([t, fn], i) => { const b = this._btn(t, fn); b.classList.toggle('at', !!this.padded && i === this.at); box.append(b); }); this.menu.append(box); }
         else if (V === 'join') this.menu.append(this._bar(this._btn('Back', () => this.leave(), 'quiet'), this._btn(SPLITS[this.halves.split].name, () => this.split(), 'split', 'split'), document.fullscreenEnabled && !document.fullscreenElement && this._btn('Full screen', () => document.documentElement.requestFullscreen?.().then(() => this.draw(), () => {}), 'quiet')));
-        else if (V === 'over') this.menu.append(this._bar(el('div', 'c2-tonight', `Tonight ${this.wins[0]} : ${this.wins[1]}`)));
+        else if (V === 'over') this.menu.append(this._bar(el('div', 'c2-tonight', `Tonight ${this.wins[0]} : ${this.wins[1]}`), Biz.shareBtn({ title: 'ELEMENTAL \u00b7 Two on one screen', big: `${this.seats[this.won].wins} : ${this.seats[1 - this.won].wins}`, line: 'Who is next?', play: 'two' }, 'c2-btn quiet')));
         this.phones?.draw();
     }
     _bar(...kids) { const d = el('div', 'c2-bar'); d.append(...kids.filter(Boolean)); return d; }
@@ -278,7 +279,7 @@ export class Couch {
     }
     // …or a phone: its camera on the square, or the five letters at the address under it.
     _phone(S) {
-        const P = this.phones, L = P?.lines[S.i]; if (!P || P.state === 'closed') return []; const no = { down: 'Phones: can\u2019t reach the server from here', full: 'Phones: no more rooms today', off: '' }[P.state] ?? { down: 'Phones: can\u2019t reach the server from here', full: 'Phones: no more rooms today' }[L.state]; if (no !== undefined) return no ? [el('p', 'dim', no)] : [];
+        const P = this.phones, L = P?.lines[S.i]; if (!P || P.state === 'closed') return []; const no = { down: 'Phones: can\u2019t reach the server from here', full: 'Phones: no more rooms today', busy: 'Phones: the servers are full today', off: '' }[P.state] ?? { down: 'Phones: can\u2019t reach the server from here', full: 'Phones: no more rooms today', busy: 'Phones: the servers are full today' }[L.state]; if (no !== undefined) return no ? [el('p', 'dim', no)] : [];
         if (!L.code) return [el('p', 'dim', 'or your phone: one moment\u2026')]; const url = padAddress(L.code), d = el('div', 'c2-qr'), t = el('div'); if (L.qr !== url) { L.qr = url; L.svg = qrSvg(url); } d.innerHTML = L.svg; t.append(el('p', '', 'or point your phone at this'), el('b', 'code', L.code), el('p', 'dim', new URL(url).host + new URL(url).pathname)); d.append(t); return [d];
     }
     _boost(S) {

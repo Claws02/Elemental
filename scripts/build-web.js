@@ -8,8 +8,9 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'www');
-const SHIP = ['index.html', 'pad.html', 'css', 'src', 'vendor', 'assets', 'scenes'];
-const SKIP = [/\/\./, /\.md$/, /icon\.svg$/];
+// Not terms.html, refunds.html, pass.html or play/: those are the website's. The app sells nothing (docs/HOST_PASS.md in CLAWGames).
+const SHIP = ['index.html', 'pad.html', 'privacy.html', 'css', 'src', 'vendor', 'assets', 'scenes'];
+const SKIP = [/biz\/passpage\.js$/, /assets\/share\//, /\/\./, /\.md$/, /icon\.svg$/];
 
 fs.rmSync(OUT, { recursive: true, force: true });
 let files = 0, bytes = 0;

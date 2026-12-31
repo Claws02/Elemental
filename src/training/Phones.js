@@ -14,6 +14,7 @@ import { PHONE, PAD, SEATS, SPLITS } from '../data/couch.js';
 import { NET } from '../data/net.js';
 import { native } from '../core/Keep.js';
 import { address, newRoom, status } from '../net/Link.js';
+import { at } from '../biz/address.js';
 import { Peer } from '../net/Peer.js';
 import { newHand, turn } from '../input/Pads.js';
 import { MOTIONS } from '../data/training.js';
@@ -22,7 +23,7 @@ import { clean } from './Swing.js';
 const num = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0, BUTTONS = [PAD.jump, PAD.special, PAD.great, PAD.split, PAD.menu];
 /** Where the phone goes. From a page that isn't on the web (a file, the app, a page in a frame) that is the website's. */
 export function padAddress(code) {
-    const web = !native() && /^https?:$/.test(location.protocol) && (location.origin + '/' === NET.web.replace(/Elemental\/$/, '') || /^(localhost|127\.0\.0\.1|192\.168\.|10\.)/.test(location.hostname));
+    const web = !native() && /^https?:$/.test(location.protocol) && (!!at() || /^(localhost|127\.0\.0\.1|192\.168\.|10\.)/.test(location.hostname));
     const u = new URL('pad.html', web ? location.href : NET.web); u.search = ''; u.searchParams.set('c', code); const s = new URLSearchParams(location.search).get('server'); if (web && s && address() === s) u.searchParams.set('server', s); return u.href;
 }
 export class Phones {

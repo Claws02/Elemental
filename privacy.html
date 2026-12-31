@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#17110d">
+<title>Privacy · ELEMENTAL</title>
+<style>
+html { background: #17110d; } body { margin: 0; color: #f4ecdc; font: 18px/1.55 system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+.doc { max-width: 680px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 20px); }
+h1 { font-size: 34px; line-height: 1.1; margin: 8px 0 4px; } h2 { font-size: 22px; margin: 28px 0 6px; } .when, .small { font-size: 16px; } .lead { font-size: 20px; font-weight: 700; }
+a { color: #ffb347; font-weight: 700; } .back a { display: inline-block; padding: 10px 0; min-height: 44px; text-decoration: none; } li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main class="doc">
+<p class="back"><a href="./">‹ Back to ELEMENTAL</a></p>
+<h1>Privacy</h1>
+<p class="when">Last updated December 31, 2026</p>
+
+<!-- if:!counts -->
+<p class="lead">ELEMENTAL has no accounts, no ads, no analytics and no tracking. What you do in the game stays on your device.</p>
+<!-- /if:!counts --><!-- if:counts -->
+<!--off
+<p class="lead">ELEMENTAL has no accounts and never tracks you. What you do in the game stays on your device. We count how many people play, and never who.</p>
+off-->
+<!-- /if:counts -->
+
+<h2>What stays on your device</h2>
+<p>The game saves these in your browser's or the app's own storage, on your device only: your story (the name you give your fighter, how they look, what you've done), your arena record, coins, looks and settings, and a short list of the last errors the game hit, to help fix bugs. In the iPhone app a second copy of the saves is kept in the phone's own settings storage, so the phone doesn't clear them.</p>
+
+<h2>Playing with other people</h2>
+<p>Online duels, tournaments with friends and phones used as controllers go through our small server on Cloudflare. It passes on what each player does in the fight: moves, choices, the look of your fighter, and in a tournament the name you type for it. Nothing you do in the game's story is sent. A room closes after 40 minutes at most, and then everything in it is deleted.</p>
+<p>To make a room or join one, your device sends the server a request. Cloudflare keeps a technical log of those requests for a few days, which can include the IP address they came from. We use it only to find faults.</p>
+<p>The others in your room see your fighter and its name. There is no chat.</p>
+
+<h2>Sharing a result</h2>
+<p>A Share button makes a picture on your device and opens your phone's own share sheet, or copies the text. We don't get a copy. You choose who sees it. The picture shows the game and the score, not your name.</p>
+<!-- if:counts -->
+<!--off
+
+<h2>Counting players</h2>
+<p>So that we know which games people play, the web version sends one or two small messages per visit to our own counting server, which runs on Cloudflare. A message says only: which game it is; that there was a visit; whether a first game was started; how many were finished; whether a room was opened, a friend joined, or something was shared; whether this device also played yesterday (yes or no); and one word for the link that brought you, like "qr" or "search".</p>
+<p>It has no name, no cookie, no account, no device id and no score, and nothing you type. We don't store IP addresses, keep request logs, or work out who anyone is. Cloudflare has to see your IP address to deliver the message, as every website's host does. To answer "played yesterday?", your browser keeps the day and time of your last visit on your device. The apps don't count anything, and the web version doesn't either if your browser asks sites not to track you (Global Privacy Control or Do Not Track).</p>
+off-->
+<!-- /if:counts --><!-- if:move -->
+<!--off
+
+<h2>Moving to our new address</h2>
+<p>If you open the game at its old address, it can carry your saved progress to the new one. It travels inside the link your own browser opens, in a part that browsers never send to a server. You're asked first, the old copy stays, and progress you already have at the new address isn't overwritten.</p>
+off-->
+<!-- /if:move --><!-- if:pass -->
+<!--off
+
+<h2>The Host Pass</h2>
+<p>The Host Pass is an optional purchase. Paddle.com sells it and handles the payment. They get what you type into their checkout, like your email and card, and use it as their own privacy policy says. We never see your card. Our server keeps Paddle's number for the purchase, whether it was refunded, how many rooms used it today, and a scrambled form of your restore code. It keeps no name and no email. Paddle's checkout loads only after you press Buy. The other phones in your room see the look you chose, never the code.</p>
+off-->
+<!-- /if:pass --><!-- if:ads -->
+<!--off
+
+<h2>Ads you choose to watch</h2>
+<p>An ad plays only when you ask for one, to get something to wear. They are never personalized, and nothing is collected to choose them. Right now the only "ad" is our own test card.</p>
+off-->
+<!-- /if:ads -->
+
+<h2>The website</h2>
+<p>The web version is hosted on GitHub Pages. GitHub may log visitors' IP addresses for security, as described in GitHub's own privacy statement. The game's code, fonts and pictures all come from the same site.</p>
+
+<h2>Children</h2>
+<p>We assume that children play. So we don't collect personal information from anyone, build profiles, or show personalized ads. The name you type for a tournament is seen by your room: a first name or a nickname is best.</p>
+
+<h2>Changes and questions</h2>
+<p>If this changes, the date at the top changes with it. Questions: email <a href="mailto:clawengineering@gmail.com">clawengineering@gmail.com</a>.</p>
+</main>
+</body>
+</html>

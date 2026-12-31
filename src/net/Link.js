@@ -16,14 +16,16 @@ export function address() {
     const s = new URLSearchParams(location.search).get('server');
     return s && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(s) ? s : NET.url;
 }
-/** Is there room today? → 'open' | 'full' | 'off' (not set up) | 'down' | 'old' (`cup`: the server there has no tournaments yet) */
+/** Is there room today? → 'open' | 'full' | 'busy' | 'off' (not set up) | 'down' | 'old' (`cup`: the server there has no tournaments yet) */
 export async function status(cup = false) {
     if (!address()) return 'off';
-    try { const r = await fetch(address() + '/status', { cache: 'no-store', signal: AbortSignal.timeout(20000) }); if (!r.ok) return 'down'; const m = await r.json(); return cup && !m.cup ? 'old' : m.open ? 'open' : 'full'; } catch (e) { return 'down'; }
+    try { const r = await fetch(address() + '/status', { cache: 'no-store', signal: AbortSignal.timeout(20000) }); if (!r.ok) return 'down'; const m = await r.json(); return cup && !m.cup ? 'old' : m.open ? 'open' : 'full'; } catch (e) { return away(); }
 }
-/** A new room → its code. `kind`: 'duel', or a tournament's: 'cup'. Throws 'full' or 'down'. */
+/** No answer we may read. If something is there all the same, it is Cloudflare saying that the whole account's day is used up (error 1027): 'busy'. */
+async function away() { try { await fetch(address() + '/status', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(8000) }); return 'busy'; } catch (e) { return 'down'; } }
+/** A new room → its code. `kind`: 'duel', or a tournament's: 'cup'. Throws 'full', 'busy' or 'down'. */
 export async function newRoom(kind = 'duel') {
-    let r; try { r = await fetch(address() + (kind === 'cup' ? '/new?cup=1' : '/new'), { method: 'POST', signal: AbortSignal.timeout(20000) }); } catch (e) { throw new Error('down'); }
+    let r; try { r = await fetch(address() + (kind === 'cup' ? '/new?cup=1' : '/new'), { method: 'POST', signal: AbortSignal.timeout(20000) }); } catch (e) { throw new Error(await away()); }
     const m = await r.json().catch(() => ({}));
     if (m.full) throw new Error('full');
     if (!NET.code.test(m.code || '')) throw new Error('down');

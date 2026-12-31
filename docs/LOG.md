@@ -3,6 +3,15 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-31 · Ready for the business side (`claude/business-ready`)
+
+- **Asked:** ready for a traffic spike, easy to share, measurable, able to take money when switched on. No new gameplay.
+- **Did:** `src/site.js`; `NET.web` reads it, and `Phones.js` knows a phone's page by the addresses in it. `src/ui/Biz.js` (sharing, counts), `src/ui/PassRoom.js` (a room in its host's look; nothing while the pass is off). `?play=` and `play/<id>/`. When Cloudflare's own daily limit is reached, a duel says that today is full instead of "check the connection" (`Link.js` `away`). Privacy page, terms and refunds (DRAFT), pass page; only the privacy page goes into the app.
+- **Found:** the room server keeps Cloudflare's request logs for a few days, IP addresses included; the privacy page says so.
+- **Verified:** `unit`; `qa/biz.mjs` (new: the real page and arena in Node, with a graphics card that draws nothing: links, invites, every end's Share, full, busy and down, the server with two addresses side by side); first download 723.8 KB before, 728.6 KB after.
+- **Not verified:** a real phone, a real link preview in Messages, Paddle, a room in the pass's look through the live server.
+- **Left:** `GO_LIVE.md` in CLAWGames.
+
 ## 2026-12-31 · Two players on one screen, and a tournament that leads on
 
 - **Asked:** "make it so that elemental is a two player game as well … laptop to my projector and playing with two Xbox controllers, or … the phones just being controllers", "Split the screen", "change how the screen is split as well easily"; "clean up how tournaments end and where the player gets spit back out"; "Coins don't really matter right now"; "more repeated play".
