@@ -24,13 +24,14 @@ export function shareBtn(r, cls = '') {
     if (!SITE.on.share || !share) return null;
     return share.button({ line: 'Can you beat that?', ...r, link: r.play && SITE.on.links ? playLink(r.play, 'share') : homeLink('share') }, { cls: `share-btn ${cls}` });
 }
-export function dressRoom(o) { if (room) room.dressRoom(o); }
+let drawn = null;       // a room drawn before the Host Pass had loaded gets it as soon as it has
+export function dressRoom(o) { drawn = o; if (room) room.dressRoom(o); }
 
 export function boot(search) {
     const go = async () => {
         try { await _share(); } catch (e) { /* no Share buttons, and nothing else missing */ }
         try { if (SITE.on.counts && SITE.counts) { const C = await import('../biz/count.js'); C.start(search); count = C; early.splice(0).forEach(C.mark); } else { count = { mark() {} }; early.length = 0; } } catch (e) { /* not counted */ }
-        try { if (SITE.on.pass && (await import('../biz/pass.js')).on()) room = await import('./PassRoom.js'); } catch (e) { /* rooms work without it */ }
+        try { if (SITE.on.pass && (await import('../biz/pass.js')).on()) { room = await import('./PassRoom.js'); if (drawn?.box?.isConnected) room.dressRoom(drawn); } } catch (e) { /* rooms work without it */ }
         try { if (SITE.on.move) (await import('../biz/handoff.js')).leave(); } catch (e) { /* the old address stays the game */ }
     };
     if (globalThis.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1200);
