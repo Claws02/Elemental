@@ -586,6 +586,38 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     const junk = [null, 5, {}, { floor: -1, hp: 5, seen: [] }, { floor: 3, hp: 400, seen: [] }, { floor: 3, hp: 50, seen: [99] }].every(w => { const q = new Climb(() => {}, w); return q.floor === 1 && left(w) === 0; }); check(junk && CAST.length === 14, 'what was kept badly starts a new one');
 }
 
+// ---- the boosts and what comes next (D-062, D-063)
+{
+    const { BOOSTS, FREE } = await import('../src/data/boosts.js'), { gather, boosted, harm, saved, anew, offer, onFloor, opened, shut } = await import('../src/training/Boosts.js'), { nextUp, Solo } = await import('../src/training/Next.js'), { CUPS } = await import('../src/data/purse.js'), { CAST } = await import('../src/data/cup.js');
+    const all = Object.keys(BOOSTS); check(all.length >= 15 && FREE.length >= 6 && all.every(k => BOOSTS[k].name && BOOSTS[k].says && BOOSTS[k].icon && (FREE.includes(k) || BOOSTS[k].cost > 0)), `${all.length} boosts, each with a name, words, a drawing and a price or none (${FREE.length} from the start)`);
+    const mv = { kind: 'bolt', el: 'fire', dmg: 10, n: 1 }; check(boosted(null, mv) === mv && gather([]) === null && gather(['nonsense']) === null, 'nobody without a boost is touched by them');
+    const two = boosted(gather(['twin']), mv); check(two.n === 2 && two.dmg * 2 > 10 && two.dmg * 2 < 20 && mv.n === 1, `twin shots: one more of it, worth more than one and less than two (${(two.dmg * 2).toFixed(1)} for 10)`);
+    const f = {}, g = {}; anew(f, all); anew(g, []); f.hp = 1; g.hp = 1; const first = harm(f, g, 10), then = harm(f, g, 10), life = saved(f); check(first >= then && then >= 10 && life > 0 && saved(f) === 0 && saved(g) === 0, 'the first blow counts once, and nobody comes back twice in a fight');
+    let i = 0; const three = offer(all, ['twin'], () => (i += 0.37) % 1); check(three.length === 3 && new Set(three).size === 3 && !three.includes('twin') && offer(all, all).length === 0 && onFloor(1) === 0 && onFloor(30) > onFloor(5), 'three different ones to pick from, never one you have; the climb gives its own more as it goes up');
+    const had = new Set(shut(new Set()).slice(0, 1)); check(opened(had).length === FREE.length + 1 && shut(had).length === all.length - FREE.length - 1 && BOOSTS[[...had][0]].cost === Math.min(...all.filter(k => BOOSTS[k].cost).map(k => BOOSTS[k].cost)), 'the cheapest one is the next to open');
+    const P = { open: () => true, shelf: Object.fromEntries(Object.keys(CUPS).map(k => [k, 0])) }, no = nextUp({ place: 3, by: CAST[4].name }, P), won = nextUp({ rule: 'open', place: 1 }, P); P.shelf = Object.fromEntries(Object.keys(CUPS).map(k => [k, 3])); const done = nextUp({ rule: 'open', skill: 'hard', place: 1 }, P);
+    check(no.rival === CAST[4].name && won.rule !== 'open' && CUPS[won.rule] && done.kind === 'climb', 'beaten: whoever did it; won: a cup you have not; everything won: the climb');
+    let ok = true; for (let n = 0; n < 40; n++) { let M; const c = new Solo((s, m) => { if (s === 0) M = m; }, CAST[7].name); c.join('', 0, 'me'); c.message(0, { k: 'start', skill: 'easy', rule: 'open' }, 0); const b = M?.bouts?.find(b => b.seats.includes(0)), foe = b?.seats.find(q => q !== 0); if (!b || M.seats[foe].who !== 7 || new Set(M.seats.slice(1).map(p => p.who)).size !== 7) ok = false; }
+    check(ok === true, `whoever knocked you out is across from you in the first duel`);
+}
+
+// ---- two players on one screen (D-064, D-065)
+{
+    const { dead, turn, nudge, newHand } = await import('../src/input/Pads.js'), { PAD, KEYS, CALLED, TWISTS, TWIST, SEATS, SPLITS } = await import('../src/data/couch.js'), { CUPS } = await import('../src/data/purse.js'), { MOTIONS } = await import('../src/data/training.js');
+    const rim = dead(0.7, 0.7), rest = dead(0.1, -0.1); check(rest.x === 0 && rest.y === 0 && Math.abs(Math.hypot(rim.x, rim.y) - 1) < 1e-9 && dead(0.3, 0).x < 0.3, 'a stick that rests is still, and all the way over is all the way');
+    const h = newHand('a', 'pad', 'A'); turn(h, new Set([1, 2])); const a = h.pressed.join(); turn(h, new Set([2])); check(a === '1,2' && !h.pressed.length && h.released.join() === '1', 'a button is pressed once and let go once');
+    h.stick = { x: 1, y: 0 }; const n1 = nudge(h, 0.016), n2 = nudge(h, 0.016); let more = 0; for (let t = 0; t < 1; t += 0.016) if (nudge(h, 0.016)) more++; check(n1 === 'right' && n2 === null && more > 2 && more < 6, 'a push of the stick is one step in a menu, and more if it is held there');
+    const used = [...Object.keys(PAD.motions).map(Number), PAD.jump, PAD.special, PAD.great, PAD.split, PAD.menu, PAD.up, PAD.down, PAD.left, PAD.right]; check(new Set(used).size === used.length && MOTIONS.every(m => Object.values(PAD.motions).includes(m)) && Object.values(CALLED).every(c => MOTIONS.every(m => c[m]) && c.jump && c.special && c.great && c.split && c.menu) && Object.values(KEYS).every(b => used.includes(b)), 'every stroke has a button of its own, and every button a name on a controller, a keyboard and a phone');
+    check(TWISTS.every(k => CUPS[k] && TWIST[k]) && SEATS.length === 2 && Object.keys(SPLITS).length === 2, 'the loser chooses among rules there are');
+    const { createHash } = await import('node:crypto'), { qr } = await import('../src/ui/Qr.js'); const url = 'https://claws02.github.io/Elemental/pad.html?c=BCDFG', g = qr(url), S = g.length, eye = (r, c) => g[r][c] && g[r + 3][c + 3] && !g[r + 1][c + 1] && g[r + 6][c + 6]; let long = false; try { qr('x'.repeat(400)); } catch (e) { long = true; }
+    // (the picture itself was read back with a camera's own reader, for 57 lengths, when it was written: this is that one)
+    const print = createHash('sha1').update(g.map(r => r.map(Number).join('')).join()).digest('hex').slice(0, 12);
+    check(S === 33 && eye(0, 0) && eye(0, S - 7) && eye(S - 7, 0) && g[6].slice(8, S - 8).every((on, i) => on === (i % 2 === 0)) && g[S - 8][8] && print === '419050d86509' && long && g.every(r => r.every(c => typeof c === 'boolean')), `the code for a phone's camera is a proper square (${S} across), and too long a link is refused`);
+    const { Strokes } = await import('../src/pad/Strokes.js'); const said = [], out = { do: (m, o) => said.push([m, o.sub]), spark: () => said.push('spark'), hold: m => said.push(['hold', m]), off: () => said.push('off'), lead: (x, y) => said.push(['lead', Math.round(x), Math.round(y)]), trail: () => {} }, T = new Strokes(out);
+    const draw = (dx, dy, t0) => { T.down(200, 200, t0); for (let i = 1; i <= 8; i++) T.move(200 + dx * i / 8, 200 + dy * i / 8, t0 + i * 12); T.up(200 + dx, 200 + dy, t0 + 100); }; draw(0, -90, 0); draw(90, 0, 1000); draw(0, 90, 2000); T.down(200, 200, 3000); T.up(200, 200, 3050); const four = said.filter(Array.isArray).filter(q => q[0] !== 'lead').map(q => q[0]).join(); said.length = 0;
+    T.down(200, 200, 5000); T.tick(5400); T.move(200, 170, 5420); T.move(200, 140, 5440); T.move(200, 110, 5460); T.up(200, 105, 5480); check(four === 'up,side,down,tap' && said[0] === 'spark' && said.some(q => q[0] === 'up' && q[1] === true), `a thumb on a phone that is a controller says its strokes (${four}), and one that was held first`);
+}
+
 // ---- nothing left out of CI: every browser probe is in a group (.github/workflows/ci.yml), and of a split one, every part
 {
     const fs = await import('node:fs'), at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -593,7 +625,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     const parts = n => runs.filter(r => r.startsWith(n + ':')).flatMap(r => r.slice(n.length + 1).split(','));
     const NOT = ['playthrough', 'bench', 'thin', 'gallerysheet', 'modelsheet'];            // the long one (by hand), and what is no probe
     const probes = fs.readdirSync(new URL('.', import.meta.url)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).filter(f => !NOT.includes(f));
-    const want = { training: Array.from({ length: Math.max(...[...at('training.js').matchAll(/if \(want\((\d+)\)/g)].map(m => +m[1])) }, (_, i) => String(i + 1)), tourney: [...new Set([...at('tourney.js').matchAll(/if \(want\('(\w+)'\)/g)].map(m => m[1]))], stories: at('stories.js').match(/const ALL = \[(.+?)\]/)[1].replace(/[' ]/g, '').split(',') };
+    const want = { training: Array.from({ length: Math.max(...[...at('training.js').matchAll(/if \(want\((\d+)\)/g)].map(m => +m[1])) }, (_, i) => String(i + 1)), ...Object.fromEntries(['tourney', 'couch', 'pad'].map(n => [n, [...new Set([...at(`${n}.js`).matchAll(/if \(want\('(\w+)'\)/g)].map(m => m[1]))]])), stories: at('stories.js').match(/const ALL = \[(.+?)\]/)[1].replace(/[' ]/g, '').split(',') };
     const missing = probes.filter(p => !runs.some(r => r.split(':')[0] === p));
     for (const [p, all] of Object.entries(want)) if (!runs.includes(p)) missing.push(...all.filter(x => !parts(p).includes(x)).map(x => `${p}:${x}`));
     for (const r of new Set(parts('world').map(x => +x.split('/')[1]))) for (let i = 1; i <= r; i++) if (!parts('world').includes(`${i}/${r}`)) missing.push(`world:${i}/${r}`);
