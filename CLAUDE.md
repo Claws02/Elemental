@@ -41,7 +41,8 @@ about 10. Something that moves should pass at both. A gameplay change gets a pro
 | `src/audio/`, `src/ui/` | synthesised sound and music (`Score.js`, notes in `data/music.js`); HUD, guide, title, epilogue and credits |
 | `src/world/`, `src/creatures/`, `src/story/`, `src/art/` | structures/skins, creatures+behaviours, story runner, models |
 | `src/training/` | the Training Arena; `Field.js` brings its moves into the story's fights (D-052) |
-| `src/net/`, `server/` | the line to an online duel; its server, for Cloudflare or plain Node (`server/README.md`) |
+| `pad.html`, `src/pad/` | a phone as a controller for two players on one screen (D-065); no engine in it |
+| `src/net/`, `server/` | the line to an online duel, and from a phone to the screen (`Peer.js`); its server, for Cloudflare or plain Node (`server/README.md`) |
 | `scenes/` | every place, as JSON (`docs/SCENES.md`) |
 | `roblox/` | the Roblox version: its own code (Luau), tests and docs. Shares ideas with the web game, no files. Start at `roblox/README.md` |
 

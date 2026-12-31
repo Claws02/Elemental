@@ -10,9 +10,10 @@
 //   cups     each cup's one rule holds in a fight
 //   record   what you have won: every tournament counted once, however many in a row, and shown on the title and the first screen (D-059)
 //   climb    one life, floor after floor: your health goes with you, two on one side, left and gone on with, and how far you got is kept (D-058)
+//   boosts   what a boost says is what it does (D-062)
 //   cost     what four of them take of a frame, on a processor four times slower
 //
-// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/tourney.js [solo out final length purse cups record climb cost]   (none named: all; SHOTS=1: pictures in qa/shots)
+// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/tourney.js [solo out final length purse boosts cups record climb cost]   (none named: all; SHOTS=1: pictures in qa/shots)
 // ============================================================
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
@@ -44,9 +45,11 @@ function clock() {
             page, ev: (f, a) => page.evaluate(f, a), until: (f, a, t = 60000) => page.waitForFunction(f, a, { timeout: t, polling: 60 }).then(() => true, () => false),
             press: t => page.click(`.tr-cup.on button:has-text("${t}")`, { timeout: 20000 }), text: () => page.textContent('.tr-cup'),
             shot: n => { if (process.env.SHOTS) { fs.mkdirSync('qa/shots', { recursive: true }); return page.screenshot({ path: `qa/shots/tourney-${n}.png` }); } },
-            go: () => P.until(() => __EL.lab.cup.fighting && !__EL.lab.cup.waiting), board: () => P.until(() => !!document.querySelector('.tr-cup.on') && !__EL.lab.cup.fighting),
-            beat: () => P.ev(() => { const L = __EL.lab; for (const f of L.fighters) if (!f.hero && f.alive) f.hurt(9999, 'fire', L.hero); }),
-            fall: () => P.ev(() => { const L = __EL.lab; L.hero.hurt(9999, 'fire', L.fighters[1]); }),
+            go: () => P.until(() => __EL.lab.cup.fighting && !__EL.lab.cup.waiting), shown: () => P.until(() => !!document.querySelector('.tr-cup.on') && !__EL.lab.cup.fighting),
+            // (on to the board: the first boost of the three is taken on the way)
+            board: async () => { const ok = await P.shown(); await P.ev(() => { if (__EL.lab.cup.board.view === 'boost') document.querySelector('.tr-three .tr-boost').click(); }); return ok; },
+            beat: () => P.ev(() => { const L = __EL.lab; for (const f of L.fighters) if (!f.hero) { if (f.boost?.save) f.boost.save = 0; if (f.alive) f.hurt(9999, 'fire', L.hero); } }),
+            fall: () => P.ev(() => { const L = __EL.lab; if (L.hero.boost?.save) L.hero.boost.save = 0; L.hero.hurt(9999, 'fire', L.fighters[1]); }),
             view: () => P.ev(() => { const c = __EL.lab.cup, S = c.S, m = S?.seats[S.you]; return { view: c.board.view, stage: S?.stage, wins: m?.wins, losses: m?.losses, place: m?.place, names: [...document.querySelectorAll('.tr-cup .tr-who1 b')].map(b => b.textContent), wide: document.documentElement.scrollWidth <= innerWidth }; }),
         };
         return P;
@@ -62,9 +65,12 @@ function clock() {
         await P.press('Fight '); const on = await P.go(), at = await P.ev(() => { const L = __EL.lab; return { n: L.fighters.length, apart: Math.hypot(L.fighters[1].body.position.x - __EL.player.position.x, L.fighters[1].body.position.z - __EL.player.position.z), lock: L.target === L.fighters[1], side: document.querySelector('.tr-you')?.textContent }; });
         check(on && at.n === 2 && at.apart > 7 && at.lock, `a duel is two, across from each other, locked on (${js(at)})`); await P.shot('duel');
         await P.beat(); await P.page.waitForTimeout(500); const corner = await P.ev(() => document.querySelector('.tr-hud, .tr-sides, .tr-root')?.textContent || ''); await P.shot('won');
-        await P.board(); v = await P.view(); said.push(corner, await P.text()); await P.shot('board2');
+        await P.shown(); await P.page.waitForTimeout(300); said.push(corner, await P.text()); await P.shot('boost');
+        const three = await P.ev(() => ({ view: __EL.lab.cup.board.view, keys: [...document.querySelectorAll('.tr-three .tr-boost')].map(b => b.dataset.boost), theirs: __EL.lab.cup.S.seats.map((p, i) => (__EL.lab.cup.has[i] || []).length) }));
+        await P.board(); v = await P.view(); said.push(await P.text()); await P.shot('board2'); const took = await P.ev(() => ({ mine: __EL.lab.cup.has[__EL.lab.cup.S.you], signs: document.querySelector('.tr-who1.you .has')?.children.length }));
+        check(three.view === 'boost' && new Set(three.keys).size === 3 && three.theirs.filter(n => n === 1).length === 7 && took.mine[0] === three.keys[0] && took.signs === 1, `before the second fight you take one boost of three, and everybody else has one (${js([three, took])})`);
         check(v.stage === 2 && v.wins === 1 && v.losses === 0, `one won: against another who has won (${js(v)})`);
-        await P.press('Fight '); await P.go(); await P.fall(); await P.board(); v = await P.view(); said.push(await P.text()); await P.shot('board3');
+        await P.press('Fight '); await P.go(); const on2 = await P.ev(() => __EL.lab.fighters.every(f => f.boost?.keys.length === 1)); check(on2, 'and it is with both of them in the fight'); await P.fall(); await P.board(); v = await P.view(); said.push(await P.text()); await P.shot('board3');
         check(v.stage === 3 && v.wins === 1 && v.losses === 1 && !v.place, `one lost: still in it, and the next is the last chance (${js(v)})`);
         await P.press('Fight '); await P.go(); await P.beat(); await P.board(); v = await P.view(); said.push(await P.text()); await P.shot('board4');
         const four = await P.ev(() => { const c = __EL.lab.cup; return c.S.bouts[0].seats.map(i => c.S.seats[i].wins); });
@@ -74,11 +80,18 @@ function clock() {
         const kept = await P.ev(() => ({ ...__EL.lab.cups }));
         check(v.view === 'over' && v.place === 1 && /Open Cup is yours/.test(said.at(-1)) && kept.played === 1 && kept.won === 1 && kept.best === 1, `the last one standing is the champion, and it is kept (${js([v.place, kept])})`);
         check(said.every(plain), `every screen reads as words (${said.filter(t => !plain(t)).map(t => t.match(/.{0,30}(false|undefined|null|NaN|Player \d).{0,20}/)?.[0]).join(' | ')})`);
-        await P.press('Again'); await P.until(() => __EL.lab.cup.S?.stage === 1); v = await P.view(); check(v.stage === 1 && v.wins === 0, 'again: a new draw, from nothing');
-        await P.press('Leave'); await P.page.waitForTimeout(300); if (await P.ev(() => __EL.lab.cup.on)) await P.press('Leave');
-        const back = await P.ev(() => { const L = __EL.lab; return { on: L.cup.on, out: !!L.hero.out, eye: L.eye, n: L.fighters.length, paused: __EL.isPaused() }; });
-        check(!back.on && !back.out && !back.eye && back.n >= 2 && !back.paused, `leaving puts the arena back (${js(back)})`);
+        // What comes next: one match, named; the first boost opened with what it was worth; and out by the way you came in.
+        const end = await P.ev(() => ({ next: document.querySelector('.tr-nextup .primary')?.textContent, coins: __EL.lab.purse.coins, cost: document.querySelector('.tr-worth .tr-boost')?.dataset.boost }));
+        await P.page.waitForTimeout(1200); await P.page.click('.tr-worth button.tr-boost'); const opened = await P.ev(() => ({ coins: __EL.lab.purse.coins, has: __EL.lab.purse.boosts.size }));
+        check(end.next === 'Play the Single Cup' && end.cost === 'heavy' && end.coins - opened.coins === 80 && opened.has === 1, `the end names one next match, and what it was worth opens a boost (${js([end, opened])})`);
+        await P.press('Same again'); await P.until(() => __EL.lab.cup.S?.stage === 1); v = await P.view(); check(v.stage === 1 && v.wins === 0, 'again: a new draw, from nothing');
+        await P.press('Leave'); await P.page.waitForTimeout(300); await P.press('Tap again to leave'); await P.page.waitForTimeout(300); const home = await P.ev(() => ({ view: __EL.lab.cup.board.view, on: __EL.lab.cup.on, cups: document.querySelectorAll('.tr-cup .tr-cupof').length }));
+        check(home.view === 'home' && home.cups === 6, `leaving goes to the tournament's first screen (${js(home)})`);
+        await P.press('Back'); check(await P.until(() => !!document.querySelector('#title-menu button') && !window.__EL?.lab, null, 30000), 'and Back from there to the title it was opened from');
         await P.page.close();
+        const A = await open('&scene=training'); await A.until(() => window.__EL?.ready, null, 90000); await A.ev(() => __EL.lab.tourney()); await A.press('Begin'); await A.board(); await A.press('Leave'); await A.press('Tap again to leave'); await A.press('Back'); await A.page.waitForTimeout(300);
+        const back = await A.ev(() => { const L = __EL.lab; return { on: L.cup.on, out: !!L.hero.out, eye: L.eye, n: L.fighters.length, paused: __EL.isPaused() }; });
+        check(!back.on && !back.out && !back.eye && back.n >= 2 && !back.paused, `opened from the arena, it leaves you in the arena (${js(back)})`); await A.page.close();
         const Q = await open('&scene=training&cup', { width: 390, height: 844 }); await Q.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await Q.shot('tall-home'); await Q.press('Begin'); await Q.board(); await Q.page.waitForTimeout(800); await Q.shot('tall-board');
         const fits = await Q.ev(() => ({ wide: document.documentElement.scrollWidth <= innerWidth, small: [...document.querySelectorAll('.tr-cup.on button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.textContent) }));
         check(fits.wide && !fits.small.length, `held upright it fits too, and every button is as big as a thumb (${js(fits)})`); await Q.page.close();
@@ -87,7 +100,7 @@ function clock() {
     if (want('out')) {
         const P = await open('&scene=training&cup'); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await P.press('Begin'); await P.board();
         for (let i = 0; i < 2; i++) { await P.press('Fight '); await P.go(); await P.fall(); await P.board(); }
-        let v = await P.view(); const took = await P.ev(() => [__EL.lab.purse.coins, document.querySelector('.tr-cup .tr-next').textContent]); check(v.losses === 2 && v.place > 4 && took[0] >= 10 && took[1].includes(`${took[0]} coins`), `two lost: out, told which place, and not with empty hands (${v.place}: ${took[1]})`); await P.shot('out');
+        let v = await P.view(); const took = await P.ev(() => [__EL.lab.purse.coins, document.querySelector('.tr-cup').textContent, document.querySelector('.tr-nextup .primary')?.textContent, __EL.lab.purse.even]); check(v.view === 'over' && v.losses === 2 && v.place > 4 && took[0] >= 10 && took[1].includes(`+${took[0]}`) && took[2] === `Take on ${took[3]}`, `two lost: out, told which place, not with empty hands, and whoever did it is next (${js([v.place, took])})`); await P.page.waitForTimeout(1500); await P.shot('out');
         for (let i = 0; i < 3 && (v = await P.view()).stage < 4; i++) { await P.press('Watch').catch(() => {}); await P.board(); }
         await P.press('Watch the final'); await P.go();
         const seen = await P.ev(() => { const L = __EL.lab; return { n: L.fighters.filter(f => !f.hero && f.alive).length, out: L.hero.out, eye: !!L.eye }; }); await P.shot('watch');
@@ -161,14 +174,26 @@ function clock() {
         const over = await P.ev(() => ({ text: document.querySelector('.tr-cup').textContent, sum: __EL.lab.cup.gains.reduce((s, g) => s + g.coins, 0), coins: __EL.lab.purse.coins, shelf: __EL.lab.purse.shelf.glass }));
         check(over.shelf === 2 && over.coins === over.sum && over.sum >= 200 && over.sum <= 450 && plain(over.text) && /Glass Cup is yours, in silver/.test(over.text) && over.text.includes(String(over.sum)), `the cup is yours, in silver, and every coin is accounted for (${over.sum}: ${over.text.slice(over.text.indexOf('Coins'), over.text.indexOf('Coins') + 260)})`);
         // Tried on, bought, worn.
-        await P.page.click('.tr-cup .tr-coins'); await P.until(() => !!document.querySelector('.tr-look.on')); const tap = s => P.page.tap(`.tr-look.on ${s}`, { timeout: 20000 });
+        await P.press('Done'); await P.page.click('.tr-cup .tr-coins'); await P.shot('boosts'); const deck = await P.ev(() => ({ n: document.querySelectorAll('.tr-deck .tr-boost').length, can: document.querySelectorAll('.tr-deck .can').length, coins: __EL.lab.purse.coins })); check(deck.n === 19 && deck.can > 0, `every boost, and which can be opened (${js(deck)})`);
+        await P.press('Spend on my look'); await P.until(() => !!document.querySelector('.tr-look.on')); const tap = s => P.page.tap(`.tr-look.on ${s}`, { timeout: 20000 });
         await tap('[data-wear="head.9"]'); await P.page.waitForTimeout(500); const dear = await P.ev(() => ({ till: document.querySelector('.tr-till').textContent, off: document.querySelector('.tr-till .primary').disabled, worn: __EL.lab.look })); await P.shot('try');
         await tap('[data-wear="head.10"]'); const crown = await P.ev(() => document.querySelector('.tr-till').textContent); await tap('.tr-till button'); await tap('[data-wear="head.6"]'); await tap('.tr-till .primary');
         const got = await P.ev(() => ({ coins: __EL.lab.purse.coins, head: __EL.lab.look?.[4], till: !!document.querySelector('.tr-till'), kept: JSON.parse(localStorage.getItem('elemental.training')).purse.had })); await P.shot('bought');
         check(dear.off && !dear.worn && /450/.test(dear.till) && /Masters/.test(crown) && got.coins === over.coins - 120 && got.head === 6 && !got.till && got.kept.includes('head.6'), `what isn't yours is tried on, not worn; bought, it is (${js([dear, got])})`);
-        await tap('.tr-back'); await P.press('Leave'); await P.until(() => !__EL.lab.cup.on); await P.ev(() => __EL.lab.tourney()); await P.page.click('.tr-cup .tr-mark'); await P.press('Rivals'); await P.page.waitForTimeout(1500); await P.shot('foes'); const foes = await P.ev(() => ({ n: document.querySelectorAll('.tr-foes .tr-who1').length, met: document.querySelectorAll('.tr-foes .tr-who1:not(.unmet)').length }));
+        await tap('.tr-back'); await P.page.click('.tr-cup .tr-foot .tr-quiet'); await P.page.click('.tr-cup .tr-mark'); await P.press('Rivals'); await P.page.waitForTimeout(1500); await P.shot('foes'); const foes = await P.ev(() => ({ n: document.querySelectorAll('.tr-foes .tr-who1').length, met: document.querySelectorAll('.tr-foes .tr-who1:not(.unmet)').length }));
         check(foes.n === 14 && foes.met >= 2, `fourteen rivals, and who you have beaten (${js(foes)})`); await P.page.close();
-        const Q = await open('&scene=training&cup', { width: 390, height: 844 }); await Q.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await Q.shot('tall-cups'); await Q.page.tap('.tr-cup .tr-coins'); await Q.page.waitForTimeout(700); await Q.page.tap('[data-wear="face.6"]'); await Q.page.waitForTimeout(400); await Q.shot('tall-try'); await Q.page.tap('.tr-look .tr-back'); check(await Q.ev(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.tr-cup.on button')].every(b => !b.offsetParent || b.getBoundingClientRect().height >= 43.5)), 'held upright it fits'); await Q.page.close();
+        const Q = await open('&scene=training&cup', { width: 390, height: 844 }); await Q.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await Q.shot('tall-cups'); await Q.page.tap('.tr-cup .tr-coins'); await Q.page.waitForTimeout(300); await Q.shot('tall-boosts'); await Q.press('Spend on my look'); await Q.page.waitForTimeout(700); await Q.page.tap('[data-wear="face.6"]'); await Q.page.waitForTimeout(400); await Q.shot('tall-try'); await Q.page.tap('.tr-look .tr-back'); check(await Q.ev(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.tr-cup.on button')].every(b => !b.offsetParent || b.getBoundingClientRect().height >= 43.5)), 'held upright it fits'); await Q.page.close();
+    }
+
+    if (want('boosts')) {
+        // Each fighter's own, put on by hand and measured (data/boosts.js): what it says is what it does.
+        const P = await bouts(); const out = await P.ev(async () => {
+            const L = __EL.lab, B = await import('./src/training/Boosts.js'), out = {}; bout([0, 11]); await begin(); const [a, b] = L.fighters.filter(f => !f.hero), M = L.moves; for (const f of [a, b]) { f.c.mind = () => {}; f.dmgK = 1; f.c.maxHp = f.c.hp = 1e5; } a.body.position.set(b.body.position.x + 2, b.body.position.y, b.body.position.z);
+            const wear = (f, ...k) => { f.boost = B.gather(k); }, blow = () => { const h = b.c.hp; M.hit(a, b, 10, 'earth', { near: true }); return h - b.c.hp; };
+            wear(a); wear(b); const plain = blow(); wear(b, 'skin'); out.skin = blow() / plain; wear(b, 'thorns'); const h = a.c.hp; blow(); out.thorns = (h - a.c.hp) / plain;
+            wear(b); wear(a, 'thief'); a.c.hp -= 5000; const t = a.c.hp; blow(); out.thief = (a.c.hp - t) / plain; wear(a, 'stand'); a.c.hp = a.c.maxHp * 0.2; out.stand = blow() / plain; a.c.hp = a.c.maxHp; return out;
+        });
+        check(out.skin > 0.75 && out.skin < 0.9 && out.stand > 1.3 && out.thief > 0.05 && out.thorns > 0.2, `worn, they do what they say (${js(out)})`); await P.page.close();
     }
 
     if (want('cups')) {
@@ -186,13 +211,13 @@ function clock() {
         const P = await open('&scene=training&cup'); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); const none = await P.page.textContent('.tr-mark');
         const fight = async (go, how) => { await P.press(go); await P.go(); await how(); await P.board(); }, on = async () => { for (let i = 0; i < 5 && (await P.view()).stage < 4; i++) { await P.press('Watch').catch(() => {}); await P.board(); await P.page.waitForTimeout(150); } };
         const win = async () => { for (let i = 0; i < 2; i++) await fight('Fight ', P.beat); await on(); await fight('Enter the final', P.beat); };
-        await P.press('Begin'); await P.board(); await win(); await P.press('Again'); await P.until(() => __EL.lab.cup.S?.stage === 1); await win();
+        await P.press('Begin'); await P.board(); await win(); await P.press('Same again'); await P.until(() => __EL.lab.cup.S?.stage === 1); await win();
         const two = await P.ev(() => { const L = __EL.lab; return { played: L.cups.played, won: L.cups.won, by: L.record.by.open, streak: L.record.streak, finals: L.record.finals, last: L.record.last.length }; });
         check(none === 'Your record' && two.played === 2 && two.won === 2 && two.by === 2 && two.streak === 6 && two.finals === 2 && two.last === 2, `two tournaments won, one after the other, are two, and six fights in a row (${js(two)})`);
-        await P.press('Again'); await P.until(() => __EL.lab.cup.S?.stage === 1); for (let i = 0; i < 2; i++) await fight('Fight ', P.fall); await on(); await P.press('Watch the final'); await P.go(); await P.beat(); await P.until(() => __EL.lab.cup.board.view === 'over', null, 30000);
+        await P.press('Same again'); await P.until(() => __EL.lab.cup.S?.stage === 1); for (let i = 0; i < 2; i++) await fight('Fight ', P.fall); await on(); await P.press('Watch the final'); await P.go(); await P.beat(); await P.until(() => __EL.lab.cup.board.view === 'over', null, 30000);
         const three = await P.ev(() => { const L = __EL.lab; return { played: L.cups.played, won: L.cups.won, run: L.record.run, streak: L.record.streak, last: L.record.last[0] }; }); check(three.played === 3 && three.won === 2 && three.run === 0 && three.streak === 6 && three.last.place > 4, `one lost, and its final watched, is one more (${js(three)})`);
         // Something against friends, a duel online, a climb: as they would have been kept.
-        await P.ev(() => { const L = __EL.lab, R = L.record; for (const w of [1, 1, 0]) R.fight(!!w, 'Jamie'); R.fight(false, 'Sam'); R.duel(true); R.climb(9); L.cups.climb.best = 9; L.cups.climb.runs = 2; L.keep(); }); await P.press('Leave'); await P.page.waitForTimeout(200); if (await P.ev(() => __EL.lab.cup.on)) await P.press('Leave');
+        await P.ev(() => { const L = __EL.lab, R = L.record; for (const w of [1, 1, 0]) R.fight(!!w, 'Jamie'); R.fight(false, 'Sam'); R.duel(true); R.climb(9); L.cups.climb.best = 9; L.cups.climb.runs = 2; L.keep(); }); await P.press('Done'); await P.page.waitForTimeout(200);
         await P.page.reload({ waitUntil: 'domcontentloaded' }); await P.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); const mark = await P.page.textContent('.tr-mark'); await P.shot('record-home'); await P.page.click('.tr-mark'); await P.shot('record'); const text = await P.text(), size = () => P.ev(() => ({ wide: document.documentElement.scrollWidth <= innerWidth, small: [...document.querySelectorAll('.tr-cup.on button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).length, cut: [...document.querySelectorAll('.tr-cup.on *')].filter(e => !e.children.length && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent).slice(0, 3) })), land = await size();
         await P.ev(() => { document.querySelector('.tr-cup .panel').scrollTop = 9999; }); await P.shot('record-2');
         check(/2 of 3 won.*floor 9/.test(mark) && ['2tournaments won', '9highest floor', '6fights won in a row', '1online duel won', 'Jamie2 won, 1 lost', 'ChampionOpen Cup, normaltoday', 'Floor 9The Climbtoday'].every(s => text.includes(s)) && plain(text) && land.wide && !land.small && !land.cut.length, `the page of it all, after the game was closed and opened (${mark}; ${js(land)}; ${text.slice(0, 420)})`);
@@ -218,7 +243,7 @@ function clock() {
         while ((f = await floor()).floor < 10) await up(); await P.press('Fight them'); await P.go(); const two = await P.ev(() => { const L = __EL.lab; return { n: L.fighters.length, sides: new Set(L.fighters.map(f => f.side)).size, hp: L.fighters.slice(1).map(f => Math.round(f.c.maxHp)) }; });
         check(two.n === 3 && two.sides === 2, `the tenth is two, both after you (${js(two)})`); await P.shot('climb-10'); await P.fall(); await P.page.waitForTimeout(700); await P.board(); f = await floor(); said.push(await P.text()); await P.page.waitForTimeout(500); await P.shot('climb-over');
         const kept = await P.ev(() => ({ ...JSON.parse(localStorage.getItem('elemental.training')).cups.climb, coins: __EL.lab.purse.coins, sum: __EL.lab.cup.gains.reduce((s, g) => s + g.coins, 0) }));
-        check(f.view === 'over' && f.best === 10 && kept.best === 10 && kept.run === null && kept.coins === kept.sum && kept.sum > 300 && /reached floor 10/.test(said.at(-1)), `lose once and it is over; how far you got is kept, and every coin is accounted for (${js(kept)})`);
+        check(f.view === 'over' && f.best === 10 && kept.best === 10 && kept.run === null && kept.coins === kept.sum && kept.sum > 300 && /Floor 10/.test(said.at(-1)), `lose once and it is over; how far you got is kept, and every coin is accounted for (${js(kept)})`);
         check(said.every(plain), `every screen reads as words (${said.filter(t => !plain(t)).join(' | ').slice(0, 300)})`);
         await P.press('Climb again'); await P.board(); f = await floor(); check(f.floor === 1 && f.hp === 100 && f.best === 10, 'again: from the first floor'); await P.press('Leave'); await P.page.close();
         const Q = await open('&scene=training&cup', { width: 390, height: 844 }); await Q.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await Q.press('The Climb'); await Q.shot('tall-climb'); await Q.press('Begin'); await Q.board(); await Q.page.waitForTimeout(700); await Q.shot('tall-floor');

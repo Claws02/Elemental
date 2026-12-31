@@ -111,19 +111,19 @@ jobs:
           - group: 08-steer
             probes: steer stories:ride,power talk bestiary ui
           - group: 09-sets
-            probes: sets:moves arena training:1,2,3,4,5 tourney:cost particles growth
+            probes: sets:moves arena training:1,2,3,4,5 tourney:cost particles growth couch:hands
           - group: 10-stories
             probes: stories:fire world:2/2 subtypes:spark,pairs tourney:solo glass music:pieces
           - group: 11-training
-            probes: training:12 smoke ending cistern you tourney:record
+            probes: training:12 smoke ending cistern you tourney:record pad:line
           - group: 12-stories
             probes: stories:above tourney:purse halcyra music:live tourney:climb
           - group: 13-prologue
             probes: prologue subtypes:moves tricks:worth:1/2 stories:fall field:story
           - group: 14-online
-            probes: online world:1/2 stories:clash,wall,hands tourney:out great:lead
+            probes: online world:1/2 stories:clash,wall,hands tourney:out tourney:boosts great:lead
           - group: 15-yard
-            probes: yard training:8,9 faults
+            probes: yard training:8,9 faults couch:match,bot pad:match
           - group: 16-gate
             probes: gate swing field:boss skyreach core
           - group: 17-stories

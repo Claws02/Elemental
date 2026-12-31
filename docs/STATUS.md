@@ -1,12 +1,14 @@
 # Status: Elemental
 
-**Updated:** 2026-12-27 · **State:** Active
+**Updated:** 2026-12-31 · **State:** Active
 **One line:** A high-fantasy, physics-driven mobile action-adventure where you learn to move the elements.
 
 This is the hand-off. Read it first; update it in the same PR as the work (see `CLAUDE.md`, Session protocol). History goes in [`LOG.md`](LOG.md).
 
 ## In flight
 
+- **Two players on one screen** (D-064, D-065): two controllers or two phones, the screen split either way. Built; played only by made-up controllers and phones; waiting on `playtests/PLAYTEST_21.md`.
+- **Boosts, and an ending that leads on** (D-062, D-063): one of three before every fight; one next match when it is over. Built; waiting on `playtests/PLAYTEST_21.md`, question 5.
 - **The tournament** (D-056): eight enter, win two duels and you are in a final of four at once. Against the computer. Built; waiting on `playtests/PLAYTEST_19.md`. With friends, up to eight phones, it is live too (server uploaded Dec 28, `server/README.md`) and played by two browsers on the real site; waiting on two real phones.
 - **Coins, cups and rivals** (D-057): a reason to come back, with no battle pass. Built; waiting on `playtests/PLAYTEST_19.md`, question 4.
 - **The iPhone app** (D-060, [`IPHONE_APP.md`](IPHONE_APP.md)): the Xcode project, saves iOS can't clear, a way on after a crash. Built and run in Apple's simulator; never on a phone.

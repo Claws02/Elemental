@@ -308,12 +308,14 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     // A big scene: what is far off is not drawn (the fog has it by then). Checked a few times a second.
     const CULL = Renderer.viewFar() * 0.95;          // the view distance this device draws to
     let cullT = 0;
+    // Two on one screen (training/Couch.js): the middle between them, and a camera each.
+    const heart = () => lab?.heart || player.position;
     const cull = dt => {
         if ((cullT -= dt) > 0) return;
         cullT = 0.3;
-        Physics.park(player.position, 50);          // static bodies far from the hero leave the physics world
+        Physics.park(heart(), 50);          // static bodies far from the hero leave the physics world
         if (!world.terrain) return;
-        const c = camera.position;
+        const c = lab?.heart || camera.position;
         for (const inst of world.objects.values()) {
             const m = inst.mesh;
             if (!m || inst.hidden || inst.batched || inst.type === 'water') continue;
@@ -356,7 +358,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         raf = requestAnimationFrame(frame);              // first: one that goes wrong is not the last (core/Faults.js)
         audio.update(Math.max(0, Math.min(0.1, (now - last) / 1000)));
         // Paused (the settings menu): the world holds still and the last frame stays on screen.
-        if (paused) { last = now; return; }
+        if (paused) { const gone = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; lab?.idle?.(gone); return; }
         const t0 = performance.now();
         // Capped at 0.1 s: Physics sub-steps cover that without slow motion, and
         // a longer hitch is treated as a pause rather than a teleport. Never
@@ -408,25 +410,26 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         if (player.swimming && !swumOnce) { swumOnce = true; hud.hint?.('Swimming: head for a bank and swim into it to climb out. Fire won’t light in deep water, and stone won’t rise from it.'); }
         world.waters.burn(dt, { vitals, creatures, fire });
         cull(dt);
-        grass?.update(player.position);
+        grass?.update(heart());
         if (charmShown !== prog.flags.charm) { charmShown = prog.flags.charm; hud.charm?.(charmShown === 'refused' ? wearCharm : null); }
         hud.vitals?.(vitals.danger);
         hud.health?.(vitals.health / 100);
         hud.rings?.(prog.els);
         story?.update(dt);
         talk.update(dt);
-        particles.update(dt, renderer.getDrawingBufferSize(_size).y);
+        particles.update(dt, renderer.getDrawingBufferSize(_size).y * (lab?.views?.[0].h || 1));
         elementFx.update(dt);
         stage.update(dt);
         lab?.update(dt);
         const held = lab?.focus() || channel.held?.entry.mesh.position || channel.aim?.pos || null;
-        cam.update(dt, lab?.eye || player.position, held);          // (`eye`: somebody else, watched)
+        const views = lab?.views || null;
+        if (views) lab.lookAll(dt); else cam.update(dt, lab?.eye || player.position, held);          // (`eye`: somebody else, watched)
         cam.wide = moves.surfing || moves.sliding ? 6 : player.gliding ? 5 : jet.on ? 4 : 0;
         juice.wild(intent.element && !['idle', 'done'].includes(intent.state) && prog.wild(intent.element) ? intent.element : null, dt);
         juice.update(dt);
-        Lights.update(dt, player.position);
+        Lights.update(dt, heart());
         haptics.update(dt);
-        juice.apply(camera);              // shake, after the rig has placed the camera
+        if (views) for (const v of views) juice.apply(v.camera); else juice.apply(camera);              // shake, after the rig has placed the camera
         // The compass: the way the camera looks (north is -z, east +x), and where the story's marker is.
         {
             const p = player.position;
@@ -440,9 +443,9 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
             hud.compass(-cam.yaw, mk ? { bearing: Math.atan2(mk.x - p.x, -(mk.z - p.z)), dist: Math.hypot(mk.x - p.x, mk.z - p.z) } : null, pips(p));
         }
         Renderer.updateMood(dt);
-        Renderer.followSun(player.position);
+        Renderer.followSun(heart());
         const tr = performance.now();
-        Renderer.render(dt);
+        Renderer.render(dt, views);
         const tr1 = performance.now();
         ease('frame', raw * 1000); ease('physics', tp1 - tp); ease('render', tr1 - tr); ease('update', (tr - t0) - (tp1 - tp));
         perf.frames++;
@@ -451,7 +454,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         hud.setElement(intent.element);
         hud.ring(intent.ring());
         const ri = Renderer.info();
-        hud.threats(creatures.threats(), cam.cam);          // a blow coming from out of view (D-032)
+        if (!views) hud.threats(creatures.threats(), cam.cam);          // a blow coming from out of view (D-032)
         hud.update(dt, { calls: ri.calls, tris: ri.triangles, physics: Physics.stats(), barricade: world.barricade?.summary() || null, fire: fire.stats(), fx: fx.stats(), perf, ratio: Renderer.quality.pixelRatio, level: Renderer.quality.level });
         // iOS Low Power Mode holds every page at 30 fps: the frame is 33 ms though the game's own work is light. Say so, once.
         if (!lowPowerSaid && perf.frames > 240 && perf.frame > 31 && perf.frame < 36 && perf.update + perf.physics + perf.render < 9 && (lowPowerT += dt) > 4) {
@@ -467,6 +470,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
         THREE, Physics, EventBus, scene, world, room: world, player, channel, assist, earth, fire, water, air, fx, intent, interactables, cam, input, prog, story, hud, data, juice, sound: audio, haptics, particles, elementFx,
         session, ledger, talk, stage, vitals, creatures, surges, works, ice, lava, storm, mud, glide, jet, moves, combos, wearCharm, checkpoint, travel,
         pause: v => { paused = !!v && !lab?.live; },
+        quit: onQuit,                    // back to the title, where there is one
         isPaused: () => paused,          // a function: main.js copies the api, which would freeze a getter
         renderInfo: () => ({ ...Renderer.info(), pixelRatio: Renderer.quality.pixelRatio, level: Renderer.quality.level }),
         perf,

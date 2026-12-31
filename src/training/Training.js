@@ -32,11 +32,13 @@ import { Topple } from './Topple.js';
 import { draws } from './Drawn.js';
 import { rankOf } from './Power.js';
 import { breathe, takes } from './Tempo.js';
+import { saved } from './Boosts.js';
 import { Panel } from './Panel.js';
 import { Coach } from './Coach.js';
 import { named } from '../net/Cup.js';
 import { Versus } from './Versus.js';
 import { Tourney } from './Tourney.js';
+import { Couch } from './Couch.js';
 import { Purse } from './Purse.js';
 import { Record } from './Record.js';
 import { Mastery } from './Mastery.js';
@@ -84,9 +86,10 @@ export class Training {
         this._key = e => { if (e.code === 'Tab') { e.preventDefault(); this.next(); } };
         addEventListener('keydown', this._key);
         this.start();
-        this.duel = this.cup = null; this.eye = null;
+        this.duel = this.cup = this.couch = null; this.eye = null;
         const asked = new URLSearchParams(location.search);
-        if (asked.has('cup') || g.cup) this.tourney();
+        if (asked.has('couch') || g.couch) this.twoPlayers();
+        else if (asked.has('cup') || g.cup) this.tourney();
         else if (asked.has('join') || g.online) this.online();
         else if (g.choose) this.asked = 0.4;                  // from the title: who are you fighting, first (once there is a picture behind it)
     }
@@ -101,7 +104,12 @@ export class Training {
     /** Who it is against: one of the setup's, or somebody online (Versus.js). */
     get against() { return this.versus?.game || OPPONENTS[this.set.opponent]; }
     /** The one that is on: a tournament (Tourney.js), or a duel with a friend (Versus.js). Each says who it is against, who has won, and what crosses to other phones. */
-    get versus() { return this.cup?.on ? this.cup : this.duel; }
+    get versus() { return this.couch?.on ? this.couch : this.cup?.on ? this.cup : this.duel; }
+    /** Two on one screen: a camera each (Game.js draws those, and goes by the middle between them). */
+    get views() { return this.couch?.views || null; }
+    get heart() { return this.couch?.on ? this.couch.heart : null; }
+    lookAll(dt) { this.couch.look(dt); }
+    idle(dt) { this.couch?.idle(dt); }
     /** More than one against you. */
     get crowd() { let n = 0; for (const f of this.fighters) if (!f.hero && f.alive) n++; return n > 1; }
     /** Somebody else is in here too: the world can't be paused. */
@@ -123,6 +131,8 @@ export class Training {
     // Whoever fights as you do has it at once.
     _share() { if (this.set.theirs === 'same') for (const f of this.fighters) if (!f.hero && f.home) { f.moves = this.chosen; f.home = this.home; } }
     online() { this.cup?.leave(); this.duel ||= new Versus(this); this.duel.open(); }
+    /** Two players, one screen (Couch.js). */
+    twoPlayers() { if (this.duel?.link) this.duel.leave(); if (this.cup?.on) this.cup.leave(); this.couch ||= new Couch(this); this.couch.open(); }
     /** The tournament: alone at once, or with friends. */
     tourney() { if (this.duel?.link) this.duel.leave(); this.cup ||= new Tourney(this); this.cup.open(); }
 
@@ -141,7 +151,7 @@ export class Training {
         const b = g.player.body; if (g.player.climb) g.player.letClimb();
         b.position.set(0, g.world.terrain.height(0, ROUND.from) + 0.6, ROUND.from); b.velocity.set(0, 0, 0);
         g.player.facing = Math.PI; g.cam.yaw = 0; g.cam.pitch = this.view.pitch; g.cam.dist = Math.max(g.cam.dist, this.view.dist);
-        this.hero.out = false; this.hero.slowT = 0; this.eye = null; this.leash = BOT.leash;
+        this.hero.boost = null; this.hero.out = false; this.hero.slowT = 0; this.eye = null; this.leash = BOT.leash;
         g.vitals.health = ROUND.heroHp;
         this.hero.landed = {}; this.hero.grew = 0; this.hero.breath = 1; this.hero.winded = false; this.hero.restT = 0;
         g.vitals.invulnerable = this.set.hurt === 'off';
@@ -591,7 +601,7 @@ export class Training {
         if (a.armed && s > RIDE.aside) { a.armed = false; a.x = x; this.moves.rides.boost(this.hero); } else if (!a.armed) { a.x += (x - a.x) * 0.5; if (s < 12) a.armed = true; }
     }
     /** Is what `id` opens (data MASTERY) there for `f`? Online, for both. */
-    open(f, id) { return f.skill ? f.skill.opens.includes(id.split('.')[0]) : f.net || (f.hero ? this.live || this.mastery.open(id) : SKILL[this.set.skill].opens.includes(id.split('.')[0])); }
+    open(f, id) { return f.human && !f.skill ? true : f.skill ? f.skill.opens.includes(id.split('.')[0]) : f.net || (f.hero ? this.live || this.mastery.open(id) : SKILL[this.set.skill].opens.includes(id.split('.')[0])); }
     /** The hero did it, `k` more: kept, and said when it opens something. */
     deed(id, k = 1) {
         const was = Math.floor(this.mastery.n[id]), opened = this.mastery.did(id, k);
@@ -651,6 +661,8 @@ export class Training {
         for (let i = 0; i < 14 + rank * 12; i++) { const a = Math.random() * 6.283, r = 0.5 + Math.random() * 0.5; this.moves.puff(el, { x: p.x + Math.cos(a) * r, y: y + Math.random() * 0.4, z: p.z + Math.sin(a) * r }, { x: Math.cos(a + 1.4) * 1.6, y: 3.5 + Math.random() * 3, z: Math.sin(a + 1.4) * 1.6 }, 1.3); }
         if (by.hero) { this.panel.grown(rank); this.sound('chime'); }
     }
+    // Up again, instead of down (data/boosts.js save).
+    _saved(f) { const p = f.body.position; this.stage.pulse(p, 0xffd070, 1.2); this.g.juice.ring({ x: p.x, y: p.y - 0.4, z: p.z }, 0xffd070, 5, 0.8); this.sound('chime'); if (f.hero) this.panel.combo('Comeback', []); else this.panel.say(`${f.name} is back up`, null, 'Comeback', 1.6); }
     /** Crystals broke in somebody. */
     onCrack(by, to, n) { if (by.hero) { this.panel.combo(n > 1 ? `${GEMS.name} \u00d7${n}` : GEMS.name, ['crystal']); this.coach?.did('combo', GEMS.name); } }
     onCombo(name, by, to, els) { this.combo = name; if (by.hero) { this.cup?.feat('joined'); if (!this.cup?.ended || !this.cup.fighting) this.panel.combo(name, els); this.coach?.did('combo', name); } }
@@ -744,17 +756,21 @@ export class Training {
         this._thumbs(dt);
         this.coach?.update(dt);
         this.versus?.update(dt);
+        if (this.couch?.on && !this.over) for (const f of this.fighters) if (f.back && f.backSaid !== this.round) { f.backSaid = this.round; this._saved(f); }
         // Who is left.
         const O = this.against;
         for (const f of this.fighters) if (O.passive && f.c?.state === 'yield' && f.c.t > 2) { f.c.hp = f.c.maxHp; f.c._to('idle'); }
         if (this.target && !this.target.alive) { this.letGo(); const n = this.over ? null : this.nearest(this.hero); if (n) { this.target = null; this.lock(n); } else if (!O.passive || this.over) this.unlock(); else this.letGo(); }
         if (!this.over) {
             this.tally.t += dt;
+            for (const f of this.fighters) if (f.back && f.backSaid !== this.round) { f.backSaid = this.round; this._saved(f); }
+            { const k = g.vitals.health <= 1.01 && !g.vitals.invulnerable && saved(this.hero); if (k) g.vitals.health = k * 100; }
             if (g.vitals.health <= 1.01 && !g.vitals.invulnerable) { this.hero.out = true; if (O.online) this.versus.down(); else this._end(false); }
             else if (!O.passive && !O.online && !this.fighters.some(f => this.moves.enemy(this.hero, f))) this._end(true);
             if (!O.passive) g.vitals.since = 0;                      // no healing by waiting, mid-fight
         } else if ((this.over.t += dt) > ROUND.again && !O.online) this.start(true);
         if (!this.over && !O.lessons) for (const f of O.passive ? [this.hero] : this.fighters) if (f.alive && this.moves.great.fill(f, dt / (O.passive ? GREAT.full.idle : GREAT.full.clock))) this.onWill(f);
+        if (this.couch?.on) return;                          // (each half has its own camera and its own words)
         this._camera(dt);
         const due = this.set.rings !== 'on' || this.over || this.hero.held ? null : this.moves.due(this.hero);
         if (due && !this.due && this.t - (this.dueAt ?? -9) > WARN.now) { this.dueAt = this.t; this.panel.due(due); this.sound('menu'); }
@@ -799,7 +815,7 @@ export class Training {
     }
 
     dispose() {
-        this.duel?.dispose(); this.cup?.dispose();
+        this.duel?.dispose(); this.cup?.dispose(); this.couch?.dispose();
         this.off.forEach(f => f());
         removeEventListener('keydown', this._key);
         this.letGo();

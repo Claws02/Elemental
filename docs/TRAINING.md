@@ -400,8 +400,37 @@ Title → *Tournament*, or the arena's match screen → *Tournament*. Eight ente
 - **The Climb** (D-058): one life, floor after floor. How hard a floor is runs from Easy's numbers on the first, through Normal's on the ninth, to Hard's on the twenty-first, and on from there without an end. The third floor of every five has a cup's rule, the fifth is four in the ring or two against you. Your health goes with you: a win gives 30 back, a fifth floor all of it. Leave whenever you like: it goes on from the floor you were on. `data/climb.js` has every number, `training/Climb.js` is the referee, and a floor is one more fight of `training/Tourney.js`.
 - **Your record** (D-059): tournaments won, highest floor, wins over rivals, fights won in a row, online duels, the best medal in each cup, the last eight you finished, and how you stand with each friend. In a line on the title and on the first screen; touch it for the page. `training/Record.js`, on this device only.
 - **What it is worth** (D-057): coins for what you did, six cups with a medal each, your record against each of the fourteen. Coins buy looks, in *My look*, tried on first; the crown is won in the Masters' Cup. `data/purse.js` has every number, `training/Purse.js` keeps it, on this phone only.
+- **Boosts** (D-062): one of three before every fight after the first, kept to the end of that tournament or climb; ten of the nineteen are opened with coins. `data/boosts.js` has every number, `training/Boosts.js` what they do.
+- **The end** (D-063): what happened → what it was worth, and what it opened → one next match by name. `training/Next.js` picks it; `training/Board.js` draws it.
 - **Code:** `net/Cup.js` the referee (no pictures, no clock of its own) · `training/Tourney.js` one fight of it, and the ring · `training/Board.js` the screens · `training/Faces.js` the portraits · `data/cup.js` who the computer sends, and every number.
 - **With friends:** *With friends* → make a room, send the link. Up to eight; the computer fills the rest, stands in for anyone who goes away, and gives the place back when they return. Whoever made the room picks the cup and begins. Friends are kept apart until the final where the draw allows it. What phones say to each other in a fight is `Wire.js`, for a duel and a tournament alike: each phone decides what hits its own player, and one phone, the bout's owner, speaks for the computer's fighters.
+
+## Two players on one screen (D-064, D-065)
+
+Title → *Two Players*. Each half takes whoever turns up first: a button on a controller, Enter on the keyboard, or a phone pointed at the square.
+
+| | Controller | Keyboard | Phone |
+|---|---|---|---|
+| Move | left stick | W A S D | left thumb |
+| Fire's stroke, a tap | B | L | tap |
+| Earth's, up | Y | I | swipe up |
+| Water's, sideways | X | J | swipe across |
+| Air's, a circle | A | K | circle |
+| The strike down | RB | O | swipe down |
+| Keep it up · earth's is the ride | hold the button | hold the key | draw, then rest |
+| The special one | LT with it | Shift with it | hold still first, then draw |
+| Lead what you sent | right stick | arrows | keep the thumb down |
+| Take what comes at you | LT | Shift | Catch |
+| Great move | RT, let go to loose it | U | Great |
+| Jump | LB | Space | Jump |
+| Split the screen the other way | View | V | Split |
+| Pause | Menu | Esc | the three lines |
+
+- **A match** is first to three rounds. The loser of a round takes one boost of three and begins a little ahead with the great move. The loser of the match may turn the next one into one of the cups' rules.
+- **One player:** RT puts the computer in the other half.
+- **A controller that goes** (batteries, sleep) stops the fight for both; the same one, or another, goes on with it.
+- **A phone** needs the internet for its first second, to find the screen. Then the two talk straight to each other where the network lets them.
+- **Code:** `training/Couch.js` the match · `training/Hand.js` what a player's buttons do · `training/Halves.js` two cameras and what is written in each half · `input/Pads.js` controllers and the keyboard · `training/Phones.js` the screen's end of a phone · `net/Peer.js` the line · `pad.html`, `src/pad/` the phone's page · `ui/Qr.js` the square · `data/couch.js` every number and every button.
 
 ## Online duel
 
@@ -462,6 +491,7 @@ What is agreed goes into the game through a new entry in `DESIGN_DECISIONS.md` (
 | `src/training/Field.js` | all of this in the story's own fights (D-052): what is yours by now, who can be locked on to, no arena round it |
 | `src/training/Panel.js` | the setup, health over heads, the list, the trail |
 | `scripts/scenes/training.mjs` | the place: a 48 m ring, a pond, a stone yard, things to break, ruins to climb |
+| `qa/couch.js`, `qa/pad.js` | proof of two players: with made-up controllers; with two phones and a real server |
 | `qa/training.js` | the probe (`node qa/training.js 5 9` runs only those checks; 12 to 17 are the Lessons) |
 | `qa/steer.js` | proof of steering, of the nine combinations, of the bots at both, of thirty body shapes |
 | `qa/arena.js` | proof of the place, of what a blow does, that every element's matter comes and goes, of the charge, and what a frame costs |

@@ -21,8 +21,9 @@ import { BOT, SETS, SKILL, ROUND } from '../data/training.js';
 import { CAST, FINAL, GRADE, PACE, PLACES, RING, ringAt } from '../data/cup.js';
 import { CLIMB, coinsAt, skillAt } from '../data/climb.js';
 import { fighter, fighterLook } from '../data/looks.js';
+import { BOOST, BOOSTS } from '../data/boosts.js';
 import { COINS, CUPS, FEATS, PAYS } from '../data/purse.js';
-import { Cup, CUP, named } from '../net/Cup.js';
+import { CUP, named } from '../net/Cup.js';
 import { Link } from '../net/Link.js';
 import { Ground } from '../world/Ground.js';
 import { wear } from './Flask.js';
@@ -32,6 +33,8 @@ import { elementsOf, mixOf } from './Motions.js';
 import { blank, homeOf, shuffled } from './Sets.js';
 import { Board } from './Board.js';
 import { Climb, left } from './Climb.js';
+import { anew, draw, offer, onFloor } from './Boosts.js';
+import { nextUp, Solo } from './Next.js';
 import { Rival, Wire, now } from './Wire.js';
 
 const GAME = { name: 'Tournament', online: true, cup: true }, CLIMBING = { ...GAME, name: 'The Climb', climb: true };
@@ -40,7 +43,7 @@ const NTH = ['', '1st', '2nd', '3rd', '4th'], GOLD = 0xffd070;
 export class Tourney extends Wire {
     constructor(arena) {
         super(arena);
-        this.link = this.local = this.S = null; this.skill = arena.set.skill; this.rule = 'open'; this.gains = []; this.feats = new Set(); this.medal = null; this.others = []; this.words = [];
+        this.link = this.local = this.S = null; this.skill = arena.set.skill; this.rule = 'open'; this.gains = []; this.feats = new Set(); this.medal = null; this.others = []; this.words = []; this.has = {}; this.offered = null; this.dealt = 0; this.outBy = '';
         this.way = this.left ? 'climb' : 'cup';                  // which of the two the first screen shows
         this.board = new Board(this);
         this.wall = new Wall(arena.g.scene);
@@ -67,10 +70,10 @@ export class Tourney extends Wire {
     // ---- in and out ---------------------------------------------------------------------------------------------
 
     open() { if (this.S) return this.board.show(this._view()); this.a.panel.setup?.close(); this.board.show('home'); }
-    /** Alone: seven of the computer's, and the referee is here. */
-    alone(skill = this.skill) {
+    /** Alone: seven of the computer's, and the referee is here. `rival`: somebody who has to be in it, and first (Next.js). */
+    alone(skill = this.skill, rival = '') {
         this._reset(); this.skill = skill;
-        this.local = new Cup((s, m) => { if (s === 0) this._hear(m); }, null, this.rand);
+        this.local = new Solo((s, m) => { if (s === 0) this._hear(m); }, rival, this.rand);
         this.S = null; this.local.join('', Date.now(), 'here');
         this.pick(false); this.send({ k: 'start', skill, rule: this.rule });
     }
@@ -78,7 +81,7 @@ export class Tourney extends Wire {
     climb(fresh = false) {
         const C = this.a.cups.climb, was = fresh ? null : C.run; this._reset(); this.way = 'climb';
         this.gains = Array.isArray(was?.gains) ? was.gains : []; this.feats = new Set(Array.isArray(was?.feats) ? was.feats : []); this.medal = null; if (!this.left || fresh) { C.runs++; this.was = C.best; }
-        this.was ??= C.best;
+        this.was ??= C.best; { const b = was?.boosts, sound = q => Array.isArray(q) ? q.filter(k => Object.hasOwn(BOOSTS, k)) : null; if (b && !fresh) { this.has = { 0: sound(b.has) || [] }; this.offered = sound(b.offer); this.dealt = +b.floor || 0; } }
         this.local = new Climb((s, m) => this._hear(m), was, this.rand);
         this.pick(false);
     }
@@ -94,9 +97,34 @@ export class Tourney extends Wire {
     /** Something of ours is another than it was: not ready, then. (Training.choosing, dress) */
     stir() { if (this.S && this.S.phase !== 'fight') { this.pick(false); this.board.draw(); } }
     again() { if (this.climbing) this.climb(true); else if (this.local) this.alone(this.skill); else this.send({ k: 'again' }); }
-    leave() { const was = !!this.S || this.fighting; this._reset(); this.board.hide(); if (was) this.a.start(); }
+    /** Out of whatever is on, to the tournament's own first screen: never into the arena behind it. */
+    leave() { const was = !!this.S || this.fighting, climb = !!this.climbing; this._reset(); if (was) { this.way = climb ? 'climb' : 'cup'; this.a.start(); } this.board.show('home'); }
+    /** And from there: back to where you came from, the title or the arena. */
+    exit() { const g = this.a.g; this._reset(); this.board.hide(); if (g.quit && (g.cup || this.board.linked)) g.quit(); else this.a.start(); }
+    /** The one next match (Next.js). */
+    get next() { return this._next ||= nextUp({ rule: this.S.rule, skill: this.S.skill, place: this.S.seats[this.you].place, by: this.outBy }, this.a.purse); }
+    go(n = this.next) { if (n.kind === 'climb') return this.climb(); this.rule = n.rule; this.alone(n.skill, n.rival); }
+
+    // ---- boosts, between two fights (data/boosts.js, D-062) --------------------------------------------------------
+    //
+    // Alone only: with friends, their phones would have to be told how each of your moves has changed.
+
+    // A new round is drawn: one for each of the computer's still in it, and three for you to pick from.
+    _deal(S) {
+        if (!this.local || S.phase !== 'board') return;
+        const n = S.climb ? S.climb.floor : S.stage, r = this.rand; if (this.dealt === n && this.has[1]) return;
+        const had = this.dealt === n; this.dealt = n;
+        S.seats.forEach((p, i) => {
+            if (i === S.you) return;
+            if (S.climb) { let q = []; for (let k = onFloor(n); k > 0; k--) q = draw(q, r); this.has[i] = q; } else if (n === 1) this.has[i] = []; else if (!p.place) this.has[i] = draw(this.has[i] || [], r);
+        });
+        if (had) return;
+        const mine = this.has[S.you] ||= [], three = n > 1 && !S.seats[S.you].place ? offer(this.a.purse.deck, mine, r) : []; this.offered = three.length ? three : null;
+    }
+    /** This one, then. */
+    take(k) { if (!this.offered?.includes(k)) return; this.has[this.you].push(k); this.offered = null; if (this.climbing) this._keepClimb(this.S); this.a.sound('chime'); this.board.show(this._view()); }
     _reset() {
-        clearTimeout(this.T); this.counted = false; this.link?.close(); this.link = this.local = this.S = null; this.fighting = false; this.count = 0; this.bout = null; this.id = 0; this.others = []; this.words = []; this.wall.show(Infinity); this.a.eye = null; this.ready = false;
+        clearTimeout(this.T); this.counted = false; this.link?.close(); this.link = this.local = this.S = null; this.fighting = false; this.count = 0; this.bout = null; this.id = 0; this.others = []; this.words = []; this.wall.show(Infinity); this.a.eye = null; this.ready = false; this.has = {}; this.offered = null; this.dealt = 0; this.outBy = ''; this._next = null; this.watching = false;
         if (this.kept) { const A = this.a; Object.assign(A.set, this.kept, { movement: A.set.movement, swing: A.set.swing, list: A.set.list, element: A.sets[A.slot].mix }); this.kept = null; }
     }
     _lost(how, why) {
@@ -111,6 +139,7 @@ export class Tourney extends Wire {
         if (Array.isArray(m.m)) { if (this.fighting) for (const w of m.m) this._word(w, m.s); return; }
         if (m.k !== 'cup') return;
         const was = this.S; this.S = m; this.at = now() - m.age; this.board.line(null);
+        this._deal(m);
         if (m.climb) this._keepClimb(m);
         if (was?.phase !== m.phase || was?.stage !== m.stage) this.ready = false;
         if (!was && this.link && m.phase === 'lobby') this.pick(false);          // who we are, to whoever is here already
@@ -126,9 +155,9 @@ export class Tourney extends Wire {
         if (!this.fighting) this.board.show(this._view());
     }
     // Every step of a climb is put away: whatever happens to the page, it goes on from there.
-    _keepClimb(m) { const C = this.a.cups.climb, k = this.local.keep(); if (m.phase === 'board') C.best = Math.max(C.best, m.climb.floor); C.run = k && { ...k, gains: this.gains, feats: [...this.feats] }; this.a.keep(); }
+    _keepClimb(m) { const C = this.a.cups.climb, k = this.local.keep(); if (m.phase === 'board') C.best = Math.max(C.best, m.climb.floor); C.run = k && { ...k, gains: this.gains, feats: [...this.feats], boosts: { has: this.has[0] || [], offer: this.offered, floor: this.dealt } }; this.a.keep(); }
     // Which screen it is, when nothing is being fought here.
-    _view() { const S = this.S; return !S ? 'home' : S.phase === 'fight' ? 'wait' : S.phase; }
+    _view() { const S = this.S; return !S ? 'home' : S.phase === 'fight' ? 'wait' : S.phase === 'board' && this.offered ? 'boost' : S.phase === 'board' && this.local && S.seats[S.you].place && !this.watching ? 'over' : S.phase; }
     /** Who else is in this fight, on another phone: they have to be told. */
     _company() {
         const S = this.S, b = this.bout; if (!b) return;
@@ -207,7 +236,8 @@ export class Tourney extends Wire {
         });
         this.in = b.seats.includes(S.you) && !S.seats[S.you].auto;
         this.fresh();
-        for (const f of A.fighters) { const p = S.seats[f.seat]; f.will = f.net ? 0 : Math.max(this.own_.great || 0, n > 2 && p?.losses === 0 ? FINAL.head : 0); f.lastBy = null; f.beaten = f.beaten || false; }
+        for (const f of A.fighters) anew(f, this.local ? this.has[f.seat] : null);
+        for (const f of A.fighters) { const p = S.seats[f.seat]; f.will = f.net ? 0 : Math.max(this.own_.great || 0, n > 2 && p?.losses === 0 ? FINAL.head : 0, f.boost?.will || 0); f.lastBy = null; f.beaten = f.beaten || false; }
         this.wall.show(Infinity); this.low = 1; if (this.climbing) this.a.g.vitals.health = this.climbing.hp; this.began = this.a.g.vitals.health; if (S.stage === 1) { this.counted = false; this.gains = []; this.feats = new Set(); this.medal = null; }
         if (this.in) {
             const at = b.seats.indexOf(S.you); foe = A.fighters.find(f => f.seat === b.seats[(at + (n >> 1)) % n]);          // across from you
@@ -245,7 +275,8 @@ export class Tourney extends Wire {
             if (n < 3 || (this.climbing && f.hero)) return;
             // The final goes on without them.
             const p = f.body.position; A.g.juice.ring({ x: p.x, y: p.y - 0.4, z: p.z }, GOLD, 5, 0.9); A.stage.pulse(p, GOLD, 1); A.sound('slam');
-            if (by?.hero && !this.climbing) this._gain('Brought down in the final', COINS.down);
+            if (by?.hero && !this.climbing) { this._gain('Brought down in the final', COINS.down); if (A.purse.even === f.name) { this._even(f.name); A.purse.owe(''); } }
+            if (f.hero && this.local) this.outBy = by && !by.hero ? by.name : '';
             if (by && by.alive && !by.net) { if (by.hero) A.g.vitals.heal(FINAL.prize * 100); else by.heal(by.c.maxHp * FINAL.prize); }
             if (k >= n - 2) return;                                         // that was the last: _ended says so
             if (f.hero) { A.panel.say(`You are out: ${NTH[place]}`, null, by ? `${by.name} got you` : 'the ring closed', 2.4); this._out = setTimeout(() => { if (this.fighting && !this.ended) this._eye(by); }, 1700); A._last(f); }
@@ -282,6 +313,7 @@ export class Tourney extends Wire {
         this.a.record.fight(won, S.seats[this.bout.seats.find(i => i !== S.you)].bot ? '' : S.seats[this.bout.seats.find(i => i !== S.you)].name);
         const P = this.a.purse, them = CAST[S.seats[this.bout.seats.find(i => i !== S.you)].who], who = S.seats[this.bout.seats.find(i => i !== S.you)], left = this.a.g.vitals.health / 100;
         this.ended = false;                                       // (feats count while it lasts, and this is its last moment)
+        if (won && who.bot && P.even === them.name) this._even(them.name); if (!won && who.bot) this.outBy = them.name;
         if (won) {
             this._gain('Duels won', COINS.duel); if (who.bot && P.met(them.name, true)) this._gain(`First win over ${them.name}`, COINS.first);
             if (left >= FEATS.whole.share) this.feat('whole'); if (left > 0 && left <= FEATS.hair.share) this.feat('hair'); if (this.t < FEATS.quick.secs) this.feat('quick');
@@ -293,15 +325,16 @@ export class Tourney extends Wire {
     // A floor of the climb: what it pays, and how much of your bar comes back.
     _climbed(b, mine, at) {
         const A = this.a, P = A.purse, S = this.S, n = this.climbing.floor, left = A.g.vitals.health; A._last(at); A.record.fight(mine);
-        b.out.forEach((i, k) => { if (i && b.by[k] === 0 && P.met(this.seatOf(i).name, true)) this._gain('First win over a rival', COINS.first); });
-        if (!mine) { if (b.won > 0) P.met(this.seatOf(b.won).name, false); A.panel.say('Beaten', null, `you reached floor ${n}`, PACE.after); A.record.climb(n); this._keepClimb(S); return; }
+        b.out.forEach((i, k) => { if (!i || b.by[k] !== 0) return; const name = this.seatOf(i).name; if (P.even === name) this._even(name); if (P.met(name, true)) this._gain('First win over a rival', COINS.first); });
+        if (!mine) { if (b.won > 0) { const name = this.seatOf(b.won).name; P.met(name, false); this.outBy = name; P.owe(name); } A.panel.say('Beaten', null, `you reached floor ${n}`, PACE.after); A.record.climb(n); this._keepClimb(S); return; }
         this.ended = false;                                       // (feats count while it lasts)
         if (this.began - left <= (1 - FEATS.whole.share) * 100) this.feat('whole'); if (left > 0 && left <= FEATS.hair.share * 100) this.feat('hair'); if (this.t < FEATS.quick.secs) this.feat('quick'); if (b.seats.some(i => i && +CUP.cast[S.seats[i].who] === 2)) this.feat('upset');
         this.ended = true;
         this._gain('Floors won', coinsAt(n, this.was)); this._keepClimb(S);
         A.panel.say(`Floor ${n} won`, null, n % CLIMB.five === 0 ? 'and you are whole again' : S.climb.hp > Math.round(left) ? `${S.climb.hp - Math.round(left)} health back` : '', PACE.after); A.sound('chime');
     }
-    _prize(place, S) { if (!place) return; this._gain(place === 1 ? 'Champion' : `Came ${PLACES[place].toLowerCase()}`, COINS.place[place]); this.medal = place === 1 && this.local ? this.a.purse.won(S.rule, S.skill) : null; }
+    _even(name) { this._gain(`Even with ${name}`, BOOST.even); this.evened = name; }
+    _prize(place, S) { if (!place) return; if (place > 1 && this.outBy) this.a.purse.owe(this.outBy); this._gain(place === 1 ? 'Champion' : `Came ${PLACES[place].toLowerCase()}`, COINS.place[place]); this.medal = place === 1 && this.local ? this.a.purse.won(S.rule, S.skill) : null; }
     // Kept on this phone: how many, and the best of them. Once a tournament, whichever fight it ends with for you.
     _count() { const C = this.a.cups, at = this.S.seats[this.S.you].place; if (!at || this.counted) return; this.counted = true; C.played++; if (at === 1) C.won++; C.best = C.best ? Math.min(C.best, at) : at; this.a.record.tournament({ cup: this.S.rule, skill: this.S.skill, place: at, friends: !!this.link }); }
     _after() {
@@ -377,7 +410,7 @@ export class Tourney extends Wire {
 }
 
 /** The wall of light that closes the ring in: a thin curtain, brightest at its foot, and nothing at all till it is needed. */
-class Wall {
+export class Wall {
     constructor(scene) {
         const g = new THREE.CylinderGeometry(1, 1, 1, 96, 1, true).translate(0, 0.5, 0);
         this.u = { uT: { value: 0 }, uR: { value: 1 }, uK: { value: 0 } };

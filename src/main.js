@@ -59,7 +59,7 @@ const nextCanvas = () => { const c = used ? freshCanvas() : document.getElementB
 async function play(id, opts = {}) {
     const data = await loadScene(id);
     // The Training Arena brings its own controls on top of the game's (src/training/); no other scene loads them.
-    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose, cup: !!opts.cup })) }; }
+    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose, cup: !!opts.cup, couch: !!opts.couch })) }; }
     // A chapter with something to fight has the arena's moves in its fights (src/training/Field.js).
     else if (data.settings?.profile === 'story' && data.objects.some(o => o.type === 'creature')) { const { field } = await import('./training/Field.js'); opts = { ...opts, lab: field }; }
     if (game) { game.stop(); game = null; }
@@ -183,8 +183,11 @@ function title() {
         menu.append(btn('Begin Journey', saved.length ? 'A new story: choose a slot' : '', () => (saved.length ? slotsMenu('new') : begin(1)), saved.length ? '' : 'primary'));
         if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
         const ways = document.createElement('div'); ways.className = 'ways'; menu.append(ways);
+        // On a phone there is no room for two: there it is the controller, for whoever has it open on a bigger screen (pad.html).
+        const phone = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600;
+        const couch = phone ? btn('Two Players', 'This phone as a controller', () => { location.href = 'pad.html'; }) : btn('Two Players', 'One screen, controllers or phones', () => { session = new Session(0, null, { persist: false }); play('training', { couch: true }).catch(fail); });
         ways.append(btn('Tournament', summary(arenaSaved()?.cups) || 'To a final of four, or as high as you can climb', () => { session = new Session(0, null, { persist: false }); play('training', { cup: true }).catch(fail); }),
-            btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
+            couch, btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
             btn('Online Duel', 'Somebody else, best of three', () => { session = new Session(0, null, { persist: false }); play('training', { online: true }).catch(fail); }),
             btn('Controls', '', () => { t.classList.add('busy'); menu.replaceChildren(btn('Back', '', main), guide()); }));
     };

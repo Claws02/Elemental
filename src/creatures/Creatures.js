@@ -406,7 +406,7 @@ class Creature {
         const mud = this.mired > 0 && !(flyer && Ground.above(b.position) > 1.4) ? MUD.slow : 1;
         this.mired = Math.max(0, this.mired - dt);
         const move = (dir, v, turn = 6) => {       // steer the body along the ground at speed v
-            v *= mud;
+            v *= mud * (this.fighter?.boost?.pace || 1);
             const k = Math.min(1, 8 * dt);
             b.velocity.x += (dir.x * v - b.velocity.x) * k;
             b.velocity.z += (dir.z * v - b.velocity.z) * k;

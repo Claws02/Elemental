@@ -34,31 +34,34 @@ export async function newRoom(kind = 'duel') {
 const FINAL = { 1007: 'cut', 1008: 'cut', 4001: 'time', 4002: 'elsewhere', 4004: 'none', 4009: 'full', 4010: 'version', 4011: 'kind' };
 
 // Your seat, kept for this tab, so a page reloaded in the middle of a duel gets it back.
-const KEY = kind => kind === 'cup' ? 'elemental.cup' : 'elemental.duel';
+const KEY = kind => `elemental.${kind}`;
 const _keep = (v, kind) => { try { if (v) sessionStorage.setItem(KEY(kind), JSON.stringify(v)); else sessionStorage.removeItem(KEY(kind)); } catch (e) { /* no storage: no coming back after a reload */ } };
 /** The room this tab was last in, if it never said goodbye: { code, token } */
 export function seat(kind = 'duel') { try { const s = JSON.parse(sessionStorage.getItem(KEY(kind))); return NET.code.test(s?.code || '') ? s : null; } catch (e) { return null; } }
 
 export class Link {
-    constructor(code, { on, lost, cup = false }) { const kind = cup ? 'cup' : 'duel', was = seat(kind); Object.assign(this, { code, on, lost, kind, token: was?.code === code ? was.token : '', tries: 0, done: false }); this._open(); }
+    /** `keep`: the name its seat is kept under in this tab; null: not kept (a screen has two of these at once: Peer.js). */
+    constructor(code, { on, lost, cup = false, keep = cup ? 'cup' : 'duel' }) { const kind = cup ? 'cup' : 'duel', was = keep && seat(keep); Object.assign(this, { code, on, lost, kind, keep, token: was?.code === code ? was.token : '', tries: 0, done: false }); this._open(); }
     get up() { return this.ws?.readyState === 1; }
+    // (only our own: somebody may be in the next room already)
+    _forget() { if (this.keep && seat(this.keep)?.code === this.code) _keep(null, this.keep); }
     _open() {
         const ws = this.ws = new WebSocket(`${address().replace(/^http/, 'ws')}/room/${this.code}?v=${NET.v}${this.kind === 'cup' ? '&cup=1' : ''}${this.token ? `&t=${encodeURIComponent(this.token)}` : ''}`);
         ws.onmessage = e => {
             if (ws !== this.ws || this.done) return;
             let m; try { m = JSON.parse(e.data); } catch (_) { return; }
-            if (m?.token) { this.token = m.token; this.tries = 0; _keep({ code: this.code, token: m.token }, this.kind); }
+            if (m?.token) { this.token = m.token; this.tries = 0; this.keep && _keep({ code: this.code, token: m.token }, this.keep); }
             this.on(m);
         };
         ws.onclose = e => {
             if (ws !== this.ws || this.done) return;
             const why = FINAL[e.code];
             // Never been in, or tried enough: that's that.
-            if (why || !this.token && this.tries >= 2 || this.tries >= NET.again.length) { this.done = true; if (why) _keep(null, this.kind); this.lost('gone', why || 'down'); return; }
+            if (why || !this.token && this.tries >= 2 || this.tries >= NET.again.length) { this.done = true; if (why) this._forget(); this.lost('gone', why || 'down'); return; }
             this.lost('trying');
             this.t = setTimeout(() => this._open(), NET.again[this.tries++] * 1000);
         };
     }
     send(m) { if (this.up) this.ws.send(JSON.stringify(m)); }
-    close() { if (this.done) return; _keep(null, this.kind); this.send({ k: 'bye' }); this.done = true; clearTimeout(this.t); this.ws.close(1000); }
+    close() { if (this.done) return; this._forget(); this.send({ k: 'bye' }); this.done = true; clearTimeout(this.t); this.ws.close(1000); }
 }
