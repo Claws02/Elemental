@@ -183,7 +183,9 @@ function title() {
         menu.append(btn('Begin Journey', saved.length ? 'A new story: choose a slot' : '', () => (saved.length ? slotsMenu('new') : begin(1)), saved.length ? '' : 'primary'));
         if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
         const ways = document.createElement('div'); ways.className = 'ways'; menu.append(ways);
-        const couch = btn('Two Players', 'One screen, two controllers', () => { session = new Session(0, null, { persist: false }); play('training', { couch: true }).catch(fail); });
+        // On a phone there is no room for two: there it is the controller, for whoever has it open on a bigger screen (pad.html).
+        const phone = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600;
+        const couch = phone ? btn('Two Players', 'This phone as a controller', () => { location.href = 'pad.html'; }) : btn('Two Players', 'One screen, controllers or phones', () => { session = new Session(0, null, { persist: false }); play('training', { couch: true }).catch(fail); });
         ways.append(btn('Tournament', summary(arenaSaved()?.cups) || 'To a final of four, or as high as you can climb', () => { session = new Session(0, null, { persist: false }); play('training', { cup: true }).catch(fail); }),
             couch, btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
             btn('Online Duel', 'Somebody else, best of three', () => { session = new Session(0, null, { persist: false }); play('training', { online: true }).catch(fail); }),

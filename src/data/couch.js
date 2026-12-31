@@ -26,8 +26,8 @@ export const LENS = [
     { at: 0.65, dist: 9.2, pitch: 0.26, side: 0.2, fov: 56, reach: 6 },
     { at: 0.9, dist: 7.8, pitch: 0.21, side: 0.2, fov: 54, reach: 6 },
     { at: 1.6, dist: 6.6, pitch: 0.15, side: 0.2, fov: 50, reach: 6 },
-    { at: 2.7, dist: 6.5, pitch: 0.15, side: 0.26, fov: 41, reach: 6 },
-    { at: 3.6, dist: 6.5, pitch: 0.14, side: 0.3, fov: 39, reach: 6 },
+    { at: 2.7, dist: 6.5, pitch: 0.15, side: 0.26, fov: 45, reach: 6 },
+    { at: 3.6, dist: 6.5, pitch: 0.14, side: 0.3, fov: 44, reach: 6 },
 ];
 
 /**
