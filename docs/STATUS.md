@@ -7,6 +7,8 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
+- **Battle, for up to eight** (D-068): an arena of its own, alone or with friends by a link. Built; waiting on `playtests/PLAYTEST_22.md`. Possible follow-ups: open battles with strangers (needs a list of open rooms and a way to report names), and your sets with two players on one screen.
+- **My Movesets** (D-069): eight named sets, two touches to make one, usable in every fight. Built; waiting on `playtests/PLAYTEST_22.md`, question 4.
 - **Who is who in a fight** (Jan 1, branch `claude/who-is-who`): each opponent's name on a block of their own colour. Built; not tried on a real phone. Possible follow-up: a name of your own in online duels.
 - **Ready for the business side** (Dec 31, branch `claude/business-ready`): one address setting (`src/site.js`), previews, `?play=arena|tournament|duel|two` opens those straight from a link, Share on a duel's, a tournament's, the climb's, a couch match's and the story's end, private player counts, saves that can move house, the Host Pass in online rooms. Payments, ads and the save hand-off ship off; counting is on, and since PR 49 talks to the counting server on Cloudflare (`SITE.counts`). The room server has code for the Host Pass's look (`room.js`, `cup.js`); **it doesn't need uploading until the pass is switched on**. The shared code (`src/biz`, `qa/biz`) is CLAWGames' word for word. Going live, spikes, the pass: `docs/GO_LIVE.md`, `SPIKE_RUNBOOK.md`, `HOST_PASS.md` there. The name ELEMENTAL is also a film's: a trademark check before publicity.
 
@@ -62,6 +64,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
+- Play `playtests/PLAYTEST_22.md` (10 min, better with a friend): the battle, and your own movesets.
 - Play `playtests/PLAYTEST_20.md` (10 min): the Roblox version. Then say yes or no to uploading its own sounds, and choose its name and place there.
 - Play `playtests/PLAYTEST_18.md` (15 min, sound on): the new story. This one before the others.
 - Play `playtests/PLAYTEST_17.md` (5 min): the spark.

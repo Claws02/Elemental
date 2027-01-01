@@ -1,4 +1,4 @@
-# The online server: duels, and tournaments with friends
+# The online server: duels, tournaments and battles with friends
 
 A small referee: it pairs two players by a room code, keeps the picks hidden, keeps the score, and passes messages between the two phones. Each phone runs the fight. It runs on Cloudflare's free plan, or on any machine with Node 22.
 
@@ -7,6 +7,10 @@ A small referee: it pairs two players by a room code, keeps the picks hidden, ke
 `https://elemental-online.calebtlawson.workers.dev`, in Caleb's Cloudflare account (the same account as the CLAWGames relay). It was uploaded through the Cloudflare connector from this folder on branch `claude/elemental-game-design-os46tu`, not linked to GitHub, so a change here needs a new upload: ask Claude, or `cd server && npx wrangler@4 deploy`. `src/data/net.js` points at it. CLAWGames' daily `live` CI job checks that `/status` answers open.
 
 ## What is live
+
+@@LIVE@@
+
+Before that:
 
 Uploaded Dec 28, 2026, from the default branch at `4d0a1f0`: `worker.js`, `cup.js`, `room.js`, `rules.js`, letter for letter. Duels, and tournaments with friends: `/status` says `cup: true`. The same Worker, Durable Objects and settings as before, no migration. An upload breaks the line of any duel open at that moment; both phones take it up again by themselves. The version before it (Dec 23, duels only) is still in Cloudflare's list of versions to go back to: `720c5eda`.
 
