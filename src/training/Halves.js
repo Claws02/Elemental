@@ -90,7 +90,7 @@ export class Halves {
             const S = this.couch.seats[h.i], O = this.couch.seats[1 - h.i], K = CALLED[S.hand?.kind || 'pad'];
             h.$('.c2-who b').textContent = S.name; h.$('.c2-tag b').textContent = O.name; h.$('.c2-tag').style.setProperty('--seat', SEATS[O.i].colour); h.$('.c2-wins').innerHTML = Array.from({ length: this.couch.need }, (_, i) => `<i class="${i < S.wins ? 'on' : ''}"></i>`).join(''); h.$('.c2-wins').setAttribute('aria-label', `${S.wins} rounds won`);
             h.$('.c2-has').innerHTML = S.has.map(k => icon(BOOSTS[k].icon)).join(''); h.$('.c2-has').setAttribute('aria-label', S.has.map(k => BOOSTS[k].name).join(', '));
-            h.$('.c2-great kbd').textContent = K.great; h.$('.c2-catch kbd').textContent = S.hand?.kind === 'phone' ? 'touch' : K.special; h.key = null; h.hp = -1;
+            h.$('.c2-great kbd').textContent = K.great; h.$('.c2-catch kbd').textContent = S.hand?.kind === 'phone' ? 'hold still' : K.special; h.key = null; h.hp = -1;
         }
     }
     /** A word in one half. */

@@ -79,7 +79,7 @@ const W = 852, H = 393;
     // ---- 1
     if (want(1)) {
         await page.goto(BASE, { waitUntil: 'domcontentloaded' });
-        await page.click('#title-menu button:has-text("Training Arena")');
+        await page.click('#title-menu button:has-text("Arena")'); await page.click('#title-menu button:has-text("Training")');
         await ready(); await helpers();
         // Who you are fighting, first; the world waits for it.
         await page.waitForSelector('.tr-match.on'); const asked = await ev(() => __EL.isPaused());

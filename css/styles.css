@@ -201,11 +201,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 
 /* ---- the controls, drawn ---- */
 .guide { display: grid; gap: 18px; text-align: left; margin-top: 8px; }
-.guide h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 900; color: var(--rune); }
+.guide h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 17px; font-weight: 900; color: var(--rune); }
 .guide .move { display: flex; gap: 12px; padding: 6px 0; }
 .guide .move .ico { flex: none; width: 24px; height: 24px; margin-top: 2px; color: var(--rune); }
-.guide .move p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-dim); }
-.guide .move b { display: block; color: var(--ink); font-size: 14px; }
+.guide .move p { margin: 0; font-size: 16px; line-height: 1.35; color: #dccfbb; }
+.guide .move b { display: block; color: var(--ink); font-size: 17px; }
+#title-menu .guide { padding: 14px 16px; border-radius: 16px; background: rgba(18,13,18,.86); }
 .guide .move i { font-style: normal; color: #ffcf8a; }
 .guide .later { opacity: .55; }
 
@@ -215,16 +216,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 #title.on { display: block; }
 #title .lockup { position: absolute; left: calc(env(safe-area-inset-left) + clamp(22px, 7vw, 96px)); top: 50%; transform: translateY(-50%); width: min(640px, calc(100vw - 44px)); max-height: 92vh; overflow: auto; pointer-events: auto; scrollbar-width: none; }
 #title h1 { margin: 0; font-size: clamp(38px, 7.4vw, 74px); line-height: 1; letter-spacing: .1em; font-weight: 900; color: #fff2dc; text-shadow: 0 0 34px rgba(255,150,70,.45), 0 2px 10px rgba(0,0,0,.5); white-space: nowrap; }
-#title .tag { margin: 12px 0 26px; font-size: 16px; color: #f0dcc0; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+#title .tag { margin: 12px 0 26px; font-size: 17px; font-weight: 700; color: #f0dcc0; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 #title.busy .tag { display: none; } #title.busy h1 { font-size: 30px; margin-bottom: 14px; }
 #title-menu { width: min(400px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
-#title-menu button { min-height: 48px; padding: 13px 20px; border: 1px solid rgba(255,226,184,.22); border-radius: 14px; background: rgba(24,18,24,.42); backdrop-filter: blur(10px); color: var(--ink);
-    font: 800 16px/1.2 'Nunito', system-ui, sans-serif; letter-spacing: .02em; text-align: left; cursor: pointer; transition: background .2s, transform .2s, border-color .2s; }
+#title-menu button { min-height: 48px; padding: 13px 20px; border: 1px solid rgba(255,226,184,.22); border-radius: 14px; background: rgba(24,18,24,.66); backdrop-filter: blur(10px); color: var(--ink);
+    font: 800 19px/1.2 'Nunito', system-ui, sans-serif; letter-spacing: .01em; text-align: left; cursor: pointer; transition: background .2s, transform .2s, border-color .2s; }
 #title-menu button:hover { background: rgba(255,179,71,.18); border-color: rgba(255,179,71,.6); transform: translateX(4px); }
-#title-menu button.primary { background: rgba(255,160,70,.24); border-color: rgba(255,179,71,.6); }
-#title-menu button small { display: block; font-weight: 600; font-size: 12px; color: var(--ink-dim); margin-top: 3px; }
-#title-menu .ways { display: grid; gap: inherit; }
-#title-menu .confirm { color: #ffb4a0; font-size: 14px; margin: 0; }
+#title-menu button.primary { background: #ffb347; border-color: transparent; color: #1c1206; } #title-menu button.primary small { color: #3a2508; } #title-menu button.primary:hover { background: #ffc670; }
+#title-menu button small { display: block; font-weight: 700; font-size: 16px; line-height: 1.25; letter-spacing: 0; color: #dccfbb; margin-top: 3px; }
+#title-menu h2 { margin: 0; font: 900 24px/1.1 'Nunito', system-ui, sans-serif; color: #fff2dc; text-shadow: 0 1px 8px #000; }
+#title-menu .ways { display: grid; grid-template-columns: 1fr 1fr; gap: inherit; }
+#title-menu .head { display: flex; align-items: center; gap: 14px; } #title-menu .head button { padding: 10px 20px; font-size: 17px; flex: none; }
+#title-menu .confirm { color: #ffd0c2; font-size: 17px; font-weight: 700; margin: 0; }
 .title-dev { position: absolute; right: calc(var(--right)); bottom: 10px; font-size: 12px; color: var(--ink-dim); pointer-events: auto; }
 .title-dev summary { list-style: none; cursor: pointer; text-align: right; opacity: .5; padding: 6px; }
 .title-dev summary::-webkit-details-marker { display: none; }
@@ -270,14 +273,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
     .hud-compass { width: 40vw; }
     .hud-rings { flex-direction: column; } .hud-element, .hud-log { top: calc(var(--top) + 200px); } .hud-health { top: calc(var(--top) + 194px); width: 40px; }
     #title { background: linear-gradient(0deg, rgba(12,9,14,.85), rgba(12,9,14,.3) 60%, transparent); }
-    #title .lockup { top: auto; bottom: 9vh; transform: none; }
+    #title .lockup { top: auto; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: none; left: 18px; width: calc(100vw - 36px); } #title-menu { margin: 0 auto; } .title-links { justify-content: center; }
     #title.making .lockup { top: 47%; bottom: 0; left: 14px; right: 14px; width: auto; }
 }
+@media (max-width: 350px) { .title-links { gap: 0; } #title .title-links :is(a, button) { padding: 0 7px; font-size: 16px; } #title-menu button { padding-inline: 14px; } }
 @media (max-height: 460px) {
     .hud-say { bottom: calc(var(--bottom) + 50px); min-height: 0; padding: 15px 18px 10px; font-size: 15px; }
-    #title h1 { font-size: 40px; } #title .tag { margin: 6px 0 12px; }
-    #title-menu { gap: 7px; } #title-menu button { min-height: 42px; padding: 9px 16px; }
-    #title-menu .ways { grid-template-columns: 1fr 1fr; }
+    #title h1 { font-size: 40px; } #title.busy h1 { display: none; } #title .tag { margin: 6px 0 12px; }
+    #title-menu { gap: 8px; } #title-menu button { min-height: 44px; padding: 9px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .hud-rings .jag, .hud-say.told .more { animation: none; } }
 
@@ -661,7 +664,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .c2-half[data-shape=wide] .c2-qr .qr { width: min(8.5em, 52cqh); }
 
 /* ---- sharing, a room in its host's colours, the links on the title (src/ui/Biz.js) ---- */
-.title-links { pointer-events: auto; position: absolute; right: calc(var(--right) + 12px); bottom: calc(var(--bottom) + 4px); margin: 0; display: flex; gap: 6px; } .title-links a { color: #f4ecdc; font: 700 16px/1 'Nunito', system-ui, sans-serif; padding: 14px 10px; text-shadow: 0 1px 6px #000; }
+.title-links { width: min(400px, 100%); margin: 8px 0 0 -10px; display: flex; align-items: center; gap: 4px; } .title-links :is(a, button) { color: #f4ecdc; background: none; border: 0; font: 800 17px/1.1 'Nunito', system-ui, sans-serif; padding: 0 10px; height: 48px; display: inline-flex; align-items: center; text-decoration: none; text-shadow: 0 1px 6px #000, 0 0 2px #000; cursor: pointer; white-space: nowrap; } .title-links :is(a, button):hover { color: #ffcf8a; }
 #title:is(.busy, .making) .title-links { display: none; }
 .biz-said { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%); z-index: 200; padding: 14px 20px; border-radius: 14px; background: #f4ecdc; color: #1c1206; font: 800 17px/1.3 'Nunito', system-ui, sans-serif; max-width: calc(100vw - 32px); box-sizing: border-box; }
 .hud-menu .share-btn, .c2-btn.share-btn { text-align: center; font-size: 16px; min-height: 46px; } .room-name { margin: 0 0 6px; font: 900 24px/1.15 'Nunito', system-ui, sans-serif; color: var(--biz-bright, #ffd9a0); overflow-wrap: anywhere; } .biz-dressed { color: var(--biz-ink); }

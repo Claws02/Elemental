@@ -32,7 +32,8 @@ const SHOTS = path.join(__dirname, 'shots');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await wait(400);
     const menu = await ev(() => [...document.querySelectorAll('#title-menu button')].map(b => b.firstChild.textContent));
-    check(menu.join() === 'Begin Journey,Tournament,Two Players,Training Arena,Online Duel,Controls', `a first launch offers a new journey, the tournament, two players on one screen, the training arena, a duel online and the controls (${menu.join(', ')})`);
+    const small = await ev(() => [...document.querySelectorAll('.title-links > *')].map(b => b.textContent)); check(menu.join() === 'Begin Journey,Arena,Two Players' && small.join() === 'Controls,Privacy', `a first launch offers three things to press: the journey, the arena, two players; and small under them ${small.join(' and ')} (${menu.join(', ')})`);
+    await page.click('#title-menu button:has-text("Arena")'); const fights = await ev(() => [...document.querySelectorAll('#title-menu button')].map(b => b.firstChild.textContent)); check(fights.join() === 'Back,Tournament,Online Duel,Training', `the arena has every fight that isn't the story (${fights.join(', ')})`); await page.click('#title-menu button:has-text("Back")');
     await shot('C0-title');
     await page.click('#title-menu button');                       // New game → the creator
     await page.click('#title-menu button.primary');               // Begin
@@ -85,6 +86,11 @@ const SHOTS = path.join(__dirname, 'shots');
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await wait(500);
     const menu2 = await ev(() => [...document.querySelectorAll('#title-menu button')].map(b => b.firstChild.textContent));
+    // Saved games: play one, or a new journey in a slot of its own; with none free, in the place of one you choose, and asked first.
+    await page.click('.title-links button:has-text("Saved games")'); const rows = await ev(() => [...document.querySelectorAll('#title-menu button')].map(b => b.textContent)); await page.click('#title-menu button:has-text("New journey")'); const making = await ev(() => !!document.getElementById('creator-name')); await page.click('.creator-foot button:has-text("Back")');
+    await ev(() => { const s = localStorage.getItem('elemental.save.1'); for (const i of [2, 3]) localStorage.setItem(`elemental.save.${i}`, s.replace('"slot":1', `"slot":${i}`)); }); await page.reload({ waitUntil: 'domcontentloaded' }); await wait(500); await page.click('.title-links button:has-text("Saved games")'); await page.click('#title-menu button:has-text("New journey")'); await page.click('#title-menu button:has-text("Slot 2")'); const asks = await ev(() => document.querySelector('#title-menu .confirm')?.textContent), left = await ev(() => !!localStorage.getItem('elemental.save.2'));
+    check(menu2.join() === 'Continue,Arena,Two Players' && rows.length === 3 && /Slot 1/.test(rows[1]) && making && /slot 2.*replaced/.test(asks) && left, `with a save: three to press, and the saved games behind one small one; a new journey takes a free slot, or asks before it replaces one (${JSON.stringify([menu2, rows, asks])})`);
+    await ev(() => { for (const i of [2, 3]) localStorage.removeItem(`elemental.save.${i}`); }); await page.reload({ waitUntil: 'domcontentloaded' }); await wait(500);
     await page.click('#title-menu button.primary');
     await ready();
     await wait(1000);

@@ -3,6 +3,17 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-31 · A home screen with three choices, and a better controller (`claude/simpler-home-20261231`)
+
+- **Asked:** "There are too many buttons on the Home Screen … make it more neat and organized"; on the phone controller "switch the great move and the jump button", upright "keep the joystick in bottom left and swipe controls in bottom right with the jump and great moves still in the same area", and "Not sure why catch has a button at all."
+- **Did:** the title is *Continue*, *Arena*, *Two Players*, and a small row under them (D-066). The controller has two buttons, *Great* over *Jump*, and an upright layout of its own; a thumb that rests catches (D-067). Bigger words on the title, the controls page and the controller.
+- **Player counts on:** `SITE.counts` in `src/site.js` is the counting server, live on Cloudflare since Dec 31 ("Yes you can put the counting server up on cloudflare"), and the privacy page now says what is counted. Payments, ads and moving saves stay off.
+- **Found:** a real iPhone has joined and played through the live server (84 ms, on mobile data).
+- **Found in the iPhone app's check:** on GitHub's slower Macs the simulated iPhone's graphics are taken away in the middle of a frame of the first fight, while three is compiling a shader (`shaderSource must be an instance of WebGLShader`). It has happened on three pull requests; each time a run on a quicker machine passed the same code. Inferred: the simulator's graphics process is too slow and gets restarted. Never seen on a real phone. The check now says so, and where an error came from.
+- **Verified:** `unit`; `core`, `you`, `online`, `couch`, `pad`, `tourney:solo,record` here, at iPhone sizes both ways up; `pad` measures where everything stands, and catches a shot with a resting thumb through a real server.
+- **Not verified:** a count arriving at the live server from the public page; any of this on a real phone, and whether resting to catch feels right.
+- **Next:** `PLAYTEST_21.md`, question 3.
+
 ## 2026-12-31 · Ready for the business side (`claude/business-ready`)
 
 - **Asked:** ready for a traffic spike, easy to share, measurable, able to take money when switched on. No new gameplay.

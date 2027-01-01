@@ -3,8 +3,8 @@
 // between scenes
 // ============================================================
 //
-//   title        a live scene (ui/TitleScene.js) behind: Continue (the newest save) · Begin Journey (pick a slot) ·
-//                Load · Tournament · Training Arena · Online Duel (nothing saved) · Controls (ui/Guide.js)
+//   title        a live scene (ui/TitleScene.js) behind: Continue (the newest save) or Begin Journey · Arena (Tournament,
+//                Online Duel, Training: nothing saved) · Two Players; small under them: Saved games · Controls (ui/Guide.js) · Privacy
 //   play(scene)  fetch scenes/<id>.json and start it (src/Game.js)
 //   dying        back to the last checkpoint: the session drops what happened
 //                since, the scene starts again at the checkpoint's place and step
@@ -182,37 +182,29 @@ function title() {
         const cp = r.save.checkpoint;
         play(cp?.scene || r.save.meta.scene || NEW_GAME_SCENE, { fresh: !cp, spawnAt: cp?.spawn || null, at: cp?.at || 'start', step: cp?.step || null }).catch(fail);
     };
+    // One page of the title at a time. The first has one thing to press and two ways round it (D-066); the rest is one tap behind.
+    const page = (...rows) => { t.classList.add('busy'); menu.replaceChildren(...rows); menu.parentNode.scrollTop = 0; };
+    const ways = (...rows) => { const d = document.createElement('div'); d.className = 'ways'; d.append(...rows); return d; };
+    const head = (text, to = main) => { const d = document.createElement('div'); d.className = 'head'; d.append(btn('Back', '', to), Object.assign(document.createElement('h2'), { textContent: text })); return d; };
+    const fight = way => () => { session = new Session(0, null, { persist: false }); play('training', way).catch(fail); };
+    const links = document.querySelector('.title-links'), policy = links.querySelector('a');
+    const where = s => NAMES[s.scene] || s.scene || '';
     const main = () => {
         t.classList.remove('busy');
-        menu.replaceChildren();
-        if (saved.length) menu.append(btn('Continue', `${NAMES[saved[0].scene] || saved[0].scene || ''} · ${when(saved[0])}${saved[0].recovered ? ' · recovered from backup' : ''}`, () => resume(saved[0]), 'primary'));
-        menu.append(btn('Begin Journey', saved.length ? 'A new story: choose a slot' : '', () => (saved.length ? slotsMenu('new') : begin(1)), saved.length ? '' : 'primary'));
-        if (saved.length) menu.append(btn('Load', `${saved.length} saved`, () => slotsMenu('load')));
-        const ways = document.createElement('div'); ways.className = 'ways'; menu.append(ways);
+        const last = saved[0];
         // On a phone there is no room for two: there it is the controller, for whoever has it open on a bigger screen (pad.html).
-        const couch = phone() ? btn('Two Players', 'This phone as a controller', () => { location.href = 'pad.html'; }) : btn('Two Players', 'One screen, controllers or phones', () => { session = new Session(0, null, { persist: false }); play('training', { couch: true }).catch(fail); });
-        ways.append(btn('Tournament', summary(arenaSaved()?.cups) || 'To a final of four, or as high as you can climb', () => { session = new Session(0, null, { persist: false }); play('training', { cup: true }).catch(fail); }),
-            couch, btn('Training Arena', 'Learn the moves, or fight', () => { session = new Session(0, null, { persist: false }); play('training', { choose: true }).catch(fail); }),
-            btn('Online Duel', 'Somebody else, best of three', () => { session = new Session(0, null, { persist: false }); play('training', { online: true }).catch(fail); }),
-            btn('Controls', '', () => { t.classList.add('busy'); menu.replaceChildren(btn('Back', '', main), guide()); }));
+        const two = phone() ? btn('Two Players', 'This phone is a controller', () => { location.href = 'pad.html'; }) : btn('Two Players', 'On this screen', fight({ couch: true }));
+        menu.replaceChildren(last ? btn('Continue', `${where(last)} · ${when(last)}${last.recovered ? ' · recovered from backup' : ''}`, () => resume(last), 'primary') : btn('Begin Journey', 'The story, from the start', () => begin(1), 'primary'),
+            ways(btn('Arena', 'Tournament, online, training', arena), two));
+        links.replaceChildren(...(last ? [btn('Saved games', '', saves)] : []), btn('Controls', '', () => page(head('Controls'), guide())), policy);
     };
-    const slotsMenu = mode => {
-        t.classList.add('busy');
-        menu.replaceChildren();
-        for (const s of slots) {
-            const sub = s.empty ? 'Empty' : `${NAMES[s.scene] || s.scene || ''} · ${when(s)}`;
-            if (mode === 'load' && s.empty) continue;
-            menu.append(btn(`Slot ${s.slot}`, sub, () => {
-                if (mode === 'load') return resume(s);
-                if (s.empty) return begin(s.slot);
-                menu.replaceChildren(
-                    Object.assign(document.createElement('p'), { className: 'confirm', textContent: `Start over in slot ${s.slot}? The save there will be replaced.` }),
-                    btn('Start over', '', () => { deleteSlot(s.slot); begin(s.slot); }, 'primary'),
-                    btn('Back', '', () => slotsMenu('new')));
-            }));
-        }
-        menu.append(btn('Back', '', main));
-    };
+    // Every fight that isn't the story.
+    const arena = () => page(head('Arena'), btn('Tournament', summary(arenaSaved()?.cups) || 'To a final of four, or as high as you can climb', fight({ cup: true }), 'primary'),
+        btn('Online Duel', 'Somebody else, best of three', fight({ online: true })), btn('Training', 'Learn the moves, or fight one opponent', fight({ choose: true })));
+    // The journeys there are, and a new one: into the first slot that is free, or in the place of one they choose.
+    const saves = () => { const free = slots.find(s => s.empty); page(head('Saved games'), ...saved.map(s => btn(where(s), `Slot ${s.slot} · ${when(s)}`, () => resume(s))), btn('New journey', free ? 'From the start, in a slot of its own' : 'Replaces one of these', () => (free ? begin(free.slot) : replace()))); };
+    const replace = () => page(head('Replace which one?', saves), ...saved.map(s => btn(where(s), `Slot ${s.slot} · ${when(s)}`, () => page(head(where(s), replace), Object.assign(document.createElement('p'), { className: 'confirm', textContent: `Start over in slot ${s.slot}? The save there will be replaced.` }),
+        btn('Start over', '', () => { deleteSlot(s.slot); begin(s.slot); }, 'primary')))));
     main();
 }
 

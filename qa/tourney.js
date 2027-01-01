@@ -57,7 +57,7 @@ function clock() {
     const plain = t => !/false|undefined|null|NaN|Player \d/.test(t);
 
     if (want('solo')) {
-        const P = await open(''); await P.page.click('#title-menu button:has-text("Tournament")');
+        const P = await open(''); await P.page.click('#title-menu button:has-text("Arena")'); await P.page.click('#title-menu button:has-text("Tournament")');
         check(await P.until(() => !!document.querySelector('.tr-cup.on')), 'the title opens the tournament'); const said = [await P.text()]; await P.shot('home');
         await P.press('Begin'); await P.board(); await P.page.waitForTimeout(800); let v = await P.view(); said.push(await P.text()); await P.shot('board');
         check(v.stage === 1 && v.names.length === 8 && new Set(v.names).size === 8 && v.names.includes('You') && v.wide, `eight enter, four duels, each with a name (${v.names.join(', ')})`);
@@ -222,9 +222,9 @@ function clock() {
         await P.ev(() => { document.querySelector('.tr-cup .panel').scrollTop = 9999; }); await P.shot('record-2');
         check(/2 of 3 won.*floor 9/.test(mark) && ['2tournaments won', '9highest floor', '6fights won in a row', '1online duel won', 'Jamie2 won, 1 lost', 'ChampionOpen Cup, normaltoday', 'Floor 9The Climbtoday'].every(s => text.includes(s)) && plain(text) && land.wide && !land.small && !land.cut.length, `the page of it all, after the game was closed and opened (${mark}; ${js(land)}; ${text.slice(0, 420)})`);
         const saved = await P.ev(() => localStorage.getItem('elemental.training')); await P.page.close();
-        const Q = await open('', { width: 390, height: 844 }); await Q.ev(s => localStorage.setItem('elemental.training', s), saved); await Q.page.reload({ waitUntil: 'domcontentloaded' }); await Q.until(() => !!document.querySelector('#title-menu .ways button')); const title = await Q.page.textContent('#title-menu .ways button'); await Q.shot('tall-title');
+        const Q = await open('', { width: 390, height: 844 }); await Q.ev(s => localStorage.setItem('elemental.training', s), saved); await Q.page.reload({ waitUntil: 'domcontentloaded' }); await Q.until(() => !!document.querySelector('#title-menu .ways button')); await Q.page.click('#title-menu button:has-text("Arena")'); const title = await Q.page.textContent('#title-menu button.primary'); await Q.shot('tall-title');
         await Q.page.click('#title-menu button:has-text("Tournament")'); await Q.until(() => !!document.querySelector('.tr-cup.on'), null, 90000); await Q.shot('tall-record-home'); await Q.page.click('.tr-mark'); await Q.shot('tall-record'); const fits = await Q.ev(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.tr-cup.on button')].every(b => !b.offsetParent || b.getBoundingClientRect().height >= 43.5));
-        check(/2 of 3 won.*floor 9/.test(title) && fits, `the title says it too, and held upright it fits (${title})`); await Q.page.close();
+        check(/2 of 3 won.*floor 9/.test(title) && fits, `the title's Arena says it too, and held upright it fits (${title})`); await Q.page.close();
     }
 
     if (want('climb')) {

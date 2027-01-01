@@ -68,7 +68,7 @@ export class Phones {
     }
     _how(L, h) {
         const C = this.couch, S = C.seats.find(S => S.hand === h), f = S?.f, P = L.peer; if (!f || !['count', 'fight', 'after'].includes(C.view)) return;
-        const r = v => Math.round(v * 100); P.toss(['H', r(f.hp), r(f.breath), r(f.will || 0), S.brain.near() || S.brain.grab ? 1 : 0, S.brain.greatEl, f.held ? 1 : 0, C.seats[1 - S.i].f ? r(C.seats[1 - S.i].f.hp) : 0]);
+        const r = v => Math.round(v * 100); P.toss(['H', r(f.hp), r(f.breath), r(f.will || 0), S.brain.grab ? 2 : S.brain.near() ? 1 : 0, S.brain.greatEl, f.held ? 1 : 0, C.seats[1 - S.i].f ? r(C.seats[1 - S.i].f.hp) : 0]);
         const list = S.brain.list().map(q => [q.motion, q.el, q.name]), key = JSON.stringify(list); if (key !== L.list) { L.list = key; P.send(['L', ...list]); }
     }
     /** What each phone shows now: sent when it is something else than before. */

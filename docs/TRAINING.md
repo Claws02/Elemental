@@ -1,6 +1,6 @@
 # The Training Arena
 
-A separate place to try new controls and moves before the game takes them. **Title → Training Arena**, or `?scene=training`. Nothing in it changes any other scene: `main.js` loads `src/training/` for this scene only. Nothing is saved but the setup and the results.
+A separate place to try new controls and moves before the game takes them. **Title → Arena → Training**, or `?scene=training`. Nothing in it changes any other scene: `main.js` loads `src/training/` for this scene only. Nothing is saved but the setup and the results.
 
 ## How to fight there
 
@@ -420,7 +420,7 @@ Title → *Two Players*. Each half takes whoever turns up first: a button on a c
 | Keep it up · earth's is the ride | hold the button | hold the key | draw, then rest |
 | The special one | LT with it | Shift with it | hold still first, then draw |
 | Lead what you sent | right stick | arrows | keep the thumb down |
-| Take what comes at you | LT | Shift | Catch |
+| Take what comes at you, lead it, send it back | hold LT | hold Shift | hold still, drag, let go (it says when; D-067) |
 | Great move | RT, let go to loose it | U | Great |
 | Jump | LB | Space | Jump |
 | Split the screen the other way | View | V | Split |
@@ -434,7 +434,7 @@ Title → *Two Players*. Each half takes whoever turns up first: a button on a c
 
 ## Online duel
 
-Title → **Online Duel**, or the match → *A friend*. One makes a room and sends the link; the other opens it. Each picks a set and its elements, hidden until both are ready, then best of three. You can change all of it between rounds. A round is 150 seconds; after that, more health left wins.
+Title → Arena → **Online Duel**, or the match → *A friend*. One makes a room and sends the link; the other opens it. Each picks a set and its elements, hidden until both are ready, then best of three. You can change all of it between rounds. A round is 150 seconds; after that, more health left wins.
 
 - **Your sets, moves and look are there too** (D-049): Set 1 to 3, *My moves* and *My look* in the lobby, while you wait and between rounds. They are the arena's own: what you change there is changed. Changing something takes back Ready.
 - You have 60 seconds from your last change and four minutes in all, counted only while the other waits for you; the last 20 seconds are shown.

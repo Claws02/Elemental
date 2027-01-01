@@ -18,11 +18,11 @@ button, input { font: inherit; color: inherit; } button { cursor: pointer; touch
 .p-stick { left: 0; top: 0; bottom: 0; width: 38%; } .p-strokes { right: 104px; top: 0; bottom: 0; left: calc(38% + 10px); }
 .p-stick.on { border-color: color-mix(in srgb, var(--seat) 60%, transparent); }
 .p-base { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; border: 2px solid rgba(255,255,255,.22); left: 50%; top: 55%; pointer-events: none; } .p-knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; background: color-mix(in srgb, var(--seat) 62%, #14110f); box-shadow: 0 0 22px color-mix(in srgb, var(--seat) 40%, transparent); }
-.p-list { position: absolute; inset: 12px auto auto 14px; display: grid; gap: 4px; font-size: 14px; font-weight: 700; pointer-events: none; opacity: .92; } .p-list div { display: flex; gap: 9px; align-items: center; } .p-list .ico { width: 20px; height: 20px; color: var(--rune); } .p-strokes.busy .p-list { opacity: .22; transition: opacity .12s; }
+.p-list { position: absolute; inset: 12px auto auto calc(38% + 24px); display: grid; gap: 4px; font-size: 16px; font-weight: 700; pointer-events: none; opacity: .92; } .p-list div { display: flex; gap: 9px; align-items: center; } .p-list .ico { width: 20px; height: 20px; color: var(--rune); } .p-strokes.near { border-color: #ffe08a; box-shadow: inset 0 0 26px rgba(255,208,112,.3); } .p-strokes.busy ~ .p-list { opacity: .22; transition: opacity .12s; }
 .p-strokes canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.p-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 13px; font-weight: 700; color: var(--dim); pointer-events: none; }
-.p-side { position: absolute; right: 0; top: 0; bottom: 0; width: 94px; display: grid; grid-template-rows: 1fr 1fr 1.25fr; gap: 8px; }
-.p-side button { touch-action: none; border-radius: 20px; border: 1.5px solid var(--edge); background: rgba(255,255,255,.06); font-weight: 900; font-size: 15px; display: grid; place-content: center; justify-items: center; gap: 3px; min-height: 0; padding: 2px; } .p-side svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .p-side small { font-size: 12px; font-weight: 700; color: var(--dim); }
+.p-hint { position: absolute; left: 0; right: 0; bottom: 10px; padding: 0 10px; text-align: center; text-wrap: balance; font-size: 16px; line-height: 1.2; font-weight: 800; color: #ffe9b8; pointer-events: none; }
+.p-side { position: absolute; right: 0; top: 0; bottom: 0; width: 94px; display: grid; grid-template-rows: 1.15fr 1fr; gap: 10px; }
+.p-side button { touch-action: none; border-radius: 20px; border: 1.5px solid var(--edge); background: rgba(255,255,255,.06); font-weight: 900; font-size: 17px; display: grid; place-content: center; justify-items: center; gap: 3px; min-height: 0; padding: 2px; } .p-side svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .p-side small { font-size: 14px; font-weight: 700; color: var(--dim); }
 .p-side button:not(.lit):not(.p-jump) { color: rgba(244,236,220,.62); } .p-side button.lit { border-color: #ffe08a; background: rgba(255,208,112,.24); color: #fff3d0; box-shadow: 0 0 20px rgba(255,208,112,.3); } .p-side button.down { background: color-mix(in srgb, var(--seat) 45%, transparent); }
 .p-great { position: relative; overflow: hidden; } .p-great i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: rgba(255,208,112,.2); transform-origin: 50% 100%; transform: scaleY(0); pointer-events: none; } .p-great > :not(i) { position: relative; }
 
@@ -37,8 +37,11 @@ button, input { font: inherit; color: inherit; } button { cursor: pointer; touch
 .p-code { width: 7.2em; text-align: center; font-size: 30px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; padding: 10px 6px; border-radius: 16px; border: 2px solid var(--edge); background: rgba(0,0,0,.3); user-select: text; -webkit-user-select: text; } .p-code:focus { outline: none; border-color: var(--seat); }
 @media (orientation: portrait) {
     .p-cards { grid-template-columns: 1fr; } .p-cards button { grid-template-columns: 40px 1fr; justify-items: start; text-align: left; } .p-cards span { grid-column: 2; }
-    .p-strokes { left: 0; right: 0; top: 0; bottom: 42%; } .p-stick { top: calc(58% + 10px); width: calc(100% - 114px); }
-    .p-side { top: calc(58% + 10px); width: 104px; }
+    /* Upright: the stick bottom left, strokes bottom right, and the two buttons on top of the strokes, under the same thumb. What each stroke does stands above it all. */
+    .p-stick { top: auto; height: 46%; width: 44%; } .p-strokes { top: auto; height: 46%; right: 0; left: calc(44% + 10px); } .p-base { top: 50%; }
+    .p-side { top: auto; bottom: calc(46% + 10px); width: auto; left: calc(44% + 10px); height: clamp(76px, 15%, 104px); grid-template: 1fr / 1fr 1fr; }
+    .p-list, .p-strokes.busy ~ .p-list { inset: 10px auto auto 6px; gap: 9px; font-size: 18px; opacity: .92; } .p-list .ico { width: 24px; height: 24px; }
 }
-@media (max-height: 420px) and (orientation: landscape) { .p-page { gap: 8px; } .p-page h1 { font-size: 24px; } .p-els button { min-height: 58px; } .p-btn { min-height: 50px; } .p-cards button { padding: 10px 8px; gap: 3px; } .p-list { font-size: 13px; gap: 2px; } }
+@media (max-height: 640px) and (orientation: portrait) { .p-side svg { width: 20px; height: 20px; } .p-side button { gap: 0; font-size: 16px; } .p-list { gap: 6px !important; font-size: 17px !important; } }
+@media (max-height: 420px) and (orientation: landscape) { .p-page { gap: 8px; } .p-page h1 { font-size: 24px; } .p-els button { min-height: 58px; } .p-btn { min-height: 50px; } .p-cards button { padding: 10px 8px; gap: 3px; } .p-list { font-size: 15px; gap: 2px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
