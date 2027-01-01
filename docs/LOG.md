@@ -10,6 +10,7 @@ what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](
 - **Found:** moves of your own already crossed to the other phone in a duel; they were three screens deep, in three sets called 1, 2 and 3, and no screen said they counted online.
 - **Server:** a new kind of room (`server/src/fray.js`, the same file as the phone's). Duels and tournaments are as they were. A page that meets a server without battles says that they open soon. Uploaded Jan 1 after Caleb's "Update the server" (`server/README.md`).
 - **Verified:** `unit`; `fray` (new): a round alone from the title and back, rounds fought by the computer, two browsers and eight lines through a real server, the cost of eight; `sets:mine`, `online`, `friends`, `tourney`.
+- **Fixed on the way:** a friend who came in before a round's first moment stopped their game with an error; the computer's fighters were caught on standing stones, or went back under cover again and again. In 36 rounds fought by the computer: 18 to 49 falls a round by skill, scores close, and nobody of the computer's stood for more than 2.4 s (6.1 s before).
 - **Not verified:** real phones, eight real people, heat and frame rate on an iPhone, and whether it is fun.
 - **Next:** `PLAYTEST_22.md`.
 
