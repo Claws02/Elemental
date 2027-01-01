@@ -8,7 +8,7 @@ A small referee: it pairs two players by a room code, keeps the picks hidden, ke
 
 ## What is live
 
-@@LIVE@@
+Uploaded Jan 1, 2027, at Caleb's yes, from branch `claude/eight-in-the-ring-20270101`: `worker.js`, `rules.js`, `room.js`, `cup.js`, `fray.js`, letter for letter (checked before the upload). New: battles for up to eight (`fray.js`), so `/status` says `battle: true`; and a room carries its host's look (written Dec 31, off in the game). The same Worker, Durable Objects and settings, no migration. The version to go back to is `70406814`.
 
 Before that:
 
