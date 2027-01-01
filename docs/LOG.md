@@ -3,6 +3,15 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2027-01-01 · Who is who in a fight (`claude/who-is-who`)
+
+- **Asked:** "we should be able to easily identify who the player is by looking."
+- **Found:** names over your opponents were 12 px lettering on the landscape, all in one colour; in a final of four you couldn't tell them apart from across the ring. A duel online called the other player by their elements, on two lines.
+- **Did:** whoever you fight has their name at 15 px on a block of a colour of their own, by the seat they entered with (`WHO` in `src/data/couch.js`), with their health under it. An online opponent says "Rival"; their elements are at the top right, as before. Creatures in the story are unchanged. Your look was already yours to pick in the online duel's lobby and the tournament's (*My look*).
+- **Verified:** `tourney:solo` checks the final's three names (own colours, whole, 15 px) and its pictures were looked at; `parsecheck`, `unit`.
+- **Not verified:** on a real phone.
+- **Left:** names of your own in online duels (only tournaments ask for one).
+
 ## 2026-12-31 · A home screen with three choices, and a better controller (`claude/simpler-home-20261231`)
 
 - **Asked:** "There are too many buttons on the Home Screen … make it more neat and organized"; on the phone controller "switch the great move and the jump button", upright "keep the joystick in bottom left and swipe controls in bottom right with the jump and great moves still in the same area", and "Not sure why catch has a button at all."

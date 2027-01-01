@@ -1,12 +1,13 @@
 # Status: Elemental
 
-**Updated:** 2026-12-31 · **State:** Active
+**Updated:** 2027-01-01 · **State:** Active
 **One line:** A high-fantasy, physics-driven mobile action-adventure where you learn to move the elements.
 
 This is the hand-off. Read it first; update it in the same PR as the work (see `CLAUDE.md`, Session protocol). History goes in [`LOG.md`](LOG.md).
 
 ## In flight
 
+- **Who is who in a fight** (Jan 1, branch `claude/who-is-who`): each opponent's name on a block of their own colour. Built; not tried on a real phone. Possible follow-up: a name of your own in online duels.
 - **Ready for the business side** (Dec 31, branch `claude/business-ready`): one address setting (`src/site.js`), previews, `?play=arena|tournament|duel|two` opens those straight from a link, Share on a duel's, a tournament's, the climb's, a couch match's and the story's end, private player counts, saves that can move house, the Host Pass in online rooms. Payments, ads and the save hand-off ship off; counting is on, and since PR 49 talks to the counting server on Cloudflare (`SITE.counts`). The room server has code for the Host Pass's look (`room.js`, `cup.js`); **it doesn't need uploading until the pass is switched on**. The shared code (`src/biz`, `qa/biz`) is CLAWGames' word for word. Going live, spikes, the pass: `docs/GO_LIVE.md`, `SPIKE_RUNBOOK.md`, `HOST_PASS.md` there. The name ELEMENTAL is also a film's: a trademark check before publicity.
 
 - **A simpler title, and a better controller** (D-066, D-067): three things to press; *Great* over *Jump*, an upright layout, catching by resting. Built; tried only in simulated phones; waiting on `playtests/PLAYTEST_21.md`, question 3.
