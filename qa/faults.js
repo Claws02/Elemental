@@ -24,7 +24,7 @@ let bad = 0; const check = (ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'
     await page.waitForSelector('#fault', { timeout: 15000 }); const t = await page.evaluate(() => { const r = document.querySelector('#fault button').getBoundingClientRect(); return { text: document.getElementById('fault').textContent, tall: r.height }; });
     check(/picture was lost.*checkpoint.*Go on/.test(t.text) && t.tall >= 44, `the graphics are taken: it says so, with a way on (${JSON.stringify(t)})`);
     await page.click('#fault button'); await page.waitForFunction(() => !document.getElementById('fault')); await up(); check(await page.evaluate(() => /0.3/.test(localStorage.getItem('elemental.settings'))), 'the button starts it again, and what was kept is there');
-    const q = await b.newPage(); await q.goto(BASE); await q.waitForSelector('#title-menu .ways button'); await q.click('#title-menu button:has-text("Tournament")'); await q.waitForFunction(() => window.__EL?.lab?.cup, null, { timeout: 90000 }); await q.waitForTimeout(500);
+    const q = await b.newPage(); await q.goto(BASE); await q.waitForSelector('#title-menu .ways button'); await q.click('#title-menu button:has-text("Arena")'); await q.click('#title-menu button:has-text("Tournament")'); await q.waitForFunction(() => window.__EL?.lab?.cup, null, { timeout: 90000 }); await q.waitForTimeout(500);
     check(await q.evaluate(() => !document.getElementById('fault') && !localStorage.getItem('elemental.faults')?.includes('graphics')), 'from the title to the arena, one scene lets its graphics go for the next: no fault');
     await b.close(); console.log(bad ? `FAULTS FAIL (${bad})` : 'FAULTS PASS'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

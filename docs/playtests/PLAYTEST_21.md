@@ -13,6 +13,8 @@ The website in Chrome, full screen (F11). Turn off "extend" and mirror the lapto
 **3. Two phones.** Point each camera at a square.
 - How long until you were in? What does it say under your name, in ms, and does it say "by the server"? ___
 - Did a stroke ever come out as another one? Did you look at the phone, or at the wall? ___
+- Hold one phone upright and one sideways. Is anything out of a thumb's reach? ___
+- When it says *Hold still to catch their shot*, do. Did you catch it, and did it ever catch when you wanted a special move? ___
 - Turn one phone off for ten seconds in a fight. Did it come back by itself? ___
 
 **4. The evening.**

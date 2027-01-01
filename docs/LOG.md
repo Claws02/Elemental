@@ -3,6 +3,15 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-31 · A home screen with three choices, and a better controller (`claude/simpler-home-20261231`)
+
+- **Asked:** "There are too many buttons on the Home Screen … make it more neat and organized"; on the phone controller "switch the great move and the jump button", upright "keep the joystick in bottom left and swipe controls in bottom right with the jump and great moves still in the same area", and "Not sure why catch has a button at all."
+- **Did:** the title is *Continue*, *Arena*, *Two Players*, and a small row under them (D-066). The controller has two buttons, *Great* over *Jump*, and an upright layout of its own; a thumb that rests catches (D-067). Bigger words on the title, the controls page and the controller.
+- **Found:** a real iPhone has joined and played through the live server (84 ms, on mobile data).
+- **Verified:** `unit`; `core`, `you`, `online`, `couch`, `pad`, `tourney:solo,record` here, at iPhone sizes both ways up; `pad` measures where everything stands, and catches a shot with a resting thumb through a real server.
+- **Not verified:** any of this on a real phone, and whether resting to catch feels right.
+- **Next:** `PLAYTEST_21.md`, question 3.
+
 ## 2026-12-31 · Ready for the business side (`claude/business-ready`)
 
 - **Asked:** ready for a traffic spike, easy to share, measurable, able to take money when switched on. No new gameplay.

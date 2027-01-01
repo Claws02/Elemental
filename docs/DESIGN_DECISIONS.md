@@ -81,6 +81,8 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-058 | The Climb: one life, floor after floor, each a little harder | decided (built, unplayed) | 2026-12-27 |
 | D-059 | Your record: what you have won, where you begin | decided (built, unplayed) | 2026-12-28 |
 | D-060 | The iPhone app: the same game, in an app that keeps its saves | decided (built; simulator only) | 2026-12-28 |
+| D-067 | The phone as a controller: two buttons, both ways up, and catching by resting | decided (built, unplayed) | 2026-12-31 |
+| D-066 | The title has three things to press | decided (built, unplayed) | 2026-12-31 |
 | D-065 | Phones as controllers: a page of their own, and a straight line to the screen | decided (built, unplayed) | 2026-12-31 |
 | D-064 | Two players on one screen, each with their own half | decided (built, unplayed) | 2026-12-31 |
 | D-063 | A tournament ends in the next match, not in a lesson | decided (built, unplayed) | 2026-12-31 |
@@ -861,6 +863,22 @@ Decision:    each free half shows a square for the phone's camera, and five lett
 The line:    they meet through the duel's server as it stands (a room for each phone; no new upload), and then shake hands for a line of their own (WebRTC). On one Wi-Fi it doesn't leave the house. Where that can't be had, the server passes it on. The phone shows which, and how many ms.
 Not:         an app to install, an account, or the fight on the phone as well.
 Flips if:    the number under the name is over about 60 ms at home.
+
+### D-066 The title has three things to press            Status: decided 2026-12-31 ("There are too many buttons on the Home Screen, this is way too confusing for players. Let's make it more neat and organized.")
+Question:    eight equal buttons stood on the first screen. Which ones does somebody need before they know the game?
+Evidence:    a picture from a phone: the list covered the hero, all rows looked the same, and *Privacy* lay on the last one.
+Decision:    one large button (*Continue*, or *Begin Journey* the first time), and two beside each other: *Arena* and *Two Players*. The Arena is a page: *Tournament* first, with your record, then *Online Duel* and *Training*. Small, in a row under them: *Saved games* (load one, or start a new journey), *Controls*, *Privacy*. Every page has *Back* at the top.
+Costs:       one more tap to a tournament, a duel or training. Two fewer to a new journey when a slot is free: it takes the free one, and asks which to replace only when all three are full.
+Reading:     19 px on the buttons, 16 px under them, nothing smaller; the controls page has a dark ground behind it.
+Flips if:    most visits go to the tournament: then it, and not the Arena, is the button.
+
+### D-067 The phone as a controller: two buttons, both ways up, and catching by resting            Status: decided 2026-12-31 ("switch the great move and the jump button", "for vertical, keep the joystick in bottom left and swipe controls in bottom right with the jump and great moves still in the same area", "Not sure why catch has a button at all.")
+Question:    what stands where on the phone, and does taking their shot (D-045) need a button?
+What it did: *Catch* took something of theirs out of the air while it was held, led it with the finger, and sent it back when let go. It worked only with something in the air within reach, and nothing said so but the button lighting up.
+Options:     drop it from phones (they would lose a defence that controllers keep) · catch on a tap (a tap is fire) · **a thumb that rests**, which is how it works in the arena on your own phone.
+Decision:    no button. With something of theirs close by, the drawing area lights up and says *Hold still to catch their shot*. A thumb at rest for 0.17 s takes it (`PHONE.still`), dragging leads it, lifting throws it. A quick stroke or tap is what it always was. Resting with nothing near is still the special move, and if the shot was gone by the time the screen heard, the rest turns into that. Controllers keep LT, the keyboard Shift.
+Places:      lying down: *Great* over *Jump*, right of the strokes. Upright: the stick bottom left, strokes bottom right, *Great* and *Jump* side by side right on top of the strokes, and the list of moves in the free space above, where no thumb covers it.
+Flips if:    somebody holds still for a special move and is annoyed to catch instead.
 
 ### D-060 The iPhone app: the same game, in an app that keeps its saves            Status: decided 2026-12-28 ("Build it")
 

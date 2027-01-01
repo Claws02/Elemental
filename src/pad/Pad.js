@@ -18,7 +18,7 @@ import { icon } from '../ui/Icons.js';
 import { Strokes } from './Strokes.js';
 
 const root = document.getElementById('pad'), KEEP = 'pad', now = () => performance.now();
-const SIGN = { jump: '<path d="M12 20V6M6 12l6-6 6 6"/>', grab: '<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.500a1.5 1.5 0 0 1 3 0V15c0 4-2.5 6.5-6.5 6.5-3 0-4.5-1.5-6-4L4.5 13.500c-.8-1.5 1-2.5 2-1.300L8 14"/>', great: '<path d="M12 2l2.6 6.3 6.9.5-5.3 4.4 1.7 6.700L12 16.2 6.1 19.900l1.7-6.700L2.5 8.800l6.9-.5z"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>' };
+const SIGN = { jump: '<path d="M12 20V6M6 12l6-6 6 6"/>', great: '<path d="M12 2l2.6 6.3 6.9.5-5.3 4.4 1.7 6.700L12 16.2 6.1 19.900l1.7-6.700L2.5 8.800l6.9-.5z"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>' };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${SIGN[k]}</svg>`;
 const split = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/>${k === 'side' ? '<path d="M12 5v14"/>' : '<path d="M3 12h18"/>'}</svg>`;
 
@@ -75,8 +75,8 @@ class PadApp {
         this._page([el('h1', '', 'This phone is a controller'), p, f]);
     }
     how([, hp, breath, will, near, great, held, foe]) {
-        this.hp.style.transform = `scaleX(${hp / 100})`; this.breath.style.transform = `scaleX(${breath / 100})`; this.will.style.transform = `scaleY(${will / 100})`; this.great.classList.toggle('lit', will >= 100); this.grab.classList.toggle('lit', !!near);
-        const t = held ? 'Caught! Draw anything to break out' : ''; if (this.hint.textContent !== t) this.hint.textContent = t; this.foe = foe;
+        this.hp.style.transform = `scaleX(${hp / 100})`; this.breath.style.transform = `scaleX(${breath / 100})`; this.will.style.transform = `scaleY(${will / 100})`; this.great.classList.toggle('lit', will >= 100); this.strokes.near = near; this.area.classList.toggle('near', !!near);
+        const t = held ? 'You are held. Draw anything to break out' : near === 2 ? 'You have it. Drag to aim, let go to throw' : near ? 'Hold still to catch their shot' : this.drew ? '' : 'Swipe here'; if (this.hint.textContent !== t) this.hint.textContent = t; this.foe = foe;
     }
     _list() { this.moves.replaceChildren(...this.list.map(([m, e, n]) => { const d = el('div'); d.style.setProperty('--rune', colour(e)); d.innerHTML = glyph(m); d.append(el('span', '', String(n))); return d; })); }
 
@@ -85,10 +85,10 @@ class PadApp {
         const top = el('div', 'p-top'); this.who = el('div', 'p-who', ''); this.who.append(document.createTextNode('Controller'), this.line = el('small')); const bars = el('div', 'p-bars'); this.hp = el('b'); this.breath = el('b'); for (const b of [this.hp, this.breath]) { const i = el('i'); i.append(b); bars.append(i); }
         this.cut = el('button'); this.cut.innerHTML = split('side') + '<span>Split</span>'; this.cut.onclick = () => this.say('a', 'split'); const menu = el('button'); menu.innerHTML = svg('menu'); menu.setAttribute('aria-label', 'Menu'); menu.onclick = () => { if (root.dataset.view === 'play') { this.say('d', PAD.menu); this.say('u', PAD.menu); } else this.say('a', 'menu'); }; top.append(this.who, bars, this.cut, menu);
         this.sheet = el('section', 'p-page'); const play = el('section', 'p-play'); this.stick = el('div', 'p-stick'); this.base = el('div', 'p-base'); this.knob = el('div', 'p-knob'); this.base.append(this.knob); this.stick.append(this.base);
-        this.area = el('div', 'p-strokes'); this.canvas = document.createElement('canvas'); this.moves = el('div', 'p-list'); this.hint = el('div', 'p-hint'); this.area.append(this.moves, this.canvas, this.hint);
+        this.area = el('div', 'p-strokes'); this.canvas = document.createElement('canvas'); this.moves = el('div', 'p-list'); this.hint = el('div', 'p-hint'); this.area.append(this.canvas, this.hint);
         const side = el('div', 'p-side'), b = (cls, sign, t, sub) => { const q = el('button', cls); q.type = 'button'; q.innerHTML = `${cls === 'p-great' ? '<i></i>' : ''}${svg(sign)}<span>${t}</span>${sub ? `<small>${sub}</small>` : ''}`; side.append(q); return q; };
-        this.jump = b('p-jump', 'jump', 'Jump'); this.grab = b('p-grab', 'grab', 'Catch'); this.great = b('p-great', 'great', 'Great', 'hold, lead'); this.will = this.great.querySelector('i'); play.append(this.stick, this.area, side); root.append(top, this.sheet, play);
-        this._walk(); this._draw(); this._hold(this.jump, PAD.jump, false); this._hold(this.grab, PAD.special, true); this._hold(this.great, PAD.great, true); addEventListener('resize', () => this._size());
+        this.great = b('p-great', 'great', 'Great', 'hold, lead'); this.jump = b('p-jump', 'jump', 'Jump'); this.will = this.great.querySelector('i'); play.append(this.stick, this.area, side, this.moves); root.append(top, this.sheet, play);
+        this._walk(); this._draw(); this._hold(this.jump, PAD.jump, false); this._hold(this.great, PAD.great, true); addEventListener('resize', () => this._size());
     }
     _on(el, h) {
         let id = null; el.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; try { el.setPointerCapture(id); } catch (x) { /* it goes on without */ } e.preventDefault(); h.down(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === id) for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) h.move(q); });
@@ -101,7 +101,7 @@ class PadApp {
     }
     _draw() {
         this.path = null; const S = this.strokes = new Strokes({
-            do: (m, { sub, way, swing }) => { this.say('m', m, sub ? 1 : 0, way, ...(swing ? [swing.w, swing.s, swing.l].map(q => Math.round(q * 100) / 100) : [])); }, spark: () => { try { navigator.vibrate?.(18); } catch (e) { /* no buzz */ } }, hold: m => this.say('h', m), off: () => this.say('h'),
+            do: (m, { sub, way, swing }) => { this.drew = true; this.say('m', m, sub ? 1 : 0, way, ...(swing ? [swing.w, swing.s, swing.l].map(q => Math.round(q * 100) / 100) : [])); }, spark: () => { try { navigator.vibrate?.(18); } catch (e) { /* no buzz */ } }, hold: m => this.say('h', m), off: () => this.say('h'), grab: on => this.say(on ? 'd' : 'u', PAD.special),
             lead: (x, y) => { this.led = { x, y }; }, trail: (p, lit) => { this.path = p && [...p]; this.lit = lit; this.area.classList.toggle('busy', !!p); this.dirty = true; } });
         this._on(this.area, { down: e => S.down(e.clientX, e.clientY, now()), move: e => S.move(e.clientX, e.clientY, e.timeStamp || now()), up: e => S.up(e && e.type === 'pointerup' ? e.clientX : null, e?.clientY, now(), !e || e.type !== 'pointerup') });
     }

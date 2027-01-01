@@ -9,17 +9,19 @@
 //   spark()                             it has just sparked
 //   hold(motion) · off()                kept up · let go
 //   lead(x, y)                          the thumb stayed down and leads, −1..1; (0, 0) when it is let go
+//   grab(on)                            it rests while something of theirs is close by (`near`, which the screen says: 1 close by, 2 in hand): take it · let it go (D-067)
 //   trail(points, sparked)              what to draw under it
 // ============================================================
 import { MOTION, STEER } from '../data/training.js';
 import { SPECIAL } from '../data/subtypes.js';
+import { PHONE } from '../data/couch.js';
 import { beat, readMotion, strokeEnd } from '../training/Motions.js';
 import { readSwing, usual } from '../training/Swing.js';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export class Strokes {
-    constructor(out) { this.out = out; this.t = null; this.mine = usual(); }
+    constructor(out) { this.out = out; this.t = null; this.mine = usual(); this.near = 0; }
     down(x, y, now) { this.up(null, null, now, true); this.t = { pts: [{ x, y, t: now }], t0: now, moved: now, far: 0, rest: { x, y }, sub: false }; this.out.trail(this.t.pts, false); }
     move(x, y, now) {
         const t = this.t; if (!t) return;
@@ -33,6 +35,9 @@ export class Strokes {
     /** Every frame: a thumb that rests. */
     tick(now) {
         const t = this.t; if (!t || t.held || t.done) return;
+        // Something of theirs is close by in the air: a thumb that rests takes it (no button), leads it, and sends it back by letting go. If it was gone by then, the thumb is only resting.
+        if (t.grab) { if (this.near === 2) t.had = true; else if (!t.had && now - t.took > PHONE.doubt) { this.out.grab(false); this.out.lead(0, 0); Object.assign(t, { grab: false, tried: true, lead: null, led: false, t0: 0, pts: [{ ...t.pts.at(-1), t: now }], far: 0 }); } return; }
+        if (this.near === 1 && !t.lead && !t.sub && !t.tried && t.far < MOTION.tapPx && now - t.t0 >= PHONE.still) { Object.assign(t, { grab: true, lead: { ...t.pts.at(-1) }, took: now, led: true }); this.out.grab(true); this.out.spark(); this.out.trail([t.lead], true); return; }
         if (t.lead) { if (!t.led && now - t.took > MOTION.holdMs) this._hold(t.motion); return; }
         if (t.far < MOTION.tapPx) {
             if (!t.sub && now - t.t0 >= SPECIAL.holdMs) { const p = t.pts.at(-1); t.sub = true; t.lit = now; t.pts = [{ ...p, t: now }]; t.far = 0; t.rest = { ...p }; this.out.spark(); this.out.trail(t.pts, true); }
@@ -41,7 +46,7 @@ export class Strokes {
     }
     up(x, y, now, quiet = false) {
         const t = this.t; if (!t) return; this.t = null; this.out.trail(null);
-        if (t.held) this.out.off(); if (t.lead) { this.out.lead(0, 0); return; } if (quiet || t.held) return;
+        if (t.grab) this.out.grab(false); if (t.held) this.out.off(); if (t.lead) { this.out.lead(0, 0); return; } if (quiet || t.held) return;
         if (x !== null) t.pts.push({ x, y, t: now }); this._say(t.pts, readMotion(t.pts), t.sub);
     }
     _say(pts, m, sub) { const tap = m === 'tap', g = tap ? { way: 0 } : readSwing(pts, m, this.mine, true); this.out.do(m, { sub, way: g.way || 0, swing: tap ? null : { w: g.w, s: g.s, l: g.l } }); }

@@ -39,7 +39,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
 
     // ---- the room
     const a = await person('A', '');
-    await a.page.click('#title-menu button:has-text("Online Duel")');
+    await a.page.click('#title-menu button:has-text("Arena")'); await a.page.click('#title-menu button:has-text("Online Duel")');
     await a.page.waitForSelector('.tr-lobby button:has-text("Make a room")', { timeout: 90000 });
     await a.shot('home'); await a.press('Make a room');
     await a.page.waitForSelector('.tr-lobby .big'); const code = await a.page.textContent('.tr-lobby .big');
