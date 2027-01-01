@@ -54,6 +54,6 @@ export function edgeAt(left, last, R = null) { const q = { ...EDGE, ...R }, k = 
 /** What crosses between phones: s between two words to the server when it is only where everybody stands · when somebody does something · how long ago the others are shown, so their steps can be smoothed (data/net.js NET.behind is a duel's) */
 export const TALK = { still: 0.1, act: 0.045, behind: 0.15 };
 /** m nearer: how much each of the numbers over somebody's head draws the computer's fighters to them · of every blow here, against a duel's: with somebody always coming back, a fall every few seconds and not every ten */
-export const MIND = { price: 3, harm: 1.5 };
+export const MIND = { price: 4, harm: 1.7 };
 /** s: how the end is shown, a fall, and a line of news · m: how near somebody has to be for their name as well as their number */
 export const SHOW = { won: 4.2, fell: 1.1, tell: 1.6, near: 26 };

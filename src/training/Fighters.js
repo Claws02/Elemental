@@ -231,10 +231,16 @@ export function think(arena, { passive = false } = {}) {
         const L = arena.cup?.lure?.(me); if (L) { const x = L.x - c.pos.x, z = L.z - c.pos.z, l = Math.hypot(x, z); if (l > 1.4) _w.set(x / l, 0, z / l).addScaledVector(_lk.set(-z / l, 0, x / l), 0.3 * c.orbitDir); else _w.multiplyScalar(0.3); }
         const o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz);
         if (out > arena.leash) { _w.x -= ox / out * 1.5; _w.z -= oz / out * 1.5; }
-        // Against a stone, and getting nowhere: round it, whichever way is shorter to them (in the battle: the duels' ring has nothing in the middle).
+        // Against a stone, and getting nowhere: off it and round it, whichever way is shorter to them (in the battle: the duels' ring has nothing in the middle).
         if (arena.g.battle) {
-            const q = c.stood ||= { x: c.pos.x, z: c.pos.z, t: 0 }; if (Math.hypot(c.pos.x - q.x, c.pos.z - q.z) > 0.5) { q.x = c.pos.x; q.z = c.pos.z; q.t = 0; } else if ((q.t += dt) > 0.5) { q.t = 0; c.round = 0.8; const p = arena.topple.posts.reduce((a, p) => p.down || Math.hypot(p.x - c.pos.x, p.z - c.pos.z) > 3.5 ? a : p, null); if (p) c.orbitDir = (p.x - c.pos.x) * to.z - (p.z - c.pos.z) * to.x > 0 ? -1 : 1; else c.orbitDir *= -1; }
-            if (c.round > 0) { c.round -= dt; _w.set(-to.z * c.orbitDir, 0, to.x * c.orbitDir).addScaledVector(to, -0.35); }
+            const q = c.stood ||= { x: c.pos.x, z: c.pos.z, t: 0 };
+            if (Math.hypot(c.pos.x - q.x, c.pos.z - q.z) > 0.5) { q.x = c.pos.x; q.z = c.pos.z; q.t = 0; }
+            else if ((q.t += dt) > 0.4) {
+                q.t = 0; let p = null, near = 3.5; for (const o of arena.topple.posts) { const l = Math.hypot(o.x - c.pos.x, o.z - c.pos.z); if (!o.down && l < near) { near = l; p = o; } }
+                const a = p ? Math.atan2(c.pos.x - p.x, c.pos.z - p.z) : Math.atan2(-_w.x, -_w.z), s = (c.side = -(c.side || 1)), t = Math.sin(a + 1.571) * to.x + Math.cos(a + 1.571) * to.z > 0 ? 1 : -1;
+                const w = a + (p ? t * 1.1 : s * 0.9); c.way = { x: Math.sin(w), z: Math.cos(w), t: 0.7 };
+            }
+            if (c.way?.t > 0) { c.way.t -= dt; _w.set(c.way.x, 0, c.way.z); }
         }
         move(_w.normalize(), BOT.speed);
         c._face(Math.atan2(to.x, to.z), 8 * dt);
