@@ -76,6 +76,9 @@ function clock() {
         const four = await P.ev(() => { const c = __EL.lab.cup; return c.S.bouts[0].seats.map(i => c.S.seats[i].wins); });
         check(v.stage === 4 && v.wins === 2 && four.length === 4 && four.every(w => w === 2), `two won: the final, with the three others who won two (${js(four)})`);
         await P.press('Enter the final'); await P.go(); await P.page.waitForTimeout(600); await P.shot('final');
+        // Who is who in the final: a name each, whole, on a colour of its own.
+        const who = await P.ev(() => [...document.querySelectorAll('.tr-tag.who')].map(e => { const s = e.firstChild, c = getComputedStyle(s); return { name: s.textContent, on: c.backgroundColor, px: parseFloat(c.fontSize), whole: s.scrollWidth <= s.clientWidth + 1 }; }));
+        check(who.length === 3 && new Set(who.map(w => w.on)).size === 3 && who.every(w => w.px >= 15 && w.whole), `three against you, each with a name on a colour of its own (${js(who)})`);
         await P.beat(); await P.page.waitForTimeout(1800); await P.shot('champion'); await P.board(); v = await P.view(); said.push(await P.text()); await P.shot('over');
         const kept = await P.ev(() => ({ ...__EL.lab.cups }));
         check(v.view === 'over' && v.place === 1 && /Open Cup is yours/.test(said.at(-1)) && kept.played === 1 && kept.won === 1 && kept.best === 1, `the last one standing is the champion, and it is kept (${js([v.place, kept])})`);

@@ -5,6 +5,7 @@
 #              in its off position. (The counting and
 #              Host Pass servers and their tests live in CLAWGames.)
 # - looks:     the new buttons and pages in a real browser, at phone, tablet and computer sizes, pictures in the log.
+# - who:       a push to a claude/ branch whose message says [who]: a tournament's pictures, in the log.
 # - pictures:  by hand (Actions tab), or a push to a claude/ branch whose message says [pictures]: makes the 1200x630
 #              link previews from real play and commits them to that branch.
 #              Never on main.
@@ -13,7 +14,7 @@ name: Business checks
 on:
   pull_request:
   push:
-    branches: ['claude/business*']
+    branches: ['claude/business*', 'claude/who-*']
   workflow_dispatch:
 
 permissions:
@@ -59,6 +60,24 @@ jobs:
       - run: node -r ./qa/thin.js qa/bizlooks.cjs
         env:
           QA_LOG_PICS: '1'
+
+  who:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[who]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright@1.56
+          npx playwright install --with-deps chromium
+          npx --yes http-server -p 8140 -c-1 . > /tmp/http.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8140/index.html > /dev/null && break; sleep 1; done
+          SHOTS=1 node qa/tourney.js solo
+      - if: always()
+        run: for n in duel final; do [ -f qa/shots/tourney-$n.png ] && echo "PIC $n $(base64 -w 0 qa/shots/tourney-$n.png)"; done
 
   pictures:
     if: github.ref != 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[pictures')))
