@@ -228,7 +228,7 @@ export function think(arena, { passive = false } = {}) {
         if ((c.turnT -= dt) <= 0) { c.turnT = 1.2 + Math.random() * 2; c.orbitDir = Math.random() < 0.5 ? 1 : -1; { const R = me.range || BOT.range; c.like = R[0] + Math.random() * (R[1] - R[0]); } }
         _w.set(-to.z * c.orbitDir * 0.7 + to.x * Math.max(-1, Math.min(1, (d - c.like) * 0.4)), 0, to.x * c.orbitDir * 0.7 + to.z * Math.max(-1, Math.min(1, (d - c.like) * 0.4)));
         // Hurt, and there is somewhere to mend: there first, and round in it, fighting all the while (Battle.js).
-        const L = arena.cup?.lure?.(me); if (L) { const x = L.x - c.pos.x, z = L.z - c.pos.z, l = Math.hypot(x, z); if (l > 1.4) _w.set(x / l, 0, z / l).addScaledVector(_lk.set(-z / l, 0, x / l), 0.3 * c.orbitDir); else _w.multiplyScalar(0.3); }
+        const L = arena.cup?.lure?.(me); if (L) { const x = L.x - c.pos.x, z = L.z - c.pos.z, l = Math.hypot(x, z); if (l > 1.6) _w.set(x / l, 0, z / l).addScaledVector(_lk.set(-z / l, 0, x / l), (l > 3 ? 0.3 : 1.4) * c.orbitDir); }
         const o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz);
         if (out > arena.leash) { _w.x -= ox / out * 1.5; _w.z -= oz / out * 1.5; }
         // Against a stone, and getting nowhere: off it and round it, whichever way is shorter to them (in the battle: the duels' ring has nothing in the middle).
