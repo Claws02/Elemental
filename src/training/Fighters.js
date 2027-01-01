@@ -198,7 +198,7 @@ export function think(arena, { passive = false } = {}) {
         // A great move: theirs, led as your thumb would lead it; or yours, and they run from it.
         const G = arena.moves.great, on = G.against(me);
         if (me.leads) { _great(G, c, foe, S, dt); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
-        if (arena.g.battle && !me.ride && _caught(arena, c, to, dt, move)) { c._face(Math.atan2(to.x, to.z), 8 * dt); c.wait -= dt; return; }
+        if (arena.g.battle && !me.ride && !(c.cover > 0) && _caught(arena, c, to, dt, move)) { c._face(Math.atan2(to.x, to.z), 8 * dt); c.wait -= dt; return; }
         // Not at somebody thrown out past the stones, where none can be led: it would be thrown away.
         if (c.keeps !== null && c.keeps <= 0 && d < 20 && Math.hypot(foe.body.position.x, foe.body.position.z) < arena.room.great && me.ready && G.ready(me)) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) { c.keeps = null; return; } }
         if (on) {
@@ -248,12 +248,12 @@ export function think(arena, { passive = false } = {}) {
 // Against something, and getting nowhere: off it and round it, whichever way is shorter to them; still nowhere, another way, and at last over it.
 // (In the battle: the duels' ring has nothing in the middle.) True while they are on their way out.
 function _caught(arena, c, to, dt, move) {
-    const q = c.stood ||= { x: c.pos.x, z: c.pos.z, t: 0, n: 0 };
+    const q = c.stood ||= { x: c.pos.x, z: c.pos.z, t: 0, n: 0 }, going = c.way?.t > 0;
     if (Math.hypot(c.pos.x - q.x, c.pos.z - q.z) > 0.6) { q.x = c.pos.x; q.z = c.pos.z; q.t = q.n = 0; }
-    else if ((q.t += dt) > 0.45) {
+    else if (!going && (q.t += dt) > 0.4) {
         q.t = 0; let p = null, near = 3.5; for (const o of arena.topple.posts) { const l = Math.hypot(o.x - c.pos.x, o.z - c.pos.z); if (!o.down && l < near) { near = l; p = o; } }
         const a = p ? Math.atan2(c.pos.x - p.x, c.pos.z - p.z) : Math.atan2(to.x, to.z), side = Math.sin(a + 1.571) * to.x + Math.cos(a + 1.571) * to.z > 0 || (!p && Math.random() < 0.5) ? 1 : -1, w = a + side * (p ? 1.1 : 1.7) + q.n * 2.4;
-        if (++q.n > 2) c.body.velocity.y = Math.max(c.body.velocity.y, BOT.hop); c.way = { x: Math.sin(w), z: Math.cos(w), t: 0.45 };
+        if (++q.n > 2) c.body.velocity.y = Math.max(c.body.velocity.y, BOT.hop); c.way = { x: Math.sin(w), z: Math.cos(w), t: 0.6 };
     }
     if (!(c.way?.t > 0)) return false;
     c.way.t -= dt; _w.set(c.way.x, 0, c.way.z); move(_w, BOT.speed); return true;
