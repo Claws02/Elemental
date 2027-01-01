@@ -18,7 +18,8 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import { EventBus, EV } from '../core/EventBus.js';
-import { DRAW, TAKE, TOPPLE, GREAT, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS, STAGE, BLOW } from '../data/training.js';
+import { DRAW, TAKE, TOPPLE, GREAT, HOLDS, MOTION, MOTIONS, STEER, CAST, CAM, OPPONENTS, SKILL, ELEMENTS, CHOICES, ROUND, COMBOS, POWER, BOT, TEMPO, WARN, RIDE, RIDES, MASTERY, SETS, STAGE, BLOW, ROOM } from '../data/training.js';
+import { GROUND } from '../data/battle.js';
 import { beat, elementFor, elementsOf, readMotion, readStance, nextInString, strokeEnd } from './Motions.js';
 import { HeroFighter, CreatureFighter, addDuelists, think } from './Fighters.js';
 import { wear } from './Flask.js';
@@ -38,12 +39,13 @@ import { Coach } from './Coach.js';
 import { named } from '../net/Cup.js';
 import { Versus } from './Versus.js';
 import { Tourney } from './Tourney.js';
+import { Battle } from './Battle.js';
 import { Couch } from './Couch.js';
 import { Purse } from './Purse.js';
 import { Record } from './Record.js';
 import { Mastery } from './Mastery.js';
 import { readSwing, swung, told, usual } from './Swing.js';
-import { blank, homeOf, moveAt, NOTHING, shuffled, tidy } from './Sets.js';
+import { blank, homeOf, kept as keptSets, moveAt, NOTHING, shuffled } from './Sets.js';
 import { GEMS, SPECIAL, SUBS, SUB_OF, pairOf } from '../data/subtypes.js';
 
 export const KEY = 'elemental.training';
@@ -54,7 +56,7 @@ export const training = g => new Training(g);
 export class Training {
     constructor(g) { this.g = g; this.begin(); }
     begin() {
-        const g = this.g;
+        const g = this.g; this.room = g.battle ? GROUND : ROOM;
         addDuelists();
         const saved = _read();
         this.set = Object.fromEntries(Object.entries(CHOICES).map(([k, all]) => [k, all.includes(saved.set?.[k]) ? saved.set[k] : all[0]]));
@@ -62,8 +64,7 @@ export class Training {
         this.purse = new Purse(saved.purse, () => this.keep());
         this.record = new Record(saved.record, this.cups, () => this.keep());
         this.mastery = new Mastery(saved.mastery);
-        this.sets = Array.from({ length: SETS.n }, (_, i) => tidy(saved.sets?.[i] || (i ? blank() : { mix: this.set.element })));
-        this.slot = this.sets[saved.slot] ? saved.slot : 0;
+        Object.assign(this, keptSets(saved.sets, saved.slot, this.set.element));           // this.sets, this.slot: your movesets, and the one you have on
         this.look = this.purse.mine(fighter(saved.look));                      // your fighter (MyLook.js), or null: as the story has them
         this.mine = usual(saved.mine);                        // how fast this thumb usually is (Swing.js)
         this.centre = { x: 0, z: 0 };
@@ -89,9 +90,10 @@ export class Training {
         this.duel = this.cup = this.couch = null; this.eye = null;
         const asked = new URLSearchParams(location.search);
         if (asked.has('couch') || g.couch) this.twoPlayers();
+        else if (g.battle) { this.cup = new Battle(this); this.cup.open(); }
         else if (asked.has('cup') || g.cup) this.tourney();
         else if (asked.has('join') || g.online) this.online();
-        else if (g.choose) this.asked = 0.4;                  // from the title: who are you fighting, first (once there is a picture behind it)
+        else if (g.choose || g.mine) this.asked = 0.4;                  // from the title: who are you fighting, first, or your movesets (once there is a picture behind it)
     }
 
     /** What you chose, and what you have earned, on this device. */
@@ -102,7 +104,7 @@ export class Training {
     /** Locked on: the right thumb casts. */
     get on() { return !!this.target; }
     /** Who it is against: one of the setup's, or somebody online (Versus.js). */
-    get against() { return this.versus?.game || OPPONENTS[this.set.opponent]; }
+    get against() { return this.versus?.game || OPPONENTS[this.trial || this.set.opponent]; }
     /** The one that is on: a tournament (Tourney.js), or a duel with a friend (Versus.js). Each says who it is against, who has won, and what crosses to other phones. */
     get versus() { return this.couch?.on ? this.couch : this.cup?.on ? this.cup : this.duel; }
     /** Two on one screen: a camera each (Game.js draws those, and goes by the middle between them). */
@@ -126,8 +128,16 @@ export class Training {
     choosing(s) { this.sets[this.slot] = s; this.last = null; this.keep(); this._share(); this.panel.refresh(); this.versus?.stir(); }
     /** Your fighter: `a` as data/looks.js keeps it, or null: as they were. */
     dress(a) { this.look = fighter(a); redress(this.g.player.rig, npcModel(fighterLook(this.look))); wear(this.g.player.rig); this.keep(); this.versus?.stir(); }
-    /** Another of your sets, and the elements it fights with. */
-    wear(i) { if (!this.sets[i]) return; this.slot = i; const mix = this.sets[i].mix; if (mix !== this.set.element && !this.live) this.choose('element', mix); else this.choosing(this.sets[i]); }
+    /** A new set, and it is on: `s`, or one with nothing in it yet. → false: there are as many as there can be */
+    another(s = blank(this.set.element)) { if (this.sets.length >= SETS.most) return false; this.sets.push(s); this.wear(this.sets.length - 1); return true; }
+    /** The set you have on, gone; the one beside it is on. There is always one. */
+    discard() { if (this.sets.length < 2) return; const i = Math.max(0, this.slot - 1); this.sets.splice(this.slot, 1); this.slot = i; this.wear(i); }
+    /** Your moves, on three who stand there and never hit back, till `null`: then it is as it was. */
+    trying(on) { this.trial = on ? 'partners' : null; this.start(); this.panel.trying(!!on); }
+    /** Another of your sets, and the elements it fights with. (From a board, where nothing is being fought: `quiet`.) */
+    wear(i, quiet = false) {
+        if (quiet && this.sets[i]) { this.slot = i; this.set.element = this.sets[i].mix; this.last = null; this.keep(); this.panel.refresh(); this.versus?.stir(); return; }
+         if (!this.sets[i]) return; this.slot = i; const mix = this.sets[i].mix; if (mix !== this.set.element && !this.live) this.choose('element', mix); else this.choosing(this.sets[i]); }
     // Whoever fights as you do has it at once.
     _share() { if (this.set.theirs === 'same') for (const f of this.fighters) if (!f.hero && f.home) { f.moves = this.chosen; f.home = this.home; } }
     online() { this.cup?.leave(); this.duel ||= new Versus(this); this.duel.open(); }
@@ -151,7 +161,7 @@ export class Training {
         const b = g.player.body; if (g.player.climb) g.player.letClimb();
         b.position.set(0, g.world.terrain.height(0, ROUND.from) + 0.6, ROUND.from); b.velocity.set(0, 0, 0);
         g.player.facing = Math.PI; g.cam.yaw = 0; g.cam.pitch = this.view.pitch; g.cam.dist = Math.max(g.cam.dist, this.view.dist);
-        this.hero.boost = null; this.hero.out = false; this.hero.slowT = 0; this.eye = null; this.leash = BOT.leash;
+        this.hero.boost = null; this.hero.out = false; this.hero.slowT = 0; this.eye = null; this.leash = this.room.leash;
         g.vitals.health = ROUND.heroHp;
         this.hero.landed = {}; this.hero.grew = 0; this.hero.breath = 1; this.hero.winded = false; this.hero.restT = 0;
         g.vitals.invulnerable = this.set.hurt === 'off';

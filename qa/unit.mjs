@@ -285,7 +285,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     const dives = T.ELEMENTS.flatMap(e => T.MOTIONS.flatMap(m => Object.values(T.MOVES[e][m]).filter(v => v.dive)));
     check(!odd.length && n === 508 - dives.length * 3 && dives.length > 0, `any place takes any move of its stroke, its own first, keeps it, and gives it back; a dive only from the air (${n}, ${js(odd.slice(0, 4))})`);
     const junk = S.tidy({ mix: 'lava', home: { tap: 'mud', up: 'water', down: 'fire' }, moves: { 'fire.tap.still': 'constructor', 'fire.tap.back': 'lob', 'x.y.z': 'split', 'earth.down.still': 'air', 'air.tap.air': 'needle', 'fire.up.still': 3 } });
-    check(js(junk) === js({ mix: 'all', home: { up: 'water' }, moves: { 'air.tap.air': 'needle' } }) && js(S.tidy(null)) === js(S.blank()) && S.moveAt(null, 'fire', 'tap', 'still').name === 'Fireball', `an old or broken save is what is left of it, and nothing worse (${js(junk)})`);
+    check(js(junk) === js({ name: '', mix: 'all', home: { up: 'water' }, moves: { 'air.tap.air': 'needle' } }) && js(S.tidy(null)) === js(S.blank()) && S.moveAt(null, 'fire', 'tap', 'still').name === 'Fireball', `an old or broken save is what is left of it, and nothing worse (${js(junk)})`);
     // Whose stroke is whose.
     const bad = [];
     for (const mix of T.MIXES) for (const m of ['tap', 'up', 'side', 'circle']) for (const e of mix === 'all' ? T.ELEMENTS : mix.split('+')) { const w = S.give(S.blank(mix), mix, m, e), h = S.homeOf(w, mix), els = mix === 'all' ? T.ELEMENTS : mix.split('+'); if (h[m] !== e || !els.every(q => Object.values(h).includes(q)) || Object.values(h).some(q => !els.includes(q))) bad.push([mix, m, e, h]); }
@@ -622,6 +622,63 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     check(quick === 'up' && tap === 'tap' && caught === 'grab,spark,lead,let,lead' && late === 'grab,spark,let,lead,spark,up', `a thumb that rests takes their shot, with no button (${[quick, tap, caught, late].join(' | ')})`);
 }
 
+// ---- movesets: as many as you like, by name, and quick to make (D-069) ---------------------------
+{
+    const T = await import('../src/data/training.js'), S = await import('../src/training/Sets.js'), js = JSON.stringify;
+    // One choice for a whole stroke, and back.
+    const bad = []; for (const e of T.ELEMENTS) for (const m of T.MOTIONS) { const w = S.whole(e, m); if (w.length < 5 || w.some(q => q.mv.dive || q.mv.sub)) bad.push([e, m, w.length]); for (const q of w) { const s = S.spread(S.blank(), e, m, q.key); if (S.only(s, e, m) !== q.mv || js(S.tidy(JSON.parse(js(s)))) !== js(s) || js(S.spread(s, e, m, null)) !== js(S.blank())) bad.push([e, m, q.key]); } }
+    check(!bad.length && S.only(S.blank(), 'fire', 'tap') === null, `one touch puts a move on a stroke however you stand, and one takes it off (${js(bad.slice(0, 3))})`);
+    // Ready made: each is what it says it is.
+    const jobs = (s, els) => { const n = { near: 0, far: 0, guard: 0 }; for (const e of els) for (const m of T.MOTIONS) for (const st of T.STANCES) n[S.role(S.moveAt(s, e, m, st))]++; return n; }, all = T.ELEMENTS, u = jobs(S.blank(), all), n = jobs(S.begin(S.blank(), 'near'), all), f = jobs(S.begin(S.blank(), 'far'), all), g = jobs(S.begin(S.blank(), 'guard'), all), lost = [];
+    for (const mix of T.MIXES) for (const k of Object.keys(S.STARTS)) { const s = S.begin(S.blank(mix, 'x'), k); if (js(S.tidy(JSON.parse(js(s)))) !== js(s) || s.name !== 'x' || s.mix !== mix) lost.push([mix, k]); }
+    check(!lost.length && n.near > u.near * 1.4 && f.far > u.far * 1.2 && g.guard > u.guard * 1.4 && !S.changed(S.begin(S.begin(S.blank(), 'near'), 'usual'), 'all'), `a set ready made is what it says: near ${u.near} to ${n.near}, far ${u.far} to ${f.far}, careful ${u.guard} to ${g.guard} (${js(lost.slice(0, 2))})`);
+    // Kept: what you made, by name, in the old three places or any other; and what never was is not.
+    const old = S.kept([{ mix: 'all', home: {}, moves: {} }, { mix: 'fire', home: {}, moves: {} }, { mix: 'all', home: {}, moves: { 'fire.tap.still': 'split' } }], 2), none = S.kept(undefined, undefined, 'air'), many = S.kept(Array.from({ length: 12 }, (_, i) => S.blank('all', `N${i}`)), 3), odd = S.kept('x', 7), on = S.kept([S.blank(), S.blank('all', 'B')], 0);
+    check(old.sets.length === 2 && old.slot === 1 && old.sets[1].moves['fire.tap.still'] === 'split' && none.sets[0].mix === 'air' && none.slot === 0 && many.sets.length === T.SETS.most && many.slot === 3 && odd.sets.length === 1 && on.sets.length === 2 && on.slot === 0, `the three sets you had are still yours, and the one you had on is on (${js([old.slot, old.sets.length, many.sets.length])})`);
+    check(S.calls('  <b>My  best\u202e\n set, ever </b>') === 'bMy best set,' && S.nameOf(S.blank(), 2) === 'Set 3' && S.fresh('Up close', [S.blank('all', 'Up close'), S.blank('all', 'Up close 2')]) === 'Up close 3' && S.fresh('ABCDEFGHIJKLMN', [S.blank('all', 'ABCDEFGHIJKLMN')]).length <= T.SETS.name, `a name is a few plain letters, and no two made for you are the same (${S.calls('  <b>My  best\u202e\n set, ever </b>')})`);
+}
+
+// ---- a battle of eight: its referee, its spring and its ring (D-068) -------------------------------
+{
+    const { Fray, FRAY, TWISTS, worth, standing, placeOf } = await import('../src/net/Fray.js'), { TWIST, GROUND, EDGE, SPRING, springAt, edgeAt } = await import('../src/data/battle.js'), { Record, battles } = await import('../src/training/Record.js'), { CUP } = await import('../src/net/Cup.js'), fs = await import('node:fs'), js = JSON.stringify, at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+    check(at('../src/net/Fray.js').replace('./Cup.js', './cup.js') === at('../server/src/fray.js'), 'the server\u2019s referee of a battle is the phone\u2019s');
+    check(js(Object.keys(TWIST)) === js(TWISTS), 'every twist the referee knows has its words, and the other way round');
+    let seed = 7; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, no = []; let rounds = 0, held = 0, big = 0;
+    for (let g = 0; g < 120; g++) {
+        const people = 1 + g % 8, S = []; let t = 1000; const c = new Fray((s, m) => { if (m.k) { S[s] = m; big = Math.max(big, js(m).length); } }, null, rand);
+        for (let p = 0; p < people; p++) { c.join('', t, `t${p}`); c.message(p, { k: 'pick', name: `P${p}`, ready: false }, t); }
+        c.message(0, { k: 'start', skill: 'normal', twist: 'open' }, t);
+        for (let r = 0; r < 3; r++) {
+            rounds++; let lead = -1; const t0 = t; t += 3500; let sum = 0;
+            while (S[0].phase === 'fight') {
+                t += 500 + rand() * 6000; const seat = Math.floor(rand() * 8), by = Math.floor(rand() * 8), was = S[0], left = c.left(t), up = t >= c.seats[seat].until, pts = by === seat ? 0 : worth(was, by, seat, left), fell = was.seats[seat].falls;
+                c.message(was.seats[seat].by, { k: 'down', n: was.n, seat, by: by === seat ? -1 : by, help: [] }, t); if (S[0].phase === 'fight' && up) { sum += pts; if (S[0].seats[seat].falls !== fell + 1) no.push('not counted'); } if (S[0].phase === 'fight' && S[0].seats.reduce((a, p) => a + p.score, 0) !== sum) no.push('sum');
+                if (left < 30 && lead < 0) lead = standing(S[0])[0]; if (S[0].phase === 'fight' && S[0].seats.some(p => p.by < 0 || !S[0].seats[p.by].here)) no.push('nobody runs one'); if (t - t0 > 2e5) { c.message(0, { k: 'here' }, t); if (S[0].phase === 'fight') { no.push('never ends'); break; } }
+            }
+            if (standing(S[0])[0] === lead) held++; const E = S[0]; if (E.offer.length !== 3 || E.offer.includes(E.twist) || !E.seats[E.picker].here || E.seats.some((p, i) => p.crown !== (placeOf(E, i) === 1)) || (people > 1 && E.picker === standing(E)[0])) no.push('end');
+            c.message(E.picker, { k: 'twist', twist: E.offer[1] }, t); for (let p = 0; p < people; p++) c.message(p, { k: 'pick', ready: true }, t); if (S[0].phase !== 'fight' || S[0].twist !== E.offer[1]) no.push('next');
+        }
+    }
+    check(!no.length && held < rounds * 0.75 && big < 2600, `${rounds} rounds for one to eight: every fall is worth the number over their head, one of who is here runs each of the computer's, whoever came last chooses, and who leads half a minute before the end wins ${held} (${big} letters at most; ${js([...new Set(no)])})`);
+    // What a fall is worth, step by step; and that it can't be had twice, by somebody else's word, or for nothing.
+    let S; const c = new Fray((s, m) => { if (s === 0) S = m; }, null, rand); c.join('', 1000, 'a'); c.message(0, { k: 'pick' }, 1000); c.message(0, { k: 'start', skill: 'easy', twist: 'open' }, 1000); const d = (seat, by, t, more = {}) => c.message(0, { k: 'down', n: S.n, seat, by, ...more }, t), sc = i => S.seats[i].score;
+    d(1, 0, 2000); const early = sc(0); d(1, 0, 5000); const one = sc(0); d(1, 0, 5100); const twice = sc(0); d(2, 0, 6000); d(3, 0, 7000); d(0, 4, 8000, { help: [5, 4, 0, 5, 99] }); const end = [sc(4), sc(5), S.seats[0].foe, S.seats[0].run_, S.seats[0].best]; d(4, 0, 12000); const even = [sc(0), S.log.at(-1).even, S.seats[0].foe]; d(0, 0, 16000); const self = [S.log.at(-1).by, S.seats[0].falls]; d(6, 0, 1000 + (FRAY.count + FRAY.secs - 20) * 1000); const late = sc(0) - even[0], wrong = c.message(0, { k: 'down', n: 9, seat: 7, by: 0 }, 99000);
+    check(early === 0 && one === 1 && twice === 1 && js(end) === js([4, 1, 4, 0, 3]) && js(even) === js([6, true, -1]) && js(self) === js([-1, 2]) && late === 2 && !wrong, `one each, more for a run, more for getting even, double at the end; never twice, and nothing for yourself (${js([early, one, twice, end, even, self, late])})`);
+    // In and out in the middle of it: a place of the computer's is theirs, and the computer's again after; kept and woken, it goes on.
+    let A, B; const e = new Fray((s, m) => { if (!m.k) return; if (s === 0) A = m; else B = m; }, null, rand); e.join('', 1000, 'a'); e.message(0, { k: 'pick', name: 'Ann' }, 1000); e.message(0, { k: 'start', skill: 'normal' }, 1000); e.message(0, { k: 'down', n: 1, seat: 5, by: 3 }, 9000);
+    const seat = e.join('', 10000, 'b'), before = [A.seats[seat].bot, A.seats[seat].auto, A.seats[seat].by]; e.message(seat, { k: 'pick', name: 'Bo', els: ['fire'] }, 10100); const inn = [A.seats[seat].auto, A.seats[seat].by === seat, A.seats[seat].els.join(), A.seats.filter(p => p.by === 0).length, A.seats.filter(p => p.by === seat).length], woke = new Fray((s, m) => { if (s === 0) A = m; }, JSON.parse(js(e.keep())), rand); woke.message(seat, { k: 'bye' }, 11000);
+    check(seat > 0 && js(before) === js([false, true, 0]) && inn[0] === false && inn[1] && inn[2] === 'fire' && inn[3] === 7 && inn[4] === 1 && A.seats[seat].bot && A.seats.every(p => p.by === 0) && A.phase === 'fight', `somebody can come into the middle of a round and go again; whoever runs the computer's goes on with them till it is over (${js([seat, before, inn])})`);
+    { const full = new Fray(() => {}, null, rand); for (let i = 0; i < 8; i++) full.join('', 1, `f${i}`); check(full.join('', 1, 'x') === -1 && full.people.length === 8, 'eight, and no more'); }
+    { let Q; const s = new Fray((i, m) => { if (m.k) Q = m; }, null, rand); s.join('', 1000, 'a'); s.join('', 1000, 'b'); s.message(0, { k: 'pick' }, 1000); s.message(1, { k: 'pick' }, 1000); s.message(0, { k: 'start', fill: false }, 1000); const two = Q.seats.filter(Boolean).length; s.message(0, { k: 'here' }, 13000); s.message(0, { k: 'claim' }, 13100); const quiet = Q.seats[1].auto && Q.seats[1].by === 0; s.message(1, { m: [[1, -1, 'q']] }, 14000); const load = [0, 1].map(i => { let Z; const q = new Fray((s, m) => { if (m.k) Z = m; }, null, rand); q.join('', 1, 'a'); q.join('', 1, 'b'); q.message(0, { k: 'pick' }, 1); q.message(1, { k: 'pick' }, 1); q.message(0, { k: 'start' }, 1); return Z.seats.filter(p => p.by === i).length; }); check(js(load) === '[4,4]' && two === 2 && quiet && !Q.seats[1].auto && Q.seats[1].by === 1, `the computer\u2019s are shared out evenly, or there are none; whoever goes quiet is played for till they speak again`); }
+    // The spring: on the floor, inside the ring, never twice running in one place, and never while the ring closes.
+    const on = []; for (let n = 1; n < 40; n++) { let last = null; for (let t = 0; t < FRAY.secs; t += 0.5) { const s = springAt(n, t, FRAY.secs - FRAY.last); if (!s) { continue; } if (Math.hypot(s.x, s.z) + SPRING.wide > GROUND.floor - 8 || t > FRAY.secs - FRAY.last) on.push('out'); if (last && last.i !== s.i && last.at === s.at) on.push('same'); last = s; } if (!last) on.push('none'); }
+    check(!on.length && springAt(1, 5, 150) === null && edgeAt(180, 30) === EDGE.r && edgeAt(0, 30) === EDGE.to && edgeAt(15, 30) < EDGE.r && edgeAt(100, 30, TWIST.narrow.ring) === 22 && EDGE.r < GROUND.ride + 4, `a spring is somewhere else each time, inside the ring; the ring closes in the last half minute (${js([...new Set(on)])})`);
+    // Your record of them.
+    let puts = 0; const R = new Record(null, { played: 0, won: 0 }, () => puts++); for (let i = 0; i < 60; i++) R.round({ place: i % 2 + 1, score: i, run: 3, foes: [{ name: 'Ann', got: 1, lost: 2, person: true }, { name: `Foe ${i}`, got: 1, lost: 0, person: false }, { name: '', got: 3, lost: 3, person: true }] });
+    const R2 = new Record(JSON.parse(js(R.save())), { played: 0, won: 0 }), junk = new Record({ battle: { played: 'x', won: -3 }, even: { '<b>': [1, 1], Ok: 'no', Bo: [2, 'x', 1] } }, { played: 0, won: 0 });
+    check(js(R2.even.Ann) === js([60, 120, 1]) && Object.keys(R2.even).length <= 40 && R2.owed[0].name === 'Ann' && R2.battle.played === 60 && R2.battle.won === 30 && R2.battle.best === 59 && battles(R2.battle) === '30 of 60 won \u00b7 best 59' && battles(undefined) === '' && js(junk.even) === js({ Bo: [2, 0, 1] }) && puts === 60, `how it stands between you and each of them is kept, people before the computer's (${js([R2.owed[0], battles(R2.battle), junk.even])})`);
+}
+
 // ---- nothing left out of CI: every browser probe is in a group (.github/workflows/ci.yml), and of a split one, every part
 {
     const fs = await import('node:fs'), at = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -629,7 +686,7 @@ const check = (ok, msg) => (ok ? pass : fail).push(msg);
     const parts = n => runs.filter(r => r.startsWith(n + ':')).flatMap(r => r.slice(n.length + 1).split(','));
     const NOT = ['playthrough', 'bench', 'thin', 'gallerysheet', 'modelsheet'];            // the long one (by hand), and what is no probe
     const probes = fs.readdirSync(new URL('.', import.meta.url)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).filter(f => !NOT.includes(f));
-    const want = { training: Array.from({ length: Math.max(...[...at('training.js').matchAll(/if \(want\((\d+)\)/g)].map(m => +m[1])) }, (_, i) => String(i + 1)), ...Object.fromEntries(['tourney', 'couch', 'pad'].map(n => [n, [...new Set([...at(`${n}.js`).matchAll(/if \(want\('(\w+)'\)/g)].map(m => m[1]))]])), stories: at('stories.js').match(/const ALL = \[(.+?)\]/)[1].replace(/[' ]/g, '').split(',') };
+    const want = { training: Array.from({ length: Math.max(...[...at('training.js').matchAll(/if \(want\((\d+)\)/g)].map(m => +m[1])) }, (_, i) => String(i + 1)), ...Object.fromEntries(['tourney', 'couch', 'pad', 'fray'].map(n => [n, [...new Set([...at(`${n}.js`).matchAll(/if \(want\('(\w+)'\)/g)].map(m => m[1]))]])), stories: at('stories.js').match(/const ALL = \[(.+?)\]/)[1].replace(/[' ]/g, '').split(',') };
     const missing = probes.filter(p => !runs.some(r => r.split(':')[0] === p));
     for (const [p, all] of Object.entries(want)) if (!runs.includes(p)) missing.push(...all.filter(x => !parts(p).includes(x)).map(x => `${p}:${x}`));
     for (const r of new Set(parts('world').map(x => +x.split('/')[1]))) for (let i = 1; i <= r; i++) if (!parts('world').includes(`${i}/${r}`)) missing.push(`world:${i}/${r}`);

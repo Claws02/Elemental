@@ -29,6 +29,7 @@
 //     w  move id, power, ax, az, bx, bz                   one more step of the wall or ice I draw (Drawn.js)
 //     S  which, dx, dz                                    a standing stone comes down, that way (Topple.js)
 //     b  x, y, on                                         where my thumb leads what I sent
+//     B  x, z                                            I am back, there (Battle.js)
 //     G  el, power, x, z, fx, fz  ·  P  x, z  ·  E  x, z  ·  X  mine, yours     → a great move (Great.js): begun · where it is · let go (or lost) · how two of them met
 // ============================================================
 import { THREE } from '../engine/lib.js';
@@ -87,7 +88,7 @@ export class Rival extends CreatureFighter {
     place(out) {
         const P = this.path;
         if (!P.length) return null;
-        const t = now() - this.lag - NET.behind;
+        const t = now() - this.lag - (this.behind ?? NET.behind);
         let i = P.length - 1;
         while (i > 0 && P[i].t > t) i--;
         const a = P[i], b = P[i + 1];
@@ -171,7 +172,7 @@ export class Wire {
                 if (f.casting) m._release(f);                                   // the last one's wind-up was all but over
                 f.rush = null; m.rides.off(f, 'lost');
                 const dir = x[4] || x[5] ? new THREE.Vector3(num(x[4], 1), 0, num(x[5], 1)).normalize() : null;
-                m.cast(f, mv, to, { dir, way: x[6] === -1 ? -1 : 1, swing: x.length > 7 ? clean({ w: x[7], s: x[8], l: x[9] }) : null, bend: f.bend = { x: 0, y: 0, on: !!f.led }, wind: Math.max(0, Math.min(1, num(x[3])) - NET.behind / 2) });
+                m.cast(f, mv, to, { dir, way: x[6] === -1 ? -1 : 1, swing: x.length > 7 ? clean({ w: x[7], s: x[8], l: x[9] }) : null, bend: f.bend = { x: 0, y: 0, on: !!f.led }, wind: Math.max(0, Math.min(1, num(x[3])) - (f.behind ?? NET.behind) / 2) });
                 break;
             }
             case 'o': if (!Object.hasOwn(HOLDS, x[1]) || !to.alive) return; this._drop(f); f.power = Math.max(0.5, Math.min(3, num(x[2]) || 1)); f.holding = m.hold(f, HOLDS[x[1]], x[1], to, f.bend = { x: 0, y: 0, on: !!f.led }); break;

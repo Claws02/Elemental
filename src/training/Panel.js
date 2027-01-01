@@ -46,6 +46,7 @@ export class Panel {
             <button class="tr-side tr-you" type="button"></button>
             <button class="tr-side tr-them" type="button"></button>
             <div class="tr-mineboosts"></div>
+            <button class="tr-untry" type="button">Back to my moves</button>
             <button class="tr-gear" type="button" aria-label="Pause and options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
             <button class="tr-great" type="button"><svg class="full" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/><path d="M30 0v5M55.98 45l-4.33-2.5M4.02 45l4.33-2.5"/></svg><span></span></button>
             <button class="tr-lock" type="button" aria-label="Next enemy. Hold to turn targeting on or off"><svg class="breath" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27.5" pathLength="100"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path class="no" d="M4 4l16 16"/></svg></button>`;
@@ -77,8 +78,8 @@ export class Panel {
         if (!field) {
             this.setup = new Setup(t, root);
             // On the way up, and only if the finger stayed: a stroke that starts on one is still not a tap on it.
-            for (const [b, fn] of [['.tr-you', () => this.setup.match()], ['.tr-them', () => this.setup.match()], ['.tr-gear', () => this.setup.options()]]) { $(b).onpointerdown = e => e.stopPropagation(); $(b).onclick = e => { e.stopPropagation(); fn(); }; }
-        } else for (const b of root.querySelectorAll('.tr-side, .tr-gear, .tr-coach')) b.style.display = 'none';
+            for (const [b, fn] of [['.tr-untry', () => this.setup.moves()], ['.tr-you', () => this.setup.match()], ['.tr-them', () => this.setup.match()], ['.tr-gear', () => this.setup.options()]]) { $(b).onpointerdown = e => e.stopPropagation(); $(b).onclick = e => { e.stopPropagation(); fn(); }; }
+        } else for (const b of root.querySelectorAll('.tr-side, .tr-gear, .tr-coach, .tr-untry')) b.style.display = 'none';
         $('.tr-coach button').onpointerdown = e => { e.preventDefault(); e.stopPropagation(); t.coach?.skip(); };
         this.acc = 0;
     }
@@ -94,6 +95,8 @@ export class Panel {
         clearTimeout(this.sayT);
         this.sayT = setTimeout(() => s.classList.remove('on'), secs * 1000);
     }
+    /** Trying a set of your own: the way back to it. */
+    trying(on) { this.$('.tr-untry').classList.toggle('on', on); if (on) this.hint('Your moves, on three who never hit back.'); }
     /** You have grown stronger. */
     grown(rank) { this.hint(`Stronger: ${PIPS[rank]}. Everything you do hits harder and reaches wider until the round ends.`); }
     /** Something done well has opened something deeper. */

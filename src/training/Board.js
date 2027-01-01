@@ -43,21 +43,24 @@ const OFF = {
 };
 const GONE = {
     down: OFF.down, none: 'There is no room with that code. Rooms close after 40 minutes.', full: 'That tournament is full, or has begun already.', version: 'One of you has an older version of the game: reload the page.',
-    time: 'The room has been open for 40 minutes, and closed. Make another.', elsewhere: 'You joined from somewhere else.', cut: 'The line was closed: something went wrong with it.', kind: 'That is the code of a duel, not of a tournament. Join it from Online Duel.',
+    time: 'The room has been open for 40 minutes, and closed. Make another.', elsewhere: 'You joined from somewhere else.', cut: 'The line was closed: something went wrong with it.', kind: 'That code is for another kind of fight: a duel, a tournament or a battle. Ask your friend which.',
 };
 const STEPS = ['Duel 1', 'Duel 2', 'Last chance', 'Final'];
 
 export class Board {
     constructor(T) {
         this.T = T; this.ui = {}; this.view = null; this.away = false;
-        this.root = el('div', 'hud-menu tr-match tr-cup'); this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-label', 'Tournament');
+        this.root = el('div', 'hud-menu tr-match tr-cup'); this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-label', this.what.title);
         this.root.innerHTML = '<div class="panel"></div>'; this.box = this.root.firstElementChild;
         this.root.onpointerdown = e => e.stopPropagation();
         this.said = el('div', 'tr-line'); this.said.setAttribute('role', 'status');
         document.getElementById('hud').append(this.root, this.said);
-        const Q = new URLSearchParams(location.search); this.linked = Q.has('cup');
-        this.asked = Q.get('cup')?.toUpperCase() || ''; if (!FRIENDS || !NET.code.test(this.asked)) this.asked = '';
+        const Q = new URLSearchParams(location.search); this.linked = Q.has(this.kind);
+        this.asked = Q.get(this.kind)?.toUpperCase() || ''; if (!FRIENDS || !NET.code.test(this.asked)) this.asked = '';
     }
+    /** What its rooms are called on the server, and in words (BattleBoard.js has its own). */
+    get kind() { return 'cup'; }
+    get what() { return { title: 'Tournament', old: OFF.old, full: GONE.full, says: `Up to ${CUP.seats} of you. The computer fills the places nobody takes, and friends are kept apart while the draw allows it.` }; }
     get shown() { return !!this.view; }
     show(view, why = '') {
         const was = this.view; this.view = view; this.why = why; if (!view) return this.hide();
@@ -109,6 +112,7 @@ export class Board {
     _yours() {
         const A = this.T.a, set = A.sets[A.slot], n = changed(set, set.mix), box = el('section', 'tr-group tr-yours'), h = el('h3', '', 'You fight with'), again = () => this.draw();
         const pick = m => { A.sets[A.slot] = { ...A.sets[A.slot], mix: m }; A.set.element = m; A.last = null; A.keep(); A.panel.refresh(); this.T.stir(); again(); };
+        h.append(setsRow(A, { btn, press }, () => { this.ui = {}; this.draw(); }, true));
         box.append(h, elementPicker(set.mix, pick, { ui: this.ui, redraw: again, home: homeOf(set, set.mix), last: [btn(n ? `My moves (${n})` : 'My moves', '', () => this._go('moves'), 'tr-own'), btn('My look', '', () => this._go('dress'), 'tr-own')] }));
         return box;
     }
@@ -183,20 +187,20 @@ export class Board {
     }
     _friends() {
         const T = this.T, C = T.a.cups, back = btn('Back', '', () => this.show('home'), 'tr-quiet'), head = this._head('With friends');
-        if (!this.state) { if (!this.looking) { this.looking = true; status(true).then(s => { this.looking = false; this.state = s; if (this.view === 'friends') this.draw(); }); } return [head, note('Looking for the server…'), this._foot(back)]; }
-        if (this.state !== 'open') { const s = this.state; this.state = null; return [head, el('p', 'tr-rule', OFF[s] || OFF.down), this._foot(back, s === 'down' && btn('Try again', '', () => this.draw(), 'primary'))]; }
+        if (!this.state) { if (!this.looking) { this.looking = true; status(this.kind).then(s => { this.looking = false; this.state = s; if (this.view === 'friends') this.draw(); }); } return [head, note('Looking for the server…'), this._foot(back)]; }
+        if (this.state !== 'open') { const s = this.state; this.state = null; return [head, el('p', 'tr-rule', s === 'old' ? this.what.old : OFF[s] || OFF.down), this._foot(back, s === 'down' && btn('Try again', '', () => this.draw(), 'primary'))]; }
         const name = Object.assign(el('input', 'code tr-name'), { maxLength: CUP.name, placeholder: 'Your name', value: C.name, autocomplete: 'off', spellcheck: false }); name.setAttribute('aria-label', 'Your name'); name.onkeydown = e => e.stopPropagation();
         name.oninput = () => { C.name = named(name.value); T.a.keep(); };
         const code = Object.assign(el('input', 'code'), { maxLength: 5, placeholder: 'CODE', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }), why = note(''); code.setAttribute('aria-label', 'Your friend\u2019s code');
         const go = btn('Join', '', () => { if (NET.code.test(code.value)) { Biz.mark('join'); T.join(code.value); } else why.textContent = 'Five letters and numbers, without vowels, 0, 1 or L.'; });
         code.oninput = () => { code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); }; code.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go.click(); };
-        const was = seat('cup'), make = btn('Make a room', '', async () => { make.disabled = true; try { const c = await newRoom('cup'); Biz.mark('room'); if (this.view === 'friends') T.join(c); } catch (e) { this.state = e.message; this.draw(); } }, 'primary');
+        const was = seat(this.kind), make = btn('Make a room', '', async () => { make.disabled = true; try { const c = await newRoom(this.kind); Biz.mark('room'); if (this.view === 'friends') T.join(c); } catch (e) { this.state = e.message; this.draw(); } }, 'primary');
         const left = el('section', 'tr-group'), right = el('section', 'tr-group'); left.append(el('h3', '', 'You'), name, make); right.append(el('h3', '', 'A friend\u2019s code'), code, go, why);
         const two = el('div', 'tr-two'); two.append(left, right);
-        return [head, el('p', 'tr-rule', `Up to ${CUP.seats} of you. The computer fills the places nobody takes, and friends are kept apart while the draw allows it.`), was && btn(`Back into ${was.code}`, 'the room you were in', () => T.join(was.code), 'primary'), two, this._foot(back)];
+        return [head, el('p', 'tr-rule', this.what.says), was && btn(`Back into ${was.code}`, 'the room you were in', () => T.join(was.code), 'primary'), two, this._foot(back)];
     }
     _joining() { return [this._head('With friends'), note('Going in…'), this._foot(btn('Back', '', () => this.T.leave(), 'tr-quiet'))]; }
-    _gone() { return [this._head('With friends'), el('p', 'tr-rule', GONE[this.why] || GONE.down), this._foot(btn('Back', '', () => this.show('home'), 'tr-quiet'), btn('Try again', '', () => { this.state = null; this.show('friends'); }, 'primary'))]; }
+    _gone() { return [this._head('With friends'), el('p', 'tr-rule', this.why === 'full' ? this.what.full : GONE[this.why] || GONE.down), this._foot(btn('Back', '', () => this.show('home'), 'tr-quiet'), btn('Try again', '', () => { this.state = null; this.show('friends'); }, 'primary'))]; }
     _lobby(S, T) {
         const link = invite('cup', T.code), places = el('div', 'tr-places'), host = S.host === S.you, n = S.seats.filter(Boolean).length;
         for (const [i, p] of S.seats.entries()) { const d = el('div', `tr-place${p ? '' : ' free'}${i === S.you ? ' you' : ''}`); d.append(el('b', '', p ? i === S.you ? named(p.name) ? `${named(p.name)} (you)` : 'You' : named(p.name) || `Player ${i + 1}` : 'the computer')); places.append(d); }

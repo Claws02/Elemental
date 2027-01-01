@@ -107,7 +107,7 @@ export class Rides {
         }
     }
     _go(f, r, dt) {
-        const R = RIDES[r.el], b = f.body, p = b.position, feet = f.height, S = r.steer, c = this.m.arena.centre || { x: 0, z: 0 };
+        const R = RIDES[r.el], b = f.body, p = b.position, feet = f.height, S = r.steer, room = this.m.arena.room?.ride ?? RIDE.leash, c = this.m.arena.centre || { x: 0, z: 0 };
         if (dt <= 0) return;
         // Stopped by something solid: the speed is lost, not saved up.
         if (r.was) { const v = Math.hypot(p.x - r.was.x, p.z - r.was.z) / dt; r.real += (v - r.real) * (1 - Math.exp(-10 * dt)); if (r.t > 0.4 && r.real < Math.hypot(r.v.x, r.v.z) * 0.35) { const k = Math.exp(-8 * dt); r.v.x *= k; r.v.z *= k; } }
@@ -118,7 +118,7 @@ export class Rides {
         r.v.x += (S.x * top - r.v.x) * k; r.v.z += (S.z * top - r.v.z) * k;
         // The ring's edge leans them back in.
         const ox = p.x - c.x, oz = p.z - c.z, o = Math.hypot(ox, oz), away = (r.v.x * ox + r.v.z * oz) / (o || 1);
-        if (o > RIDE.leash && away > 0) { const q = Math.min(1, (o - RIDE.leash) / 3) * away; r.v.x -= ox / o * q; r.v.z -= oz / o * q; }
+        if (o > room && away > 0) { const q = Math.min(1, (o - room) / 3) * away; r.v.x -= ox / o * q; r.v.z -= oz / o * q; }
         if (f.shove) { r.v.x = f.shove.x; r.v.z = f.shove.z; if ((f.shove.t -= dt) <= 0) f.shove = null; }
         // Up and down.
         if (r.el === 'air') {

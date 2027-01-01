@@ -17,7 +17,7 @@ import { elementFor, elementsOf, homes, mixOf } from './Motions.js';
 import { colour, el, glyph, MOTION_NAME, nameOf } from './Draw.js';
 import { changed, moveAt } from './Sets.js';
 import { MyLook } from './MyLook.js';
-import { MySet } from './MySet.js';
+import { MySet, setsRow } from './MySet.js';
 
 export const btn = (text, sub, fn, cls = '') => { const b = el('button', cls, text); b.type = 'button'; if (sub) b.append(el('small', '', sub)); b.onclick = e => { e.stopPropagation(); fn(b); }; return b; };
 export const press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); return b; };
@@ -62,7 +62,7 @@ export class Setup {
         [this.matchEl, this.mineEl, this.lookEl, this.menuEl] = this.root.children;
         // Opened from the online lobby (`after`), they go back there.
         const back = () => this.after ? this.close() : this.match();
-        this.mine = new MySet(t, this.mineEl.firstElementChild, { btn, press, back });
+        this.mine = new MySet(t, this.mineEl.firstElementChild, { btn, press, elementPicker, back });
         this.look = new MyLook(t, this.lookEl.firstElementChild, { btn, press, back });
         for (const m of this.root.children) m.onpointerdown = e => { e.stopPropagation(); if (e.target === m) this.close(); };
         // Escape: out of whatever is open, or into the options. (Before the story's own menu hears of it.)
@@ -76,11 +76,12 @@ export class Setup {
     // ---- the match ------------------------------------------------------------------------------------------
 
     /** Online there is nothing here to change: the options instead. */
-    match() { if (this.t.live || this.t.met) return this.options(); this.after = null; this._match(); this._show(this.matchEl); }
+    match() { if (this.t.live || this.t.met) return this.options(); if (this.t.trial) return this.moves(); this.after = null; this._match(); this._show(this.matchEl); }
     _match() {
         const t = this.t, S = t.set, O = OPPONENTS[S.opponent], again = () => this._match(), then = (k, v) => { t.choose(k, v); again(); };
         const side = (name, sub, body) => { const s = el('section', 'tr-half'), h = el('h3', '', name); h.append(el('small', '', sub)); s.append(h, body); return s; };
         const yours = changed(t.sets[t.slot], S.element), mine = elementsOf(S.element), same = press(btn('Same as you', '', () => { this.ui.them.mixing = false; then('theirs', 'same'); }), !!O.wielders && S.theirs === 'same');
+        const mySets = t.sets.length > 1 ? setsRow(t, { btn, press }, () => { this.ui.you = {}; again(); }) : null;
         const you = side('You', mine.length === 1 ? `every stroke is ${ELEMENT[mine[0]].name}` : 'the stroke picks the element',
             elementPicker(S.element, m => then('element', m), { ui: this.ui.you, redraw: again, home: t.home, last: [btn(yours ? `My moves (${yours})` : 'My moves', '', () => this.moves(), 'tr-own'), btn('My look', '', () => this.dress(), 'tr-own')] }));
         // Whoever has no elements of their own: an element chosen here is a duel with somebody who has it.
@@ -98,12 +99,13 @@ export class Setup {
             const l = el('label', '', 'Start at'); l.append(at); foot.append(l);
         } else if (!O.passive) { const row = el('div', 'seg'); for (const k of ['easy', 'normal', 'hard']) row.append(press(btn(SKILL[k].name, '', () => then('skill', k)), S.skill === k)); foot.append(row); }
         foot.append(go);
+        if (mySets) you.firstChild.after(mySets);
         const mid = el('section', 'tr-against'), h = el('h3', '', 'Against'); h.append(el('small', '', O.sub)); const top = el('div', 'tr-againsthead'); top.append(h, cup); mid.append(top, who);
         this.matchEl.firstElementChild.replaceChildren(you, them, mid, foot);
     }
 
     /** Your own moves on your strokes. (Not in the middle of an online duel: the other side is fighting.) */
-    moves(after = null) { if (this.t.live) return; this.after = after; this.mine.draw(); this._show(this.mineEl); }
+    moves(after = this.t.g.mine && this.t.g.quit && !this.t.met ? () => this.t.g.quit() : null) { if (this.t.live) return; if (this.t.trial) this.t.trying(false); this.after = after; this.mine.draw(); this._show(this.mineEl); }
     /** Your own fighter. `after`: what to do when they are done, if not back to the match. */
     dress(after = null) { if (this.t.live) return; this.after = after; this._show(this.lookEl); this.look.open(); }
 
@@ -113,7 +115,7 @@ export class Setup {
     _options() {
         const t = this.t, S = t.set, live = t.live, cup = !!t.cup?.S, hud = t.g.hud, box = this.menuEl.firstElementChild, items = box.lastElementChild, at = box.scrollTop;
         const flip = (key, name, sub) => { const b = btn(name, sub, () => { t.choose(key, S[key] === 'on' ? 'off' : 'on'); this._options(); }, 'tr-switch'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(S[key] === 'on')); return b; };
-        box.firstElementChild.textContent = this.page === 'moves' ? 'Moves' : cup ? t.cup.climbing ? 'The Climb' : 'Tournament' : live ? 'Online duel' : 'Paused';
+        box.firstElementChild.textContent = this.page === 'moves' ? 'Moves' : cup ? t.cup.game.name : live ? 'Online duel' : 'Paused';
         if (this.page === 'moves') items.replaceChildren(btn('Back', '', () => { this.page = ''; this._options(); box.scrollTop = 0; }), ...(live || cup ? [] : [btn('Change my moves', '', () => this.moves(), 'primary')]), this._moves(), label('What you have learned'), this._learned(), note(this._tally()));
         else {
             const power = el('div', 'seg four');
@@ -130,7 +132,7 @@ export class Setup {
                 ...(live || cup ? [] : [flip('hurt', 'I can be hurt', ''), flip('lock', 'Lock on to enemies', 'off: the story\u2019s own controls'), label('How strong moves get'), power]),
                 label('The rest'),
                 ...(live ? [] : [btn('Sound and graphics', '', () => { this.close(); hud.menuOpen(); })]),
-                ...(cup ? [btn(t.cup.climbing ? 'Leave the climb' : 'Leave the tournament', live ? 'the computer takes your place' : t.cup.climbing ? 'it waits for you on this floor' : 'and start another whenever you like', () => { this.close(); t.cup.leave(); })] : live ? [btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); })] : hud.quit ? [btn('Leave the arena', 'back to the title', () => { this.close(); hud.quit(); })] : []));
+                ...(cup ? [btn(t.cup.climbing ? 'Leave the climb' : t.g.battle ? 'Leave the battle' : 'Leave the tournament', live ? 'the computer takes your place' : t.cup.climbing ? 'it waits for you on this floor' : 'and start another whenever you like', () => { this.close(); t.cup.leave(); })] : live ? [btn('Leave the duel', 'the other wins it', () => { this.close(); t.versus.leave(); })] : hud.quit ? [btn('Leave the arena', 'back to the title', () => { this.close(); hud.quit(); })] : []));
         }
         box.scrollTop = at;
     }

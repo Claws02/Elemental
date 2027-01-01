@@ -313,7 +313,7 @@ export function startGame({ canvas, hudEl, data, onLink = null, session = null, 
     const cull = dt => {
         if ((cullT -= dt) > 0) return;
         cullT = 0.3;
-        Physics.park(heart(), 50);          // static bodies far from the hero leave the physics world
+        Physics.park(heart(), lab?.room?.park || 50);          // static bodies far from the hero leave the physics world
         if (!world.terrain) return;
         const c = lab?.heart || camera.position;
         for (const inst of world.objects.values()) {

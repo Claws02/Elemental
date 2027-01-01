@@ -19,6 +19,7 @@ import { bodyMaterial, inlay, wind } from '../engine/Kit.js';
 import { quality } from '../engine/Renderer.js';
 import { Ground } from '../world/Ground.js';
 import { STAGE } from '../data/training.js';
+import { GROUND } from '../data/battle.js';
 
 const _v = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _c = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
 const hash = i => { const s = Math.sin(i * 91.7 + 4.1) * 43758.5453; return s - Math.floor(s); };
@@ -48,16 +49,17 @@ function _bowl() {
 export class Stage {
     constructor(arena) {
         this.arena = arena; this.g = arena.g;
+        const big = !!this.g.battle, G = big ? GROUND.gates : STAGE.gates, N = big ? G.n : 8, floor = big ? GROUND.floor : STAGE.floor, B = big ? GROUND.bowls : { n: 8, r: STAGE.bowls };
         this.root = new THREE.Group(); this.g.scene.add(this.root);
         this.entries = []; this.fires = []; this.t = 0; this.pulses = [];
         this.was = Renderer.setMood.current; Renderer.setMood('arena');
-        inlay.uRing.value.set(0, 0, STAGE.floor, 1); this.plate = this.g.elementFx.plates.mat.color.getHex(); this.g.elementFx.plates.mat.color.setHex(0x57504a);
+        inlay.uRing.value.set(0, 0, floor, 1); this.plate = this.g.elementFx.plates.mat.color.getHex(); this.g.elementFx.plates.mat.color.setHex(0x57504a);
         this.posts = [];                                       // every stone that stands: { x, y, z, h, n: which instance, m: how it stood, entry, lintel, blocks } (Topple.js)
-        const stones = [], bowls = [], R = STAGE.gates.r, H = STAGE.gates.h;
-        for (let i = 0; i < 8; i++) {
-            const a = (i + 0.5) / 8 * 6.283, c = Math.cos(a), s = Math.sin(a), broken = STAGE.gates.broken[i], pair = [];
+        const stones = [], bowls = [], R = G.r, H = G.h;
+        for (let i = 0; i < N; i++) {
+            const a = (i + 0.5) / N * 6.283, c = Math.cos(a), s = Math.sin(a), broken = G.broken[i], pair = [];
             for (const u of [-1, 1]) {
-                const x = c * R - s * u * STAGE.gates.gap, z = s * R + c * u * STAGE.gates.gap, y = Ground.height(x, z) - 0.4, n = hash(i * 2 + u), h = (broken === u ? 0.36 + n * 0.2 : 1) * H + 0.4;
+                const x = c * R - s * u * G.gap, z = s * R + c * u * G.gap, y = Ground.height(x, z) - 0.4, n = hash(i * 2 + u), h = (broken === u ? 0.36 + n * 0.2 : 1) * H + 0.4;
                 _q.setFromEuler(_e.set((n - 0.5) * 0.05, -a + (n - 0.5) * 0.14, (hash(i + u * 9) - 0.5) * 0.05));
                 stones.push(_m.compose(_v.set(x, y, z), _q, _s.set(1.35, h, 2.15)).clone());
                 const body = new CANNON.Body({ mass: 0, position: new CANNON.Vec3(x, y + h / 2, z) });
@@ -67,10 +69,19 @@ export class Stage {
                 if (broken === u) stones.push(_m.compose(_v.set(x + c * 1.7, y + 0.95, z + s * 1.7), _q.setFromEuler(_e.set(0, -a + 0.5, 1.5)), _s.set(1.2, H * 0.5, 1.9)).clone());
             }
             // Across the top.
-            if (!broken) { const y = Ground.height(c * R, s * R) + H - 0.55; stones.push(_m.compose(_v.set(c * R + s * (STAGE.gates.gap + 1.7), y + 0.62, s * R - c * (STAGE.gates.gap + 1.7)), _q.setFromEuler(_e.set(Math.PI / 2, 0, a, 'YXZ')), _s.set(1.5, (STAGE.gates.gap + 1.7) * 2, 1.25)).clone()); const top = { x: c * R, y, z: s * R, t: { x: -s, z: c }, n: stones.length - 1, m: stones.at(-1).clone(), down: false }; for (const p of pair) p.lintel = top; }
-            const b = i / 8 * 6.283 + 0.13, x = Math.cos(b) * STAGE.bowls, z = Math.sin(b) * STAGE.bowls, y = Ground.height(x, z);
+            if (!broken) { const y = Ground.height(c * R, s * R) + H - 0.55; stones.push(_m.compose(_v.set(c * R + s * (G.gap + 1.7), y + 0.62, s * R - c * (G.gap + 1.7)), _q.setFromEuler(_e.set(Math.PI / 2, 0, a, 'YXZ')), _s.set(1.5, (G.gap + 1.7) * 2, 1.25)).clone()); const top = { x: c * R, y, z: s * R, t: { x: -s, z: c }, n: stones.length - 1, m: stones.at(-1).clone(), down: false }; for (const p of pair) p.lintel = top; }
+        }
+        for (let i = 0; i < B.n; i++) {
+            const b = i / B.n * 6.283 + 0.13, x = Math.cos(b) * B.r, z = Math.sin(b) * B.r, y = Ground.height(x, z);
             bowls.push(_m.compose(_v.set(x, y - 0.02, z), _q.identity(), _s.set(1.15, 1.15, 1.15)).clone()); this.fires.push({ x, y: y + 1.45, z, s: hash(i + 40) });
             const post = new CANNON.Body({ mass: 0, position: new CANNON.Vec3(x, y + 0.75, z) }); post.addShape(new CANNON.Box(new CANNON.Vec3(0.4, 0.75, 0.4))); this.entries.push(Physics.add({ body: post, tier: Physics.TIER.STATIC, id: `Bowl_${i}` }));
+        }
+        // In the battle's ring, some that stand alone inside: to fight round, and to bring down.
+        for (let i = 0; big && i < GROUND.stones.n; i++) {
+            const Q = GROUND.stones, a = (i + 0.2) / Q.n * 6.283, x = Math.cos(a) * Q.r, z = Math.sin(a) * Q.r, y = Ground.height(x, z) - 0.4, h = Q.h * (0.86 + 0.28 * hash(i * 5 + 2)) + 0.4, turn = -a + 0.6 * hash(i);
+            _q.setFromEuler(_e.set(0.03, turn, (hash(i * 3) - 0.5) * 0.06)); stones.push(_m.compose(_v.set(x, y, z), _q, _s.set(1.35, h, 2.15)).clone());
+            const body = new CANNON.Body({ mass: 0, position: new CANNON.Vec3(x, y + h / 2, z) }); body.addShape(new CANNON.Box(new CANNON.Vec3(0.66, h / 2, 1.05))); body.quaternion.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), turn);
+            this.entries.push(Physics.add({ body, tier: Physics.TIER.STATIC, id: `Stone_${i}` })); this.posts.push({ x, y: y + 0.4, z, h: h - 0.4, n: stones.length - 1, m: stones.at(-1).clone(), entry: this.entries.at(-1), lintel: null, down: false });
         }
         // Room for what a fallen one breaks into.
         for (const p of this.posts) { p.blocks = stones.length; for (let j = 0; j < 4; j++) stones.push(new THREE.Matrix4().makeScale(0, 0, 0)); }

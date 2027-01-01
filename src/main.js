@@ -3,7 +3,7 @@
 // between scenes
 // ============================================================
 //
-//   title        a live scene (ui/TitleScene.js) behind: Continue (the newest save) or Begin Journey · Arena (Tournament,
+//   title        a live scene (ui/TitleScene.js) behind: Continue (the newest save) or Begin Journey · Arena (Battle, Tournament,
 //                Online Duel, Training: nothing saved) · Two Players; small under them: Saved games · Controls (ui/Guide.js) · Privacy
 //   play(scene)  fetch scenes/<id>.json and start it (src/Game.js)
 //   dying        back to the last checkpoint: the session drops what happened
@@ -23,7 +23,8 @@ import { startGame } from './Game.js';
 import { Session, readSlot, listSlots, deleteSlot, blankSave, newGamePlus } from './core/SaveGame.js';
 import { FIGHTER, USUAL, fighter, fighterLook } from './data/looks.js';
 import { Purse } from './training/Purse.js';
-import { summary } from './training/Record.js';
+import { battles, summary } from './training/Record.js';
+import { kept, nameOf } from './training/Sets.js';
 import { NAMES } from './data/world.js';
 import { restore } from './core/Keep.js';
 import { listen } from './core/Faults.js';
@@ -62,7 +63,7 @@ const nextCanvas = () => { const c = used ? freshCanvas() : document.getElementB
 async function play(id, opts = {}) {
     const data = await loadScene(id);
     // The Training Arena brings its own controls on top of the game's (src/training/); no other scene loads them.
-    if (id === 'training') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose, cup: !!opts.cup, couch: !!opts.couch })) }; }
+    if (id === 'training' || id === 'battle') { const { training } = await import('./training/Training.js'); opts = { ...opts, lab: g => training(Object.assign(g, { online: !!opts.online, choose: !!opts.choose, cup: !!opts.cup, couch: !!opts.couch, mine: !!opts.moves, battle: id === 'battle' })) }; }
     // A chapter with something to fight has the arena's moves in its fights (src/training/Field.js).
     else if (data.settings?.profile === 'story' && data.objects.some(o => o.type === 'creature')) { const { field } = await import('./training/Field.js'); opts = { ...opts, lab: field }; }
     if (game) { game.stop(); game = null; }
@@ -82,7 +83,7 @@ async function play(id, opts = {}) {
             });
         },
         // Return to Title (the pause menu). A test scene (?scene=) has no title to go back to; somebody sent a duel's link has never seen it.
-        onQuit: titled ? () => { if (game) { game.stop(); game = null; } title(); } : id === 'training' ? () => { location.href = location.pathname; } : null,
+        onQuit: titled ? () => { if (game) { game.stop(); game = null; } title(); } : id === 'training' || id === 'battle' ? () => { location.href = location.pathname; } : null,
     });
     // QA handle: the tests drive the game through this, never through private state.
     window.__EL = { ...game.api, mode: id, restart: backToCheckpoint };
@@ -106,6 +107,8 @@ function fail(e) {
 let titled = false;            // this page began at the title
 /** Your fighter in the arena, if you have made one (training/MyLook.js). */
 const arenaSaved = () => { try { return JSON.parse(localStorage.getItem('elemental.training')); } catch (e) { return null; } }, arenaLook = () => arenaSaved()?.look || null;
+/** The moveset you have on in the arena, for the title, if it has anything of yours in it. */
+const moveset = () => { const t = arenaSaved(), q = kept(t?.sets, t?.slot), s = q.sets[q.slot]; return q.sets.length > 1 || s.name || Object.keys(s.moves).length ? `${nameOf(s, q.slot)} is on, of ${q.sets.length}` : ''; };
 /** Who stands on the title: whoever you last played, or your fighter. */
 function lastLook() {
     const s = listSlots().filter(s => !s.empty).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''))[0];
@@ -186,7 +189,7 @@ function title() {
     const page = (...rows) => { t.classList.add('busy'); menu.replaceChildren(...rows); menu.parentNode.scrollTop = 0; };
     const ways = (...rows) => { const d = document.createElement('div'); d.className = 'ways'; d.append(...rows); return d; };
     const head = (text, to = main) => { const d = document.createElement('div'); d.className = 'head'; d.append(btn('Back', '', to), Object.assign(document.createElement('h2'), { textContent: text })); return d; };
-    const fight = way => () => { session = new Session(0, null, { persist: false }); play('training', way).catch(fail); };
+    const fight = (way, where = 'training') => () => { session = new Session(0, null, { persist: false }); play(where, way).catch(fail); };
     const links = document.querySelector('.title-links'), policy = links.querySelector('a');
     const where = s => NAMES[s.scene] || s.scene || '';
     const main = () => {
@@ -195,12 +198,13 @@ function title() {
         // On a phone there is no room for two: there it is the controller, for whoever has it open on a bigger screen (pad.html).
         const two = phone() ? btn('Two Players', 'This phone is a controller', () => { location.href = 'pad.html'; }) : btn('Two Players', 'On this screen', fight({ couch: true }));
         menu.replaceChildren(last ? btn('Continue', `${where(last)} · ${when(last)}${last.recovered ? ' · recovered from backup' : ''}`, () => resume(last), 'primary') : btn('Begin Journey', 'The story, from the start', () => begin(1), 'primary'),
-            ways(btn('Arena', 'Tournament, online, training', arena), two));
+            ways(btn('Arena', 'Battle, tournament, online', arena), two));
         links.replaceChildren(...(last ? [btn('Saved games', '', saves)] : []), btn('Controls', '', () => page(head('Controls'), guide())), policy);
     };
     // Every fight that isn't the story.
-    const arena = () => page(head('Arena'), btn('Tournament', summary(arenaSaved()?.cups) || 'To a final of four, or as high as you can climb', fight({ cup: true }), 'primary'),
-        btn('Online Duel', 'Somebody else, best of three', fight({ online: true })), btn('Training', 'Learn the moves, or fight one opponent', fight({ choose: true })));
+    const arena = () => page(head('Arena'), btn('Battle', battles(arenaSaved()?.record?.battle) || 'Eight at once, everybody for themselves', fight({}, 'battle'), 'primary'),
+        btn('Tournament', summary(arenaSaved()?.cups) || 'To a final of four, or as high as you can climb', fight({ cup: true })),
+        btn('Online Duel', 'Somebody else, best of three', fight({ online: true })), btn('Training', 'Learn the moves, or fight one opponent', fight({ choose: true })), btn('My Movesets', moveset() || 'Put your own moves on your strokes', fight({ moves: true })));
     // The journeys there are, and a new one: into the first slot that is free, or in the place of one they choose.
     const saves = () => { const free = slots.find(s => s.empty); page(head('Saved games'), ...saved.map(s => btn(where(s), `Slot ${s.slot} · ${when(s)}`, () => resume(s))), btn('New journey', free ? 'From the start, in a slot of its own' : 'Replaces one of these', () => (free ? begin(free.slot) : replace()))); };
     const replace = () => page(head('Replace which one?', saves), ...saved.map(s => btn(where(s), `Slot ${s.slot} · ${when(s)}`, () => page(head(where(s), replace), Object.assign(document.createElement('p'), { className: 'confirm', textContent: `Start over in slot ${s.slot}? The save there will be replaced.` }),
@@ -214,7 +218,7 @@ await restore();                          // in the app: saves the phone has cle
 
 const search0 = location.search, query = new URLSearchParams(search0);
 /** What a link can open: play/<id>/ (scripts/site.pages.mjs). */
-const WAYS = { arena: { choose: true }, tournament: { cup: true }, duel: { online: true }, two: { couch: true } };
+const WAYS = { battle: {}, arena: { choose: true }, tournament: { cup: true }, duel: { online: true }, two: { couch: true }, moves: { moves: true } };
 const param = query.get('scene');
 if (query.get('bench') === 'arena') {
     // The Training Arena's own (src/debug/BenchArena.js): what a duel costs this device, and which part of it.
@@ -230,7 +234,7 @@ if (query.get('bench') === 'arena') {
 } else if (SITE.on.links && Object.hasOwn(WAYS, query.get('play') || '')) {
     const id = query.get('play'), clean = new URL(location.href); clean.searchParams.delete('play'); clean.searchParams.delete('from'); history.replaceState(null, '', clean);      // (loaded again, or left: the title)
     if (id === 'two' && phone()) location.replace('pad.html');
-    else { titled = true; session = new Session(0, null, { persist: false }); play('training', WAYS[id]).catch(fail); }
+    else { titled = true; session = new Session(0, null, { persist: false }); play(id === 'battle' ? id : 'training', WAYS[id]).catch(fail); }
 } else {
     title();
 }

@@ -18,7 +18,6 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { elementFor } from './Motions.js';
 import { BOT, FIELD, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, ROUND, TEMPO, wayOf, TOPPLE } from '../data/training.js';
 import { draws } from './Drawn.js';
-import { RING } from './Great.js';
 import { moveAt, places } from './Sets.js';
 import { breathe, takes } from './Tempo.js';
 import { saved } from './Boosts.js';
@@ -31,7 +30,7 @@ const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
 const OUT = ['dead', 'yield', 'flee', 'off', 'held'];
 /** The story's own (Field.js) whom nothing knocks down, freezes solid or carries off: their own rules say what stops them (creatures/Behaviours.js, Architect.js). */
 const STEADY = ['architect', 'golem', 'sentinel', 'guard'];
-const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _lk = new THREE.Vector3();
 
 class Fighter {
     constructor(id, name, side) { Object.assign(this, { id, name, side, charge: null, posing: null, guard: null, slowT: 0, heldT: 0, hiddenT: 0, rush: null, ride: null,
@@ -200,7 +199,7 @@ export function think(arena, { passive = false } = {}) {
         const G = arena.moves.great, on = G.against(me);
         if (me.leads) { _great(G, c, foe, S, dt); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
         // Not at somebody thrown out past the stones, where none can be led: it would be thrown away.
-        if (c.keeps !== null && c.keeps <= 0 && d < 20 && Math.hypot(foe.body.position.x, foe.body.position.z) < RING && me.ready && G.ready(me)) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) { c.keeps = null; return; } }
+        if (c.keeps !== null && c.keeps <= 0 && d < 20 && Math.hypot(foe.body.position.x, foe.body.position.z) < arena.room.great && me.ready && G.ready(me)) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) { c.keeps = null; return; } }
         if (on) {
             const x = c.pos.x - on.P.x, z = c.pos.z - on.P.z, l = Math.hypot(x, z) || 1;
             if (l < 7) { const s = c.orbitDir, o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz); _w.set(x / l - z / l * s * 0.7, 0, z / l + x / l * s * 0.7); if (out > arena.leash - 3) { _w.x -= ox / out * 1.6; _w.z -= oz / out * 1.6; } move(_w.normalize(), BOT.speed * (1 + 0.45 * S.aim)); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
@@ -228,6 +227,8 @@ export function think(arena, { passive = false } = {}) {
         // Round the target, at a distance that suits, never out of the ring.
         if ((c.turnT -= dt) <= 0) { c.turnT = 1.2 + Math.random() * 2; c.orbitDir = Math.random() < 0.5 ? 1 : -1; { const R = me.range || BOT.range; c.like = R[0] + Math.random() * (R[1] - R[0]); } }
         _w.set(-to.z * c.orbitDir * 0.7 + to.x * Math.max(-1, Math.min(1, (d - c.like) * 0.4)), 0, to.x * c.orbitDir * 0.7 + to.z * Math.max(-1, Math.min(1, (d - c.like) * 0.4)));
+        // Hurt, and there is somewhere to mend: there first, and round in it, fighting all the while (Battle.js).
+        const L = arena.cup?.lure?.(me); if (L) { const x = L.x - c.pos.x, z = L.z - c.pos.z, l = Math.hypot(x, z); if (l > 1.4) _w.set(x / l, 0, z / l).addScaledVector(_lk.set(-z / l, 0, x / l), 0.3 * c.orbitDir); else _w.multiplyScalar(0.3); }
         const o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz);
         if (out > arena.leash) { _w.x -= ox / out * 1.5; _w.z -= oz / out * 1.5; }
         move(_w.normalize(), BOT.speed);
@@ -247,7 +248,7 @@ function _foe(arena, c, me, dt) {
     const all = near && me.side !== 'bots' ? arena.fighters.filter(f => arena.moves.enemy(me, f) && !(f.hiddenT > 0)) : []; if (all.length < 2) return near;
     if (c.foeT > 0 && all.includes(c.foe)) return c.foe;
     c.foeT = BOT.minds * (0.7 + Math.random() * 0.6);
-    const cost = f => me.body.position.distanceTo(f.body.position) + BOT.crowded * arena.fighters.filter(q => q !== me && q.c?.foe === f && q.alive).length - (f === me.lastBy ? BOT.grudge : 0) - (f === c.foe ? 2 : 0);
+    const cost = f => me.body.position.distanceTo(f.body.position) + BOT.crowded * arena.fighters.filter(q => q !== me && q.c?.foe === f && q.alive).length - (f === me.lastBy ? BOT.grudge : 0) - (f === c.foe ? 2 : 0) - (arena.cup?.price?.(me, f) || 0);
     return all.reduce((a, f) => cost(f) < cost(a) ? f : a);
 }
 /** How good a computer's fighter is: their own (a tournament's), or the setting's. */
