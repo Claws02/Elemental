@@ -198,6 +198,7 @@ export function think(arena, { passive = false } = {}) {
         // A great move: theirs, led as your thumb would lead it; or yours, and they run from it.
         const G = arena.moves.great, on = G.against(me);
         if (me.leads) { _great(G, c, foe, S, dt); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        if (arena.g.battle && !me.ride && _caught(arena, c, to, dt, move)) { c._face(Math.atan2(to.x, to.z), 8 * dt); c.wait -= dt; return; }
         // Not at somebody thrown out past the stones, where none can be led: it would be thrown away.
         if (c.keeps !== null && c.keeps <= 0 && d < 20 && Math.hypot(foe.body.position.x, foe.body.position.z) < arena.room.great && me.ready && G.ready(me)) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) { c.keeps = null; return; } }
         if (on) {
@@ -231,17 +232,6 @@ export function think(arena, { passive = false } = {}) {
         const L = arena.cup?.lure?.(me); if (L) { const x = L.x - c.pos.x, z = L.z - c.pos.z, l = Math.hypot(x, z); if (l > 1.6) _w.set(x / l, 0, z / l).addScaledVector(_lk.set(-z / l, 0, x / l), (l > 3 ? 0.3 : 1.4) * c.orbitDir); }
         const o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz);
         if (out > arena.leash) { _w.x -= ox / out * 1.5; _w.z -= oz / out * 1.5; }
-        // Against a stone, and getting nowhere: off it and round it, whichever way is shorter to them (in the battle: the duels' ring has nothing in the middle).
-        if (arena.g.battle) {
-            const q = c.stood ||= { x: c.pos.x, z: c.pos.z, t: 0 };
-            if (Math.hypot(c.pos.x - q.x, c.pos.z - q.z) > 0.5) { q.x = c.pos.x; q.z = c.pos.z; q.t = 0; }
-            else if ((q.t += dt) > 0.4) {
-                q.t = 0; let p = null, near = 3.5; for (const o of arena.topple.posts) { const l = Math.hypot(o.x - c.pos.x, o.z - c.pos.z); if (!o.down && l < near) { near = l; p = o; } }
-                const a = p ? Math.atan2(c.pos.x - p.x, c.pos.z - p.z) : Math.atan2(-_w.x, -_w.z), s = (c.side = -(c.side || 1)), t = Math.sin(a + 1.571) * to.x + Math.cos(a + 1.571) * to.z > 0 ? 1 : -1;
-                const w = a + (p ? t * 1.1 : s * 0.9); c.way = { x: Math.sin(w), z: Math.cos(w), t: 0.7 };
-            }
-            if (c.way?.t > 0) { c.way.t -= dt; _w.set(c.way.x, 0, c.way.z); }
-        }
         move(_w.normalize(), BOT.speed);
         c._face(Math.atan2(to.x, to.z), 8 * dt);
         c.wait -= dt;
@@ -253,6 +243,19 @@ export function think(arena, { passive = false } = {}) {
     };
 }
 
+// Against something, and getting nowhere: off it and round it, whichever way is shorter to them; still nowhere, another way, and at last over it.
+// (In the battle: the duels' ring has nothing in the middle.) True while they are on their way out.
+function _caught(arena, c, to, dt, move) {
+    const q = c.stood ||= { x: c.pos.x, z: c.pos.z, t: 0, n: 0 };
+    if (Math.hypot(c.pos.x - q.x, c.pos.z - q.z) > 0.6) { q.x = c.pos.x; q.z = c.pos.z; q.t = q.n = 0; }
+    else if ((q.t += dt) > 0.45) {
+        q.t = 0; let p = null, near = 3.5; for (const o of arena.topple.posts) { const l = Math.hypot(o.x - c.pos.x, o.z - c.pos.z); if (!o.down && l < near) { near = l; p = o; } }
+        const a = p ? Math.atan2(c.pos.x - p.x, c.pos.z - p.z) : Math.atan2(to.x, to.z), side = Math.sin(a + 1.571) * to.x + Math.cos(a + 1.571) * to.z > 0 || (!p && Math.random() < 0.5) ? 1 : -1, w = a + side * (p ? 1.1 : 1.7) + q.n * 2.4;
+        if (++q.n > 2) c.body.velocity.y = Math.max(c.body.velocity.y, BOT.hop); c.way = { x: Math.sin(w), z: Math.cos(w), t: 0.45 };
+    }
+    if (!(c.way?.t > 0)) return false;
+    c.way.t -= dt; _w.set(c.way.x, 0, c.way.z); move(_w, BOT.speed); return true;
+}
 // Whom to go for. With several to choose from: whoever is near, but not whoever two others are at already, rather whoever struck them last, and not somebody else every moment.
 function _foe(arena, c, me, dt) {
     const near = arena.nearest(me, true); c.foeT = (c.foeT || 0) - dt;

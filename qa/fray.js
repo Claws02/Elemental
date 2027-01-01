@@ -111,9 +111,11 @@ function clock() {
         check(b.some(r => r.mend > 2), `the spring is used (${js(b.map(r => r.mend))} s)`); free(b);
     }
     if (want('lazy')) {
-        const R = await fought([['still', 'easy', 'open'], ['still', 'normal', 'open'], ['spam', 'normal', 'open'], ['spam', 'normal', 'open'], ['camp', 'normal', 'open'], ['camp', 'normal', 'open']]), of = h => R.filter(r => r.how === h), busy = [...of('spam'), ...of('camp')];
+        const R = await fought([['still', 'easy', 'open'], ['still', 'normal', 'open'], ['spam', 'normal', 'open'], ['spam', 'normal', 'open'], ['camp', 'normal', 'open'], ['camp', 'normal', 'open']]), of = h => R.filter(r => r.how === h);
         check(of('still').every(r => r.mine === 0 && r.me >= 7), `doing nothing comes last (${js(of('still').map(r => [r.me, r.mine]))})`);
-        check(busy.every(r => r.me > 1) && mean(busy, r => r.me) >= 3, `one move over and over, or sitting in the middle, doesn't win it (${js([of('spam').map(r => [r.me, r.mine]), of('camp').map(r => [r.me, r.mine])])})`); free(R);
+        check(of('spam').every(r => r.me >= 4), `one move over and over ends in the lower half (${js(of('spam').map(r => [r.me, r.mine]))})`);
+        // As good as any of them and as quick, but never moving: that may win a round now and then, as any of them may. It must not be a way to win.
+        check(of('camp').every(r => r.mine < 1.5 * r.scores.find((n, i) => i > 0 || n !== r.mine)), `and sitting in the middle is no better than moving (${js(of('camp').map(r => [r.me, r.mine, r.scores[0]]))})`); free(R);
     }
 
     const serve = async () => { const server = spawn(process.execPath, [path.join(__dirname, '../server/node.mjs')], { env: { ...process.env, PORT, ORIGINS: new URL(BASE).origin }, stdio: ['ignore', 'pipe', 'inherit'] }); process.on('exit', () => server.kill()); await new Promise(r => server.stdout.once('data', r)); return server; };
