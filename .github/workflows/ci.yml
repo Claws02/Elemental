@@ -81,7 +81,7 @@ jobs:
       - name: Bots fight, with no error
         run: node roblox/tests/match.mjs 30
 
-  # Every browser probe, in nineteen groups that take as long as each other (GitHub runs twenty jobs at once), so that none waits for
+  # Every browser probe, in twenty groups that take as long as each other (GitHub runs twenty jobs at once), so that none waits for
   # one long one. One at a time on each machine: two at once was tried, and slowed a few past what they measure (docs/LOG.md, 2026-12-27).
   # One failing hides none of the others (qa/run.sh). A probe that has grown long: put its parts in different groups. qa/unit.mjs
   # checks that no part is left out. Here: `bash qa/all.sh`.
@@ -131,7 +131,9 @@ jobs:
           - group: 18-stories
             probes: stories:earth friends tricks:worth:2/2 lesson tourney:cups
           - group: 19-battle
-            probes: fray:solo,cost fray:rounds fray:friends,full
+            probes: fray:solo,cost fray:friends,full
+          - group: 20-rounds
+            probes: fray:rounds fray:lazy
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

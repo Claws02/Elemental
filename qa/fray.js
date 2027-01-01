@@ -2,14 +2,15 @@
 // FRAY — a battle: up to eight at once, in an arena of its own (D-068), and your movesets in it (D-069)
 //
 //   solo     from the title into a round: eight, their numbers, the score; somebody falls, you fall and come back; the end, the next twist, and on
-//   rounds   rounds fought by the computer, quickly: how close they are, that nobody stands stuck, that doing nothing, one move over and over,
-//            or sitting in one place loses; the spring and the ring
+//   rounds   rounds fought by the computer, quickly: how close they are, and that nobody stands stuck;
+//            the spring and the ring
+//   lazy     the same, with you in it: doing nothing, one move over and over, or sitting in one place loses
 //   friends  two browsers through a real server (server/node.mjs, started here): the same eight on both, a blow and a move of your own set cross,
 //            somebody comes in the middle and goes again, and how much is said
 //   full     eight people, eight lines, on one server: everybody is heard by everybody, and it stays under the limits
 //   cost     what eight take of a frame, on a processor four times slower, beside what four take in the tournament's final
 //
-// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/fray.js [solo rounds friends full cost]   (none named: all; SHOTS=1: pictures in qa/shots)
+// usage: QA_BASE=http://127.0.0.1:8140/index.html node qa/fray.js [solo rounds lazy friends full cost]   (none named: all; SHOTS=1: pictures in qa/shots)
 // ============================================================
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 let chromium;
@@ -40,7 +41,7 @@ function clock() {
         await page.goto(`${BASE}?mute${query}`, { waitUntil: 'domcontentloaded' });
         const P = {
             name, page, browser, ev: (f, a) => page.evaluate(f, a), until: (f, a, t = 60000) => page.waitForFunction(f, a, { timeout: t, polling: 50 }).then(() => true, () => false),
-            press: t => page.click(`.tr-cup.on button:has-text("${t}")`, { timeout: 20000 }), shot: n => { if (process.env.SHOTS) { fs.mkdirSync('qa/shots', { recursive: true }); return page.screenshot({ path: `qa/shots/fray-${n}.png`, timeout: 120000 }); } },
+            press: t => page.click(`.tr-cup.on button:has-text("${t}")`, { timeout: 20000 }), shot: n => { if (process.env.SHOTS) { fs.mkdirSync('qa/shots', { recursive: true }); return page.screenshot({ path: `qa/shots/fray-${n}.jpg`, type: 'jpeg', quality: 60, timeout: 120000 }); } },
             go: () => P.until(() => __EL.lab.cup.fighting && !__EL.lab.cup.waiting && !__EL.lab.cup.ended), home: () => P.until(() => document.querySelector('.tr-cup.on .panel')?.dataset.view === 'home', null, 120000),
             // Everything on a screen: in sight, big enough for a thumb, and nothing that isn't a word.
             fits: () => P.ev(() => { const box = document.querySelector('.tr-cup.on .panel'), all = [...box.querySelectorAll('button')].filter(b => !b.closest('.tr-sets')).map(b => [b.textContent, b.getBoundingClientRect()]); return { view: box.dataset.view, small: all.filter(([, r]) => r.height < 43.5 || r.width < 43.5).map(q => q[0]), out: all.filter(([, r]) => r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1).map(q => q[0]), over: Math.max(0, box.scrollHeight - box.clientHeight), odd: box.textContent.match(/false|undefined|null|NaN|\[object/)?.[0] || '' }; }),
@@ -78,12 +79,12 @@ function clock() {
         check(!tall.small.length && !tres.small.length && !tres.odd && wide, `held upright too (${js([tall, tres])})`); await Q.browser.close();
     }
 
-    if (want('rounds')) {
-        const P = await open('&scene=battle'); await P.home();
-        const R = await P.ev(async () => {
-            const L = __EL.lab, c = L.cup, D = await import('./src/data/battle.js'), F = await import('./src/net/Fray.js'), out = []; window.tick = () => new Promise(r => setTimeout(r, 16)); c.rand = (() => { let s = 11; return () => (s = s * 16807 % 2147483647) / 2147483647; })(); __fast();
+    // Rounds fought in full, each in a page of its own, `at once` of them side by side (a machine of GitHub's has four processors).
+    const fought = async (cases, once = 4) => { const out = [], left = cases.map((c, i) => [c, i]), t0 = Date.now(); await Promise.all(Array.from({ length: once }, async () => { while (left.length) { const [c, i] = left.shift(), P = await open('&scene=battle', { name: c.join(' ') }); await P.home(); out[i] = (await round(P, [c], 11 + i * 7))[0]; console.log(`       ${js(out[i])} ${Math.round((Date.now() - t0) / 1000)} s`); await P.browser.close(); } })); return out; };
+    const round = (P, cases, seed) => P.ev(async ([cases, seed]) => {
+            const L = __EL.lab, c = L.cup, D = await import('./src/data/battle.js'), F = await import('./src/net/Fray.js'), out = []; window.tick = () => new Promise(r => setTimeout(r, 16)); c.rand = (() => { let s = seed; return () => (s = s * 16807 % 2147483647) / 2147483647; })(); __fast();
             // `how`: what you do. 'bot' the computer plays your place too · 'still' nothing · 'spam' the same move for ever · 'camp' in the middle, whatever you can, at whoever is nearest
-            for (const [how, skill, twist] of [['bot', 'normal', 'open'], ['bot', 'hard', 'glass'], ['bot', 'easy', 'narrow'], ['bot', 'normal', 'hunted'], ['bot', 'normal', 'single'], ['bot', 'hard', 'great'], ['still', 'easy', 'open'], ['still', 'normal', 'open'], ['spam', 'normal', 'open'], ['spam', 'normal', 'open'], ['camp', 'normal', 'open'], ['camp', 'normal', 'open']]) {
+            for (const [how, skill, twist] of cases) {
                 c.twist = twist; c._reset(); c.clock = 0; c.skill = skill; c.local = new F.Fray((s, m) => { if (s === 0) c._hear(m); }, null, c.rand); c.local.join('', c.ms, 'here'); if (how !== 'bot') c.pick(false); else { c.local.seats[0].seen = true; } c.local.message(0, { k: 'start', skill, twist, fill: true }, c.ms); if (how === 'bot') { const p = c.local.seats[0]; p.auto = true; p.by = 0; c.local.tell(); }
                 while (c.waiting) await tick();
                 const was = new Map(), stuck = new Map(); let worst = 0, whose = '', mend = 0, lead = -1, far = 0, i = 0, out_ = 0;
@@ -101,15 +102,18 @@ function clock() {
                 clearTimeout(c.T); c.cheer = null;
             }
             return out;
-        });
-        for (const r of R) console.log('       ' + js(r)); const of = h => R.filter(r => r.how === h), b = of('bot'), mean = (l, f) => l.reduce((a, r) => a + f(r), 0) / l.length;
+        }, [cases, seed]);
+    const mean = (l, f) => l.reduce((a, r) => a + f(r), 0) / l.length, free = R => { check(R.every(r => r.worst < 2.5), `nobody of the computer's stands stuck (at most ${Math.max(...R.map(r => r.worst))} s: ${R.slice().sort((a, b) => b.worst - a.worst)[0].whose})`); check(R.every(r => r.far < 46), `and they stay in the ring (${js(R.map(r => r.far))} m)`); };
+    if (want('rounds')) {
+        const b = await fought([['bot', 'normal', 'open'], ['bot', 'hard', 'glass'], ['bot', 'easy', 'narrow'], ['bot', 'normal', 'hunted'], ['bot', 'normal', 'single'], ['bot', 'hard', 'great']]);
         check(b.every(r => r.falls >= 16 && r.falls <= 120 && r.secs < 200), `a round has plenty of falls and always ends (${js(b.map(r => r.falls))} falls)`);
-        check(mean(b, r => r.scores[7]) >= 1 && b.every(r => r.scores[0] >= 8 && r.scores[0] < r.scores.slice(1).reduce((a, n) => a + n, 0)), `nobody runs away with it, and nobody is left with nothing to do (${js(b.map(r => r.scores))})`);
-        check(R.every(r => r.worst < 2.5), `nobody of the computer's stands stuck (at most ${Math.max(...R.map(r => r.worst))} s: ${R.slice().sort((a, b) => b.worst - a.worst)[0].whose})`);
+        check(mean(b, r => r.scores[7]) >= 1 && b.every(r => r.scores[0] >= 8 && r.scores[0] < r.scores.slice(1).reduce((a, n) => a + n, 0)), `nobody runs away with it, and nobody is left with nothing to do (${js(b.map(r => r.scores))}; who led half a minute before the end won ${b.filter(r => r.held).length} of ${b.length})`);
+        check(b.some(r => r.mend > 2), `the spring is used (${js(b.map(r => r.mend))} s)`); free(b);
+    }
+    if (want('lazy')) {
+        const R = await fought([['still', 'easy', 'open'], ['still', 'normal', 'open'], ['spam', 'normal', 'open'], ['spam', 'normal', 'open'], ['camp', 'normal', 'open'], ['camp', 'normal', 'open']]), of = h => R.filter(r => r.how === h), busy = [...of('spam'), ...of('camp')];
         check(of('still').every(r => r.mine === 0 && r.me >= 7), `doing nothing comes last (${js(of('still').map(r => [r.me, r.mine]))})`);
-        check(of('spam').every(r => r.me > 1) && of('camp').every(r => r.me > 1) && mean([...of('spam'), ...of('camp')], r => r.me) >= 3, `one move over and over, or sitting in the middle, doesn't win it (${js([of('spam').map(r => [r.me, r.mine]), of('camp').map(r => [r.me, r.mine])])})`);
-        check(R.every(r => r.far < 46) && R.some(r => r.mend > 2), `they stay in the ring, and the spring is used (${js(R.map(r => [r.far, r.mend]))})`);
-        await P.browser.close();
+        check(busy.every(r => r.me > 1) && mean(busy, r => r.me) >= 3, `one move over and over, or sitting in the middle, doesn't win it (${js([of('spam').map(r => [r.me, r.mine]), of('camp').map(r => [r.me, r.mine])])})`); free(R);
     }
 
     const serve = async () => { const server = spawn(process.execPath, [path.join(__dirname, '../server/node.mjs')], { env: { ...process.env, PORT, ORIGINS: new URL(BASE).origin }, stdio: ['ignore', 'pipe', 'inherit'] }); process.on('exit', () => server.kill()); await new Promise(r => server.stdout.once('data', r)); return server; };

@@ -133,19 +133,21 @@ export class Battle extends Tourney {
         const S = this.S; this._company();
         S.seats.forEach((p, i) => {
             const k = this._key(i), was = this.keys[i]; this.keys[i] = k;
-            if (i === S.you) { if (p.auto && this.in) { this.in = false; this._aside(); } else if (!p.auto && !this.in) { this.in = true; this._return(this.a.hero); } return; }
+            if (i === S.you) { if (p.auto && this.in) { this.in = false; this._aside(); this._swap(i); } else if (!p.auto && !this.in) { this._off(i); this.in = true; this._return(this.a.hero); } else if (p.auto && k !== was) this._swap(i); return; }
             if (k !== was) this._swap(i); else { const f = this.a.fighters.find(f => f.seat === i); if (f?.net && f.by_ !== p?.by) { f.by_ = p.by; f.path = []; f.lag = null; } }
         });
     }
     _swap(i) {
         const A = this.a, p = this.S.seats[i], r = A.fighters.find(f => f.seat === i && !f.hero); if (!p && !r) return;
         const at = r ? r.body.position : UP(i, 24), down = r?.beaten, hp = r ? r.hp : 1, n = A.fighters.indexOf(r); if (r) this._clean(r);
-        if (!p) { A.fighters.splice(n, 1); A.g.creatures._remove(r.c); this._lostSight(r, null); A.panel.refresh(); return; }
+        if (!p) return this._off(i);
         const f = this._make(i, at.x, at.z, r?.facing || 0); if (r) f.body.position.copy(at); anew(f, null); this._whole(f); f.told_ = null; f.will = 0; f.c.hp = Math.max(0.05, hp) * f.c.maxHp;
         if (r) { A.fighters[n] = f; A.g.creatures._remove(r.c); this._lostSight(r, f); } else { A.fighters.push(f); this.bout.seats.push(i); }
         if (down || p.down > 0) this._fall(f, null);
         A.panel.refresh();
     }
+    // Nobody fights from there any more: the place is empty, or yours.
+    _off(i) { const A = this.a, r = A.fighters.find(f => f.seat === i && !f.hero); if (!r) return; this._clean(r); A.fighters.splice(A.fighters.indexOf(r), 1); A.g.creatures._remove(r.c); this._lostSight(r, null); A.panel.refresh(); }
     _lostSight(r, f) { const A = this.a; if (A.target === r) { A.letGo(); A.target = null; const q = f || A.nearest(A.hero); if (q) A.lock(q); else A.unlock(); } if (this.eyes === r) this._eye(f); if (A.hero.lastBy === r) A.hero.lastBy = f; }
 
     // ---- what is done to you, and by whom ---------------------------------------------------------------------------------
