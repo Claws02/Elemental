@@ -400,6 +400,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--rune); outl
 .tr-say span { font-size: 14px; font-weight: 700; }
 .tr-tag { position: absolute; left: 0; top: 0; width: 84px; text-align: center; font-size: 12px; font-weight: 800; text-shadow: 0 1px 4px #000; will-change: transform; --rune: #e8dcc4; }
 .tr-tag .bar { height: 5px; margin-top: 2px; border-radius: 3px; background: rgba(0,0,0,.55); overflow: hidden; }
+/* Somebody you fight: their name on a block of their own colour, to be read from across the ring (WHO in data/couch.js). */
+.tr-tag.who { width: 110px; font-size: 15px; font-weight: 900; text-shadow: none; }
+.tr-tag.who span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border: 2px solid rgba(8,8,14,.8); border-radius: 8px; background: var(--who); color: var(--ink); }
+.tr-tag.who .bar { width: 84px; height: 6px; margin: 2px auto 0; }
+.tr-tag.who[data-rank] span::after { color: inherit; }
 /* How strong each has grown this round: II, III. */
 .tr-tag[data-rank] span::after, .tr-you[data-rank] b::after { content: ' ' attr(data-rank); color: #ffe08a; letter-spacing: 1px; }
 .tr-tag i { display: block; height: 100%; background: var(--rune); transition: width .15s; }

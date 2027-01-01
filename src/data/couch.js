@@ -14,6 +14,12 @@ export const COUCH = {
 export const SEATS = [{ name: 'Player 1', colour: '#ffb84a', hex: 0xffb84a }, { name: 'Player 2', colour: '#58c8ff', hex: 0x58c8ff }];
 
 /**
+ * A colour for everybody else in a final of four (and for whoever you duel), so a name tells who is who from across the ring.
+ * `ink` is the lettering that reads on it. By the seat they entered with: it stays theirs for the whole tournament.
+ */
+export const WHO = [['#ffb84a', '#1b1208'], ['#58c8ff', '#081722'], ['#ff6b81', '#21060c'], ['#7ddc6a', '#0a1c06'], ['#c69bff', '#170a2b'], ['#fff3d0', '#1e1a10'], ['#2fd6c3', '#04201c'], ['#ff9ad5', '#260a1b']];
+
+/**
  * How the screen is split. `of`: each one's share of it, from the top left, 0..1.
  * How each camera stands is worked out from the shape its half comes to (Halves.js): a tall one stands further off, a wide one closer and lower.
  */

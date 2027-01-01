@@ -11,6 +11,7 @@
 import { THREE } from '../engine/lib.js';
 import { ELEMENTS, GREAT, OPPONENTS, WARN } from '../data/training.js';
 import { BOOSTS } from '../data/boosts.js';
+import { WHO } from '../data/couch.js';
 import { SUB_OF } from '../data/subtypes.js';
 import { icon } from '../ui/Icons.js';
 import { wayOut } from './Coach.js';
@@ -172,8 +173,10 @@ export class Panel {
         this.tags.clear();
         for (const f of this.t.fighters) {
             if (f.hero) continue;
-            const e = el('div', 'tr-tag'), name = el('span', '', f.name), bar = el('i'), wrap = el('div', 'bar');
+            const e = el('div', 'tr-tag'), name = el('span', '', f.net ? f.name.split(':')[0] : f.name), bar = el('i'), wrap = el('div', 'bar');
             if (f.el) e.style.setProperty('--rune', colour(f.el));
+            // Somebody you fight, not a creature: their name on a block of their own colour.
+            if (!f.wild && f.c?.sp.person) { const [c, ink] = WHO[(f.seat ?? 2) % WHO.length]; e.classList.add('who'); e.style.setProperty('--who', c); e.style.setProperty('--ink', ink); }
             wrap.append(bar); e.append(name, wrap);
             const ring = el('div', 'tr-ring');
             const tell = el('div', 'tr-tell'), edge = el('div', 'tr-edge');
