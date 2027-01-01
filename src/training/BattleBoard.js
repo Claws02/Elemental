@@ -70,7 +70,7 @@ export class BattleBoard extends Board {
         h.append(el('small', '', said)); next.append(h, this._twists(choose ? S.offer : [S.next], S.next, k => choose && T.choose(k)));
         right.append(...[this._between(S, T), next, setsRow(T.a, { btn, press }, () => this.draw(), true)].filter(Boolean));
         this.go = T.ready ? btn('Waiting for the others\u2026', '', () => { T.pick(false); this.draw(); }, 'on') : btn('Go again', '', () => { T.pick(true); if (this.view === 'result') this.draw(); }, 'primary'); this.goes = null;
-        const head = this._head(place === 1 ? tie ? 'You share first place' : 'You won' : `${nth(place)} of ${standing(S).length}`, el('small', 'tr-past', `${me.score} ${me.score === 1 ? 'point' : 'points'}, down ${times(me.falls).replace('0 times', 'never')}`), T.link && el('small', 'tr-past tr-room', `Room ${T.code}`));
+        const head = this._head(place === 1 ? tie ? 'You share first place' : 'You won' : `${nth(place)} of ${standing(S).length}`, el('small', 'tr-past', `${me.score} ${me.score === 1 ? 'point' : 'points'}, ${me.falls ? `down ${times(me.falls)}` : 'never down'}`), T.link && el('small', 'tr-past tr-room', `Room ${T.code}`));
         return [head, rows, right, this._foot(this._leave(), btn('My moves', '', () => this._go('moves'), 'tr-own'), Biz.shareBtn({ title: 'ELEMENTAL \u00b7 Battle', big: place === 1 ? `Won with ${me.score}` : `${nth(place)} with ${me.score}`, line: 'Come and take it from me.', play: 'battle' }, 'tr-quiet2'), this.go)];
     }
     _head(title, ...more) { return super._head(title, ...more.filter(Boolean)); }

@@ -16,7 +16,7 @@
 import { THREE } from '../engine/lib.js';
 import * as Renderer from '../engine/Renderer.js';
 import * as Lights from '../engine/Lights.js';
-import { BACK, EDGE, MIND, SHOW, SPRING, TALK, TWIST, edgeAt, springAt } from '../data/battle.js';
+import { BACK, EDGE, GROUND, MIND, SHOW, SPRING, TALK, TWIST, edgeAt, springAt } from '../data/battle.js';
 import { ROUND } from '../data/training.js';
 import { PACE } from '../data/cup.js';
 import { WHO } from '../data/couch.js';
@@ -155,7 +155,7 @@ export class Battle extends Tourney {
     // Nothing reaches whoever has just come back; a twist may double it; and who did how much of it is remembered till they fall.
     watch(f) {
         super.watch(f); const hurt = f.hurt, hp = () => f.hero ? this.a.g.vitals.health : f.hp * 100;
-        f.hurt = (amount, el, by) => { if (f.safeT > 0 || this.ended || this.count > 0) return; const was = hp(); hurt.call(f, amount * (this.own_.harm || 1), el, by); const lost = was - hp(); if (lost > 0.01 && by && by !== f && by.seat !== undefined) { f.took ||= new Map(); f.took.set(by.seat, (f.took.get(by.seat) || 0) + lost); } };
+        f.hurt = (amount, el, by) => { if (f.safeT > 0 || this.ended || this.count > 0) return; const was = hp(); hurt.call(f, amount * MIND.harm * (this.own_.harm || 1), el, by); const lost = was - hp(); if (lost > 0.01 && by && by !== f && by.seat !== undefined) { f.took ||= new Map(); f.took.set(by.seat, (f.took.get(by.seat) || 0) + lost); } };
     }
     /** What the computer's `me` sees in `f`, m nearer. */
     price(me, f) { const S = this.S; return S && this.fighting && f.seat !== undefined && me.seat !== undefined ? (worth(S, me.seat, f.seat) - 1) * MIND.price : 0; }
@@ -267,7 +267,7 @@ export class Battle extends Tourney {
             if (this.count <= 0) { A.panel.say('Fight!'); A.sound('chime'); }
         }
         if (!this.ended) this.t = Math.max(0, this.time() - this.at - FRAY.count);
-        const left = this.left_; if (left <= FRAY.last && !this.late && !this.ended && this.count <= 0) { this.late = true; A.panel.say(`Last ${FRAY.last} seconds`, null, 'every number counts double, and the ring is closing', 2); A.sound('gust'); }
+        const left = this.left_; if (left <= FRAY.last && !this.late && !this.ended && this.count <= 0) { this.late = true; A.panel.say(`Last ${FRAY.last} seconds`, null, 'numbers count double, and the ring closes', 1.8); A.sound('gust'); }
         if (left <= 0 && !this.ended && t - this.asked > 0.4) { this.asked = t; this.send({ k: 'time' }); if (!this.fighting || this.ended) return; }
         if (this.others.length) this.tellAll(); this.hearAll(dt, A.over);
         this._edge(dt); this._mend(dt);
@@ -284,6 +284,8 @@ export class Battle extends Tourney {
     // Nobody is let out of the ring, and at the end it closes: outside it, you burn.
     _edge(dt) {
         const A = this.a, r = this.edge = edgeAt(this.count > 0 ? FRAY.secs : this.left_, FRAY.last, this.own_.ring); this.wall.show(this.ended ? Infinity : r); this.wall.update(dt); A.leash = Math.min(A.room.leash, r - 3);
+        // Thrown, leapt or flown out past the gates: the light holds.
+        for (const f of this.own) { const b = f.body, d = Math.hypot(b.position.x, b.position.z); if (d < GROUND.most || (f.hero && !this.in)) continue; const x = b.position.x / d, z = b.position.z / d, v = b.velocity.x * x + b.velocity.z * z; b.position.x = x * GROUND.most; b.position.z = z * GROUND.most; if (v > 0) { b.velocity.x -= v * x; b.velocity.z -= v * z; } }
         if (this.ended || this.count > 0 || (this.tick = (this.tick || 0) + dt) < 0.4) return;
         const k = (this.own_.ring?.harm || EDGE.harm) * this.tick; this.tick = 0;
         for (const f of this.own) {

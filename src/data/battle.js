@@ -24,11 +24,11 @@ export const TWIST = {
 /**
  * The ground (scenes/battle.json, made by scripts/scenes/battle.mjs): a laid floor in a bowl of stone, half as wide again as the tournament's and more than twice as big.
  * m: `floor` how far it is laid · `gates` round the edge, in the same order as `broken` · `stones` that stand alone inside, to fight round and to bring down · `bowls` of fire ·
- * `rise`: where the ground starts to go up, and how high the terrace at the back is. The rest is how far out things may go: whoever the computer plays, a ride, a great move.
+ * `rise`: where the ground starts to go up, and how high the terrace at the back is. The rest is how far out things may go: whoever the computer plays, a ride, a great move; and `most`, which nobody is thrown past.
  */
 export const GROUND = {
     floor: 40, gates: { n: 12, r: 47, h: 8.4, gap: 2.3, broken: [0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0] }, stones: { n: 6, r: 16, h: 5.4 }, bowls: { n: 12, r: 38 },
-    rise: { from: 27, to: 34, h: 1.5 }, leash: 35, ride: 38, great: 39, dig: 36, park: 100,
+    rise: { from: 27, to: 34, h: 1.5 }, leash: 35, ride: 38, great: 39, dig: 36, park: 100, most: 43.5,
 };
 
 /** The ring: `r` m all the while, and at the end of a round in to `to`, over `secs`. Outside it you lose `harm` of your bar a second. */
@@ -53,6 +53,7 @@ export function edgeAt(left, last, R = null) { const q = { ...EDGE, ...R }, k = 
 
 /** What crosses between phones: s between two words to the server when it is only where everybody stands · when somebody does something · how long ago the others are shown, so their steps can be smoothed (data/net.js NET.behind is a duel's) */
 export const TALK = { still: 0.1, act: 0.045, behind: 0.15 };
-/** m nearer: how much each of the numbers over somebody's head draws the computer's fighters to them · at least this many heads of news in the corner · s: how the end is shown */
-export const MIND = { price: 1.6 };
+/** m nearer: how much each of the numbers over somebody's head draws the computer's fighters to them · of every blow here, against a duel's: with somebody always coming back, a fall every few seconds and not every ten */
+export const MIND = { price: 3, harm: 1.5 };
+/** s: how the end is shown, a fall, and a line of news · m: how near somebody has to be for their name as well as their number */
 export const SHOW = { won: 4.2, fell: 1.1, tell: 1.6, near: 26 };
