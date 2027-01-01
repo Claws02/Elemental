@@ -268,7 +268,6 @@ let _frameNo = 0, unwatch = null;
  * each one's share of the screen from the top left, 0..1 (training/Halves.js). The shadows are the same for all of them, and drawn once.
  */
 export function render(dt = 0, views = null) {
-    if (renderer.getContext().isContextLost()) return;                    // taken away, and the canvas is told a moment later (Faults.js): three would throw in between
     wind.time.value += dt;
     if (_frameNo++ % LEVELS[quality.level].shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     renderer.info.reset();
