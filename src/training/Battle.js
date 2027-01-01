@@ -96,7 +96,7 @@ export class Battle extends Tourney {
     _fight() {
         const A = this.a, S = this.S, fresh = S.age < FRAY.count;
         clearTimeout(this.T); this.kept ||= { ...A.set };
-        this.round = S.n; this.fighting = true; this.ended = false; this.words = []; this.t = 0; this.asked = 0; this.late = false; this.news = fresh ? 0 : S.log.at(-1)?.i ?? 0; if (fresh && S.log.length === 0) this.news = this.last_ || 0;
+        this.round = S.n; this.fighting = true; this.ended = false; this.words = []; this.t = 0; this.asked = 0; this.late = false; this.edge = edgeAt(FRAY.secs, FRAY.last, this.own_.ring); this.news = fresh ? 0 : S.log.at(-1)?.i ?? 0; if (fresh && S.log.length === 0) this.news = this.last_ || 0;
         this.bout = { seats: S.seats.map((_, i) => i).filter(i => S.seats[i]), out: [], by: [], watch: [], owner: -1 };
         this.a.g.cam.play(null); this.cheer = null; A.eye = null;
         this.unhook(); this.watch(A.hero); this._company();
