@@ -210,13 +210,15 @@ export function think(arena, { passive = false } = {}) {
         if (me.ready && me.breath > 0.75 && c.wait > 0.2 && d < 16 && Math.random() < S.ride * dt) { if (arena.moves.rides.start(me, arena.rideOf(me), foe)) { c.rideT = 1.4 + Math.random() * 2; c.turnT = 0; return; } }
         // Under their own roof while something falls.
         if (c.cover > 0) { c.cover -= dt; b.velocity.x *= 0.7; b.velocity.z *= 0.7; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        // (Among eight, something is always falling: under it once, and then on.)
+        c.hid = Math.max(0, (c.hid || 0) - dt);
         // Something coming at them: step out of its way, or guard, if they are good enough to.
         const shot = arena.moves.incoming(me);
         if (shot && shot.seen !== c.id) {
             shot.seen = c.id;
             const r = Math.random(), falls = shot.v.y < -6;
             if (Math.random() < S.take && arena.moves.take.can(me)) { c.grab = { G: arena.moves.take.start(me, shot, false), t: 0, secs: 0.6 + Math.random() * 0.7, s: Math.random() < 0.5 ? 1 : -1 }; return; }
-            if (falls && me.ready && r < S.guard * 1.6) { if (_cover(arena, me, foe)) c.cover = 1.1; }       // out from under it, or under cover
+            if (falls && me.ready && !(c.hid > 0) && r < S.guard * 1.6) { if (_cover(arena, me, foe)) { c.cover = 1.1; if (arena.g.battle) c.hid = 4; } }       // out from under it, or under cover
             else if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: falls ? (c.pos.x - shot.p.x || rnd()) : -shot.v.z * s, z: falls ? (c.pos.z - shot.p.z || rnd()) : shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
             else if (r < S.dodge + S.guard) {
                 // In kind, if they have that element, timed as you would have to; or behind a guard.
