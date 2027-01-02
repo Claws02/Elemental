@@ -142,11 +142,13 @@ Any other pair is what their elements make: ice and fire, Steam. So somebody wit
 
 ## Your own moves (D-042)
 
-The match → *My moves*. Every stroke is a row, every way to stand a column, and what is in the box is what that swipe does. Touch a box, and what else it could be is beside it; touch one, and it is there.
+Title → Arena → *My Movesets*, or *My moves* on any screen before a fight, online too (D-069). Touch a stroke, touch a move, and the stroke does it however you stand.
+
+*Fine tune* is a move for each way to stand: every stroke is a row, every way to stand a column, and what is in the box is what that swipe does. Touch a box, and what else it could be is beside it; touch one, and it is there.
 
 - **What can go in a box:** the six or seven moves that element has for that stroke: the four of the usual list and the new ones. Never one of another stroke: up still rises, a circle still goes round. A dive only from the air.
 - **The stroke's own name** (far left) gives it to another of your elements. If one would be left without a stroke, they trade.
-- **Three sets**, each with its own elements. *Surprise me* deals every stroke again; *Undo all* is the usual list.
+- **Up to eight sets**, each with a name and its own elements, saved as you go. *New*, then one ready made: *The usual*, *Up close*, *From afar*, *Hard to hit*, *Surprise me*. *Try it* is on three who never hit back.
 - *Same as you* fights with your set. Other bots bring some new moves of their own, more the better they are. The Lessons teach the usual list.
 
 | | Fire | Earth | Water | Air |
@@ -404,6 +406,15 @@ Title → *Tournament*, or the arena's match screen → *Tournament*. Eight ente
 - **The end** (D-063): what happened → what it was worth, and what it opened → one next match by name. `training/Next.js` picks it; `training/Board.js` draws it.
 - **Code:** `net/Cup.js` the referee (no pictures, no clock of its own) · `training/Tourney.js` one fight of it, and the ring · `training/Board.js` the screens · `training/Faces.js` the portraits · `data/cup.js` who the computer sends, and every number.
 - **With friends:** *With friends* → make a room, send the link. Up to eight; the computer fills the rest, stands in for anyone who goes away, and gives the place back when they return. Whoever made the room picks the cup and begins. Friends are kept apart until the final where the draw allows it. What phones say to each other in a fight is `Wire.js`, for a duel and a tournament alike: each phone decides what hits its own player, and one phone, the bout's owner, speaks for the computer's fighters.
+
+## Battle (D-068)
+
+Title → Arena → *Battle*. Up to eight, everybody for themselves, three minutes, and nobody is ever out: down is back in three seconds, safe for two, or until you strike.
+
+- **The number over somebody's head** is what you score for bringing them down (`worth` in `src/net/Fray.js`). Gold, with a star: they got you last, and are worth one more to you.
+- **Twists:** *Glass* (every blow twice), *Great moves* (everybody has one ready), *One element*, *Close quarters* (half the ring), *The hunt* (three more on last round's winner). Whoever came last picks one of three.
+- **With friends:** a room and a link, like a tournament's. Anybody can come in while there is a place or one of the computer's to take it from. After a round the next can begin once all are ready, or after 25 s.
+- **Where:** `src/training/Battle.js` (a round), `BattleBoard.js` (its screens), `Score.js` (what it says while it is on), `src/data/battle.js` (every number), `src/net/Fray.js` (the referee), `scenes/battle.json`. Checked by `qa/fray.js`.
 
 ## Two players on one screen (D-064, D-065)
 

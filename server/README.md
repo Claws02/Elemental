@@ -1,4 +1,4 @@
-# The online server: duels, and tournaments with friends
+# The online server: duels, tournaments and battles with friends
 
 A small referee: it pairs two players by a room code, keeps the picks hidden, keeps the score, and passes messages between the two phones. Each phone runs the fight. It runs on Cloudflare's free plan, or on any machine with Node 22.
 
@@ -7,6 +7,10 @@ A small referee: it pairs two players by a room code, keeps the picks hidden, ke
 `https://elemental-online.calebtlawson.workers.dev`, in Caleb's Cloudflare account (the same account as the CLAWGames relay). It was uploaded through the Cloudflare connector from this folder on branch `claude/elemental-game-design-os46tu`, not linked to GitHub, so a change here needs a new upload: ask Claude, or `cd server && npx wrangler@4 deploy`. `src/data/net.js` points at it. CLAWGames' daily `live` CI job checks that `/status` answers open.
 
 ## What is live
+
+Uploaded Jan 1, 2027, at Caleb's yes, from branch `claude/eight-in-the-ring-20270101`: `worker.js`, `rules.js`, `room.js`, `cup.js`, `fray.js`, letter for letter (checked before the upload). New: battles for up to eight (`fray.js`), so `/status` says `battle: true`; and a room carries its host's look (written Dec 31, off in the game). The same Worker, Durable Objects and settings, no migration. The version to go back to is `70406814`.
+
+Before that:
 
 Uploaded Dec 28, 2026, from the default branch at `4d0a1f0`: `worker.js`, `cup.js`, `room.js`, `rules.js`, letter for letter. Duels, and tournaments with friends: `/status` says `cup: true`. The same Worker, Durable Objects and settings as before, no migration. An upload breaks the line of any duel open at that moment; both phones take it up again by themselves. The version before it (Dec 23, duels only) is still in Cloudflare's list of versions to go back to: `720c5eda`.
 

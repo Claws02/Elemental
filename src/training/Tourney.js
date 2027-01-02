@@ -45,10 +45,11 @@ export class Tourney extends Wire {
         super(arena);
         this.link = this.local = this.S = null; this.skill = arena.set.skill; this.rule = 'open'; this.gains = []; this.feats = new Set(); this.medal = null; this.others = []; this.words = []; this.has = {}; this.offered = null; this.dealt = 0; this.outBy = '';
         this.way = this.left ? 'climb' : 'cup';                  // which of the two the first screen shows
-        this.board = new Board(this);
+        this.board = this._screens();
         this.wall = new Wall(arena.g.scene);
         this.watch(arena.hero);
     }
+    _screens() { return new Board(this); }
     /** From the first screen of it to the last: the arena is the tournament's. */
     get on() { return this.board.shown || this.fighting || !!this.S; }
     get game() { return this.S ? this.climbing ? CLIMBING : GAME : null; }
@@ -432,7 +433,7 @@ export class Wall {
     update(dt) {
         const on = this.r !== Infinity && this.r > 0.2; this.u.uK.value += ((on ? 1 : 0) - this.u.uK.value) * (1 - Math.exp(-3 * dt)); this.u.uT.value += dt;
         this.mesh.visible = this.u.uK.value > 0.02; if (!this.mesh.visible) return;
-        if (on) { this.u.uR.value = this.r; this.mesh.scale.set(this.r, 3.2, this.r); this.mesh.position.set(0, Ground.height(0, 0) - 0.15, 0); }
+        if (on) { this.u.uR.value = this.r; this.mesh.scale.set(this.r, this.tall || 3.2, this.r); this.mesh.position.set(0, Ground.height(0, 0) - 0.15, 0); }
     }
     dispose() { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mat.dispose(); }
 }

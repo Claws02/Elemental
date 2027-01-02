@@ -3,6 +3,7 @@
 const HOME = { title: 'ELEMENTAL: move the four elements by touch', say: 'Swipe fire, raise stone, bend water and air. A story of six kingdoms, a training arena, tournaments and online duels. Free, in your browser.', picture: 'assets/share/home.jpg', alt: 'A fighter in ELEMENTAL moving the elements' };
 export const PAGES = [{ file: 'index.html', url: '', ...HOME }, { file: 'privacy.html' }, { file: 'terms.html' }, { file: 'refunds.html' }];
 export const WAYS = {
+    battle: { title: 'ELEMENTAL: the battle', say: 'Up to eight at once, everybody for themselves: fire, earth, water and air. With friends or against the computer. Free, in your browser.' },
     arena: { title: 'ELEMENTAL: the Training Arena', say: 'Learn the moves of fire, earth, water and air, and fight with them. Free, in your browser.' },
     tournament: { title: 'ELEMENTAL: the tournament', say: 'Eight fighters, four elements, one champion. Alone or with friends. Free, in your browser.' },
     duel: { title: 'ELEMENTAL: an online duel', say: 'You and a friend, best of three, each on your own device. Free, in your browser.' },

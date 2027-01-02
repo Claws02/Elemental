@@ -101,13 +101,18 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         const tap = async (s, n = 0) => { await page.locator(s).nth(n).tap({ timeout: 5000 }); await page.waitForTimeout(60); }, on = s => page.locator(s).allTextContents();
         await ev(() => { const L = __EL.lab; L.choose('opponent', 'partners'); L.panel.setup.match(); });
         await tap('.tr-match.on .tr-own');
-        const cells = await ev(() => { const r = [...document.querySelectorAll('.tr-mine.on button')].filter(b => !b.closest('.tr-opts')).map(b => b.getBoundingClientRect()), o = document.querySelector('.tr-opts').getBoundingClientRect(); return { n: document.querySelectorAll('.tr-cell').length, small: r.filter(q => q.height < 43.5 || q.width < 43.5).length, out: r.filter(q => q.right > innerWidth || q.bottom > innerHeight || q.left < 0).length, opts: o.bottom <= innerHeight && o.height > 150 }; });
-        check(cells.n === 20 && !cells.small && !cells.out && cells.opts, `My moves: five strokes by four ways to stand, all in sight and big enough for a thumb (${js(cells)})`);
+        // Five strokes, five choices: touch a stroke, touch a move, and it is on it however you stand.
+        const room = () => ev(() => { const all = [...document.querySelectorAll('.tr-mine.on button, .tr-mine.on input')], r = all.filter(b => !b.closest('.tr-opts') && !b.closest('.tr-sets')).map(b => b.getBoundingClientRect()), o = document.querySelector('.tr-opts').getBoundingClientRect(); return { cells: document.querySelectorAll('.tr-cell').length, whole: document.querySelectorAll('.tr-all').length, small: all.map(b => b.getBoundingClientRect()).filter(q => q.height < 43.5 || q.width < 43.5).length, out: r.filter(q => q.right > innerWidth + 1 || q.bottom > innerHeight + 1 || q.left < 0).length, opts: o.bottom <= innerHeight + 1 && o.height > 150 }; });
+        const first = await room(), starts = await on('.tr-starts button'); check(first.whole === 5 && !first.small && !first.out && first.opts && starts.length === 5, `My moves: five strokes, all in sight and big enough for a thumb, and five sets ready made (${js(first)})`);
+        await tap('[data-all=tap]'); const five = await on('.tr-one b'); await tap('.tr-one[data-key=split]');
+        const whole = await ev(() => ['still', 'toward', 'back', 'air'].map(s => __EL.lab.moveOf('fire', 'tap', s).name).join()); check(whole === 'Split Flame,Split Flame,Split Flame,Split Flame' && five[0].startsWith('One for each'), `touch a stroke, touch a move, and the stroke does it however you stand (${js([five, whole])})`);
+        await tap('.tr-one[data-key=own]'); const undone = await ev(() => Object.keys(__EL.lab.sets[0].moves).length); check(undone === 0, 'and one touch gives it its usual ones back');
+        await tap('.tr-fine'); const cells = await room(); check(cells.cells === 20 && !cells.small && !cells.out && cells.opts, `Fine tune: five strokes by four ways to stand, all in sight (${js(cells)})`);
         await tap('.tr-cell[data-at="tap.still"]'); const opts = await on('.tr-one b');
         await tap('.tr-one[data-key=split]');
         const put = await ev(() => [__EL.lab.moveOf('fire', 'tap', 'still').name, document.querySelector('.tr-cell[data-at="tap.still"]').textContent, document.querySelector('.tr-cell[data-at="tap.still"]').classList.contains('mine')]);
         check(opts.length === 7 && opts[0].startsWith('Fireball') && js(put) === js(['Split Flame', 'Split Flame', true]), `touch a box, touch another move, and it is there (${js([opts, put])})`);
-        await tap('.tr-stroke[data-m=up]'); await tap('.tr-one[data-key=water]');
+        await tap('.tr-stroke[data-m=up]'); await tap('.tr-whose button[data-key=water]');
         const home = await ev(() => __EL.lab.home);
         check(js(home) === js({ tap: 'fire', up: 'water', side: 'earth', circle: 'air' }), `a stroke given to another element, and the two trade (${js(home)})`);
         await tap('.tr-back'); const rings = await ev(() => [...document.querySelectorAll('.tr-match.on .tr-half:first-child .tr-tiles button')].map(b => b.dataset.el + b.querySelectorAll('span svg').length)), said = (await on('.tr-match.on .tr-own'))[0];
@@ -117,17 +122,22 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
         await ev(() => { __EL.lab.lock(__EL.lab.nearest(__EL.lab.hero)); }); await page.waitForTimeout(400);
         const a = await thrown([[610, 200], [611, 201]], 60), b = await thrown(line(120, 90), 110);
         check(a[0] === 'Split Flame' && b[0] === 'Geyser', `the thumb throws them: a tap is Split Flame, a swipe up is Water's Geyser (${js([a, b])})`);
-        // Another set, with elements of its own; and all of it still there after the game is closed.
-        await ev(() => __EL.lab.panel.setup.moves()); await tap('.tr-sethead .seg button', 1);
-        const two = await ev(() => [__EL.lab.slot, __EL.lab.moveOf('fire', 'tap', 'still').name]);
-        await ev(() => { __EL.lab.choose('element', 'earth'); __EL.lab.panel.setup.moves(); }); await tap('.tr-sethead > button', 1);
-        const dealt = await ev(() => Object.keys(__EL.lab.sets[1].moves).length);
+        // Another set, in two touches: New, and how it should be. Its own name, its own elements; and all of it still there after the game is closed.
+        await ev(() => __EL.lab.panel.setup.moves()); await tap('.tr-new'); const two = await ev(() => [__EL.lab.slot, __EL.lab.sets.length, __EL.lab.moveOf('fire', 'tap', 'still').name]);
+        await tap('.tr-starts [data-start=near]'); const made = await ev(() => [__EL.lab.sets[1].name, Object.keys(__EL.lab.sets[1].moves).length > 5, document.querySelector('.tr-kept').textContent, document.querySelector('.tr-setof.on b').textContent]);
+        await tap('.tr-could .tr-tiles [data-el=earth]'); await page.fill('.tr-setname', 'Mountain'); await ev(() => document.querySelector('.tr-setname').blur()); const n = await ev(() => Object.keys(__EL.lab.sets[1].moves).length);
         await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__EL?.lab && window.__EL.ready, null, { timeout: 90000 });
-        const kept = await ev(() => { const L = __EL.lab, r = [L.slot, L.set.element, Object.keys(L.sets[1].moves).length]; L.wear(0); return [...r, L.set.element, L.moveOf('fire', 'tap', 'still').name, L.home.up]; });
-        check(js(two) === js([1, 'Fireball']) && dealt > 5 && js(kept) === js([1, 'earth', dealt, 'all', 'Split Flame', 'water']), `three sets, each with its own elements, and all of it kept (${js([two, dealt, kept])})`);
-        await ev(() => __EL.lab.panel.setup.moves()); await tap('.tr-sethead > button', 2);
-        const back = await ev(() => [__EL.lab.moveOf('fire', 'tap', 'still').name, __EL.lab.home.up, document.querySelectorAll('.tr-cell.mine').length]);
+        const kept = await ev(() => { const L = __EL.lab, r = [L.slot, L.set.element, L.sets[1].name, Object.keys(L.sets[1].moves).length]; L.wear(0); return [...r, L.set.element, L.moveOf('fire', 'tap', 'still').name, L.home.up]; });
+        check(js(two) === js([1, 2, 'Fireball']) && js(made) === js(['Up close', true, 'Saved on this device', 'Up close']) && js(kept) === js([1, 'earth', 'Mountain', n, 'all', 'Split Flame', 'water']), `a new set in two touches, with a name and elements of its own, saved as you go and there tomorrow (${js([two, made, n, kept])})`);
+        // Tried on three who stand there, and back; copied; taken away, the second touch.
+        await ev(() => __EL.lab.panel.setup.moves()); await tap('.tr-opts button:text-is("Try it")'); const tried = await ev(() => ({ foes: __EL.lab.fighters.length, passive: !!__EL.lab.against.passive, shut: !__EL.lab.panel.setup.shown, back: getComputedStyle(document.querySelector('.tr-untry')).display })); await tap('.tr-untry');
+        const again = await ev(() => [document.querySelector('.tr-mine').classList.contains('on'), __EL.lab.trial, getComputedStyle(document.querySelector('.tr-untry')).display]); check(js(tried) === js({ foes: 4, passive: true, shut: true, back: 'block' }) && js(again) === js([true, null, 'none']), `Try it: your moves on three who never hit back, and one touch back (${js([tried, again])})`);
+        await tap('.tr-opts button:text-is("Copy")'); const copy = await ev(() => [__EL.lab.sets.length, __EL.lab.slot, __EL.lab.sets[2].name, __EL.lab.moveOf('fire', 'tap', 'still').name]); await tap('.tr-opts button:text-is("Delete")'); const asks = await ev(() => __EL.lab.sets.length); await tap('.tr-opts button:text-is("Tap again to delete")'); const gone = await ev(() => [__EL.lab.sets.length, __EL.lab.sets.map(s => s.name).join()]);
+        check(js(copy) === js([3, 2, 'Set 1', 'Split Flame']) && asks === 3 && js(gone) === js([2, ',Mountain']), `one can be copied, and taken away at the second touch (${js([copy, asks, gone])})`);
+        await tap('.tr-setof', 0); await tap('.tr-starts [data-start=usual]');
+        const back = await ev(() => [__EL.lab.moveOf('fire', 'tap', 'still').name, __EL.lab.home.up, document.querySelectorAll('.tr-all.mine').length]);
         check(js(back) === js(['Fireball', 'earth', 0]), `and one touch puts it all back (${js(back)})`);
+        for (let i = 0; i < 9; i++) await ev(() => __EL.lab.panel.setup.mine.fresh()); const most = await ev(() => [__EL.lab.sets.length, document.querySelector('.tr-new').disabled]); await page.setViewportSize({ width: 393, height: 852 }); await page.waitForTimeout(200); const tall = await room(); await page.setViewportSize({ width: 852, height: 393 }); check(js(most) === js([8, true]) && !tall.small && tall.whole === 5, `eight sets, and no more; held upright too (${js([most, tall])})`);
     }
     if (want('look')) {
         await ev(() => localStorage.removeItem('elemental.training'));

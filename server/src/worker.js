@@ -2,17 +2,20 @@
 // The online duel on Cloudflare: a Worker, one Durable Object a room, and one that counts
 // ============================================================
 //
-//   GET  /status       { open, used, cup }    is there room today, how much of the day's cap is used (0..1), and that there are tournaments here
-//   POST /new          { code } | 503 full    a room, if the cap allows: a duel's (room.js), or with ?cup=1 a tournament's (cup.js)
-//   GET  /room/CODE    a WebSocket            ?v=1, ?cup=1 for a tournament's, and ?t=TOKEN to come back to a seat
+//   GET  /status       { open, used, cup, battle }    is there room today, how much of the day's cap is used (0..1), and that there are tournaments and battles here
+//   POST /new          { code } | 503 full    a room, if the cap allows: a duel's (room.js), with ?cup=1 a tournament's (cup.js), with ?battle=1 a battle's (fray.js)
+//   GET  /room/CODE    a WebSocket            ?v=1, ?cup=1 or ?battle=1 for one of those, and ?t=TOKEN to come back to a seat
 //
 // The cap (rules.js CAP) is ours, and lower than Cloudflare's: at the end of it
 // no new rooms open until 00:00 UTC. The same rooms run on any computer: ../node.mjs.
 // ============================================================
 import { DurableObject } from 'cloudflare:workers';
 import { Cup } from './cup.js';
+import { Fray } from './fray.js';
 import { Meter, Room } from './room.js';
-import { LIMIT, RULES, cost, isCode, newCode, over, share } from './rules.js';
+import { LIMIT, RULES, cost, isCode, kindOf, newCode, over, share } from './rules.js';
+
+const REFEREE = { duel: Room, cup: Cup, battle: Fray };
 
 const allowed = (req, env) => { const o = req.headers.get('Origin') || ''; return (env.ORIGINS || '').split(',').map(s => s.trim()).includes(o) ? o : null; };
 const json = (body, status, origin) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...(origin ? { 'access-control-allow-origin': origin, vary: 'Origin' } : {}) } });
@@ -23,10 +26,10 @@ export default {
         if (!origin) return json({ error: 'not from here' }, 403);
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST', vary: 'Origin' } });
         const count = env.COUNT.get(env.COUNT.idFromName('count'));
-        if (url.pathname === '/status') return json({ ...await count.status(), cup: true }, 200, origin);
+        if (url.pathname === '/status') return json({ ...await count.status(), cup: true, battle: true }, 200, origin);
         if (url.pathname === '/new' && req.method === 'POST') {
             if (!await count.open()) return json({ full: true }, 503, origin);
-            for (let i = 0; i < 5; i++) { const code = newCode(); if (await env.ROOM.get(env.ROOM.idFromName(code)).open(url.searchParams.has('cup') ? 'cup' : 'duel')) return json({ code }, 200, origin); }
+            for (let i = 0; i < 5; i++) { const code = newCode(); if (await env.ROOM.get(env.ROOM.idFromName(code)).open(kindOf(url.searchParams))) return json({ code }, 200, origin); }
             return json({ error: 'try again' }, 500, origin);
         }
         const code = url.pathname.match(/^\/room\/([A-Z0-9]+)$/)?.[1];
@@ -41,7 +44,7 @@ export class DuelRoom extends DurableObject {
         this.meters = new Map(); this.msgs = 0; this.woke = Date.now();
         ctx.blockConcurrencyWhile(async () => { this.opened = await ctx.storage.get('opened') || 0; this.kind = await ctx.storage.get('kind') || 'duel'; this.room = this.make(await ctx.storage.get('room')); });
     }
-    make(was) { return new (this.kind === 'cup' ? Cup : Room)((s, m) => this.send(s, m), was); }
+    make(was) { return new REFEREE[this.kind]((s, m) => this.send(s, m), was); }
     async open(kind = 'duel') {
         if (this.opened) return false;
         this.opened = Date.now();
@@ -66,8 +69,8 @@ export class DuelRoom extends DurableObject {
         const no = (code, why) => { ws.accept(); ws.close(code, why); return new Response(null, { status: 101, webSocket: client }); };
         if (!this.opened) return no(4004, 'no such room');
         if (Number(url.searchParams.get('v')) !== RULES.v) return no(4010, 'another version');
-        // A game from before there were tournaments doesn't say `cup`: it is told to load again. One that does is told which of the two the code is.
-        const cup = url.searchParams.has('cup'); if (cup !== (this.kind === 'cup')) return cup ? no(4011, 'a duel') : no(4010, 'a tournament');
+        // A game from before there were tournaments doesn't say `cup`: it is told to load again. One that says what it came for is told that the code is for something else.
+        const kind = kindOf(url.searchParams); if (kind !== this.kind) return kind === 'duel' ? no(4010, `a ${this.kind}`) : no(4011, `a ${this.kind}`);
         const token = url.searchParams.get('t'), seat = this.room.place(token);
         if (seat < 0) return no(4009, 'full');
         for (const old of this.ctx.getWebSockets(String(seat))) { old.serializeAttachment({ seat, old: true }); old.close(4002, 'came back elsewhere'); }

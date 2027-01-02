@@ -11,8 +11,9 @@
 import http from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { Cup } from './src/cup.js';
+import { Fray } from './src/fray.js';
 import { Meter, Room } from './src/room.js';
-import { LIMIT, RULES, isCode, newCode } from './src/rules.js';
+import { LIMIT, RULES, isCode, kindOf, newCode } from './src/rules.js';
 
 const PORT = +(process.env.PORT || 8150), ORIGINS = (process.env.ORIGINS || 'https://claws02.github.io').split(',').map(s => s.trim()), MOST = +(process.env.ROOMS || Infinity);
 const rooms = new Map();
@@ -24,12 +25,12 @@ const server = http.createServer((req, res) => {
     const origin = from(req), url = new URL(req.url, 'http://x'), path = url.pathname;
     const say = (status, body) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(origin ? { 'access-control-allow-origin': origin } : {}) }); res.end(JSON.stringify(body)); };
     if (!origin) return say(403, { error: 'not from here' });
-    if (path === '/status') return say(200, { open: today() < MOST, used: MOST === Infinity ? 0 : today() / MOST, cup: true });
+    if (path === '/status') return say(200, { open: today() < MOST, used: MOST === Infinity ? 0 : today() / MOST, cup: true, battle: true });
     if (path === '/new' && req.method === 'POST') {
         if (today() >= MOST) return say(503, { full: true });
         let code; do code = newCode(); while (rooms.has(code));
-        const cup = url.searchParams.has('cup'), socks = [], room = new (cup ? Cup : Room)((s, m) => socks[s]?.send(JSON.stringify(m)));
-        rooms.set(code, { room, socks, cup });
+        const kind = kindOf(url.searchParams), socks = [], room = new ({ duel: Room, cup: Cup, battle: Fray })[kind]((s, m) => socks[s]?.send(JSON.stringify(m)));
+        rooms.set(code, { room, socks, kind });
         setTimeout(() => { socks.forEach(s => s?.close(4001, 'time is up')); rooms.delete(code); }, RULES.life * 1000).unref();
         opened++;
         return say(200, { code });
@@ -46,8 +47,8 @@ server.on('upgrade', (req, socket) => {
     const at = isCode(code) && rooms.get(code), ws = wrap(socket);
     if (!at) return ws.close(4004, 'no such room');
     if (+url.searchParams.get('v') !== RULES.v) return ws.close(4010, 'another version');
-    const { room, socks } = at, token = url.searchParams.get('t'), cup = url.searchParams.has('cup');
-    if (cup !== at.cup) return cup ? ws.close(4011, 'a duel') : ws.close(4010, 'a tournament');
+    const { room, socks } = at, token = url.searchParams.get('t'), kind = kindOf(url.searchParams);
+    if (kind !== at.kind) return ws.close(kind === 'duel' ? 4010 : 4011, `a ${at.kind}`);
     const seat = room.place(token);
     if (seat < 0) return ws.close(4009, 'full');
     const was = socks[seat], meter = new Meter(LIMIT);

@@ -640,10 +640,13 @@ export const GREAT = {
     air: { name: 'The Walking Storm', says: 'It takes up everything that lies loose, people too', pull: 14, damp: 5, top: 9.5, mood: 'greatair', cam: { dist: 11.5, pitch: 0.06, up: 3.8 },
         touch: { r: 3.4, dmg: 3, tick: 0.35, draw: 9, rise: 5.2 }, fall: 0.25, end: { name: 'The Walking Storm', r: 6, dmg: 28, push: 17, up: 9 }, stays: { secs: 12, r: 2.2, up: 13 } },
 };
+/** How far out things may go in the ring, m: whoever the computer plays, a ride, a great move, a hole in the floor; and how far off a stone may stand and still be solid. The battle's is bigger (data/battle.js GROUND). */
+export const ROOM = { leash: 21, ride: 24, great: 26, dig: 28, park: 50 };
 /** The arena's own look (Stage.js): m the laid floor reaches, the gates of standing stone, the bowls of fire; how a blow runs through the runes. */
 export const STAGE = { floor: 25, gates: { r: 30, h: 7.4, gap: 2.1, broken: [0, 1, 0, 0, -1, 0, 0, 1] }, bowls: 23.4, motes: 110, pulse: { speed: 21, secs: 1.1 }, fov: 47 };
 /** Sets of moves (Sets.js): how many you keep, and the share of a bot's that are something new, by how good it is. */
-export const SETS = { n: 3, bots: { easy: 0, normal: 0.25, hard: 0.45 } };
+/** `most` sets of your own, a name of `name` letters at most; and how much of a computer fighter's list is another than the usual */
+export const SETS = { most: 8, name: 14, bots: { easy: 0, normal: 0.25, hard: 0.45 } };
 /** What the panel can set; the first is what you get. */
 export const CHOICES = {
     element: MIXES,

@@ -18,7 +18,6 @@ import { EventBus, EV } from '../core/EventBus.js';
 import { elementFor } from './Motions.js';
 import { BOT, FIELD, GREAT, MOTIONS, ELEMENTS, MARK, POSES, SKILL, ROUND, TEMPO, wayOf, TOPPLE } from '../data/training.js';
 import { draws } from './Drawn.js';
-import { RING } from './Great.js';
 import { moveAt, places } from './Sets.js';
 import { breathe, takes } from './Tempo.js';
 import { saved } from './Boosts.js';
@@ -31,7 +30,7 @@ const KIND = { fire: 'fire', water: 'water', earth: 'impact', air: 'wind' };
 const OUT = ['dead', 'yield', 'flee', 'off', 'held'];
 /** The story's own (Field.js) whom nothing knocks down, freezes solid or carries off: their own rules say what stops them (creatures/Behaviours.js, Architect.js). */
 const STEADY = ['architect', 'golem', 'sentinel', 'guard'];
-const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _lk = new THREE.Vector3();
 
 class Fighter {
     constructor(id, name, side) { Object.assign(this, { id, name, side, charge: null, posing: null, guard: null, slowT: 0, heldT: 0, hiddenT: 0, rush: null, ride: null,
@@ -199,8 +198,9 @@ export function think(arena, { passive = false } = {}) {
         // A great move: theirs, led as your thumb would lead it; or yours, and they run from it.
         const G = arena.moves.great, on = G.against(me);
         if (me.leads) { _great(G, c, foe, S, dt); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        if (arena.g.battle && !me.ride && !(c.cover > 0) && _caught(arena, c, to, dt, move)) { c._face(Math.atan2(to.x, to.z), 8 * dt); c.wait -= dt; return; }
         // Not at somebody thrown out past the stones, where none can be led: it would be thrown away.
-        if (c.keeps !== null && c.keeps <= 0 && d < 20 && Math.hypot(foe.body.position.x, foe.body.position.z) < RING && me.ready && G.ready(me)) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) { c.keeps = null; return; } }
+        if (c.keeps !== null && c.keeps <= 0 && d < 20 && Math.hypot(foe.body.position.x, foe.body.position.z) < arena.room.great && me.ready && G.ready(me)) { c.thumb = { x: 0, y: 0, let: 2 + Math.random() * 2.2 }; if (G.start(me, _el(me, MOTIONS[Math.random() * 4 | 0]), foe, c.thumb)) { c.keeps = null; return; } }
         if (on) {
             const x = c.pos.x - on.P.x, z = c.pos.z - on.P.z, l = Math.hypot(x, z) || 1;
             if (l < 7) { const s = c.orbitDir, o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz); _w.set(x / l - z / l * s * 0.7, 0, z / l + x / l * s * 0.7); if (out > arena.leash - 3) { _w.x -= ox / out * 1.6; _w.z -= oz / out * 1.6; } move(_w.normalize(), BOT.speed * (1 + 0.45 * S.aim)); c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
@@ -210,13 +210,15 @@ export function think(arena, { passive = false } = {}) {
         if (me.ready && me.breath > 0.75 && c.wait > 0.2 && d < 16 && Math.random() < S.ride * dt) { if (arena.moves.rides.start(me, arena.rideOf(me), foe)) { c.rideT = 1.4 + Math.random() * 2; c.turnT = 0; return; } }
         // Under their own roof while something falls.
         if (c.cover > 0) { c.cover -= dt; b.velocity.x *= 0.7; b.velocity.z *= 0.7; c._face(Math.atan2(to.x, to.z), 8 * dt); return; }
+        // (Among eight, something is always falling: under it once, and then on.)
+        c.hid = Math.max(0, (c.hid || 0) - dt);
         // Something coming at them: step out of its way, or guard, if they are good enough to.
         const shot = arena.moves.incoming(me);
         if (shot && shot.seen !== c.id) {
             shot.seen = c.id;
             const r = Math.random(), falls = shot.v.y < -6;
             if (Math.random() < S.take && arena.moves.take.can(me)) { c.grab = { G: arena.moves.take.start(me, shot, false), t: 0, secs: 0.6 + Math.random() * 0.7, s: Math.random() < 0.5 ? 1 : -1 }; return; }
-            if (falls && me.ready && r < S.guard * 1.6) { if (_cover(arena, me, foe)) c.cover = 1.1; }       // out from under it, or under cover
+            if (falls && me.ready && !(c.hid > 0) && r < S.guard * 1.6) { if (_cover(arena, me, foe)) { c.cover = 1.1; if (arena.g.battle) c.hid = 4; } }       // out from under it, or under cover
             else if (r < S.dodge) { const s = Math.random() < 0.5 ? 1 : -1; c.dodge = { t: 0.32, x: falls ? (c.pos.x - shot.p.x || rnd()) : -shot.v.z * s, z: falls ? (c.pos.z - shot.p.z || rnd()) : shot.v.x * s }; const l = Math.hypot(c.dodge.x, c.dodge.z) || 1; c.dodge.x /= l; c.dodge.z /= l; }
             else if (r < S.dodge + S.guard) {
                 // In kind, if they have that element, timed as you would have to; or behind a guard.
@@ -228,6 +230,8 @@ export function think(arena, { passive = false } = {}) {
         // Round the target, at a distance that suits, never out of the ring.
         if ((c.turnT -= dt) <= 0) { c.turnT = 1.2 + Math.random() * 2; c.orbitDir = Math.random() < 0.5 ? 1 : -1; { const R = me.range || BOT.range; c.like = R[0] + Math.random() * (R[1] - R[0]); } }
         _w.set(-to.z * c.orbitDir * 0.7 + to.x * Math.max(-1, Math.min(1, (d - c.like) * 0.4)), 0, to.x * c.orbitDir * 0.7 + to.z * Math.max(-1, Math.min(1, (d - c.like) * 0.4)));
+        // Hurt, and there is somewhere to mend: there first, and round in it, fighting all the while (Battle.js).
+        const L = arena.cup?.lure?.(me); if (L) { const x = L.x - c.pos.x, z = L.z - c.pos.z, l = Math.hypot(x, z); if (l > 1.6) _w.set(x / l, 0, z / l).addScaledVector(_lk.set(-z / l, 0, x / l), (l > 3 ? 0.3 : 1.4) * c.orbitDir); }
         const o = arena.centre, ox = c.pos.x - o.x, oz = c.pos.z - o.z, out = Math.hypot(ox, oz);
         if (out > arena.leash) { _w.x -= ox / out * 1.5; _w.z -= oz / out * 1.5; }
         move(_w.normalize(), BOT.speed);
@@ -241,13 +245,26 @@ export function think(arena, { passive = false } = {}) {
     };
 }
 
+// Against something, and getting nowhere: off it and round it, whichever way is shorter to them; still nowhere, another way, and at last over it.
+// (In the battle: the duels' ring has nothing in the middle.) True while they are on their way out.
+function _caught(arena, c, to, dt, move) {
+    const q = c.stood ||= { x: c.pos.x, z: c.pos.z, t: 0, n: 0 }, going = c.way?.t > 0;
+    if (Math.hypot(c.pos.x - q.x, c.pos.z - q.z) > 0.6) { q.x = c.pos.x; q.z = c.pos.z; q.t = q.n = 0; }
+    else if (!going && (q.t += dt) > 0.4) {
+        q.t = 0; let p = null, near = 3.5; for (const o of arena.topple.posts) { const l = Math.hypot(o.x - c.pos.x, o.z - c.pos.z); if (!o.down && l < near) { near = l; p = o; } }
+        const a = p ? Math.atan2(c.pos.x - p.x, c.pos.z - p.z) : Math.atan2(to.x, to.z), side = Math.sin(a + 1.571) * to.x + Math.cos(a + 1.571) * to.z > 0 || (!p && Math.random() < 0.5) ? 1 : -1, w = a + side * (p ? 1.1 : 1.7) + q.n * 2.4;
+        if (++q.n > 2) c.body.velocity.y = Math.max(c.body.velocity.y, BOT.hop); c.way = { x: Math.sin(w), z: Math.cos(w), t: 0.6 };
+    }
+    if (!(c.way?.t > 0)) return false;
+    c.way.t -= dt; _w.set(c.way.x, 0, c.way.z); move(_w, BOT.speed); return true;
+}
 // Whom to go for. With several to choose from: whoever is near, but not whoever two others are at already, rather whoever struck them last, and not somebody else every moment.
 function _foe(arena, c, me, dt) {
     const near = arena.nearest(me, true); c.foeT = (c.foeT || 0) - dt;
     const all = near && me.side !== 'bots' ? arena.fighters.filter(f => arena.moves.enemy(me, f) && !(f.hiddenT > 0)) : []; if (all.length < 2) return near;
     if (c.foeT > 0 && all.includes(c.foe)) return c.foe;
     c.foeT = BOT.minds * (0.7 + Math.random() * 0.6);
-    const cost = f => me.body.position.distanceTo(f.body.position) + BOT.crowded * arena.fighters.filter(q => q !== me && q.c?.foe === f && q.alive).length - (f === me.lastBy ? BOT.grudge : 0) - (f === c.foe ? 2 : 0);
+    const cost = f => me.body.position.distanceTo(f.body.position) + BOT.crowded * arena.fighters.filter(q => q !== me && q.c?.foe === f && q.alive).length - (f === me.lastBy ? BOT.grudge : 0) - (f === c.foe ? 2 : 0) - (arena.cup?.price?.(me, f) || 0);
     return all.reduce((a, f) => cost(f) < cost(a) ? f : a);
 }
 /** How good a computer's fighter is: their own (a tournament's), or the setting's. */

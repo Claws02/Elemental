@@ -3,6 +3,17 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2027-01-01 · Battle: up to eight at once, and movesets that are quick to make (`claude/eight-in-the-ring-20270101`)
+
+- **Asked:** "up to 8 people can battle at the same time. Make a larger arena for this battle. Make it so people want to keep fighting other people as well." And: "make it easier to make and save my own movesets. Should be able to use the movesets in online play as well."
+- **Did:** *Battle* (D-068): everybody for themselves for three minutes, nobody is ever out, and you score the number over somebody's head. An arena of its own (`scenes/battle.json`): 40 m of floor where the tournament has 26. Alone against seven, or with friends by a link, who can come in and go in the middle of a round. *My Movesets* (D-069): eight sets with names, made in two touches, saved as you go, and a row of them on every screen before a fight.
+- **Found:** moves of your own already crossed to the other phone in a duel; they were three screens deep, in three sets called 1, 2 and 3, and no screen said they counted online.
+- **Server:** a new kind of room (`server/src/fray.js`, the same file as the phone's). Duels and tournaments are as they were. A page that meets a server without battles says that they open soon. Uploaded Jan 1 after Caleb's "Update the server" (`server/README.md`).
+- **Verified:** `unit`; `fray` (new): a round alone from the title and back, rounds fought by the computer, two browsers and eight lines through a real server, the cost of eight; `sets:mine`, `online`, `friends`, `tourney`.
+- **Fixed on the way:** a friend who came in before a round's first moment stopped their game with an error; the computer's fighters were caught on standing stones, or went back under cover again and again. In 36 rounds fought by the computer: 18 to 49 falls a round by skill, scores close, and nobody of the computer's stood for more than 2.4 s (6.1 s before).
+- **Not verified:** real phones, eight real people, heat and frame rate on an iPhone, and whether it is fun.
+- **Next:** `PLAYTEST_22.md`.
+
 ## 2027-01-01 · Who is who in a fight (`claude/who-is-who`)
 
 - **Asked:** "we should be able to easily identify who the player is by looking."

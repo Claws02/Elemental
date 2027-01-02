@@ -81,6 +81,8 @@ Verify by:   the probe that proves it [verified] + the playtest item that judges
 | D-058 | The Climb: one life, floor after floor, each a little harder | decided (built, unplayed) | 2026-12-27 |
 | D-059 | Your record: what you have won, where you begin | decided (built, unplayed) | 2026-12-28 |
 | D-060 | The iPhone app: the same game, in an app that keeps its saves | decided (built; simulator only) | 2026-12-28 |
+| D-069 | Movesets: as many as you like, by name, in two touches, and in sight before every fight | decided (built, unplayed) | 2027-01-01 |
+| D-068 | Battle: eight at once, nobody is out, and you score the number over their head | decided (built, unplayed) | 2027-01-01 |
 | D-067 | The phone as a controller: two buttons, both ways up, and catching by resting | decided (built, unplayed) | 2026-12-31 |
 | D-066 | The title has three things to press | decided (built, unplayed) | 2026-12-31 |
 | D-065 | Phones as controllers: a page of their own, and a straight line to the screen | decided (built, unplayed) | 2026-12-31 |
@@ -879,6 +881,25 @@ Options:     drop it from phones (they would lose a defence that controllers kee
 Decision:    no button. With something of theirs close by, the drawing area lights up and says *Hold still to catch their shot*. A thumb at rest for 0.17 s takes it (`PHONE.still`), dragging leads it, lifting throws it. A quick stroke or tap is what it always was. Resting with nothing near is still the special move, and if the shot was gone by the time the screen heard, the rest turns into that. Controllers keep LT, the keyboard Shift.
 Places:      lying down: *Great* over *Jump*, right of the strokes. Upright: the stick bottom left, strokes bottom right, *Great* and *Jump* side by side right on top of the strokes, and the list of moves in the free space above, where no thumb covers it.
 Flips if:    somebody holds still for a special move and is annoyed to catch instead.
+
+### D-068 Battle: eight at once, nobody is out, and you score the number over their head            Status: decided 2027-01-01 ("up to 8 people can battle at the same time. Make a larger arena for this battle. Make it so people want to keep fighting other people as well."); built, unplayed by people
+Question:    what makes eight people want another round against each other, without coins or a pass?
+Options:     last one standing (seven of eight wait, and the first one out waits longest) · teams (somebody has to choose them) · **everybody for themselves, back in three seconds, a score**.
+Decision:    three minutes. The number over somebody is 1, and 1 more for each they have brought down since they last fell (5 at most), 1 more if they won the last round, and 1 more for you alone if they got you last. Double in the last half minute, when the ring closes from 41 m to 13 m. Whoever took 30% of somebody's bar has 1 for helping.
+Why again:   whoever leads is worth the most, so everybody turns on them. Whoever got you wears a gold number. Whoever came last says what is different in the next round (one of three twists). The result says who got whom, and the count between you and each of them is kept. One touch and the next round is on.
+Also:        bringing somebody down gives back a quarter of a bar; a spring opens somewhere else every 32 s, and mends whoever stands in it.
+Who runs it: each phone decides what hits its own player; the computer's fighters are shared out among the phones; the referee (`src/net/Fray.js`, the same file on the server) counts. Somebody who comes late takes the place of one of the computer's, in the middle of a round too.
+Ground:      a laid floor of 40 m in a bowl of stone, twelve gates, six lone stones that can be brought down.
+My picks:    each on their own phone or computer, and the computer in the empty places. Not confirmed.
+Flips if:    people stop after one round, or the same one wins every time.
+
+### D-069 Movesets: as many as you like, by name, in two touches, and in sight before every fight            Status: decided 2027-01-01 ("make it easier to make and save my own movesets. Should be able to use the movesets in online play as well."); built, unplayed
+Question:    a set of your own took twenty boxes, three screens deep, in three sets called 1, 2 and 3. Nobody could tell it had been saved, or that it counts online.
+Decision:    title → Arena → *My Movesets*. Five strokes, one touch for the stroke and one for its move, and it does that however you stand. *Fine tune* is the old table, a move for each way to stand. *New*, and then *Up close*, *From afar*, *Hard to hit* or *Surprise me*, is a whole set in two touches. Each has a name you can change. It is saved as you go, and says so. *Try it*: on three who never hit back.
+Online:      the same row of sets in the online duel's lobby, the tournament, and the battle, also between rounds. What crosses is each move by its name, as before. The set's name never leaves the phone.
+Costs:       a stroke that does one thing however you stand gives up the guard it had for backing off. *Fine tune* gives it back.
+Not:         sets in Two Players on one screen: the fighters there are chosen with the controller.
+Flips if:    somebody makes a set and then can't say what a stroke of it does.
 
 ### D-060 The iPhone app: the same game, in an app that keeps its saves            Status: decided 2026-12-28 ("Build it")
 

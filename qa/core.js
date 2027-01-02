@@ -33,7 +33,7 @@ const SHOTS = path.join(__dirname, 'shots');
     await wait(400);
     const menu = await ev(() => [...document.querySelectorAll('#title-menu button')].map(b => b.firstChild.textContent));
     const small = await ev(() => [...document.querySelectorAll('.title-links > *')].map(b => b.textContent)); check(menu.join() === 'Begin Journey,Arena,Two Players' && small.join() === 'Controls,Privacy', `a first launch offers three things to press: the journey, the arena, two players; and small under them ${small.join(' and ')} (${menu.join(', ')})`);
-    await page.click('#title-menu button:has-text("Arena")'); const fights = await ev(() => [...document.querySelectorAll('#title-menu button')].map(b => b.firstChild.textContent)); check(fights.join() === 'Back,Tournament,Online Duel,Training', `the arena has every fight that isn't the story (${fights.join(', ')})`); await page.click('#title-menu button:has-text("Back")');
+    await page.click('#title-menu button:has-text("Arena")'); const fights = await ev(() => [...document.querySelectorAll('#title-menu button')].map(b => b.firstChild.textContent)); check(fights.join() === 'Back,Battle,Tournament,Online Duel,Training,My Movesets', `the arena has every fight that isn't the story, and your movesets (${fights.join(', ')})`); await page.click('#title-menu button:has-text("Back")');
     await shot('C0-title');
     await page.click('#title-menu button');                       // New game → the creator
     await page.click('#title-menu button.primary');               // Begin

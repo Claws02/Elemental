@@ -11,21 +11,21 @@ import { native } from '../core/Keep.js';
 import { NET } from '../data/net.js';
 
 /** What to send a friend. The app's own address means nothing outside it, so from there it is the website's: they play in the browser. */
-export const invite = (what, code) => `${native() ? NET.web : location.origin + location.pathname}?scene=training&${what}=${code}`;
+export const invite = (what, code) => `${native() ? NET.web : location.origin + location.pathname}?scene=${what === 'battle' ? 'battle' : 'training'}&${what}=${code}`;
 export function address() {
     const s = new URLSearchParams(location.search).get('server');
     return s && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(s) ? s : NET.url;
 }
-/** Is there room today? → 'open' | 'full' | 'busy' | 'off' (not set up) | 'down' | 'old' (`cup`: the server there has no tournaments yet) */
-export async function status(cup = false) {
+/** Is there room today? → 'open' | 'full' | 'busy' | 'off' (not set up) | 'down' | 'old' (`kind`, 'cup' or 'battle': the server there doesn't have those yet) */
+export async function status(kind = '') {
     if (!address()) return 'off';
-    try { const r = await fetch(address() + '/status', { cache: 'no-store', signal: AbortSignal.timeout(20000) }); if (!r.ok) return 'down'; const m = await r.json(); return cup && !m.cup ? 'old' : m.open ? 'open' : 'full'; } catch (e) { return away(); }
+    try { const r = await fetch(address() + '/status', { cache: 'no-store', signal: AbortSignal.timeout(20000) }); if (!r.ok) return 'down'; const m = await r.json(); return kind && !m[kind] ? 'old' : m.open ? 'open' : 'full'; } catch (e) { return away(); }
 }
 /** No answer we may read. If something is there all the same, it is Cloudflare saying that the whole account's day is used up (error 1027): 'busy'. */
 async function away() { try { await fetch(address() + '/status', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(8000) }); return 'busy'; } catch (e) { return 'down'; } }
-/** A new room → its code. `kind`: 'duel', or a tournament's: 'cup'. Throws 'full', 'busy' or 'down'. */
+/** A new room → its code. `kind`: 'duel', a tournament's ('cup') or a battle's ('battle'). Throws 'full', 'busy' or 'down'. */
 export async function newRoom(kind = 'duel') {
-    let r; try { r = await fetch(address() + (kind === 'cup' ? '/new?cup=1' : '/new'), { method: 'POST', signal: AbortSignal.timeout(20000) }); } catch (e) { throw new Error(await away()); }
+    let r; try { r = await fetch(address() + (kind === 'duel' ? '/new' : `/new?${kind}=1`), { method: 'POST', signal: AbortSignal.timeout(20000) }); } catch (e) { throw new Error(await away()); }
     const m = await r.json().catch(() => ({}));
     if (m.full) throw new Error('full');
     if (!NET.code.test(m.code || '')) throw new Error('down');
@@ -43,12 +43,12 @@ export function seat(kind = 'duel') { try { const s = JSON.parse(sessionStorage.
 
 export class Link {
     /** `keep`: the name its seat is kept under in this tab; null: not kept (a screen has two of these at once: Peer.js). */
-    constructor(code, { on, lost, cup = false, keep = cup ? 'cup' : 'duel' }) { const kind = cup ? 'cup' : 'duel', was = keep && seat(keep); Object.assign(this, { code, on, lost, kind, keep, token: was?.code === code ? was.token : '', tries: 0, done: false }); this._open(); }
+    constructor(code, { on, lost, cup = false, kind = cup ? 'cup' : 'duel', keep = kind }) { const was = keep && seat(keep); Object.assign(this, { code, on, lost, kind, keep, token: was?.code === code ? was.token : '', tries: 0, done: false }); this._open(); }
     get up() { return this.ws?.readyState === 1; }
     // (only our own: somebody may be in the next room already)
     _forget() { if (this.keep && seat(this.keep)?.code === this.code) _keep(null, this.keep); }
     _open() {
-        const ws = this.ws = new WebSocket(`${address().replace(/^http/, 'ws')}/room/${this.code}?v=${NET.v}${this.kind === 'cup' ? '&cup=1' : ''}${this.token ? `&t=${encodeURIComponent(this.token)}` : ''}`);
+        const ws = this.ws = new WebSocket(`${address().replace(/^http/, 'ws')}/room/${this.code}?v=${NET.v}${this.kind === 'duel' ? '' : `&${this.kind}=1`}${this.token ? `&t=${encodeURIComponent(this.token)}` : ''}`);
         ws.onmessage = e => {
             if (ws !== this.ws || this.done) return;
             let m; try { m = JSON.parse(e.data); } catch (_) { return; }

@@ -34,7 +34,6 @@ import { makes, meet } from './Clash.js';
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion();
 const rnd = k => (Math.random() - 0.5) * 2 * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k);
 const LIT = { fire: 0xff7a34, water: 0x8fdcf4, earth: 0xc8a878, air: 0xe6f2ee };
-export const RING = 26;                                                     // m: none is led further out than this
 
 export class Great {
     constructor(moves) {
@@ -56,13 +55,14 @@ export class Great {
 
     /** `k` more of it, 0..1. → true if that made it whole */
     fill(f, k) { const was = f.will || 0; if (f.net || f.leads) return false; f.will = Math.min(1, was + k); if (GREAT.full.marks.some(q => was < q && f.will >= q)) this.m.arena.onMark?.(f); return was < 1 && f.will >= 1; }
-    ready(f) { return f.alive && !f.leads && this.all.length < 2 && (f.net || ((f.will || 0) >= 1 && !f.held && !f.casting && !f.ride && !f.rush)); }
+    ready(f) { return f.alive && !f.leads && this.all.length < (f.net ? 4 : 2) && (f.net || ((f.will || 0) >= 1 && !f.held && !f.casting && !f.ride && !f.rush)); }
 
     // ---- begun, led, let go -----------------------------------------------------------------------------------
 
     /** `bend`: the thumb: { x, y } −1..1, right and away. `from`: { x, z, fx, fz }, as the other phone began it. → it, or null */
     start(by, el, target, bend, from = null) {
         if (!target || !this.ready(by)) return null;
+        const look = this.looks[el].find(l => !this.all.some(q => q.look === l)); if (!look) return null;          // (a third of the same one: eight can do that, D-068)
         const m = this.m, D = GREAT[el], p = by.body.position, q = target.body.position, f = new THREE.Vector3(q.x - p.x, 0, q.z - p.z);
         if (f.lengthSq() < 0.5) f.set(Math.sin(by.facing), 0, Math.cos(by.facing)); f.normalize();
         if (from) f.set(from.fx, 0, from.fz).normalize();
@@ -70,9 +70,9 @@ export class Great {
         by.will = 0; by.leads = true; by.guard = by.rush = by.shove = null; by.used = el; m.states.tearOut(by);
         const mv = { name: D.name, el, kind: 'great', power: m.power(by, el), tale: { name: D.name, el, kind: 'great', by: by.id, t0: this.M.t } };
         m.tales.push(mv.tale); if (m.tales.length > 40) m.tales.shift();
-        const G = { by, el, D, mv, look: this.looks[el].find(l => !this.all.some(q => q.look === l)), fed: null, target, bend, t: 0, phase: 'rise', C: new THREE.Vector3(X, 0, Z0), P: new THREE.Vector3(X, 0, Z0), V: new THREE.Vector3(), f, side: new THREE.Vector3(-f.z, 0, f.x), harm: 0, spent: new Map(), at: new Map(), caught: [], tick: 0, seed: Math.random() * 9 };
+        const G = { by, el, D, mv, look, fed: null, target, bend, t: 0, phase: 'rise', C: new THREE.Vector3(X, 0, Z0), P: new THREE.Vector3(X, 0, Z0), V: new THREE.Vector3(), f, side: new THREE.Vector3(-f.z, 0, f.x), harm: 0, spent: new Map(), at: new Map(), caught: [], tick: 0, seed: Math.random() * 9 };
         if (el === 'earth') { G.S = this._elbowRoom(G, new THREE.Vector3()); G.H = new THREE.Vector3(G.S.x, G.S.y + 4, G.S.z); G.way = G.side.clone().multiplyScalar(-0.86).addScaledVector(f, -0.5).normalize(); G.g = G.way.clone().setY(1.2).normalize(); G.b = G.side.clone().setY(0.6).normalize(); G.curl = 0.8; }
-        if (el === 'water') { const s = _a.set(X, 0, Z0).addScaledVector(G.side, 9).addScaledVector(f, 5); this._in(s, 26); G.H = new THREE.Vector3(s.x, Ground.height(s.x, s.z) - 1.5, s.z); G.v = new THREE.Vector3(0, 1, 0); G.way = [G.H.clone()]; G.open = 0; G.n = 0; }
+        if (el === 'water') { const s = _a.set(X, 0, Z0).addScaledVector(G.side, 9).addScaledVector(f, 5); this._in(s, this.m.arena.room.great); G.H = new THREE.Vector3(s.x, Ground.height(s.x, s.z) - 1.5, s.z); G.v = new THREE.Vector3(0, 1, 0); G.way = [G.H.clone()]; G.open = 0; G.n = 0; }
         if (el === 'air') G.lean = new THREE.Vector3();
         this.all.push(G); if (this.all.length === 1) this.was = Renderer.setMood.current; Renderer.setMood(D.mood, 0.8);
         m.sound({ earth: 'slam', water: 'wave', fire: 'ignite', air: 'gust' }[el], 1, p); m.sound('boom', 0.5, p);
@@ -86,7 +86,7 @@ export class Great {
         if (G.phase === 'rise' && !at) { G.eager = true; return; }
         G.phase = 'fall'; G.ft = 0;
         if (at) { G.P.x = at.x; G.P.z = at.z; } else G.P.addScaledVector(G.V, 0.14);
-        this._in(G.P, RING); G.P.y = this._floor(G.P);
+        this._in(G.P, this.m.arena.room.great); G.P.y = this._floor(G.P);
         if (G.el === 'water') { G.from = G.H.clone(); G.v0 = G.v.clone(); }
         if (G.el === 'earth') G.from = G.H.clone();
         this.m.arena.onGreatLet?.(G.by, G);
@@ -182,7 +182,7 @@ export class Great {
             const q = G.target?.alive ? G.target.body.position : G.C, dx = q.x - G.C.x, dz = q.z - G.C.z, d = Math.hypot(dx, dz), s = Math.min(d, GREAT.follow * dt);
             if (d > 0.01) { G.C.x += dx / d * s; G.C.z += dz / d * s; }
             const B = G.bend || _c.set(0, 0, 0), k = Math.min(1, G.t / GREAT.rise), R = GREAT.reach;
-            _a.copy(G.C).addScaledVector(G.side, (B.x || 0) * R).addScaledVector(G.f, (B.y || 0) * R); this._in(_a, RING);
+            _a.copy(G.C).addScaledVector(G.side, (B.x || 0) * R).addScaledVector(G.f, (B.y || 0) * R); this._in(_a, this.m.arena.room.great);
             G.V.x += ((_a.x - G.P.x) * D.pull - G.V.x * D.damp) * dt * k; G.V.z += ((_a.z - G.P.z) * D.pull - G.V.z * D.damp) * dt * k;
             const v = Math.hypot(G.V.x, G.V.z); if (v > D.top) { G.V.x *= D.top / v; G.V.z *= D.top / v; }
             G.P.x += G.V.x * dt; G.P.z += G.V.z * dt;
@@ -387,7 +387,7 @@ export class Great {
     }
     // The ground gives way, really: it is lower there from now on, to stand in, to hide in, for water to run into.
     _dig(at, r, deep, rim) {
-        const T = Ground.terrain; if (!T?.dent || this.m.arena.field || Ground.water(at.x, at.z) || Math.hypot(at.x, at.z) > 28) return;          // (in the story the ground stays as it is: people walk there)
+        const T = Ground.terrain; if (!T?.dent || this.m.arena.field || Ground.water(at.x, at.z) || Math.hypot(at.x, at.z) > this.m.arena.room.dig) return;          // (in the story the ground stays as it is: people walk there)
         T.dent(at.x, at.z, r, deep, rim);
         for (const e of Physics.all()) { const b = e.body; if (b.type !== CANNON.Body.DYNAMIC || Math.hypot(b.position.x - at.x, b.position.z - at.z) > r * 1.6) continue; b.wakeUp(); const y = Ground.height(b.position.x, b.position.z) + (e.data?.radius || 0.45); if (b.position.y < y) b.position.y = y; }
         at.y = Ground.height(at.x, at.z);

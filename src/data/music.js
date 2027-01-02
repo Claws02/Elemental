@@ -117,7 +117,7 @@ export const PIECES = {
 
 /** The piece a place has: by its light when that is a story of its own, or by where it is. */
 export const PIECE_BY_MOOD = { embernight: 'raid', rotunda: 'rotunda' };
-export const PIECE_BY_SCENE = { title: 'title', veyra: 'fields', gate: 'fields', village: 'fields', verdant: 'fields', lesson1: 'cavern', cistern: 'cavern', saltmere: 'sea', forge: 'ember', emberwall: 'ember', skyreach: 'peaks', halcyra: 'capital', glass: 'glass', rotunda: 'rotunda', training: 'arena' };
+export const PIECE_BY_SCENE = { title: 'title', veyra: 'fields', gate: 'fields', village: 'fields', verdant: 'fields', lesson1: 'cavern', cistern: 'cavern', saltmere: 'sea', forge: 'ember', emberwall: 'ember', skyreach: 'peaks', halcyra: 'capital', glass: 'glass', rotunda: 'rotunda', training: 'arena', battle: 'arena' };
 export const pieceFor = (scene, mood) => PIECE_BY_MOOD[mood] || PIECE_BY_SCENE[scene] || 'fields';
 
 /** A few notes for a moment, in whatever key is playing: [step, beats at 120 a minute, by, loudness]. */

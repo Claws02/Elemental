@@ -22,7 +22,7 @@
 // There is no ring, no round and nobody to beat the clock: Training.js without the arena round it.
 // ============================================================
 import * as Renderer from '../engine/Renderer.js';
-import { ELEMENTS, FIELD } from '../data/training.js';
+import { ELEMENTS, FIELD, ROOM } from '../data/training.js';
 import { KEY, Training, _read } from './Training.js';
 import { CreatureFighter, HeroFighter } from './Fighters.js';
 import { Mastery } from './Mastery.js';
@@ -47,7 +47,7 @@ export class Field extends Training {
         this.set = { element: 'all', lock: 'on', movement: saved.set?.movement === 'off' ? 'off' : 'on', swing: saved.set?.swing === 'off' ? 'off' : 'on', opponent: 'duel', theirs: 'same', skill: 'normal', power: 'rising', hurt: 'on', list: 'on', rings: saved.set?.rings === 'on' ? 'on' : 'off' };
         this.results = {}; this.mastery = new Mastery(saved.mastery); this.mine = usual(saved.mine);
         this.sets = [tidy(saved.sets?.[saved.slot] || blank())]; this.slot = 0;           // the moves you chose in the arena are the ones you know
-        this.centre = { x: 0, z: 0 };
+        this.centre = { x: 0, z: 0 }; this.room = ROOM;
         this.hero = new HeroFighter(g.player, g.vitals);
         this.fighters = [this.hero];
         this.stage = NO_STAGE; this.topple = NO_TOPPLE; this.hands = NO_HANDS;

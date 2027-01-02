@@ -21,6 +21,9 @@ export const cost = (msgs, secs, extra = 0) => ({ requests: msgs / 20 + extra, g
 export const over = (used, cap = CAP) => used.requests >= cap.requests || used.gbs >= cap.gbs || used.rooms >= cap.rooms;
 export const share = (used, cap = CAP) => Math.min(1, Math.max(used.requests / cap.requests, used.gbs / cap.gbs, used.rooms / cap.rooms));
 
+/** What sort of room somebody asks for, from the address. */
+export const kindOf = q => q.has('battle') ? 'battle' : q.has('cup') ? 'cup' : 'duel';
+
 // No I, L, O, 0, 1: read out loud, or typed from a photo, they get mixed up. No vowels: no words.
 const LETTERS = 'BCDFGHJKMNPQRSTVWXYZ23456789';
 export const isCode = s => typeof s === 'string' && new RegExp(`^[${LETTERS}]{5}$`).test(s);

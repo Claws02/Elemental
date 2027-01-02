@@ -59,7 +59,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     // Back from Ready to change a move and how they look, there in the lobby, by touch.
     const touch = (p, s) => p.page.tap(`.tr-screens .hud-menu.on ${s}`, { timeout: 20000 });
     await a.press('My moves'); const unready = await b.until(() => !__EL.lab.versus.theirs, null, 8000);
-    await touch(a, '.tr-cell[data-at="up.back"]'); await touch(a, '.tr-one[data-key=lob]'); await a.shot('moves'); await touch(a, '.tr-back');
+    await touch(a, '.tr-fine'); await touch(a, '.tr-cell[data-at="up.back"]'); await touch(a, '.tr-one[data-key=lob]'); await a.shot('moves'); await touch(a, '.tr-back');
     const said = await a.page.textContent('.tr-lobby .tr-own');
     await a.press('My look'); for (const w of ['style.2', 'head.1', 'tunic.7']) await touch(a, `[data-wear="${w}"]`); await a.shot('look'); await touch(a, '.tr-back');
     const home = await a.ev(() => [document.querySelector('.tr-lobby').classList.contains('on'), __EL.lab.versus.phase, __EL.lab.versus.ready, __EL.lab.set.element].join());
@@ -286,7 +286,7 @@ const BASE = (process.env.QA_BASE || 'http://127.0.0.1:8140/index.html').replace
     // One ready, the other still at it: the time there is counts down for them, and starts again when they change something.
     await a.press('Ready'); await b.until(() => __EL.lab.versus.theirs); await b.ev(() => { const V = __EL.lab.versus; V.since = performance.now() / 1000 - 45; V.busy = 0; });
     const count = await b.until(() => /^They are ready\. \d+ s left/.test(document.querySelector('.tr-line.on.low')?.textContent || ''), null, 8000);
-    await b.press('Set 2'); const more = await b.until(() => !document.querySelector('.tr-line').classList.contains('on'), null, 8000);
+    await b.ev(() => { const L = __EL.lab; L.sets.push({ name: '', mix: 'all', home: {}, moves: { 'fire.tap.still': 'split' } }); L.versus.lobby.draw(); }); await b.press('Set 2'); const more = await b.until(() => !document.querySelector('.tr-line').classList.contains('on'), null, 8000);
     check(count && more && await b.ev(() => __EL.lab.versus.phase === 'pick'), `the last of the time to choose is counted down, and a change gives it back (${[count, more]}${count ? '' : ' ' + await b.ev(() => { const V = __EL.lab.versus, t = performance.now() / 1000; return JSON.stringify({ theirs: V.theirs, ready: V.ready, phase: V.phase, fighting: V.fighting, since: t - V.since, busy: V.busy, warned: V.warned }); })})`);
     await b.press('Earth'); await b.press('Ready'); await go();
     const swap = await b.ev(() => __EL.lab.set.element + __EL.lab.slot + __EL.lab.sets[0].mix), two = await lose(a), even = await b.ev(() => __EL.lab.versus.score.join());
