@@ -1,0 +1,26 @@
+name: Live
+on:
+  push:
+    branches: ['claude/eight-in-the-ring-*']
+concurrency:
+  group: scratch-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          for f in index.html src/training/Battle.js src/training/Fighters.js src/training/MySet.js src/net/Fray.js src/data/battle.js scenes/battle.json css/styles.css play/battle/index.html; do
+            curl -sf "https://claws02.github.io/Elemental/$f" -o /tmp/f && cmp -s /tmp/f "$f" && echo "  ok   live $f is the merged one" || echo "  FAIL live $f"
+          done
+      - run: npm install --no-save playwright@1.56 && npx playwright install --with-deps --only-shell chromium
+      - run: node -r ./qa/thin.js qa/livefray.js friends
+        env:
+          QA_BASE: https://claws02.github.io/Elemental/index.html
